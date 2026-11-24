@@ -12,6 +12,10 @@ permission check, the command log and the use cases only ever ask which actor it
 | Admin | lume, through `lume-cli`'s API key | Foundation |
 | Guest | A guest, anonymous or signed in to a restaurant's app | Menu and Restaurant apps releases |
 
+Spring Security's filter chain turns credentials into the actor, and handles CORS, the security
+headers and the split between `/admin/...` and everything else. Its own permission features are not
+used: permissions are checked as in `permissions.md`.
+
 Every token, whether a session's, a link's or the admin key, is kept only as its SHA-256 hash, so
 reading the database or a backup signs nobody in.
 
