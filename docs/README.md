@@ -26,6 +26,7 @@ What concerns only the API. What concerns more than one repo is in `lume-backlog
 | [Money](patterns/money.md) | Amounts, VAT and rounding |
 | [Live updates](patterns/live-updates.md) | How devices see changes as they happen |
 | [Offline](patterns/offline.md) | What every endpoint does so `lume-pos` can work offline |
+| [Files](patterns/files.md) | How files are uploaded, accepted and read |
 
 Still to write: logging. Already decided for it: ids print with their kind, such as `wine:0193...`.
 The other docs are not written yet.
