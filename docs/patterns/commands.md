@@ -33,7 +33,7 @@ and undo.
 
 | Table | Holds |
 |---|---|
-| `command` | The id, which is the `Idempotency-Key`; the name; the actor (kind, person, device); the account and venue; when it happened and when it was received; a hash of the request; its state; its result |
+| `command` | The id, which is the `Idempotency-Key`; the name; the actor (kind, person, device); the account and venue; when it happened and when it was received; the command whose event caused it, if any; a hash of the request; its state; its result |
 | `command_change` | The command's id, the table, the row's id, and the row before and after, as JSON |
 
 - Every command that changes an account's data is logged, whatever started it. A command with no

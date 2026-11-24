@@ -19,7 +19,8 @@ The API is one Spring Modulith application, made of modules:
   anything reaches past them.
 - Modules depend on each other one way, with no cycles.
 - A module links to another's data by id only.
-- A use case calls another module's `Api` directly.
+- A service calls another module's `Api`. A call that changes something joins the service's
+  transaction (see `events.md`).
 - Each module's tables are in its own Postgres schema, named after it. Foreign keys stay inside a
   schema. jOOQ generates each schema's classes into its own module, and Konsist checks that no module
   uses another's.
