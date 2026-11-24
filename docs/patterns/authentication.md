@@ -33,15 +33,64 @@ reading the database or a backup signs nobody in.
 - Removing a member or changing their role takes effect on their next request, since memberships are
   read on every one.
 
+```mermaid
+stateDiagram-v2
+  [*] --> Active: signed in
+  Active --> Ended: signed out
+  Active --> Ended: 30 days without use
+  Ended --> [*]: deleted 30 days later
+```
+
 ## Magic links
 
 - A link works once, and a new link cancels the person's previous one.
 - A sign-in link lasts 15 minutes; an invite lasts 7 days.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Live: issued
+  Live --> Used: signed in with
+  Live --> Cancelled: a newer link is issued
+  Live --> Expired: 15 minutes pass, or 7 days for an invite
+  Used --> [*]: deleted a day later
+  Cancelled --> [*]: deleted a day later
+  Expired --> [*]: deleted a day later
+```
+
 - The link opens Backoffice with the token in its fragment, `app.<domain>/sign-in#token=...`.
   Backoffice sends the token to the API, which answers with the session cookie. The token never reaches
   a server log, and a mail scanner opening the link does not use it up.
-- Asking for a link with an unknown email answers that no account has it.
+- Asking for a link with an unknown email is refused as a field error on the email,
+  `identity.email.unknown`.
 - An email gets at most one link a minute. Asking again sooner answers 429, with `Retry-After`.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor Owner
+  participant BO as Backoffice
+  participant Id as identity
+  participant Ntf as notification
+  participant R as Resend
+  Owner->>BO: types their email
+  BO->>Id: asks for a link
+  alt no account has the email
+    Id-->>BO: 422, identity.email.unknown on the email field
+  else a link was sent in the last minute
+    Id-->>BO: 429, with Retry-After
+  end
+  Id->>Id: publish SignInLinkRequested, with the person's id
+  Id-->>BO: accepted
+  Id-)Ntf: SignInLinkRequested, after the commit
+  Ntf->>Id: IdentityApi.issueLink(person), in notification's transaction
+  Id-->>Ntf: the token. The previous link is cancelled, the new one stored as a hash
+  Ntf->>R: the email, linking to Backoffice with the token in the fragment
+  R->>Owner: the email
+  Owner->>BO: opens the link
+  BO->>Id: sends the token
+  Id->>Id: find the link by the token's hash. Live: mark it used, open a session
+  Id-->>BO: the session cookie
+```
 
 ## The admin key
 

@@ -21,6 +21,9 @@ The API is one Spring Modulith application, made of modules:
 - A module links to another's data by id only.
 - A service calls another module's `Api`. A call that changes something joins the service's
   transaction (see `events.md`).
+- A module's `Api` is implemented by a class in its `application/`, which calls that module's
+  services, never its use cases. It never calls outside services, since it runs inside the caller's
+  transaction.
 - Each module's tables are in its own Postgres schema, named after it. Foreign keys stay inside a
   schema. jOOQ generates each schema's classes into its own module, and Konsist checks that no module
   uses another's.
@@ -35,6 +38,7 @@ The API is one Spring Modulith application, made of modules:
     core/
       domain/              entities, value types, and domain services when a rule spans entities
       application/
+        <Module>ApiImpl    the Api's implementation, calling services
         command/           use cases that change something
         query/             use cases that only read
         service/           what the use cases call: transactional stores, and wrappers of outside services
@@ -45,6 +49,39 @@ The API is one Spring Modulith application, made of modules:
       job/                 jobs that run on a schedule
       persistence/         jOOQ, implementing the repositories
       <service>/           one per outside service, such as resend/
+```
+
+```mermaid
+flowchart LR
+  subgraph in["Adapters in"]
+    web["web: controllers"]
+    event["event: listeners"]
+    job["job: jobs"]
+  end
+  dispatcher["Dispatcher, in shared"]
+  subgraph core["Core"]
+    usecase["Use cases: command, query"]
+    service["Services"]
+    domain["Domain"]
+    port["Ports"]
+  end
+  subgraph out["Adapters out"]
+    persistence["persistence: jOOQ"]
+    outside["outside services: Resend, Spaces"]
+  end
+  other["Another module's Api"]
+  callers["Other modules"] --> apiimpl["Api implementation"]
+  apiimpl --> service
+  web --> dispatcher
+  event --> dispatcher
+  job --> dispatcher
+  dispatcher --> usecase
+  usecase --> service
+  service --> domain
+  service --> port
+  service --> other
+  persistence -. implements .-> port
+  outside -. implements .-> port
 ```
 
 - **The domain** is pure Kotlin. Entities and value types check their own rules and change their own

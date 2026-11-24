@@ -11,6 +11,32 @@ Which language a person gets, and how a restaurant's own content is translated.
 
 ## Content
 
+```mermaid
+erDiagram
+  DISH ||--|| TEXT : "name_text_id"
+  DISH ||--|| TEXT : "description_text_id"
+  TEXT ||--o{ TRANSLATION : "one per language"
+  DISH {
+    uuid id PK
+    uuid account_id
+    uuid name_text_id FK
+    uuid description_text_id FK
+  }
+  TEXT {
+    uuid id PK
+    uuid account_id
+  }
+  TRANSLATION {
+    uuid id PK
+    uuid account_id
+    uuid text_id FK
+    text language
+    text value
+  }
+```
+
+A dish, from Menu, as the example of an owner.
+
 - A translated field holds a `..._text_id`. Each module has two tables:
 
   | Table | Holds |

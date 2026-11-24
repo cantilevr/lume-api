@@ -33,6 +33,16 @@ written with that module. The API's own data:
 
 An account is closed by lume (`lume-cli` 3) or by an owner (Backoffice 9).
 
+```mermaid
+stateDiagram-v2
+  [*] --> Open: invited
+  Open --> Closed: closed by lume or an owner
+  Closed --> Open: reopened within 30 days
+  Closed --> Purged: 30 days pass
+  Purged --> [*]
+  note right of Closed: only the export and reopening pass
+```
+
 - For 30 days, the dispatcher lets through only the export and reopening. Everything else is refused
   with a 403, `account.closed`, and listeners' and jobs' commands for it are skipped quietly.
   Reopening brings everything back as it was.

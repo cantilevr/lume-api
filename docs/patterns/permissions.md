@@ -17,6 +17,25 @@ What a person may do, and how the API checks it.
 
 ## Who holds what
 
+```mermaid
+erDiagram
+  PERSON ||--o{ MEMBERSHIP : holds
+  ACCOUNT ||--o{ MEMBERSHIP : has
+  MEMBERSHIP ||--o{ VENUE_ROLE : "a role in a venue"
+  VENUE ||--o{ VENUE_ROLE : in
+  MEMBERSHIP {
+    uuid person_id
+    uuid account_id
+    text account_role "the role for the whole account, or none"
+  }
+  VENUE_ROLE {
+    uuid venue_id
+    text role
+  }
+```
+
+Roles are values written in code, not rows. The tables themselves are drawn with `identity`.
+
 - A membership holds a role for the whole account, a role for each of some venues, or both.
 - An account permission is granted by the role for the whole account.
 - A venue permission is granted by the role in that venue, the one named in the path, or by the role
