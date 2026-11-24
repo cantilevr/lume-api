@@ -1,0 +1,57 @@
+# Requests
+
+What the apps send the API and what they get back: paths, bodies, headers and errors.
+
+Spring MVC, on virtual threads: code is written plainly, and a request that waits, on the database or
+on an open stream, costs almost nothing while it does.
+
+## Paths
+
+- A path names the account, the venue where something belongs to one, then the product, then what:
+  `/accounts/{accountId}/cellar/wines`, `/accounts/{accountId}/venues/{venueId}/floor/tables`.
+- The platform modules follow the same rule: `/accounts/{accountId}` is `account`'s own, and signing
+  in is under `/identity/...`.
+- Admin endpoints, called by `lume-cli` only, are under `/admin/...`, in their own OpenAPI group.
+- Paths carry no version. A change only adds; oasdiff fails CI on a change that would break a caller.
+  When something must change shape, the new form is added next to the old, the apps move to it, and
+  the old one is removed once no app version in use calls it.
+
+## Bodies and headers
+
+- A body is the request itself, with no envelope around it. What describes the command, rather than
+  the thing asked for, goes in headers (see `commands.md`).
+- The one exception is the offline sync endpoint, designed with the POS release.
+
+## Errors
+
+- The API answers with codes, never sentences; each app has its own text for each code, in Portuguese
+  and English.
+- An error is a problem details response (RFC 9457) with a `code` and its `params`. Invalid input
+  adds an `errors` list, one entry per field:
+
+  ```json
+  {
+    "status": 422,
+    "title": "Invalid request",
+    "code": "request.invalid",
+    "errors": [
+      {"field": "name", "code": "account.name.too_long", "params": {"max": 80}},
+      {"field": "whatsapp", "code": "account.whatsapp.invalid", "params": {}}
+    ]
+  }
+  ```
+
+- Codes are named `<module>.<thing>.<problem>`. `title` is for developers and never shown.
+- The status says what the app does next:
+
+  | Status | Means |
+  |---|---|
+  | 401 | Sign in again |
+  | 403 | Not allowed |
+  | 404 | Not found |
+  | 409 | Changed by someone else since it was read |
+  | 422 | Refused: the `code`, or the `errors` per field |
+  | 429, 503 | Try again later, after `Retry-After` |
+
+- The rules about input live in the domain only. The web adapter builds every value type from the
+  request, collects every refusal, and answers with all of them.

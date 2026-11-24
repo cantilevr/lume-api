@@ -5,8 +5,17 @@ What concerns only the API. What concerns more than one repo is in `lume-backlog
 | Doc | Holds |
 |---|---|
 | Conventions | How the API's code is written, and which tool enforces each rule |
-| [Patterns](patterns.md) | The patterns every module follows: tenancy, identity and permissions, history and undo, events between modules, money, time and language, offline sync |
+| Patterns, under `patterns/` | The patterns every module follows, one file each |
 | Domain model | The conceptual ERD: every module's entities and how they link |
 | One per module | The module's class diagrams and the sequence diagrams of its flows, kept matching the code |
 
-Patterns is being written, one section at a time; the others are not written yet.
+## Patterns
+
+| Pattern | Covers |
+|---|---|
+| [Modules](patterns/modules.md) | What a module is, how modules use each other, and how one is laid out inside |
+| [Requests](patterns/requests.md) | Paths, bodies, headers and errors |
+| [Authentication](patterns/authentication.md) | Actors, sessions, magic links and the admin key |
+
+Still to write: permissions, tenancy, commands, events, live updates, money, time, language, offline.
+The other docs are not written yet.
