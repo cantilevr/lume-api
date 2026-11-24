@@ -42,6 +42,7 @@ The API is one Spring Modulith application, made of modules:
     adapter/
       web/                 controllers
       event/               listeners for other modules' events
+      job/                 jobs that run on a schedule
       persistence/         jOOQ, implementing the repositories
       <service>/           one per outside service, such as resend/
 ```
@@ -53,7 +54,7 @@ The API is one Spring Modulith application, made of modules:
   services only, in order, and is reached only through the `Dispatcher` (see `commands.md`).
 - **A service** is a concrete class. A `@Transactional` one loads through ports, lets the domain
   decide, saves and publishes events; another wraps an outside service.
-- **Adapters** connect the core to the outside. Controllers and listeners send commands and queries
+- **Adapters** connect the core to the outside. Controllers, listeners and jobs send commands and queries
   through the `Dispatcher`. Persistence and outside services implement the ports.
 - Konsist checks the direction:
   - the domain imports nothing from `application/` or `adapter/`;

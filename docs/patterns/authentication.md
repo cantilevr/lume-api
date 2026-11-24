@@ -12,6 +12,7 @@ permission check, the command log and the use cases only ever ask which actor it
 | Admin | lume, through `lume-cli`'s API key | Foundation |
 | Anonymous | Anyone with no credentials: a guest at a table in `lume-guest`, a wine buyer, someone signing in. Holds the open permissions | Foundation |
 | Guest | A guest signed in to a restaurant's app. Holds the open permissions, and their own | Restaurant apps release |
+| System | lume itself, running a job on schedule. Holds only the permissions jobs need | Foundation |
 
 Spring Security's filter chain turns credentials into the actor, and handles CORS, the security
 headers and the split between `/admin/...` and everything else. Its own permission features are not

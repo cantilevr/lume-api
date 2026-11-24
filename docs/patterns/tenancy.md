@@ -58,3 +58,4 @@ holds every query to it.
 - A request is refused with a 403 and `account.product.off`. A use case started by a listener is
   skipped quietly.
 - The platform modules belong to no product, and always run.
+- A closed account refuses everything but the export and reopening (see `retention.md`).

@@ -20,7 +20,8 @@ What concerns only the API. What concerns more than one repo is in `lume-backlog
 | [Tenancy](patterns/tenancy.md) | Which tables carry the account, row-level security, database roles, products that are off |
 | [Commands](patterns/commands.md) | The dispatcher, services and transactions, the command log, idempotency, versions and undo |
 | [Events](patterns/events.md) | What an event holds, and how it's published, delivered and handled |
+| [Retention](patterns/retention.md) | Cleanups, how long things are kept, and closing an account |
 
-Still to write: retention, live updates, money, time, language, offline, and logging. For
+Still to write: live updates, money, time, language, offline, and logging. For
 logging, already decided: ids print with their kind, such as `wine:0193...`.
 The other docs are not written yet.

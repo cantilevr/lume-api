@@ -11,8 +11,8 @@ and undo.
   command.
 - It finds the use case by the command's or query's type, from a map built at startup from every
   `UseCase`. A command declares its result's type, so results stay typed.
-- Before the use case runs, it checks the permission (`permissions.md`) and the product
-  (`tenancy.md`). For a command, it also claims the id (see Idempotency). A query is never claimed or
+- Before the use case runs, it checks the permission (`permissions.md`), the product
+  (`tenancy.md`), and that the account is open (`retention.md`). For a command, it also claims the id (see Idempotency). A query is never claimed or
   logged.
 
 ## Services and transactions
