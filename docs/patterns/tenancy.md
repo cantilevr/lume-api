@@ -1,0 +1,60 @@
+# Tenancy
+
+How one customer's data is kept from another's: which tables carry the account, and how Postgres
+holds every query to it.
+
+## Tables
+
+- Every table a customer owns carries `account_id`, `NOT NULL`, child tables included. A table that
+  belongs to a venue also carries `venue_id`.
+- Foreign keys between them include `account_id`, so a row can never point to another account's row.
+- Indexes start with `account_id`.
+- Unique constraints include `account_id`, unless something is deliberately unique across lume, such
+  as a Cellar seller's public address.
+- A product's data stays while the account is open, even when the product is turned off, and comes
+  back when it's turned on again. It's deleted with the account.
+
+## Row-level security
+
+- Every query is held to one account by a policy on its table, as well as by its own filter.
+- At the start of each transaction, the machinery sets `app.account_id` to the account from the path,
+  with `set_config(..., true)`, so the setting ends with the transaction. A transaction sees one
+  account's rows, or none.
+- `membership` is also visible to its person. A transaction that reads a person's memberships across
+  accounts sets `app.person_id` instead, and sees only that person's memberships.
+- Reading a setting that wasn't set fails with an error, so a forgotten setting is loud, never an empty
+  result.
+
+## Database roles
+
+| Role | Is | Policies |
+|---|---|---|
+| `lume_owner` | Owns the schemas and tables. Flyway runs as it, with its own credentials, when the API starts | Skipped, as for any owner. No request runs as it |
+| `lume_app` | What every request and job runs as | Applied |
+
+- Nothing bypasses the policies. Admin use cases follow the same one-account rule. Jobs that span
+  accounts go account by account, each in its own transaction.
+- The one exception is listing every account. For the admin actor only, the machinery also sets
+  `app.admin`, and only the `account` table's policy reads it, letting every row through. No other
+  table knows the setting.
+
+## Policies
+
+- `afterMigrate.sql` runs after every migration. It gives every table with an `account_id` and no
+  policy yet row-level security and the standard policy.
+- A table that needs another policy, such as `account` or `membership`, writes it in its own migration.
+- Views are created with `security_invoker`, and functions never use `SECURITY DEFINER`, so neither
+  runs past the policies.
+- A test against the migrated database fails when:
+  - a table with `account_id` has no policy, or allows an empty `account_id`;
+  - a table without `account_id` is missing from the list of tables that belong to no account, such
+    as `person` and `session`;
+  - a view lacks `security_invoker`, or a function uses `SECURITY DEFINER`.
+
+## Products
+
+- A use case in a product's module runs only for an account with that product on, checked by the
+  machinery from the permission's module.
+- A request is refused with a 403 and `account.product.off`. A use case started by a listener is
+  skipped quietly.
+- The platform modules belong to no product, and always run.
