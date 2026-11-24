@@ -34,9 +34,9 @@ holds every query to it.
 
 - Nothing bypasses the policies. Admin use cases follow the same one-account rule. Jobs that span
   accounts go account by account, each in its own transaction.
-- The one exception is listing every account. For the admin actor only, the machinery also sets
-  `app.admin`, and only the `account` table's policy reads it, letting every row through. No other
-  table knows the setting.
+- The one exception is listing every account, with its owners. For the admin actor only, the
+  machinery also sets `app.admin`, and only the `account` and `membership` tables' policies read it,
+  letting every row through. No other table knows the setting.
 
 ## Policies
 
