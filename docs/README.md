@@ -21,7 +21,11 @@ What concerns only the API. What concerns more than one repo is in `lume-backlog
 | [Commands](patterns/commands.md) | The dispatcher, services and transactions, the command log, idempotency, versions and undo |
 | [Events](patterns/events.md) | What an event holds, and how it's published, delivered and handled |
 | [Retention](patterns/retention.md) | Cleanups, how long things are kept, and closing an account |
+| [Time](patterns/time.md) | Moments, local times and a venue's day |
+| [Language](patterns/language.md) | A person's language, and translated content |
+| [Money](patterns/money.md) | Amounts, VAT and rounding |
+| [Live updates](patterns/live-updates.md) | How devices see changes as they happen |
+| [Offline](patterns/offline.md) | What every endpoint does so `lume-pos` can work offline |
 
-Still to write: live updates, money, time, language, offline, and logging. For
-logging, already decided: ids print with their kind, such as `wine:0193...`.
+Still to write: logging. Already decided for it: ids print with their kind, such as `wine:0193...`.
 The other docs are not written yet.
