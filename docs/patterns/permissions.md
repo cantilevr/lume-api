@@ -6,7 +6,10 @@ What a person may do, and how the API checks it.
 
 - A permission is what one use case needs: a value of `Permission`, written in code, named
   `<module>:<resource>:<verb>` in lowercase, such as `cellar:wines:add`. The apps see permissions by
-  these names.
+  these names. Verbs of more than one word take a hyphen: `turn-on`.
+- A permission is built from its module: `Permission(Module.CELLAR, "wines", "add")`. Each module
+  declares its permissions in one place, such as `CellarPermissions.WINES_ADD`, and use cases refer to
+  them by name, never by string.
 - A permission belongs either to the account, such as editing the menu or the account's details, or
   to a venue, such as running the room.
 - A role is a fixed set of permissions, written in code. Customers can't change roles or make their

@@ -8,6 +8,9 @@ The API is one Spring Modulith application, made of modules:
   `lume-backlog`.
 - Three platform modules every product needs: `identity` (who signs in), `account` (the customer and
   its products) and `notification` (the messages sent to people).
+- `Module`, an enum in `shared`, lists every module by its lowercase name (`account`, `cellar`,
+  `restaurant-apps`) and marks which are products. Products are those modules, not a second list. A
+  test fails if a module has no entry, or an entry has no module.
 - `shared`: what every module needs and no module owns: the ids (`AccountId`, `PersonId`,
   `VenueId`), `Money`, `Language`, the API's error type, and the machinery every use case runs in. It
   holds no product's rules and depends on no module.

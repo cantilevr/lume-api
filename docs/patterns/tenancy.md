@@ -54,7 +54,8 @@ holds every query to it.
 ## Products
 
 - A use case in a product's module runs only for an account with that product on, checked by the
-  machinery from the permission's module.
+  machinery from the permission's module, through `ProductGate`, an interface in `shared` that
+  `account` implements.
 - A request is refused with a 403 and `account.product.off`. A use case started by a listener is
   skipped quietly.
 - The platform modules belong to no product, and always run.
