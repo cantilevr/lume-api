@@ -10,7 +10,8 @@ permission check, the command log and the use cases only ever ask which actor it
 | Person | Someone signed in with their own session | Foundation |
 | Device | A shared device signed in for a venue, and the person whose PIN is entered on it, if any | Floor release |
 | Admin | lume, through `lume-cli`'s API key | Foundation |
-| Guest | A guest, anonymous or signed in to a restaurant's app | Menu and Restaurant apps releases |
+| Anonymous | Anyone with no credentials: a guest at a table in `lume-guest`, a wine buyer, someone signing in. Holds the open permissions | Foundation |
+| Guest | A guest signed in to a restaurant's app. Holds the open permissions, and their own | Restaurant apps release |
 
 Spring Security's filter chain turns credentials into the actor, and handles CORS, the security
 headers and the split between `/admin/...` and everything else. Its own permission features are not
@@ -25,6 +26,7 @@ reading the database or a backup signs nobody in.
 - Backoffice carries it in an `HttpOnly`, `SameSite=Lax` cookie the API sets when you sign in. The API
   accepts cookies only from `app.<domain>`, through CORS. The phone apps send it as
   `Authorization: Bearer`.
+- A session keeps the browser or app it was started from (its user agent), as well as when it began.
 - A session ends after 30 days without use, or when its person signs out. The API records when it was
   last used, at most once an hour.
 - Removing a member or changing their role takes effect on their next request, since memberships are

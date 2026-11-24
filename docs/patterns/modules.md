@@ -36,7 +36,8 @@ The API is one Spring Modulith application, made of modules:
       application/
         command/           use cases that change something
         query/             use cases that only read
-        port/              the interfaces the use cases need: repositories, outside services, events
+        service/           what the use cases call: transactional stores, and wrappers of outside services
+        port/              the interfaces the services need: repositories and outside services
     adapter/
       web/                 controllers
       event/               listeners for other modules' events
@@ -47,11 +48,12 @@ The API is one Spring Modulith application, made of modules:
 - **The domain** is pure Kotlin. Entities and value types check their own rules and change their own
   state. A domain service is a rule over several entities that belongs to none of them, such as
   placing a booking on a table. It takes them as arguments and calls nothing.
-- **A use case** is one class with one function, taking its own command or query object. It loads
-  through ports, lets the domain decide, saves through ports, and publishes its events through the
-  `EventPublisher` port.
-- **Adapters** connect the core to the outside. Controllers and listeners call use cases. Persistence
-  and outside services implement the ports.
+- **A use case** is one class with one function, taking its own command or query object. It calls
+  services only, in order, and is reached only through the `Dispatcher` (see `commands.md`).
+- **A service** is a concrete class. A `@Transactional` one loads through ports, lets the domain
+  decide, saves and publishes events; another wraps an outside service.
+- **Adapters** connect the core to the outside. Controllers and listeners send commands and queries
+  through the `Dispatcher`. Persistence and outside services implement the ports.
 - Konsist checks the direction:
   - the domain imports nothing from `application/` or `adapter/`;
   - the core imports neither Spring web nor jOOQ;

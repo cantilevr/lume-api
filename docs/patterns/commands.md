@@ -1,0 +1,91 @@
+# Commands
+
+How a use case runs: the dispatcher, services and transactions, the command log, idempotency, versions
+and undo.
+
+## The dispatcher
+
+- Every use case is reached through the `Dispatcher`, from controllers, listeners and undo alike.
+  Nothing else calls a use case.
+- `send(command)` runs a command, `ask(query)` runs a query, and `undo(commandId)` undoes a logged
+  command.
+- It finds the use case by the command's or query's type, from a map built at startup from every
+  `UseCase`. A command declares its result's type, so results stay typed.
+- Before the use case runs, it checks the permission (`permissions.md`) and the product
+  (`tenancy.md`). For a command, it also claims the id (see Idempotency). A query is never claimed or
+  logged.
+
+## Services and transactions
+
+- A use case calls services only: concrete classes in `application/service/`. A `@Transactional`
+  service loads, lets the domain decide, saves and publishes events, through ports. Other services
+  wrap an outside service.
+- A use case holds no transaction, so its calls to outside services happen outside any.
+- A command has one writing transaction: its use case calls at most one service method that writes.
+- Events are published by the service, inside its transaction, so they're stored with the change. A
+  call that must happen because the change happened, such as an email, goes through an event, after
+  the commit.
+- A query's service reads in a read-only transaction.
+- As each transaction opens, it sets `app.account_id`. For a command, it also sets `app.command_id`
+  and marks the command written, in the same transaction.
+
+## The command log
+
+| Table | Holds |
+|---|---|
+| `command` | The id, which is the `Idempotency-Key`; the name; the actor (kind, person, device); the account and venue; when it happened and when it was received; a hash of the request; its state; its result |
+| `command_change` | The command's id, the table, the row's id, and the row before and after, as JSON |
+
+- Every command that changes an account's data is logged, whatever started it. A command with no
+  account, such as signing in, isn't logged; the identity tables keep when it happened.
+- A command is logged under its use case's permission name, such as `identity:invites:issue`. Once
+  commands are logged under a name, the name is permanent.
+- `command_change` is written by a trigger on every customer table, attached by `afterMigrate.sql`.
+  Every customer table has a single `id` primary key, a UUIDv7, so a change always names its row.
+- A write outside a command fails: the trigger refuses when `app.command_id` isn't set. Migrations run
+  as `lume_owner` and aren't logged.
+- The log is kept while the account is open, and deleted with it. Deleting a row for retention also
+  deletes its change rows (see `retention.md`). A command's result is cleared after 24 hours.
+
+## Idempotency
+
+- Every request that changes something carries an `Idempotency-Key`: a UUIDv7 the client makes when
+  the person acts, and reuses on every retry. The generated client does this itself. A request without
+  one is refused with a 400, `request.idempotency_key.missing`.
+- A command started by a listener takes its id from the event and the listener, so an event delivered
+  twice runs its command once.
+- The request's hash is taken over the command as parsed, written out in a fixed form. The same key
+  with a different request is refused with a 422, `command.id_reused`.
+- Before the use case runs, the dispatcher claims the id, committed on its own. A retry gets an
+  answer from the claim:
+
+  | The claim is | The retry gets |
+  |---|---|
+  | Done | The stored result |
+  | Running | A 409, `command.in_progress`, with `Retry-After: 1` |
+  | Written, with no result: the API stopped in between | A 409, `command.already_done`; the app reloads |
+  | Running for over a minute, with nothing written | A new run |
+
+- If the use case fails, the claim is removed, so a retry can run.
+
+## Versions
+
+- Every entity has a `version`, starting at 1. The API raises it by one on every change, in the same
+  statement that checks it.
+- A command that replaces what the person saw carries the `version` it was based on, as a field of
+  its command object. A command that states a fact, such as turning a product on, doesn't.
+- A version that moved on is refused with a 409, `conflict.stale`.
+
+## Undo
+
+- An undoable use case implements `Undoable`, whose `undo(commandId)` returns the command that undoes
+  it.
+- An undo is a use case of its own: its own permission, its own log entry, its own events. It reads
+  the original command's change rows, and refuses in its domain's words, such as
+  `identity.invite.already_used`.
+- `POST /accounts/{accountId}/commands/{commandId}/undo` calls `Dispatcher.undo`, which:
+  1. finds the command in the log, in that account, or answers 404;
+  2. finds the use case that ran it; if that use case isn't `Undoable`, it refuses with a 422,
+     `command.not_undoable`;
+  3. sends the command that `undo` returned.
+- Other modules follow an undo through its ordinary events. Rows are never put back generically.

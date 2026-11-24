@@ -28,7 +28,8 @@ What a person may do, and how the API checks it.
   doesn't.
 - The machinery every use case runs in checks the actor's roles before the use case starts, and
   refuses with a 403.
-- A use case open to anyone declares `Public`, so every open door can be found by searching for it.
+- Every use case has a named permission, queries included. What a caller with no credentials may do
+  is the Anonymous actor's permissions, listed in one place in code.
 - A rule about whose thing it is, such as staff seeing only their own shifts, lives inside the use
   case, as a rule of the domain.
 - Admin use cases declare `Admin`, which only the admin actor holds; the admin actor holds nothing

@@ -49,7 +49,7 @@ on an open stream, costs almost nothing while it does.
   | 401 | Sign in again |
   | 403 | Not allowed |
   | 404 | Not found |
-  | 409 | Changed by someone else since it was read |
+  | 409 | A conflict: changed since it was read, or the command is still running or already done. The `code` says which |
   | 422 | Refused: the `code`, or the `errors` per field |
   | 429, 503 | Try again later, after `Retry-After` |
 
