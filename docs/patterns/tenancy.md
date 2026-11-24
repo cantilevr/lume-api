@@ -17,9 +17,11 @@ holds every query to it.
 ## Row-level security
 
 - Every query is held to one account by a policy on its table, as well as by its own filter.
-- At the start of each transaction, the machinery sets `app.account_id` to the account from the path,
-  with `set_config(..., true)`, so the setting ends with the transaction. A transaction sees one
-  account's rows, or none.
+- At the start of each transaction, the machinery sets `app.account_id` to the account the service
+  is acting on, with `set_config(..., true)`, so the setting ends with the transaction. A service
+  that acts on an account takes it as an argument, so which account a transaction serves is visible
+  in the call; for a request, it's the account in the path. A transaction sees one account's rows,
+  or none.
 - `membership` is also visible to its person. A transaction that reads a person's memberships across
   accounts sets `app.person_id` instead, and sees only that person's memberships.
 - Reading a setting that wasn't set fails with an error, so a forgotten setting is loud, never an empty

@@ -58,7 +58,7 @@ sequenceDiagram
   call that must happen because the change happened, such as an email, goes through an event, after
   the commit.
 - A query's service reads in a read-only transaction.
-- As each transaction opens, it sets `app.account_id`. For a command, it also sets `app.command_id`
+- As each transaction opens, it sets `app.account_id` to the account the service was given. For a command, it also sets `app.command_id`
   and marks the command written, in the same transaction.
 
 ## The command log
