@@ -51,5 +51,7 @@ Roles are values written in code, not rows. The tables themselves are drawn with
   is the Anonymous actor's permissions, listed in one place in code.
 - A rule about whose thing it is, such as staff seeing only their own shifts, lives inside the use
   case, as a rule of the domain.
-- Admin use cases declare `Admin`, which only the admin actor holds; the admin actor holds nothing
-  else.
+- Admin use cases have their own named permissions, like any other. The Admin actor holds exactly
+  those, listed in code, and no role ever holds them.
+- A few permissions apply outside any account, such as listing the accounts one belongs to. The
+  Person actor holds them, listed in code, beside what their roles grant.

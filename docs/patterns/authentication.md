@@ -7,9 +7,9 @@ permission check, the command log and the use cases only ever ask which actor it
 
 | Kind | Is | Comes with |
 |---|---|---|
-| Person | Someone signed in with their own session | Foundation |
+| Person | Someone signed in with their own session. Holds what their roles grant, and a short list of their own | Foundation |
 | Device | A shared device signed in for a venue, and the person whose PIN is entered on it, if any | Floor release |
-| Admin | lume, through `lume-cli`'s API key | Foundation |
+| Admin | lume, through `lume-cli`'s API key. Holds the admin permissions, and nothing else | Foundation |
 | Anonymous | Anyone with no credentials: a guest at a table in `lume-guest`, a wine buyer, someone signing in. Holds the open permissions | Foundation |
 | Guest | A guest signed in to a restaurant's app. Holds the open permissions, and their own | Restaurant apps release |
 | System | lume itself, running a job on schedule. Holds only the permissions jobs need | Foundation |
