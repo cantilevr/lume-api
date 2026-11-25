@@ -22,6 +22,9 @@ The API is one Spring Modulith application, made of modules:
   anything reaches past them.
 - Modules depend on each other one way, with no cycles.
 - A module links to another's data by id only.
+- A front door's types are its own, never the domain's. A value type other modules need, such as
+  `identity`'s `PersonName`, is copied into the front door with the same rules, and the `Api`'s
+  implementation maps it to the domain's. A test checks that both copies refuse the same values.
 - A service calls another module's `Api`. A call that changes something joins the service's
   transaction (see `events.md`).
 - A module's `Api` is implemented by a class in its `application/`, which calls that module's

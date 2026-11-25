@@ -63,8 +63,7 @@ classDiagram
   InviteOwner --> AccountStore
 ```
 
-`PersonName` comes from `identity`'s front door, beside `IdentityApi`, since `account` may use nothing
-else of `identity`'s.
+`PersonName` is the copy in `identity`'s front door, beside `IdentityApi` (see `modules.md`).
 
 ## Refusals
 
