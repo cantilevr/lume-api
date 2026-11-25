@@ -1,0 +1,168 @@
+# identity: application
+
+What the use cases call, and what the module offers other modules. Each use case's own classes are in
+its file under `use-cases/`.
+
+## The front door
+
+```mermaid
+classDiagram
+  class IdentityApi {
+    <<interface>>
+    +accountOwnedBy(email) AccountId?
+    +inviteOwner(account, email, name, language)
+    +accountsOf(person) List~AccountId~
+    +ownersOf(account) List~Email~
+    +person(id) PersonSummary
+    +issueLink(link) IssuedLink
+  }
+  class PersonSummary {
+    +PersonId id
+    +PersonName name
+    +Email email
+    +Language language
+  }
+  class IssuedLink {
+    +String token
+    +LinkPurpose purpose
+    +Instant expiresAt
+  }
+  class PersonName {
+    <<value class, front door copy>>
+    +String value
+    +of(raw)$ PersonName
+  }
+  class LinkPurpose {
+    <<enum, front door copy>>
+    SIGN_IN
+    INVITE
+  }
+  class SignInLinkRequested {
+    <<Event>>
+    +EventHeader header
+    +PersonId person
+    +MagicLinkId link
+    +LinkPurpose purpose
+    +AccountId? account
+  }
+  IdentityApi ..> PersonSummary
+  IdentityApi ..> IssuedLink
+```
+
+`PersonName` and `LinkPurpose` are the front door's copies of the domain's, mapped by
+`IdentityApiImpl` (see `modules.md`). `SignInLinkRequested` is a plain `Event`: it's raised outside any
+account when someone asks for a link, and inside one by an invite, which sets `account`.
+
+## Services, ports, permissions and the Api's implementation
+
+```mermaid
+classDiagram
+  class IdentityPermissions {
+    <<object>>
+    SIGN_IN_LINKS_REQUEST
+    SESSIONS_OPEN
+    SESSIONS_END
+    ME_VIEW
+    ME_CHANGE_LANGUAGE
+    LINKS_DELETE_DEAD
+    SESSIONS_DELETE_ENDED
+  }
+  class PersonStore {
+    <<Transactional>>
+    -Clock clock
+    +requestSignInLink(email) @OutsideAccount
+    +changeLanguage(person, language) Person @OutsideAccount
+    +inviteOwner(@InAccount account, email, name, language)
+  }
+  class PersonReader {
+    <<ReadOnly>>
+    +get(person) Person @OutsideAccount
+    +accountOwnedBy(email) AccountId? @OutsideAccount
+    +accountsOf(person) List~AccountId~ @OutsideAccount
+    +ownersOf(account) List~Email~ @OutsideAccount
+    +roleIn(person, account) Role? @OutsideAccount
+  }
+  class LinkStore {
+    <<Transactional>>
+    -Clock clock
+    +issue(link) IssuedLink @OutsideAccount
+    +deleteDead() @OutsideAccount
+  }
+  class SessionStore {
+    <<Transactional>>
+    -Clock clock
+    +signIn(token, userAgent) Token @OutsideAccount
+    +signOut(session) @OutsideAccount
+    +touch(session) @OutsideAccount
+    +deleteEnded() @OutsideAccount
+  }
+  class SessionReader {
+    <<ReadOnly>>
+    +active(tokenHash) Session? @OutsideAccount, deciding with isActive
+  }
+  class PersonRepository {
+    <<interface>>
+  }
+  class MembershipRepository {
+    <<interface>>
+  }
+  class MagicLinkRepository {
+    <<interface>>
+  }
+  class SessionRepository {
+    <<interface>>
+  }
+  class IdentityApiImpl {
+    +accountOwnedBy(email) AccountId?
+    +inviteOwner(account, email, name, language)
+    +accountsOf(person) List~AccountId~
+    +ownersOf(account) List~Email~
+    +person(id) PersonSummary
+    +issueLink(link) IssuedLink
+    +allows(actor, account, permission) Boolean
+  }
+  PersonStore --> PersonRepository
+  PersonStore --> MembershipRepository
+  PersonStore --> MagicLinkRepository
+  PersonStore --> TransactionLocks
+  PersonStore --> EventPublisher
+  PersonReader --> PersonRepository
+  PersonReader --> MembershipRepository
+  LinkStore --> MagicLinkRepository
+  SessionStore --> MagicLinkRepository
+  SessionStore --> SessionRepository
+  SessionReader --> SessionRepository
+  IdentityApiImpl --> PersonStore
+  IdentityApiImpl --> PersonReader
+  IdentityApiImpl --> LinkStore
+  IdentityApiImpl ..|> IdentityApi
+  IdentityApiImpl ..|> PermissionGate
+```
+
+- `inviteOwner` and `accountOwnedBy`, when called from `account`'s invite, join its transaction; their
+  markers apply only when they open one themselves.
+- `allows` grants a permission the actor's own list holds. For a `PersonActor` in an account, it also
+  reads their membership's role there, on every check, and grants what the role grants.
+- `IdentityPermissions` is in `application/permission/`; `IdentityApiImpl` in `application/api/`.
+
+## Views
+
+```mermaid
+classDiagram
+  class MeView {
+    +PersonId id
+    +String name
+    +Email email
+    +Language language
+  }
+```
+
+## Error codes
+
+| Constant | Code | Params |
+|---|---|---|
+| `EMAIL_UNKNOWN` | `identity.email.unknown` | None |
+| `LINK_TOO_SOON` | `identity.link.too_soon` | `retryAfter`: seconds |
+| `LINK_INVALID` | `identity.link.invalid` | None |
+| `NAME_TOO_LONG` | `identity.person.name_too_long` | `max`: 80 |
+| `NAME_REQUIRED` | `identity.person.name_required` | None |

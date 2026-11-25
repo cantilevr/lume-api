@@ -99,6 +99,12 @@ flowchart LR
   placing a booking on a table. It takes them as arguments and calls nothing.
 - **A use case** is one class with one function, taking its own command or query object. It calls
   services only, in order, and is reached only through the `Dispatcher` (see `commands.md`).
+- **Commands only load and save; queries and jobs may query.** On the write path, a repository finds
+  things by what they are, never by a rule: by id or a unique key, or everything one owner has, such as
+  a person's links. It inserts, updates with the version check, and deletes one. The domain decides
+  among what was loaded. Queries and jobs may also query by any criteria, page, count and join, and jobs
+  may delete or update in bulk. A job's bulk write that repeats a domain rule, such as which links are
+  dead, has a test checking it agrees with the domain.
 - **Mapping** lives outside the domain: a class converts from and to a domain object itself, such as
   `AccountView.from(account, logoUrl)`, and the domain knows nothing of it.
 - **A service** is a concrete class. A `@Transactional` one loads through ports, lets the domain

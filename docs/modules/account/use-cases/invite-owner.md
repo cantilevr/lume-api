@@ -121,7 +121,7 @@ sequenceDiagram
   St->>Repo: insert or update the account
   Repo->>DB: the account and its product rows, and the trigger records them
   St->>Id: inviteOwner(account, email, ownerName, language), joining the transaction
-  Id->>DB: the person if new, their OWNER membership if missing, and SignInLinkRequested
+  Id->>DB: the person if new, their OWNER membership if missing, a requested invite link, and SignInLinkRequested
   St->>DB: commit
   St-->>UC: Invited
   UC-->>D: Invited
