@@ -28,6 +28,7 @@ What concerns only the API. What concerns more than one repo is in `lume-backlog
 | [Live updates](patterns/live-updates.md) | How devices see changes as they happen |
 | [Offline](patterns/offline.md) | What every endpoint does so a client can work offline |
 | [Files](patterns/files.md) | How files are uploaded, accepted and read |
-| [Logging](patterns/logging.md) | What a log line holds, levels, what is logged, personal data, errors to Sentry and tracing |
+| [Logging](patterns/logging.md) | What a log line holds, levels, what is logged, personal data, errors to Sentry |
+| [Tracing](patterns/tracing.md) | Spans, the trace id clients see, and traces that continue through events |
 
 The other docs are not written yet.

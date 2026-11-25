@@ -19,4 +19,5 @@ module's answer, it declares an interface that module implements. Drawn as Found
 | [Errors](errors.md) | Refusals, error codes, `Fields`, problem details |
 | [Files](files.md) | `FileStore`, file types, rules and keys |
 | [Jobs and the clock](jobs.md) | Jobs, `AccountDirectory`, the clock, and Foundation's jobs |
-| [Logging and tracing](logging.md) | The log context, the request line, masking, outside calls, and traces |
+| [Logging](logging.md) | The log context, the request line, masking, outside calls |
+| [Tracing](tracing.md) | The trace id header, observations, and traces through events |

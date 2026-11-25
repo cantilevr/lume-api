@@ -35,7 +35,7 @@ scope ends.
 | `causedBy` | `command:0193...` | `Listening`, for a listener's command: the command whose event started it |
 | `listener` | `sign-in-link` | `Listening`, while a listener runs |
 | `job` | `sweep-unused-logos` | `Jobs`, while a job runs |
-| `traceId`, `spanId` | | Micrometer Tracing (see Tracing) |
+| `traceId`, `spanId` | | Micrometer Tracing (see `tracing.md`) |
 
 ## Levels
 
@@ -92,27 +92,9 @@ command, since the request's line and the command log cover it.
 
 - Every ERROR line becomes a Sentry event, through Sentry's Logback appender. The context fields
   become its tags, and the INFO and WARN lines before it its breadcrumbs.
-- Sentry's own capture of web exceptions, and its performance tracing, are off.
+- Sentry's own capture of web exceptions, and its performance tracing, are off. Its events carry
+  `traceId` as a tag, linking each error to its trace.
 - Sentry's `release` is the image's git commit.
 - The API's Sentry key is rate-limited in Sentry's project settings, so a looping bug can't use up
   the month's allowance.
 - Locally there's no key, and nothing is sent.
-
-## Tracing
-
-- Every request is traced, through Micrometer Tracing and OpenTelemetry. Spans go to Alloy, which
-  sends them to Grafana Cloud. Health checks and metrics collection aren't traced.
-- The spans: the request; each use case, made by the dispatcher through Micrometer's Observation
-  API and named after its use case; each SQL statement; each outgoing HTTP call.
-- An incoming `traceparent` is ignored: the API starts its own trace. The response returns the
-  trace id in `Lume-Trace-Id`, which clients show when something goes wrong.
-- An event's header carries the publishing span's `traceparent`, so a listener's span continues
-  the request's trace, even on a retry. A job run starts its own trace.
-
-```mermaid
-flowchart LR
-  req[Request<br/>identity:invites:issue] --> cmd[Use case span<br/>commandId]
-  cmd --> sql[SQL spans]
-  cmd -->|event, with traceparent| lis[Listener<br/>causedBy = commandId]
-  lis --> resend[Resend call<br/>externalId]
-```
