@@ -28,3 +28,4 @@ classDiagram
 | Clear results | `shared` | Hourly | Command results over 24 hours old, account by account |
 | Retry events | `shared` | Every minute | Undelivered events that are due |
 | Delete delivered events | `shared` | Daily | Events delivered over 90 days ago |
+| Delete unused files | `account` | Daily | Logos no account points to, for over a day |

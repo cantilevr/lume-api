@@ -36,6 +36,8 @@ on an open stream, costs almost nothing while it does.
   calling the entity.
 - A patch that changes nothing still checks the `version`, answers with the current state, and
   writes nothing.
+- A `DELETE` that needs a version takes it in the query string, `?version=7`, since some proxies drop
+  a `DELETE`'s body.
 
 ## Errors
 

@@ -31,7 +31,12 @@ sequenceDiagram
 - A file enters lume only when a command accepts it. The command reads the file's size and first
   bytes, refuses it with a field error (such as `account.logo.wrong_type`) if they don't match the
   rules, and copies it to its final key. The type the app declared is never trusted.
+- A pending key belongs to its account: `pending/accounts/<accountId>/<uuid>`. A command refuses a
+  key from another account's prefix as not uploaded.
 - Anything under `pending/` isn't lume's data yet. Spaces deletes it after a day, by a lifecycle rule.
+- A file no row points to any more (replaced, removed, or copied by a command that then failed) is
+  deleted by its module's daily job, which lists the module's files and deletes those unreferenced
+  for over a day. Commands never delete files themselves.
 - The Spaces bucket allows uploads from `app.<domain>` through CORS.
 - Whether Spaces can enforce the size at upload time is checked when this is built; if not, the
   command's check catches it.

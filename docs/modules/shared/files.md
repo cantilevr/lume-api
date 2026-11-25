@@ -37,7 +37,7 @@ classDiagram
     +Instant expiresAt
   }
   class FileKeys {
-    +pending()$ FileKey
+    +pending(account)$ FileKey
     +final(account, module, type)$ FileKey
   }
   FileRules ..> FileType
@@ -46,5 +46,5 @@ classDiagram
 
 - `FileType` recognises a file by its first bytes, never by its name or declared type.
 - Each module declares the `FileRules` of its kinds of file.
-- Keys are `pending/<uuid>` until accepted, then `accounts/<accountId>/<module>/<uuid>.<ext>`, so an
+- Keys are `pending/accounts/<accountId>/<uuid>` until accepted, then `accounts/<accountId>/<module>/<uuid>.<ext>`, so an
   account's files are one prefix.
