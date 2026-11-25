@@ -15,6 +15,7 @@ What concerns only the API. What concerns more than one repo is in `lume-backlog
 |---|---|
 | [Modules](patterns/modules.md) | What a module is, how modules use each other, and how one is laid out inside |
 | [Requests](patterns/requests.md) | Paths, bodies, headers and errors |
+| [Paging](patterns/paging.md) | Cursors, the page's shape, sorting, totals and filters |
 | [Authentication](patterns/authentication.md) | Actors, sessions, magic links and the admin key |
 | [Permissions](patterns/permissions.md) | Permissions, roles, and how the API checks them |
 | [Tenancy](patterns/tenancy.md) | Which tables carry the account, row-level security, database roles, products that are off |
