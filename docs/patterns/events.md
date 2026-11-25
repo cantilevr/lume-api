@@ -14,27 +14,29 @@ How modules react to each other: what an event holds, and how it's published, de
 
 - An event is a class in its module's `events/`, named in the past tense: `ProductTurnedOn`.
 - An event that happens in an account is an `AccountEvent`; one outside any account, such as
-  `SignInLinkRequested`, is an `Event`. Every event holds a header, followed by its own ids:
+  `SignInLinkRequested`, is an `Event`. `AccountEvent` extends `Event`. Every event holds a header,
+  followed by its own ids:
 
   ```kotlin
   data class ProductTurnedOn(
-      override val header: AccountEventHeader,
+      override val header: EventHeader,
       val product: Product,
   ) : AccountEvent
   ```
 
-  An `AccountEvent`'s header:
+  There is one header type, `EventHeader`:
 
   | Header field | For |
   |---|---|
-  | `accountId` | The listener's transaction and policies |
-  | `venueId`, when it happened in a venue | The same, for venue data |
   | `actor` | The listener's command is logged with the actor who caused it |
-  | `commandId` | The command that published it, recorded as the cause of the listener's command |
-  | `occurredAt` | When that command happened, as in its log entry: for a command made offline, when it was made, not when it arrived. The listener's command takes it as its own |
+  | `occurredAt` | When the command happened, as in its log entry: for a command made offline, when it was made, not when it arrived. The listener's command takes it as its own |
+  | `accountId`, in an account | The listener's transaction and policies |
+  | `venueId`, in a venue | The same, for venue data |
+  | `commandId`, in an account | The command that published it, recorded as the cause of the listener's command |
 
-  An `Event`'s header holds only `actor` and `occurredAt`. A listener's command for it has no account,
-  so it is neither claimed nor logged.
+  An `AccountEvent` checks when it's made that its header has an account and a command, and fails
+  loudly if not. A listener's command for a plain `Event` has no account, so it is neither claimed nor
+  logged.
 
 - Events carry ids only, never secrets or personal data. A listener that needs a name or an email
   reads it through the owning module's `Api`, and so always gets the current value.
@@ -42,8 +44,8 @@ How modules react to each other: what an event holds, and how it's published, de
 ## Publishing
 
 - An event is published by a `@Transactional` service, inside its transaction, through the
-  `EventPublisher` port, which fills in the header from the running command:
-  `events.publish { header -> ProductTurnedOn(header, product) }`.
+  `EventPublisher` port. `header()` builds the header from the running call, and `publish` takes any
+  event: `events.publish(ProductTurnedOn(events.header(), product))`.
 - Spring Modulith's event registry stores it in the same transaction as the change, so the change and
   its delivery are saved together.
 
