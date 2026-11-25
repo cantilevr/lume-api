@@ -1,0 +1,30 @@
+# Jobs and the clock
+
+```mermaid
+classDiagram
+  class Jobs {
+    +run(name, block)
+  }
+  class AccountDirectory {
+    <<interface>>
+    +openAccounts() List~AccountId~
+  }
+  class ClockConfig {
+    +clock() Clock
+  }
+  Jobs ..> CurrentCall : sets SystemActor and now
+  Jobs ..> AccountDirectory : implemented by account
+```
+
+- A job is a method in a module's `adapter/job/`, with `@Scheduled` and ShedLock's
+  `@SchedulerLock`. Its body runs inside `jobs.run(name) { ... }` and sends commands through the
+  dispatcher.
+- `ClockConfig` is the one place the real clock is made; tests replace it.
+
+| Job | Lives in | Runs | Does |
+|---|---|---|---|
+| Delete dead links | `identity` | Daily | Links used, cancelled or expired over a day ago |
+| Delete ended sessions | `identity` | Daily | Sessions ended over 30 days ago |
+| Clear results | `shared` | Hourly | Command results over 24 hours old, account by account |
+| Retry events | `shared` | Every minute | Undelivered events that are due |
+| Delete delivered events | `shared` | Daily | Events delivered over 90 days ago |
