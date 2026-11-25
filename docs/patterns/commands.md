@@ -43,9 +43,11 @@ sequenceDiagram
   command.
 - It finds the use case by the command's or query's type, from a map built at startup from every
   `UseCase`. A command declares its result's type, so results stay typed.
+- A command or query about an account implements `ForAccount`, carrying its `account`; that's how
+  the dispatcher knows which account to check, claim and log under.
 - Before the use case runs, it checks the permission (`permissions.md`), the product
-  (`tenancy.md`), and that the account is open (`retention.md`). For a command, it also claims the id (see Idempotency). A query is never claimed or
-  logged.
+  (`tenancy.md`), and that the account is open (`retention.md`). For a command that names its
+  account, it also claims the id (see Idempotency). A query is never claimed or logged.
 
 ## Services and transactions
 
@@ -58,8 +60,9 @@ sequenceDiagram
   call that must happen because the change happened, such as an email, goes through an event, after
   the commit.
 - A query's service reads in a read-only transaction.
-- As each transaction opens, it sets `app.account_id` to the account the service was given. For a command, it also sets `app.command_id`
-  and marks the command written, in the same transaction.
+- As each transaction opens, it sets `app.account_id` to the account the service was given. For a
+  command, it also sets `app.command_id` and marks the command written, in the same transaction. A
+  command that wasn't claimed gets its log entry there, under that account.
 
 ## The command log
 
@@ -68,9 +71,14 @@ sequenceDiagram
 | `command` | The id, which is the `Idempotency-Key`; the name; the actor (kind, person, device); the account and venue; when it happened (see `offline.md`) and when it was received; the command whose event caused it, if any; a hash of the request; its state; its result |
 | `command_change` | The command's id, the table, the row's id, and the row before and after, as JSON |
 
-- Every command that changes an account's data is logged, whatever started it. A command with no
-  account, such as signing in, is neither claimed nor logged, and its `Idempotency-Key` is ignored;
-  the identity tables keep when it happened.
+- A command is claimed if it names its account, and logged whenever it writes to one, whatever
+  started it.
+- A command that doesn't name its account isn't claimed, and its `Idempotency-Key` is ignored, so a
+  retry runs it again. It's only made this way when running twice is harmless. The invite is one: it
+  finds or creates its account, and is logged under it when its writing transaction opens; a retry
+  sends a fresh link.
+- A command that never writes to an account, such as signing in, leaves no log entry; the identity
+  tables keep when it happened.
 - A command is logged under its use case's permission name, such as `identity:invites:issue`. Once
   commands are logged under a name, the name is permanent.
 - `command_change` is written by a trigger on every customer table, attached by `afterMigrate.sql`.
