@@ -46,7 +46,7 @@ classDiagram
   class AccountStore {
     <<Transactional>>
     -Clock clock
-    +invite(@InAccount id, email, name, language, expectsNew) Invited
+    +invite(@InAccount id, command, expectsNew) Invited
     +changeDetails(@InAccount id, version, name, whatsapp) Account
     +changeLogo(@InAccount id, version, logo) Account
     +removeLogo(@InAccount id, version) Account
@@ -110,8 +110,7 @@ nothing from `application/`. `AccountPermissions` is in `application/permission/
 | `NAME_TOO_LONG` | `account.name.too_long` | `max`: 80 |
 | `NAME_REQUIRED` | `account.name.required` | None |
 | `WHATSAPP_INVALID` | `account.whatsapp.invalid` | None |
-| `PRODUCT_UNKNOWN` | `account.product.unknown` | `product`: the key sent |
-| `NOT_A_PRODUCT` | `account.product.not_a_product` | `product`: the key sent |
+| `PRODUCT_UNKNOWN` | `account.product.unknown` | `product`: the key sent, which isn't a product's |
 | `INVITE_IN_PROGRESS` | `account.invite.in_progress` | None |
 | `LOGO_WRONG_TYPE` | `account.logo.wrong_type` | `allowed`: the types |
 | `LOGO_TOO_LARGE` | `account.logo.too_large` | `max`: 2097152, in bytes |

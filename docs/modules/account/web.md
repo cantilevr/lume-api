@@ -20,10 +20,20 @@ classDiagram
     +GET /admin/accounts
   }
   class InviteRequest {
+    +InvitePerson person
+    +InviteAccount account
+  }
+  class InvitePerson {
     +String email
     +String? name
     +String? language
   }
+  class InviteAccount {
+    +String? name
+    +List~String~? products
+  }
+  InviteRequest --> InvitePerson
+  InviteRequest --> InviteAccount
   class ChangeAccountDetailsRequest {
     +Long version
     +Change~String~ name
@@ -55,6 +65,7 @@ classDiagram
   class InvitedResponse {
     +String account
     +Boolean created
+    +List~String~ products
   }
   class UploadResponse {
     +String url

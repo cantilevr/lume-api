@@ -45,6 +45,6 @@ its file doesn't repeat.
 | Function | For |
 |---|---|
 | `accountOwnedBy(email)` | Inviting: the account the email owns, if any |
-| `inviteOwner(accountId, email, language)` | Inviting: the person, their `OWNER` membership and the link, in the invite's transaction |
+| `inviteOwner(accountId, email, name, language)` | Inviting: the person, their `OWNER` membership and the link, in the invite's transaction |
 | `accountsOf(person)` | Listing a person's accounts |
 | `ownersOf(accountId)` | Listing every account |

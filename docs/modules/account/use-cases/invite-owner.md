@@ -2,10 +2,11 @@
 
 ## What it does
 
-lume invites the owner of a customer. If the email owns no account yet, it creates
-one with the given name, the person if they're new to lume, and their `OWNER` membership. Then it sends
-them a link that signs them in. If the email already owns an account, it creates nothing, and sends a
-new link that cancels the previous one: that's how an invite is resent.
+lume invites a customer's owner. If the email owns no account yet, it creates the account with its
+name, the person with their name if they're new to lume, and their `OWNER` membership. It turns on the
+products given, then sends the owner a link that signs them in. If the email already owns an account,
+it creates nothing new: it turns on any products given that aren't on yet, and sends a new link that
+cancels the previous one, which is how an invite is resent.
 
 ## Who
 
@@ -15,20 +16,27 @@ new link that cancels the previous one: that's how an invite is resent.
 
 `POST /admin/invites`
 
+```json
+{
+  "person": {"email": "ana@casa.pt", "name": "Ana Ferreira", "language": "pt"},
+  "account": {"name": "Casa Ferreira", "products": ["cellar", "menu"]}
+}
+```
+
 | Request field | Type | Rule |
 |---|---|---|
-| `email` | Text | Required; a valid email, trimmed and lowercased |
-| `name` | Text | The account's name, 1 to 80 characters. Required when the email owns no account; ignored when it does |
-| `language` | `pt` or `en` | The email's language, and the person's if they're new. Optional, Portuguese by default |
+| `person.email` | Text | Required; a valid email, trimmed and lowercased |
+| `person.name` | Text | 1 to 80 characters, trimmed. Required when the person is new; ignored when they exist |
+| `person.language` | `pt` or `en` | Optional, Portuguese by default |
+| `account.name` | Text | 1 to 80 characters, trimmed. Required when the email owns no account; ignored when it does |
+| `account.products` | A list of product keys | Optional, empty by default. Products already on are left as they are |
 
-It answers 201, with the account's id and `created`, true or false.
+It answers 201, with the account's id, `created`, and the products now on.
 
 ## The command
 
 `InviteOwner.Command : Command<Invited>`. It isn't `ForAccount`: it finds its account as it runs, so it
 isn't claimed, and a retry runs it again (see `commands.md`).
-
-`Invited` holds the account's id and `created`.
 
 ```mermaid
 classDiagram
@@ -39,27 +47,36 @@ classDiagram
   }
   class InviteOwner_Command {
     +Email email
-    +AccountName? name
+    +PersonName? ownerName
     +Language language
+    +AccountName? accountName
+    +Set~Module~ products
   }
-  InviteOwner ..> InviteOwner_Command
   class Invited {
     +AccountId account
     +Boolean created
+    +Set~Module~ products
   }
+  InviteOwner ..> InviteOwner_Command
   InviteOwner ..> Invited
   InviteOwner --> AccountReader
   InviteOwner --> AccountStore
 ```
 
+`PersonName` comes from `identity`'s front door, beside `IdentityApi`, since `account` may use nothing
+else of `identity`'s.
+
 ## Refusals
 
 | Status | Code | When |
 |---|---|---|
-| 422 | `request.invalid`, field `email`: `email.invalid` | Not a valid address, or over 254 characters |
-| 422 | `request.invalid`, field `name`: `account.name.too_long` | Over 80 characters |
-| 422 | `request.invalid`, field `name`: `account.name.required` | The email owns no account, and no name was sent or it's blank. Raised by the use case, after the lookup |
-| 422 | `request.invalid`, field `language`: `language.invalid` | Neither `pt` nor `en` |
+| 422 | `request.invalid`, field `person.email`: `email.invalid` | Not a valid address, or over 254 characters |
+| 422 | `request.invalid`, field `person.name`: `identity.person.name_too_long` | Over 80 characters |
+| 422 | `request.invalid`, field `person.name`: `identity.person.name_required` | The person is new, and no name was sent or it's blank |
+| 422 | `request.invalid`, field `person.language`: `language.invalid` | Neither `pt` nor `en` |
+| 422 | `request.invalid`, field `account.name`: `account.name.too_long` | Over 80 characters |
+| 422 | `request.invalid`, field `account.name`: `account.name.required` | The email owns no account, and no name was sent or it's blank |
+| 422 | `request.invalid`, field `account.products[i]`: `account.product.unknown` | Not a product's key |
 | 409 | `account.invite.in_progress` | Another invite for the same email created its account while this one waited. The client retries, and the retry resends the link |
 
 ## The flow
@@ -67,7 +84,7 @@ classDiagram
 ```mermaid
 sequenceDiagram
   autonumber
-  participant CLI as Admin client
+  participant C as Admin client
   participant Ctl as AdminAccountController
   participant D as Dispatcher
   participant G as PermissionGate
@@ -78,8 +95,8 @@ sequenceDiagram
   participant Id as IdentityApi
   participant Repo as AccountRepository
   participant DB as Postgres
-  CLI->>Ctl: POST /admin/invites, with X-Api-Key
-  Ctl->>Ctl: Fields builds Email, AccountName and Language, collecting refusals
+  C->>Ctl: POST /admin/invites, with X-Api-Key
+  Ctl->>Ctl: Fields builds the value types, collecting refusals
   Ctl->>D: send(InviteOwner.Command)
   D->>G: allows(AdminActor, no account, account:owners:invite)
   G-->>D: yes
@@ -87,10 +104,10 @@ sequenceDiagram
   UC->>Rd: accountOwnedBy(email)
   Rd->>Id: accountOwnedBy(email)
   Id-->>UC: the account, or none
-  alt none, and no name
-    UC-->>Ctl: Invalid, field name: account.name.required
+  alt none, and no account name
+    UC-->>Ctl: Invalid, field account.name: account.name.required
   end
-  UC->>St: invite(the account or a new id, email, name, language)
+  UC->>St: invite(the account or a new id, the command)
   St->>TM: open the transaction, in that account
   TM->>DB: set app.account_id and app.command_id, log the command
   St->>DB: locks.lock(INVITE_EMAIL, email), held until commit
@@ -99,16 +116,18 @@ sequenceDiagram
     St-->>Ctl: Conflict, account.invite.in_progress, and the transaction rolls back
   end
   opt the account is new
-    St->>Repo: insert(Account.open(id, name, now))
-    Repo->>DB: insert the account, and the trigger records it
+    St->>St: Account.open(id, name, now)
   end
-  St->>Id: inviteOwner(account, email, language), joining the transaction
+  St->>St: account.turnOn(each product)
+  St->>Repo: insert or update the account
+  Repo->>DB: the account and its product rows, and the trigger records them
+  St->>Id: inviteOwner(account, email, ownerName, language), joining the transaction
   Id->>DB: the person if new, their OWNER membership if missing, and SignInLinkRequested
   St->>DB: commit
   St-->>UC: Invited
   UC-->>D: Invited
   D-->>Ctl: Invited
-  Ctl-->>CLI: 201, the account's id and created
+  Ctl-->>C: 201, the account's id, created, and its products
 ```
 
 After the commit, `notification` hears `SignInLinkRequested` and sends the email; that flow is in
