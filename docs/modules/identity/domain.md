@@ -93,7 +93,9 @@ classDiagram
 
 - `PersonName` is 1 to 80 characters, trimmed.
 - A link is requested with no token. `issue` stores its token's hash and sets `expiresAt` from its
-  purpose's lifetime: 15 minutes to sign in, 7 days for an invite. It's live while issued, unused,
+  purpose's lifetime. It can issue a link again while it's unused and uncancelled, replacing the token
+  and restarting its lifetime, so an email that failed to send can be retried with a working link. Its
+  lifetimes: 15 minutes to sign in, 7 days for an invite. It's live while issued, unused,
   uncancelled and unexpired; dead once used, cancelled or expired, or requested and never issued for
   over a day.
 - `use` refuses a link that isn't live with `identity.link.invalid`, then marks it used. Saved with the

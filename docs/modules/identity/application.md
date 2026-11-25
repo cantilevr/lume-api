@@ -14,7 +14,7 @@ classDiagram
     +accountsOf(person) List~AccountId~
     +ownersOf(account) List~Email~
     +person(id) PersonSummary
-    +issueLink(link) IssuedLink
+    +issueLink(link) IssuedLink?
   }
   class PersonSummary {
     +PersonId id

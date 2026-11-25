@@ -38,7 +38,7 @@ with the machinery's own codes, listed in `shared`'s errors.
 | `IdentityApi` | `accountsOf(person)`: the accounts the person belongs to | `account`, listing my accounts |
 | `IdentityApi` | `ownersOf(account)`: the owners' emails | `account`, listing every account |
 | `IdentityApi` | `person(id)`: `PersonSummary`, with name, email and language | `notification`, addressing the email |
-| `IdentityApi` | `issueLink(link)`: issues a requested link and returns `IssuedLink`, its token and expiry | `notification`, sending the email |
+| `IdentityApi` | `issueLink(link)`: issues the link, or issues it again with a new token if it's unused and uncancelled, and returns `IssuedLink`, its token and expiry; or none if it was cancelled meanwhile | `notification`, sending the email |
 | `PermissionGate` | `allows(actor, account, permission)` | The dispatcher |
 | `SignInLinkRequested` | An event: a link was asked for, with the person, the link, its purpose and, for an invite, the account | `notification` listens |
 
