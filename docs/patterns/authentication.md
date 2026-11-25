@@ -47,14 +47,19 @@ stateDiagram-v2
 
 ## Magic links
 
-- A link works once, and a new link cancels the person's previous one.
-- A sign-in link lasts 15 minutes; an invite lasts 7 days.
+- A link is created when it's asked for, by asking or by an invite, as a *requested* link with no
+  token yet. Creating it cancels the person's previous link.
+- `notification` then issues it, as it sends the email: the token is made, only its hash is stored,
+  and the token goes into the email and nowhere else. A requested link can't be used.
+- An issued link works once. A sign-in link lasts 15 minutes from being issued; an invite, 7 days.
 
 ```mermaid
 stateDiagram-v2
-  [*] --> Live: issued
+  [*] --> Requested: asked for, or invited
+  Requested --> Live: issued, as the email is sent
+  Requested --> Cancelled: a newer link is asked for
   Live --> Used: signed in with
-  Live --> Cancelled: a newer link is issued
+  Live --> Cancelled: a newer link is asked for
   Live --> Expired: 15 minutes pass, or 7 days for an invite
   Used --> [*]: deleted a day later
   Cancelled --> [*]: deleted a day later
@@ -62,11 +67,14 @@ stateDiagram-v2
 ```
 
 - The link opens the web client's sign-in page with the token in its fragment,
-  `app.<domain>/sign-in#token=...`. The web client sends the token to the API, which answers with the session cookie. The token never reaches
-  a server log, and a mail scanner opening the link does not use it up.
+  `app.<domain>/sign-in#token=...`. The web client sends the token to the API, which answers with the
+  session cookie. The token never reaches a server log, and a mail scanner opening the link does not
+  use it up.
 - Asking for a link with an unknown email is refused as a field error on the email,
   `identity.email.unknown`.
-- An email gets at most one link a minute. Asking again sooner answers 429, with `Retry-After`.
+- An email can ask for a sign-in link at most once a minute, measured from its latest sign-in link's
+  creation, under a lock on the email so simultaneous requests queue. Asking again sooner answers 429,
+  `identity.link.too_soon`, with `Retry-After`. Invite links don't count.
 
 ```mermaid
 sequenceDiagram
@@ -78,16 +86,17 @@ sequenceDiagram
   participant R as Resend
   Owner->>BO: types their email
   BO->>Id: asks for a link
-  alt no account has the email
+  Id->>Id: lock the email
+  alt no person has the email
     Id-->>BO: 422, identity.email.unknown on the email field
-  else a link was sent in the last minute
+  else a sign-in link was asked for in the last minute
     Id-->>BO: 429, with Retry-After
   end
-  Id->>Id: publish SignInLinkRequested, with the person's id
-  Id-->>BO: accepted
+  Id->>Id: cancel the live link, create a requested one, publish SignInLinkRequested with its id
+  Id-->>BO: 202, accepted
   Id-)Ntf: SignInLinkRequested, after the commit
-  Ntf->>Id: IdentityApi.issueLink(person), in notification's transaction
-  Id-->>Ntf: the token. The previous link is cancelled, the new one stored as a hash
+  Ntf->>Id: IdentityApi.issueLink(link)
+  Id-->>Ntf: the token, its hash now stored on the link
   Ntf->>R: the email, linking to the web client with the token in the fragment
   R->>Owner: the email
   Owner->>BO: opens the link
