@@ -32,6 +32,8 @@ classDiagram
 ```
 
 - An `AccountEvent` checks when it's made that its header has an account and a command.
+- `Listening` binds the call with the `SystemActor` as its actor, checked by the dispatcher, and the
+  event's actor as `causedBy`, which the command log and new events' headers use.
 - `Listening` sets `CurrentCall` from the event's header, with the listener's command id: a UUIDv5
   derived from the publishing command's id and the listener's name. A redelivery to the same listener
   is then a retry, and each listener gets its own id.

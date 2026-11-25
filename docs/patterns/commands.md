@@ -46,7 +46,10 @@ sequenceDiagram
 - A command or query about an account implements `ForAccount`, carrying its `account`; that's how
   the dispatcher knows which account to check, claim and log under.
 - Before the use case runs, it checks the permission (`permissions.md`), the product
-  (`tenancy.md`), and that the account is open (`retention.md`). For a command that names its
+  (`tenancy.md`), and that the account is open (`retention.md`). A command sent by a listener is checked
+  as the `SystemActor`: the original action was allowed when it was asked for, and what follows is lume
+  carrying it out, within what the system may do. Its log entry and its events still name the actor
+  who caused the event. For a command that names its
   account, it also claims the id (see Idempotency). A query is never claimed or logged.
 
 ## Services and transactions
