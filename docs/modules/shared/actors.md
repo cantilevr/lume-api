@@ -11,6 +11,7 @@ classDiagram
   }
   class PersonActor {
     +PersonId person
+    +SessionId session
   }
   class AdminActor {
     <<object>>
@@ -34,6 +35,7 @@ classDiagram
   CallFilter ..> CurrentCall : binds it around the request
 ```
 
+- `PersonActor` carries the session that made the request, so signing out ends exactly that one.
 - `own` is each kind's own permissions, listed in code. A person's roles add the rest, per account.
 - `CurrentCall` is held in a Java `ScopedValue` (Java 25): bound around the work it belongs to,
   readable anywhere inside, unchangeable partway, and gone when the work ends, so it can never leak
