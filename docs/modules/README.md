@@ -7,7 +7,7 @@ Every module of the API, and how they connect. Each module's own docs are in its
 | [shared](shared/README.md) | What every module uses and no module owns |
 | [account](account/README.md) | A customer: its details and its products |
 | [identity](identity/README.md) | People, memberships, sign-in and permissions |
-| `notification` | The messages the API sends people. Not yet written |
+| [notification](notification/README.md) | The messages the API sends people |
 
 ## How they connect
 
@@ -22,7 +22,7 @@ flowchart BT
   notification --> shared
   account -- "IdentityApi: accountOwnedBy, inviteOwner, accountsOf, ownersOf" --> identity
   notification -- "AccountApi: get" --> account
-  notification -- "IdentityApi: issueLink" --> identity
+  notification -- "IdentityApi: issueLink, person" --> identity
   identity -. "SignInLinkRequested" .-> notification
   identity -. "implements PermissionGate" .-> shared
   account -. "implements ProductGate, AccountDirectory" .-> shared

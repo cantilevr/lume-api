@@ -23,8 +23,10 @@ classDiagram
     +Language language
   }
   class IssuedLink {
+    +MagicLinkId link
     +String token
     +LinkPurpose purpose
+    +Instant issuedAt
     +Instant expiresAt
   }
   class PersonName {
