@@ -7,6 +7,7 @@ classDiagram
     +Instant occurredAt
     +AccountId? accountId
     +CommandId? commandId
+    +String traceparent
   }
   class Event {
     <<interface>>

@@ -91,7 +91,7 @@ classDiagram
   Token ..> TokenHash
 ```
 
-- `PersonName` is 1 to 80 characters, trimmed.
+- `PersonName` is 1 to 80 characters, trimmed. Its `toString()` prints `PersonName(***)`.
 - A link is requested with no token. `issue` stores its token's hash and sets `expiresAt` from its
   purpose's lifetime. It can issue a link again while it's unused and uncancelled, replacing the token
   and restarting its lifetime, so an email that failed to send can be retried with a working link. Its

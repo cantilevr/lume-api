@@ -33,6 +33,7 @@ How modules react to each other: what an event holds, and how it's published, de
   | `accountId`, in an account | The listener's transaction and policies |
   | `venueId`, in a venue | The same, for venue data |
   | `commandId`, in an account | The command that published it, recorded as the cause of the listener's command |
+  | `traceparent` | The listener's span continues the publishing request's trace (see `logging.md`) |
 
   An `AccountEvent` checks when it's made that its header has an account and a command, and fails
   loudly if not. A listener's command for a plain `Event` has no account, so it is neither claimed nor

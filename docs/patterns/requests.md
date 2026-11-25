@@ -21,6 +21,8 @@ on an open stream, costs almost nothing while it does.
 - A body is the request itself, with no envelope around it. What describes the command, rather than
   the thing asked for, goes in headers (see `commands.md`).
 - The one exception is the offline sync endpoint, designed with the POS release.
+- Every response carries `Lume-Trace-Id`, its trace's id, which clients show when something goes
+  wrong (see `logging.md`).
 
 ## Changes
 
