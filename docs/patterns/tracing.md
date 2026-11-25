@@ -15,8 +15,8 @@ the trace id every log line carries (see `logging.md`).
 
 ```mermaid
 flowchart LR
-  req[Request<br/>identity:invites:issue] --> cmd[Use case span<br/>commandId]
+  req[Request<br/>identity:invites:issue] --> cmd[Use case span<br/>command_id]
   cmd --> sql[SQL spans]
-  cmd -->|event, with traceparent| lis[Listener<br/>causedBy = commandId]
-  lis --> resend[Resend call<br/>externalId]
+  cmd -->|event, with traceparent| lis[Listener<br/>caused_by = command_id]
+  lis --> resend[Resend call<br/>external_id]
 ```

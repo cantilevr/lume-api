@@ -44,12 +44,12 @@ classDiagram
   class Listening
   class Jobs
   CallFilter ..> LogContext : actor
-  Dispatcher ..> LogContext : useCase, commandId, accountId
-  Listening ..> LogContext : actor, listener, causedBy
+  Dispatcher ..> LogContext : use_case, command_id, account_id
+  Listening ..> LogContext : actor, listener, caused_by
   Jobs ..> LogContext : actor, job
 ```
 
-- `LogField` holds each context field's name in one place, such as `USE_CASE` with key `useCase`.
+- `LogField` holds each context field's name in one place, such as `USE_CASE` with key `use_case`.
 - `LogContext.with` puts its fields in the MDC, runs the block, and puts the MDC back as it found
   it, so a nested scope can't leave anything behind. `put` adds a field for the rest of the current
   scope; the invite uses it once it has found its account.
