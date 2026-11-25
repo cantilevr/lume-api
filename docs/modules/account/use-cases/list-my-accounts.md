@@ -60,7 +60,7 @@ sequenceDiagram
   G-->>D: yes, one of the person's own
   D->>UC: execute(query), never claimed
   UC->>Rd: idsOf(person), outside any account
-  Rd->>Id: accountsOf(person), which reads by app.person_id
+  Rd->>Id: accountsOf(person), reading the person's memberships
   Id-->>UC: the account ids
   loop each id
     UC->>Rd: get(account), its own read-only transaction in that account

@@ -6,7 +6,7 @@ Every module of the API, and how they connect. Each module's own docs are in its
 |---|---|
 | [shared](shared/README.md) | What every module uses and no module owns |
 | [account](account/README.md) | A customer: its details and its products |
-| `identity` | People, memberships, sign-in and permissions. Not yet written. Open for its design: how it reads by the person (`app.person_id`) inside a transaction another module opened |
+| `identity` | People, memberships, sign-in and permissions. Not yet written. |
 | `notification` | The messages the API sends people. Not yet written |
 
 ## How they connect

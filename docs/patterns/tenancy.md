@@ -20,13 +20,13 @@ holds every query to it.
 - At the start of each transaction, the machinery sets `app.account_id` to the account the service
   is acting on, with `set_config(..., true)`, so the setting ends with the transaction. A service
   that acts on an account takes it as an argument, so which account a transaction serves is visible
-  in the call; for a request, it's the account in the path. A transaction outside any account is marked
-  `@OutsideAccount` on the method. A transaction sees one account's rows,
-  or none.
-- `membership` is also visible to its person. A transaction that reads a person's memberships across
-  accounts sets `app.person_id` instead, and sees only that person's memberships.
-- Reading a setting that wasn't set fails with an error, so a forgotten setting is loud, never an empty
-  result.
+  in the call; for a request, it's the account in the path. A transaction sees one account's rows.
+- A transaction outside any account is marked `@OutsideAccount` on the method, and the hook marks it
+  so in Postgres.
+- Policies compare with `current_account()`, a function from `shared`'s migrations. It raises an
+  error when the transaction is outside any account, and when the setting was never set at all, with
+  a different message for each. Reading a customer table where no account applies is always a bug,
+  and is loud, never an empty result.
 
 ## Database roles
 
@@ -37,9 +37,10 @@ holds every query to it.
 
 - Nothing bypasses the policies. Admin use cases follow the same one-account rule. Jobs that span
   accounts go account by account, each in its own transaction.
-- The one exception is listing every account, with its owners. For the admin actor only, the
-  machinery also sets `app.admin`, and only the `account` and `membership` tables' policies read it,
-  letting every row through. No other table knows the setting.
+- The one exception is listing every account. For the admin actor only, the machinery also sets
+  `app.admin`, and only the `account` table's policy reads it, letting every row through. The policy
+  checks it first, written as a `CASE`, so `current_account()` is never reached for admin. No other
+  table knows the setting.
 
 ## Migrations
 
@@ -54,11 +55,15 @@ holds every query to it.
 
 - Each module's `afterMigrate.sql` runs after its own migrations, over its own schema. It gives every
   table with an `account_id` and no policy yet row-level security and the standard policy.
-- A table that needs another policy, such as `account` or `membership`, writes it in its own migration.
+- A table that needs another policy, such as `account`, writes it in its own migration.
+- `membership` has `account_id` but no policy: it's `identity`'s access-control data, read across
+  accounts by nature and only by `identity`, whose queries filter it themselves. It's the one entry on
+  the list of tables with `account_id` and no policy.
 - Views are created with `security_invoker`, and functions never use `SECURITY DEFINER`, so neither
   runs past the policies.
 - A test against the migrated database fails when:
-  - a table with `account_id` has no policy, or allows an empty `account_id`;
+  - a table with `account_id` has no policy, unless it's on the list of exceptions (`membership`), or
+    allows an empty `account_id`;
   - a table without `account_id` is missing from the list of tables that belong to no account, such
     as `person` and `session`;
   - a view lacks `security_invoker`, or a function uses `SECURITY DEFINER`.

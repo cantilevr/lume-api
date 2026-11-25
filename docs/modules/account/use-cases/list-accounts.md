@@ -61,7 +61,7 @@ sequenceDiagram
   D->>UC: execute(query), never claimed
   UC->>Rd: page(after, limit, count), outside any account
   Rd->>TM: open a read-only transaction
-  TM->>DB: set app.admin, so account and membership show every row
+  TM->>DB: set app.admin, so the account table shows every row
   Rd->>Repo: page by name after the cursor, and the total if asked
   Repo->>DB: where (name, id) after the cursor, limit plus one
   loop each account on the page
