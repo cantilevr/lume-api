@@ -1,0 +1,85 @@
+# account: web
+
+The controllers, and the request and response types they translate. Each controller builds a command or
+query, with `Fields` collecting refusals, and sends it through the dispatcher.
+
+```mermaid
+classDiagram
+  class AccountController {
+    +GET /accounts
+    +GET /accounts/[accountId]
+    +PATCH /accounts/[accountId]
+    +POST /accounts/[accountId]/logo/upload
+    +PUT /accounts/[accountId]/logo
+    +DELETE /accounts/[accountId]/logo
+  }
+  class AdminAccountController {
+    +POST /admin/invites
+    +PUT /admin/accounts/[accountId]/products/[product]
+    +DELETE /admin/accounts/[accountId]/products/[product]
+    +GET /admin/accounts
+  }
+  class InviteRequest {
+    +String email
+    +String? name
+    +String? language
+  }
+  class ChangeAccountDetailsRequest {
+    +Long version
+    +Change~String~ name
+    +Change~String~ whatsapp
+  }
+  class PrepareLogoUploadRequest {
+    +String contentType
+    +Long size
+  }
+  class ChangeLogoRequest {
+    +Long version
+    +String key
+  }
+  class AccountResponse {
+    +String id
+    +String name
+    +String? logoUrl
+    +String? whatsapp
+    +List~String~ products
+    +Long version
+  }
+  class AdminAccountResponse {
+    +String id
+    +String name
+    +List~String~ owners
+    +List~String~ products
+    +Instant openedAt
+  }
+  class InvitedResponse {
+    +String account
+    +Boolean created
+  }
+  class UploadResponse {
+    +String url
+    +String key
+    +Instant expiresAt
+  }
+  class PageResponse~T~ {
+    +List~T~ items
+    +String? next
+    +Long? total
+  }
+  AccountController --> Dispatcher
+  AdminAccountController --> Dispatcher
+  AccountController ..> Fields
+  AdminAccountController ..> Fields
+  AccountController ..> ChangeAccountDetailsRequest
+  AccountController ..> PrepareLogoUploadRequest
+  AccountController ..> ChangeLogoRequest
+  AccountController ..> AccountResponse
+  AccountController ..> UploadResponse
+  AccountController ..> PageResponse
+  AdminAccountController ..> InviteRequest
+  AdminAccountController ..> InvitedResponse
+  AdminAccountController ..> AdminAccountResponse
+  AdminAccountController ..> PageResponse
+```
+
+`RemoveLogo` takes its version from the query string, so it has no request type.

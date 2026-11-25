@@ -20,7 +20,8 @@ holds every query to it.
 - At the start of each transaction, the machinery sets `app.account_id` to the account the service
   is acting on, with `set_config(..., true)`, so the setting ends with the transaction. A service
   that acts on an account takes it as an argument, so which account a transaction serves is visible
-  in the call; for a request, it's the account in the path. A transaction sees one account's rows,
+  in the call; for a request, it's the account in the path. A transaction outside any account is marked
+  `@OutsideAccount` on the method. A transaction sees one account's rows,
   or none.
 - `membership` is also visible to its person. A transaction that reads a person's memberships across
   accounts sets `app.person_id` instead, and sees only that person's memberships.
@@ -40,10 +41,19 @@ holds every query to it.
   machinery also sets `app.admin`, and only the `account` and `membership` tables' policies read it,
   letting every row through. No other table knows the setting.
 
+## Migrations
+
+- Each module migrates its own schema with its own Flyway run and its own history table, from
+  `internal/adapter/persistence/migration/` in its resources. Versions are plain numbers per module:
+  `V1__create_account.sql`.
+- `shared` migrates first, since it holds the command log, the history trigger's function and the
+  policy helpers. The modules follow in any order, since none references another's tables.
+- The locations come from the `Module` enum, for the API and for jOOQ's code generation alike.
+
 ## Policies
 
-- `afterMigrate.sql` runs after every migration. It gives every table with an `account_id` and no
-  policy yet row-level security and the standard policy.
+- Each module's `afterMigrate.sql` runs after its own migrations, over its own schema. It gives every
+  table with an `account_id` and no policy yet row-level security and the standard policy.
 - A table that needs another policy, such as `account` or `membership`, writes it in its own migration.
 - Views are created with `security_invoker`, and functions never use `SECURITY DEFINER`, so neither
   runs past the policies.
@@ -58,7 +68,7 @@ holds every query to it.
 - A use case in a product's module runs only for an account with that product on, checked by the
   machinery from the permission's module, through `ProductGate`, an interface in `shared` that
   `account` implements.
-- A request is refused with a 403 and `account.product.off`. A use case started by a listener is
+- A request is refused with a 403 and `product.off`. A use case started by a listener is
   skipped quietly.
 - The platform modules belong to no product, and always run.
 - A closed account refuses everything but the export and reopening (see `retention.md`).

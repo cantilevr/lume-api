@@ -11,6 +11,11 @@ declares an interface that module implements. Drawn as Foundation builds it.
 | [Use cases and the dispatcher](dispatcher.md) | Commands, queries, use cases, the dispatcher and its gates |
 | [The command log and transactions](command-log.md) | Claims, the log, and how each transaction is set up |
 | [Events](events.md) | Event types, the header, publishing, listening and retries |
+| [Paging](paging.md) | `PageRequest`, `Cursor`, `Page` |
+| [Changes](changes.md) | `Change`, for partial updates |
+| [JSON](json.md) | How requests and responses are read and written |
+| [The OpenAPI spec](openapi.md) | How the spec is generated, and each endpoint's refusal codes |
+| [Persistence](persistence.md) | The command log, event registry and job lock tables |
 | [Errors](errors.md) | Refusals, error codes, `Fields`, problem details |
 | [Files](files.md) | `FileStore`, file types, rules and keys |
 | [Jobs and the clock](jobs.md) | Jobs, `AccountDirectory`, the clock, and Foundation's jobs |

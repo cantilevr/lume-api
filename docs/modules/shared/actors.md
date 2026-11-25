@@ -26,11 +26,22 @@ classDiagram
     +Actor actor
     +CommandId? commandId
     +Instant occurredAt
-    +String? requestHash
   }
   CurrentCall --> Actor
+  class CallFilter {
+    +doFilter(request, response, chain)
+  }
+  CallFilter ..> CurrentCall : binds it around the request
 ```
 
 - `own` is each kind's own permissions, listed in code. A person's roles add the rest, per account.
+- `CurrentCall` is held in a Java `ScopedValue` (Java 25): bound around the work it belongs to,
+  readable anywhere inside, unchangeable partway, and gone when the work ends, so it can never leak
+  into another request.
 - `CurrentCall` is filled by Spring Security's filter for a request, by `Listening` for a listener and
   by `Jobs` for a job, and read wherever it's needed.
+- `CallFilter` runs right after Spring Security has found the actor, and binds `CurrentCall` around
+  the rest of the request: the actor; the command id from `Idempotency-Key`, if sent; and when it
+  happened, from `Lume-Occurred-At` within its limits, or now. A key that isn't a UUID is refused
+  with `request.idempotency_key.invalid`; any UUID version is accepted. A missing key is refused
+  later, by the dispatcher, when a command that names its account has none.

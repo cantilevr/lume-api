@@ -36,7 +36,7 @@ sequenceDiagram
 - Anything under `pending/` isn't lume's data yet. Spaces deletes it after a day, by a lifecycle rule.
 - A file no row points to any more (replaced, removed, or copied by a command that then failed) is
   deleted by its module's daily job, which lists the module's files and deletes those unreferenced
-  for over a day. Commands never delete files themselves.
+  for over a day. Replacing or removing a file never deletes it; only the sweep does.
 - The Spaces bucket allows uploads from `app.<domain>` through CORS.
 - Whether Spaces can enforce the size at upload time is checked when this is built; if not, the
   command's check catches it.

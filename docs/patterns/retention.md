@@ -23,7 +23,7 @@ written with that module. The API's own data:
 |---|---|
 | The command log | While the account is open |
 | A command's result | 24 hours |
-| A claim left running | 1 minute, checked by the dispatcher as it meets it |
+| A claim left running | Taken over by a retry after 1 minute; deleted after an hour |
 | Delivered events | 90 days |
 | Undelivered events | Until delivered |
 | Magic links | A day after being used, cancelled or expired |

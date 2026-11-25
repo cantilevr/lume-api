@@ -81,7 +81,7 @@ sequenceDiagram
   tables keep when it happened.
 - A command is logged under its use case's permission name, such as `identity:invites:issue`. Once
   commands are logged under a name, the name is permanent.
-- `command_change` is written by a trigger on every customer table, attached by `afterMigrate.sql`.
+- `command_change` is written by a trigger on every customer table, attached by each module's `afterMigrate.sql`.
   Every customer table has a single `id` primary key, a UUIDv7, so a change always names its row.
 - A write outside a command fails: the trigger refuses when `app.command_id` isn't set. Migrations run
   as `lume_owner` and aren't logged.

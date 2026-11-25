@@ -8,6 +8,7 @@ classDiagram
     +describe(key) StoredFile?
     +copy(from, to)
     +delete(key)
+    +list(prefix) List~StoredFileInfo~
     +publicUrl(key) URL
     +signDownload(key, ttl) URL
   }
@@ -17,6 +18,11 @@ classDiagram
     +FileKey key
     +Long size
     +ByteArray firstBytes
+  }
+  class StoredFileInfo {
+    +FileKey key
+    +Long size
+    +Instant modifiedAt
   }
   class FileType {
     <<enum>>
@@ -48,3 +54,6 @@ classDiagram
 - Each module declares the `FileRules` of its kinds of file.
 - Keys are `pending/accounts/<accountId>/<uuid>` until accepted, then `accounts/<accountId>/<module>/<uuid>.<ext>`, so an
   account's files are one prefix.
+- `publicUrl(key)` is the configured base address, `lume.files.public-base-url`, plus the key. The base
+  is `files.<domain>`, served through Spaces' CDN; until the domain exists, the CDN's own address.
+  Moving the files changes this one setting; stored keys never change.

@@ -1,0 +1,141 @@
+# account: application
+
+What the use cases call, and what the module offers other modules. Each use case's own classes are
+in its file under `use-cases/`.
+
+## The front door
+
+```mermaid
+classDiagram
+  class AccountApi {
+    <<interface>>
+    +get(accountId) AccountSummary
+  }
+  class AccountSummary {
+    +AccountId id
+    +String name
+    +String? logoUrl
+    +String? whatsapp
+    +Set~Module~ products
+  }
+  AccountApi ..> AccountSummary
+```
+
+`AccountApi` and `AccountSummary` are what other modules see. `AccountApiImpl`, in `application/api/`,
+implements it,
+with `shared`'s `ProductGate` and `AccountDirectory`.
+
+## Services, ports, permissions, errors and the Api's implementation
+
+```mermaid
+classDiagram
+  class AccountPermissions {
+    <<object>>
+    OWNERS_INVITE
+    PRODUCTS_TURN_ON
+    PRODUCTS_TURN_OFF
+    ACCOUNTS_LIST
+    ACCOUNTS_LIST_MINE
+    ACCOUNTS_VIEW
+    DETAILS_CHANGE
+    LOGO_UPLOAD
+    LOGO_CHANGE
+    LOGO_REMOVE
+    LOGOS_SWEEP
+  }
+  class AccountStore {
+    <<Transactional>>
+    -Clock clock
+    +invite(@InAccount id, email, name, language, expectsNew) Invited
+    +changeDetails(@InAccount id, version, name, whatsapp) Account
+    +changeLogo(@InAccount id, version, logo) Account
+    +removeLogo(@InAccount id, version) Account
+    +turnOn(@InAccount id, product)
+    +turnOff(@InAccount id, product)
+  }
+  class AccountReader {
+    <<ReadOnly>>
+    +get(@InAccount id) Account
+    +accountOwnedBy(email) AccountId? @OutsideAccount
+    +idsOf(person) List~AccountId~ @OutsideAccount
+    +page(request) Page~AdminAccountView~ @OutsideAccount
+  }
+  class LogoFiles {
+    +prepareUpload(account, contentType, size) Upload
+    +accept(account, pendingKey) FileKey
+    +publicUrl(key) URL
+    +unused(account, current) List~FileKey~
+    +delete(keys)
+  }
+  class AccountRepository {
+    <<interface>>
+    +find(id) Account?
+    +page(request) Page~Account~
+    +count() Long
+    +insert(account)
+    +update(account)
+  }
+  class AccountApiImpl {
+    +get(accountId) AccountSummary
+    +hasProduct(accountId, product) Boolean
+    +openAccounts() List~AccountId~
+  }
+  AccountStore --> AccountRepository
+  AccountStore --> Clock
+  AccountStore --> TransactionLocks
+  AccountStore ..> IdentityApi : accountOwnedBy, inviteOwner
+  AccountReader --> AccountRepository
+  AccountReader ..> IdentityApi : accountOwnedBy, accountsOf, ownersOf
+  LogoFiles ..> FileStore
+  LogoFiles ..> FileRules
+  AccountApiImpl --> AccountReader
+  AccountApiImpl ..|> AccountApi
+  AccountApiImpl ..|> ProductGate
+  AccountApiImpl ..|> AccountDirectory
+```
+
+- `accountOwnedBy`, `idsOf` and `page` are marked `@OutsideAccount`; `page` runs with `app.admin`.
+- `AccountApiImpl.hasProduct` reads the account in its own read-only transaction on every request that
+  needs the product check. That cost is accepted; there's no cache.
+
+## Error codes
+
+`AccountErrors` lives in `domain/error/`, since the value types raise them and the domain imports
+nothing from `application/`. `AccountPermissions` is in `application/permission/`, and the views in
+`application/view/`.
+
+| Constant | Code | Params |
+|---|---|---|
+| `ACCOUNT_NOT_FOUND` | `account.account.not_found` | None |
+| `NAME_TOO_LONG` | `account.name.too_long` | `max`: 80 |
+| `NAME_REQUIRED` | `account.name.required` | None |
+| `WHATSAPP_INVALID` | `account.whatsapp.invalid` | None |
+| `PRODUCT_UNKNOWN` | `account.product.unknown` | `product`: the key sent |
+| `NOT_A_PRODUCT` | `account.product.not_a_product` | `product`: the key sent |
+| `INVITE_IN_PROGRESS` | `account.invite.in_progress` | None |
+| `LOGO_WRONG_TYPE` | `account.logo.wrong_type` | `allowed`: the types |
+| `LOGO_TOO_LARGE` | `account.logo.too_large` | `max`: 2097152, in bytes |
+| `LOGO_NOT_UPLOADED` | `account.logo.not_uploaded` | None |
+
+## Views
+
+The views several use cases answer with.
+
+```mermaid
+classDiagram
+  class AccountView {
+    +AccountId id
+    +String name
+    +String? logoUrl
+    +String? whatsapp
+    +Set~Module~ products
+    +Long version
+  }
+  class AdminAccountView {
+    +AccountId id
+    +String name
+    +List~Email~ owners
+    +Set~Module~ products
+    +Instant openedAt
+  }
+```

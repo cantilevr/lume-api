@@ -40,8 +40,11 @@ The API is one Spring Modulith application, made of modules:
   internal/
     core/
       domain/              entities, value types, and domain services when a rule spans entities
+        error/             the module's error codes, <Module>Errors
       application/
-        <Module>ApiImpl    the Api's implementation, calling services
+        api/               <Module>ApiImpl, the Api's implementation, calling services
+        permission/        the module's permissions, <Module>Permissions
+        view/              the views several use cases answer with
         command/           use cases that change something
         query/             use cases that only read
         service/           what the use cases call: transactional stores, and wrappers of outside services
@@ -51,6 +54,7 @@ The API is one Spring Modulith application, made of modules:
       event/               listeners for other modules' events
       job/                 jobs that run on a schedule
       persistence/         jOOQ, implementing the repositories
+        migration/         its Flyway migrations and afterMigrate.sql, as resources
       <service>/           one per outside service, such as resend/
 ```
 
@@ -92,6 +96,8 @@ flowchart LR
   placing a booking on a table. It takes them as arguments and calls nothing.
 - **A use case** is one class with one function, taking its own command or query object. It calls
   services only, in order, and is reached only through the `Dispatcher` (see `commands.md`).
+- **Mapping** lives outside the domain: a class converts from and to a domain object itself, such as
+  `AccountView.from(account, logoUrl)`, and the domain knows nothing of it.
 - **A service** is a concrete class. A `@Transactional` one loads through ports, lets the domain
   decide, saves and publishes events; another wraps an outside service.
 - **Adapters** connect the core to the outside. Controllers, listeners and jobs send commands and queries

@@ -7,7 +7,7 @@ How lists are returned a page at a time: cursors, the page's shape, sorting, tot
 - A list is returned a page at a time, continued by an opaque cursor, never by page numbers: nothing
   is skipped or repeated when items are added or removed between pages, and every page is as fast as
   the first.
-- A page is `{"items": [...], "next": "..."}`. `next` is missing on the last page.
+- A page is `{"items": [...], "next": "..."}`. `next` is `null` on the last page.
 - `?after=<cursor>` continues after a cursor; without it, the first page.
 - `?limit=<n>` asks for how many: 50 if not given, at most 200. Over 200 is refused with
   `request.invalid` on `limit`, never quietly capped.

@@ -56,5 +56,10 @@ classDiagram
   `ForAccount` when it's about an account.
 - A use case implements exactly one of `CommandUseCase` or `QueryUseCase`, so a query can never be
   sent with `send`.
-- At startup the dispatcher maps each command and query type to its use case, and refuses to start
-  if a type has none, or two.
+- At startup the dispatcher maps each command and query type to its use case, read from the type
+  argument each use case declares (`CommandUseCase<ChangeAccountDetails.Command, ...>`) with Spring's
+  `ResolvableType`, together with its result type. It refuses to start if a type has none, or two.
+- Before claiming, the dispatcher hashes the command as built (its value types applied), written as
+  JSON with its fields in alphabetical order, with its name, using SHA-256.
+- A finished command's result is stored as JSON. A retry reads it back as the use case's result type,
+  so a retry's answer can't be told from the first.

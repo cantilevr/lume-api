@@ -1,0 +1,17 @@
+# JSON
+
+How requests and responses are read and written, configured once in `shared`.
+
+| What | In JSON |
+|---|---|
+| Ids and other value classes (`AccountId`, `Email`, `FileKey`) | A plain string: `"0193..."` |
+| `Module` | Its key: `"cellar"`, `"restaurant-apps"` |
+| `Language` | `"pt"`, `"en"` |
+| Moments | ISO 8601, in UTC: `"2026-11-25T14:03:00Z"` |
+| `Change` fields in a request | Missing is `Keep`, `null` is `Clear` |
+| Field names | `camelCase` |
+
+- A request with a field the API doesn't know is refused with `request.invalid` on that field, so a
+  typo is never read as "keep".
+- A response field with no value is sent as `null`, never left out, so every response has the same
+  fields. That includes a page's `next` on the last page.
