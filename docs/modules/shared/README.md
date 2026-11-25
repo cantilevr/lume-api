@@ -1,8 +1,9 @@
 # shared
 
 What every module uses and no module owns: ids and values, actors, the use case machinery, events,
-errors, files, jobs and the clock, logging and tracing. It depends on no module; where it needs a
-module's answer, it declares an interface that module implements. Drawn as Foundation builds it.
+errors, files, jobs and the clock, logging, tracing and metrics. It depends on no module; where it
+needs a module's answer, it declares an interface that module implements. Drawn as Foundation
+builds it.
 
 | Part | Holds |
 |---|---|
@@ -21,3 +22,4 @@ module's answer, it declares an interface that module implements. Drawn as Found
 | [Jobs and the clock](jobs.md) | Jobs, `AccountDirectory`, the clock, and Foundation's jobs |
 | [Logging](logging.md) | The log context, the request line, masking, outside calls |
 | [Tracing](tracing.md) | The trace id header, observations, and traces through events |
+| [Metrics](metrics.md) | The tag guard, and the meters `shared` registers |
