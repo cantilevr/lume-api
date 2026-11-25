@@ -1,6 +1,6 @@
 # Offline
 
-What every endpoint does so `lume-pos` can work offline from the POS release.
+What every endpoint does so a client can work offline, from the POS release on.
 
 - Every create accepts an `id` chosen by the client, a UUIDv7; without one, the API makes it. An id
   already used in the account is refused.

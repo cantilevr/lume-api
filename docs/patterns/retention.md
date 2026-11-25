@@ -31,7 +31,7 @@ written with that module. The API's own data:
 
 ## Closing an account
 
-An account is closed by lume (`lume-cli` 3) or by an owner (Backoffice 9).
+An account is closed by lume, through an admin endpoint, or by one of its owners.
 
 ```mermaid
 stateDiagram-v2

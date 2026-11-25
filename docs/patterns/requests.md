@@ -11,7 +11,7 @@ on an open stream, costs almost nothing while it does.
   `/accounts/{accountId}/cellar/wines`, `/accounts/{accountId}/venues/{venueId}/floor/tables`.
 - The platform modules follow the same rule: `/accounts/{accountId}` is `account`'s own, and signing
   in is under `/identity/...`.
-- Admin endpoints, called by `lume-cli` only, are under `/admin/...`, in their own OpenAPI group.
+- Admin endpoints, called only by the admin client, are under `/admin/...`, in their own OpenAPI group.
 - Paths carry no version. A change only adds; oasdiff fails CI on a change that would break a caller.
   When something must change shape, the new form is added next to the old, the apps move to it, and
   the old one is removed once no app version in use calls it.

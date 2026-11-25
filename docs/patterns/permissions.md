@@ -16,7 +16,7 @@ What a person may do, and how the API checks it.
   own.
 - `OWNER` is the role with every permission, including those added later. What only owners may do is a
   permission no other role has. An account has one or more owners, never fewer than one. The other
-  roles come with Team 2.
+  roles come with the release that adds team members.
 
 ## Who holds what
 

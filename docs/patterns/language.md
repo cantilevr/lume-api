@@ -7,7 +7,7 @@ Which language a person gets, and how a restaurant's own content is translated.
 - The API answers with codes, never sentences; the apps translate them (see `requests.md`).
 - Each person has a language, Portuguese or English, Portuguese by default. An app that switches
   language saves it on the person, and the emails the API sends follow it. An invite is in Portuguese
-  unless `lume-cli` passes `--language`.
+  unless the admin client sends another language.
 
 ## Content
 
@@ -45,7 +45,7 @@ A dish, from Menu, as the example of an owner.
   | `translation` | `id`, `account_id`, `text_id`, `language`, `value`; `(account_id, text_id, language)` is unique |
 
 - Deleting what owns texts deletes them and their translations, in the same transaction.
-- A translation's language must be one of the account's languages (Backoffice 6). That's checked in
+- A translation's language must be one of the account's languages, set in its settings. That's checked in
   the domain when writing; there is no foreign key to `account`.
 - A missing translation falls back to the account's main language, the first in its settings.
 - Removing a language from the account keeps its translations, hidden; adding it back shows them
