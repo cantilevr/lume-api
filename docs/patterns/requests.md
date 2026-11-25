@@ -22,6 +22,21 @@ on an open stream, costs almost nothing while it does.
   the thing asked for, goes in headers (see `commands.md`).
 - The one exception is the offline sync endpoint, designed with the POS release.
 
+## Changes
+
+- A request that changes some fields of something is a `PATCH`, with a body following JSON Merge Patch
+  (RFC 7396): a missing field keeps its value, a value sets it, and `null` clears it. The body is
+  accepted as `application/merge-patch+json` or plain `application/json`.
+- Each updatable field of a request type is a `Change<T>`, from `shared`: `Keep`, `Set(value)` or
+  `Clear`. Jackson turns a missing field into `Keep` and `null` into `Clear`, configured once.
+- `Fields` builds a `Change` through the field's value type, so its rules run on whatever is set.
+- A field that can't be empty can't be cleared: `null` there is refused, such as
+  `account.name.required`.
+- The domain never sees a `Change`. The service resolves each one against the current value before
+  calling the entity.
+- A patch that changes nothing still checks the `version`, answers with the current state, and
+  writes nothing.
+
 ## Errors
 
 - The API answers with codes, never sentences; each app has its own text for each code, in Portuguese
