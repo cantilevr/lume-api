@@ -59,4 +59,4 @@ classDiagram
 - `PersonalDataMask` holds the one matching rule, for emails and phone numbers, that `LogMasking`
   and `SentryMasking` both use.
 - `OutsideCalls.record` writes the outside-call line, so every adapter's line has the same fields.
-  The Resend and Spaces adapters call it.
+  The Resend and R2 adapters call it.

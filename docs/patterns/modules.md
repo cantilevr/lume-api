@@ -81,7 +81,7 @@ flowchart LR
   end
   subgraph out["Adapters out"]
     persistence["persistence: jOOQ"]
-    outside["outside services: Resend, Spaces"]
+    outside["outside services: Resend, R2"]
   end
   other["Another module's Api"]
   callers["Other modules"] --> apiimpl["Api implementation"]

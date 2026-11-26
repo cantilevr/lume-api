@@ -28,6 +28,6 @@ classDiagram
 
 | Setting | Holds |
 |---|---|
-| `lume.web.sign-in-url` | The web client's sign-in page, `https://app.<domain>/sign-in`. The token goes after it, in the fragment |
-| `lume.email.from` | `lume <no-reply@<domain>>`. No reply-to |
+| `lume.web.sign-in-url` | The web client's sign-in page, `https://app.lumeserve.com/sign-in`. The token goes after it, in the fragment |
+| `lume.email.from` | `lume <no-reply@lumeserve.com>`. No reply-to |
 | `lume.email.resend-api-key` | From the environment, through `lume-infra` |

@@ -25,7 +25,7 @@ reading the database or a backup signs nobody in.
 
 - A session is an opaque token stored in Postgres, not a JWT, so it can be ended at once.
 - A browser client carries it in an `HttpOnly`, `SameSite=Lax` cookie the API sets when you sign in. The API
-  accepts cookies only from `app.<domain>`, through CORS. The phone apps send it as
+  accepts cookies only from `app.lumeserve.com`, through CORS. The phone apps send it as
   `Authorization: Bearer`.
 - A session keeps the browser or app it was started from (its user agent), as well as when it began.
 - Credentials that don't work (a session that ended, expired or never existed, or a wrong key) are
@@ -67,7 +67,7 @@ stateDiagram-v2
 ```
 
 - The link opens the web client's sign-in page with the token in its fragment,
-  `app.<domain>/sign-in#token=...`. The web client sends the token to the API, which answers with the
+  `app.lumeserve.com/sign-in#token=...`. The web client sends the token to the API, which answers with the
   session cookie. The token never reaches a server log, and a mail scanner opening the link does not
   use it up.
 - Asking for a link with an unknown email is refused as a field error on the email,

@@ -10,7 +10,7 @@ erDiagram
   ACCOUNT {
     uuid id PK
     text name "1 to 80 characters"
-    text logo_key "the file's key in Spaces, or none"
+    text logo_key "the file's key in R2, or none"
     text whatsapp "international form, or none"
     timestamptz opened_at
     bigint version

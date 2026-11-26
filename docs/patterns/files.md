@@ -1,7 +1,7 @@
 # Files
 
-How files (logos, photos, documents) are uploaded, accepted and read. Files live in DigitalOcean
-Spaces; the API stores only a reference to each.
+How files (logos, photos, documents) are uploaded, accepted and read. Files live in Cloudflare
+R2; the API stores only a reference to each.
 
 ## Uploading
 
@@ -10,11 +10,11 @@ sequenceDiagram
   autonumber
   participant App
   participant API
-  participant S as Spaces
+  participant S as R2
   App->>API: ask to upload a logo: its type and size
   API->>API: check type and size are allowed, then sign
   API-->>App: a presigned upload URL, for a key under pending/, valid 10 minutes
-  App->>S: upload the file straight to Spaces
+  App->>S: upload the file straight to R2
   App->>API: ChangeLogo, with the pending key
   API->>S: read the file's size and first bytes
   API->>API: check it really is a PNG, JPEG or WebP, up to 2 MB
@@ -22,7 +22,8 @@ sequenceDiagram
   API->>API: the command saves the reference
 ```
 
-- The API never carries a file's bytes: apps upload straight to Spaces, with a presigned URL.
+- The API never carries a file's bytes: apps upload straight to R2, with a presigned URL. Presigned
+  URLs work only at R2's own S3 address, never at the custom domain.
 - Each kind of file has its own upload endpoint, in the module that owns it, such as
   `POST /accounts/{accountId}/logo/upload`. It's a query use case with its own permission
   (`account:logo:upload`): it only signs, and writes nothing. It's sent with `POST`, since each call
@@ -33,12 +34,12 @@ sequenceDiagram
   rules, and copies it to its final key. The type the app declared is never trusted.
 - A pending key belongs to its account: `pending/accounts/<accountId>/<uuid>`. A command refuses a
   key from another account's prefix as not uploaded.
-- Anything under `pending/` isn't lume's data yet. Spaces deletes it after a day, by a lifecycle rule.
+- Anything under `pending/` isn't lume's data yet. R2 deletes it after a day, by a lifecycle rule.
 - A file no row points to any more (replaced, removed, or copied by a command that then failed) is
   deleted by its module's daily job, which lists the module's files and deletes those unreferenced
   for over a day. Replacing or removing a file never deletes it; only the sweep does.
-- The Spaces bucket allows uploads from `app.<domain>` through CORS.
-- Whether Spaces can enforce the size at upload time is checked when this is built; if not, the
+- The bucket allows uploads from `app.lumeserve.com` through CORS.
+- Whether R2 can enforce the size at upload time is checked when this is built; if not, the
   command's check catches it.
 
 ## Reading

@@ -3,7 +3,7 @@
 ## What it does
 
 A member asks to upload a new logo. The API checks the declared type and size, and answers with a
-presigned URL to upload it straight to Spaces, under a pending key of the account's (see `files.md`).
+presigned URL to upload it straight to R2, under a pending key of the account's (see `files.md`).
 It writes nothing.
 
 ## Who
@@ -77,4 +77,4 @@ sequenceDiagram
   Ctl-->>C: 200, url, key and expiresAt
 ```
 
-The client then uploads the file to that URL, straight to Spaces, and changes the logo with the key.
+The client then uploads the file to that URL, straight to R2, and changes the logo with the key.

@@ -36,6 +36,6 @@ classDiagram
 ```
 
 - Signing in answers with the `lume_session` cookie: `HttpOnly`, `Secure`, `SameSite=Lax`, on
-  `.<domain>`, for 30 days. Signing out clears it. The controller reads the request's user agent for
+  `.lumeserve.com`, for 30 days. Signing out clears it. The controller reads the request's user agent for
   `SignIn`.
 - Every endpoint answers the signed-in person only; none takes a person's id.

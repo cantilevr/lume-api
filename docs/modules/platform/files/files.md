@@ -16,8 +16,8 @@ classDiagram
     +publicUrl(key) URL
     +signDownload(key, ttl) URL
   }
-  class SpacesFileStore
-  SpacesFileStore ..|> FileStore
+  class R2FileStore
+  R2FileStore ..|> FileStore
   class StoredFile {
     +FileKey key
     +Long size
@@ -59,5 +59,5 @@ classDiagram
 - Keys are `pending/accounts/<accountId>/<uuid>` until accepted, then `accounts/<accountId>/<module>/<uuid>.<ext>`, so an
   account's files are one prefix.
 - `publicUrl(key)` is the configured base address, `lume.files.public-base-url`, plus the key. The base
-  is `files.<domain>`, served through Spaces' CDN; until the domain exists, the CDN's own address.
+  is `https://files.lumeserve.com`, the public bucket's custom domain in Cloudflare.
   Moving the files changes this one setting; stored keys never change.
