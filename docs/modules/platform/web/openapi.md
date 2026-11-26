@@ -9,6 +9,29 @@ springdoc generates the spec from the controllers, and the typed clients are gen
 | A response field that may be empty | Required and nullable: always present, possibly `null` |
 | Admin endpoints | Their own group, generated into the admin client only |
 
+- Each value type has its own schema in the spec, named after its codes' prefix, with its rules; a
+  request field built from it refers to it. A springdoc customiser writes them from the value types,
+  so a rule is written once, in the domain:
+
+  | Value type | Schema | Rules |
+  |---|---|---|
+  | `AccountName` | `account.name` | `minLength: 1`, `maxLength: 80` |
+  | `PersonName` | `identity.person.name` | `minLength: 1`, `maxLength: 80` |
+  | `Email` | `email` | `format: email`, `maxLength: 254` |
+  | `Language` | `language` | `enum: [pt, en]` |
+
+- A value type's codes follow from its schema's name and the rule broken, so a client knows the code
+  without asking; a test checks every value type's codes against this table:
+
+  | Rule broken | Code |
+  |---|---|
+  | `required`, or `minLength: 1` once trimmed | `<schema>.required` |
+  | `maxLength` | `<schema>.too_long` |
+  | `minLength` above 1 | `<schema>.too_short` |
+  | `format` or `enum` | `<schema>.invalid` |
+
+- A rule that depends on what's stored, such as a name required only for a new person, is the API's
+  alone, and isn't in the spec.
 - Each controller method lists the codes it can refuse with, `@Refuses(NAME_TOO_LONG, NAME_REQUIRED,
   ...)`, matching its use case's file. A springdoc customiser writes them into that endpoint's error
   responses as an enum, so clients get a typed list of each call's refusals. The machinery's own codes
@@ -17,9 +40,11 @@ springdoc generates the spec from the controllers, and the typed clients are gen
 ## The clients
 
 `@cantilevr/lume-api-client` and `@cantilevr/lume-api-admin-client` are generated from the spec with
-Orval: the types, and one function per endpoint, named after its operation id, such as
-`inviteOwner(body)`. Every generated call goes through one hand-written function, the mutator, kept in
-`lume-api` beside Orval's configuration and shared by both packages.
+Orval: the types, one function per endpoint, named after its operation id, such as
+`inviteOwner(body)`, and a Zod schema per request, from the spec's rules, so an app checks a field
+before sending it and shows the code the API would, worked out as above. The API stays the authority. Every
+generated call goes through one hand-written function, the mutator, kept in `lume-api` beside Orval's
+configuration and shared by both packages.
 
 | The mutator | Does |
 |---|---|

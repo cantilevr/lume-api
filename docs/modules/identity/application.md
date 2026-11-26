@@ -166,5 +166,5 @@ classDiagram
 | `EMAIL_UNKNOWN` | `identity.email.unknown` | None |
 | `LINK_TOO_SOON` | `identity.link.too_soon` | `retryAfter`: seconds |
 | `LINK_INVALID` | `identity.link.invalid` | None |
-| `NAME_TOO_LONG` | `identity.person.name_too_long` | `max`: 80 |
-| `NAME_REQUIRED` | `identity.person.name_required` | None |
+| `NAME_TOO_LONG` | `identity.person.name.too_long` | `max`: 80 |
+| `NAME_REQUIRED` | `identity.person.name.required` | None |

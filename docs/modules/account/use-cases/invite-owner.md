@@ -71,9 +71,9 @@ classDiagram
 |---|---|---|
 | 422 | `request.invalid`, field `person.email`: `email.invalid` | Not a valid address |
 | 422 | `request.invalid`, field `person.email`: `email.invalid` | Over 254 characters |
-| 422 | `request.invalid`, field `person.name`: `identity.person.name_too_long` | Over 80 characters |
-| 422 | `request.invalid`, field `person.name`: `identity.person.name_required` | The person is new, and no name was sent |
-| 422 | `request.invalid`, field `person.name`: `identity.person.name_required` | The person is new, and the name is blank |
+| 422 | `request.invalid`, field `person.name`: `identity.person.name.too_long` | Over 80 characters |
+| 422 | `request.invalid`, field `person.name`: `identity.person.name.required` | The person is new, and no name was sent |
+| 422 | `request.invalid`, field `person.name`: `identity.person.name.required` | The person is new, and the name is blank |
 | 422 | `request.invalid`, field `person.language`: `language.invalid` | Neither `pt` nor `en` |
 | 422 | `request.invalid`, field `account.name`: `account.name.too_long` | Over 80 characters |
 | 422 | `request.invalid`, field `account.name`: `account.name.required` | The email owns no account, and no name was sent |
