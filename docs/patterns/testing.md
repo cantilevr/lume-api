@@ -1,0 +1,80 @@
+# Testing
+
+What the API's tests are, how they're written, and what holds them.
+
+## Kinds of tests
+
+| Kind | Tests | Against |
+|---|---|---|
+| Domain | An entity's or value type's rules | Plain objects, no Spring |
+| Use case | One use case, sent through the dispatcher as a given actor | The real Spring context and Postgres; outside services faked |
+| Web | One endpoint's mapping: path, JSON in and out, status, the problem body | The real Spring context, through HTTP |
+| Adapter | One outside service's adapter, its real requests and answers | A stand-in for the service: WireMock for an HTTP API, MinIO for S3 storage |
+| Database | The checks in `tenancy.md`: policies, views, functions | The migrated database |
+| Architecture | Konsist's rules, and Spring Modulith's check that modules use each other only through their `Api` and events | The compiled code |
+
+Use case tests carry the weight. Web tests stay thin.
+
+## Writing a test
+
+- JUnit 5 and Spring's test support, with Kotest's assertions.
+- A test's name is a sentence: ``fun `a link can't be used twice`()``. Its body has three parts,
+  marked `// given`, `// when` and `// then`.
+- Shared setup comes from builders that return what they make: `anAccount()`, `anOwner(account)`,
+  `aMember(account, role = ...)`, `anAdmin()`, `anonymous()`. They live in `shared`'s test fixtures;
+  each module adds its own.
+- A use case test sends as an actor: `send(command, as = member)`, `ask(query, as = member)`.
+- A web test signs in per request: `.with(signedIn(member))`.
+- Not used: `@Sql` scripts, and identity annotations such as `@WithMockUser`. Both fix data when the
+  code is compiled, which clashes with fresh ids and parallel runs.
+- Database and architecture tests aren't scenarios; each is named as the rule it checks.
+
+## The database
+
+- Postgres from Testcontainers, at the managed database's major version, started and migrated once
+  per run. Migrations run as `lume_owner`; tests connect as `lume_app`, so the policies apply.
+- Each test makes its own world: its own accounts and people, fresh ids, random emails. Nothing is
+  deleted between tests, and tests run in parallel. Row-level security keeps them apart.
+- A test never asserts a total across accounts. A test of something that spans accounts, such as
+  listing them or a job's sweep, checks only its own rows.
+
+## Outside services, time and listeners
+
+- Ports to outside services are faked in use case tests: `FakeEmailSender` keeps what was sent,
+  `FakeFileStore` keeps files in memory. A test looks up its own recipient or key.
+- `TestClock` replaces the clock. A test that moves it is marked `@Isolated`, so it runs alone.
+- Ids stay random; tests read them from results.
+- A test that expects a listener to act waits for it with Spring Modulith's `Scenario`. No sleeps.
+
+## What a use case's tests cover
+
+Only the use case's own behaviour:
+
+| Case | Checks |
+|---|---|
+| It works, once per variation in its "What it does" | The result; what it wrote, read back through the module's own queries; the events it published |
+| Each failure condition decided inside the use case (its service, the domain, the database) | One test per condition, named after it |
+| Undo, for undoable commands | Undoing restores what it changed |
+
+- A use case doc's Refusals table has one row per condition, and review checks that each row, and
+  each variation, has its test.
+- A field's rules are tested once, in the domain tests of its value type. Each endpoint has one web
+  test showing an invalid field answered 422, with the field.
+- The machinery is tested once, in `shared`, against a small fake module in its test sources: the
+  dispatcher, claims and idempotency, the permission and product gates, row-level security, the
+  command log, and event delivery.
+
+## The contract
+
+- The OpenAPI spec is committed as `openapi.json`. A test fails if the generated spec differs, so
+  every change to the contract shows in the pull request.
+- CI compares it with `main`'s using `oasdiff`, and fails on a breaking change. A deliberate one,
+  such as removing an endpoint no app version calls any more (see `requests.md`), goes through with
+  the `breaking-change` label on the pull request.
+
+## Running
+
+- `./gradlew check` runs everything, locally and in CI. It needs Docker.
+- Every pull request runs it on GitHub Actions, and merging needs every check green.
+- No retries. A flaky test is a bug, fixed or removed the same day.
+- Coverage is reported (Kover), never a gate.

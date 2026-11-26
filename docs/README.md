@@ -31,5 +31,6 @@ What concerns only the API. What concerns more than one repo is in `lume-backlog
 | [Logging](patterns/logging.md) | What a log line holds, levels, what is logged, personal data, errors to Sentry |
 | [Tracing](patterns/tracing.md) | Spans, the trace id clients see, and traces that continue through events |
 | [Metrics](patterns/metrics.md) | The health and metrics addresses, names and tags, what is measured, series, and what each alert reads |
+| [Testing](patterns/testing.md) | Kinds of tests, how a test is written, the database, fakes, what a use case's tests cover, the contract, running |
 
 The other docs are not written yet.

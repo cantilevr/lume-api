@@ -47,7 +47,8 @@ classDiagram
 
 | Status | Code | When |
 |---|---|---|
-| 422 | `request.invalid`, field `key`: `account.logo.not_uploaded` | Nothing at that key, or the key isn't under this account's pending prefix |
+| 422 | `request.invalid`, field `key`: `account.logo.not_uploaded` | Nothing at that key |
+| 422 | `request.invalid`, field `key`: `account.logo.not_uploaded` | The key isn't under this account's pending prefix |
 | 422 | `request.invalid`, field `key`: `account.logo.wrong_type` | The file isn't really a PNG, JPEG or WebP, whatever was declared |
 | 422 | `request.invalid`, field `key`: `account.logo.too_large` | Over 2 MB |
 | 409 | `conflict.stale` | The account changed since that version |

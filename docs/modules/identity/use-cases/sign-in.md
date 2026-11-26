@@ -42,7 +42,13 @@ classDiagram
 
 | Status | Code | When |
 |---|---|---|
-| 401 | `identity.link.invalid` | No link has that token, or it's requested only, used, cancelled or expired. One answer for all |
+| 401 | `identity.link.invalid` | No link has that token |
+| 401 | `identity.link.invalid` | The link is requested only |
+| 401 | `identity.link.invalid` | The link was used |
+| 401 | `identity.link.invalid` | The link was cancelled |
+| 401 | `identity.link.invalid` | The link expired |
+
+All five get the same answer, so the client can't tell them apart.
 
 ## The flow
 

@@ -49,7 +49,8 @@ classDiagram
 | Status | Code | When |
 |---|---|---|
 | 422 | `request.invalid`, field `name`: `account.name.too_long` | Over 80 characters |
-| 422 | `request.invalid`, field `name`: `account.name.required` | `null`, or blank |
+| 422 | `request.invalid`, field `name`: `account.name.required` | `null` |
+| 422 | `request.invalid`, field `name`: `account.name.required` | Blank |
 | 422 | `request.invalid`, field `whatsapp`: `account.whatsapp.invalid` | Not in international form |
 | 409 | `conflict.stale` | The account changed since that version |
 | 404 | `account.account.not_found` | Only reachable by an actor who passes the check without a membership |
