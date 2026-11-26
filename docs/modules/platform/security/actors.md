@@ -65,6 +65,7 @@ classDiagram
   class PermissionGate {
     <<interface>>
     +allows(actor, account, permission) Boolean
+    +granted(actor, account) Set~Permission~
   }
   class ProductGate {
     <<interface>>
@@ -79,3 +80,6 @@ classDiagram
   `patterns/permissions.md`).
 - The dispatcher asks `PermissionGate` whether the actor may use the use case's permission in that
   account, and `ProductGate` whether the account has the permission's module on, when it's a product.
+- `granted` answers every permission the actor's role grants in the account, spelled out: `OWNER`'s
+  "every permission" becomes the list of every role permission the modules declare. Admin, system and
+  person permissions are never in it, since no role holds them.

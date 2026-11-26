@@ -2,7 +2,8 @@
 
 ## What it does
 
-A member reads one account: its name, logo, WhatsApp, products and `version`.
+A member reads one account: its name, logo, WhatsApp, products and `version`, and what they may do in
+it, as `permissions`.
 
 ## Who
 
@@ -10,8 +11,9 @@ A member reads one account: its name, logo, WhatsApp, products and `version`.
 
 ## The endpoint
 
-`GET /accounts/{accountId}`. It answers 200 with `id`, `name`, `logoUrl`, `whatsapp`, `products` and
-`version`.
+`GET /accounts/{accountId}`. It answers 200 with `id`, `name`, `logoUrl`, `whatsapp`, `products`,
+`permissions` and `version`. `permissions` are the caller's in this account, spelled out and limited to
+the products that are on (see `AccountAccess` in `application.md`).
 
 ## The query
 
@@ -29,8 +31,9 @@ classDiagram
   }
   GetAccount ..> GetAccount_Query
   GetAccount --> AccountReader
-  GetAccount ..> AccountView : AccountView.from(account, logoUrl)
+  GetAccount ..> AccountView : AccountView.from(account, logoUrl, permissions)
   GetAccount --> LogoFiles
+  GetAccount --> AccountAccess
 ```
 
 ## Refusals
@@ -55,6 +58,7 @@ sequenceDiagram
   participant TM as LumeTransactionManager
   participant Repo as AccountRepository
   participant LF as LogoFiles
+  participant Ac as AccountAccess
   participant DB as Postgres
   C->>Ctl: GET /accounts/[accountId], with the session
   Ctl->>D: ask(GetAccount.Query)
@@ -70,7 +74,11 @@ sequenceDiagram
   end
   Rd-->>UC: the Account
   UC->>LF: publicUrl(the logo's key), if it has one
-  UC->>UC: AccountView.from(account, logoUrl)
+  UC->>Ac: permissionsOf(PersonActor, account)
+  Ac->>G: granted(PersonActor, account)
+  G-->>Ac: what the person's role grants there
+  Ac-->>UC: those, without the products that are off
+  UC->>UC: AccountView.from(account, logoUrl, permissions)
   UC-->>D: the view
   D-->>Ctl: the view
   Ctl-->>C: 200

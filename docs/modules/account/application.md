@@ -60,6 +60,9 @@ classDiagram
     +idsOf(person) List~AccountId~ @OutsideAccount
     +page(request) Page~AdminAccountView~ @OutsideAccount
   }
+  class AccountAccess {
+    +permissionsOf(actor, account) Set~Permission~
+  }
   class LogoFiles {
     +prepareUpload(account, contentType, size) Upload
     +accept(account, pendingKey) FileKey
@@ -86,6 +89,7 @@ classDiagram
   AccountStore ..> IdentityApi : accountOwnedBy, inviteOwner
   AccountReader --> AccountRepository
   AccountReader ..> IdentityApi : accountOwnedBy, accountsOf, ownersOf
+  AccountAccess ..> PermissionGate : granted
   LogoFiles ..> FileStore
   LogoFiles ..> FileRules
   AccountApiImpl --> AccountReader
@@ -95,6 +99,8 @@ classDiagram
 ```
 
 - `accountOwnedBy`, `idsOf` and `page` are marked `@OutsideAccount`; `page` runs with `app.admin`.
+- `AccountAccess.permissionsOf` asks `PermissionGate.granted`, then drops each permission whose module
+  is a product the account doesn't have on, so what it answers is what the actor can do there now.
 - `AccountApiImpl.hasProduct` reads the account in its own read-only transaction on every request that
   needs the product check. That cost is accepted; there's no cache.
 
@@ -128,6 +134,7 @@ classDiagram
     +String? logoUrl
     +String? whatsapp
     +Set~Module~ products
+    +Set~Permission~ permissions
     +Long version
   }
   class AdminAccountView {

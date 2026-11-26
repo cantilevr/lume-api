@@ -29,6 +29,7 @@ flowchart BT
   identity -. "SignInLinkRequested" .-> notification
   identity -. "implements PermissionGate" .-> platform
   account -. "implements ProductGate, AccountDirectory" .-> platform
+  account -- "PermissionGate: granted" --> platform
 ```
 
 A solid arrow is a call through the module's `Api`, or a use of `platform`. A dotted arrow from a

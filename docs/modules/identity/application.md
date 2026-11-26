@@ -145,6 +145,8 @@ classDiagram
   markers apply only when they open one themselves.
 - `allows` grants a permission the actor's own list holds. For a `PersonActor` in an account, it also
   reads their membership's role there, on every check, and grants what the role grants.
+- `granted` reads the same role and answers what it grants, out of every role permission the modules
+  declare.
 - `IdentityPermissions` is in `application/permission/`; `IdentityApiImpl` in `application/api/`.
 
 ## Views

@@ -49,3 +49,4 @@ its file doesn't repeat.
 | `inviteOwner(accountId, email, name, language)` | Inviting: the person, their `OWNER` membership and the link, in the invite's transaction |
 | `accountsOf(person)` | Listing a person's accounts |
 | `ownersOf(accountId)` | Listing every account |
+| `PermissionGate.granted(actor, accountId)`, through `platform` | Answering an account with what its caller may do in it |

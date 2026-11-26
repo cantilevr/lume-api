@@ -13,7 +13,8 @@ account.
 ## The endpoint
 
 `GET /accounts`, with `?after=` and `?limit=`. Sorted by name; no other order, no filters, no total.
-It answers a page whose items hold `id`, `name`, `logoUrl`, `products` and `version`.
+It answers a page whose items hold `id`, `name`, `logoUrl`, `products`, `permissions` and `version`, as
+getting each account would.
 
 ## The query
 
@@ -32,7 +33,8 @@ classDiagram
   }
   ListMyAccounts ..> ListMyAccounts_Query
   ListMyAccounts --> AccountReader
-  ListMyAccounts ..> AccountView : AccountView.from(account, logoUrl)
+  ListMyAccounts ..> AccountView : AccountView.from(account, logoUrl, permissions)
+  ListMyAccounts --> AccountAccess
   ListMyAccounts --> LogoFiles
 ```
 
@@ -53,6 +55,7 @@ sequenceDiagram
   participant Rd as AccountReader
   participant Id as IdentityApi
   participant LF as LogoFiles
+  participant Ac as AccountAccess
   participant DB as Postgres
   C->>Ctl: GET /accounts, with the session
   Ctl->>D: ask(ListMyAccounts.Query)
@@ -66,7 +69,8 @@ sequenceDiagram
     UC->>Rd: get(account), its own read-only transaction in that account
     Rd->>DB: set app.account_id, find the account
     UC->>LF: publicUrl(its logo's key), if it has one
-    UC->>UC: AccountView.from(account, logoUrl)
+    UC->>Ac: permissionsOf(PersonActor, account)
+    UC->>UC: AccountView.from(account, logoUrl, permissions)
   end
   UC->>UC: sort by name, and take the page after the cursor
   UC-->>D: the page

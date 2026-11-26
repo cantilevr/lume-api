@@ -33,6 +33,10 @@ springdoc generates the spec from the controllers, and the typed clients are gen
 
 - A rule that depends on what's stored, such as a name required only for a new person, is the API's
   alone, and isn't in the spec.
+- Each operation names the permission its use case declares, as OpenAPI's own security scope:
+  `security: [{session: ["account:details:change"]}]`, written by a springdoc customiser from the use
+  case. Every permission is also published as one enum schema, `Permission`, which a response's
+  `permissions` refers to.
 - Each controller method lists the codes it can refuse with, `@Refuses(NAME_TOO_LONG, NAME_REQUIRED,
   ...)`, matching its use case's file. A springdoc customiser writes them into that endpoint's error
   responses as an enum, so clients get a typed list of each call's refusals. The machinery's own codes
@@ -74,5 +78,9 @@ configuration and shared by both packages.
   }
   ```
 
+- Beside what Orval generates, the client has `Permission`, the type of every permission, and
+  `permissionOf`, each operation's permission by operation id, such as
+  `permissionOf.changeAccountDetails`. A short script run after Orval writes `permissionOf` from the
+  security scopes, since Orval doesn't read them.
 - What the client doesn't do: each app has its own sentence for each code, and shows a failure its
   own way.

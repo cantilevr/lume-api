@@ -53,6 +53,7 @@ classDiagram
     +String? logoUrl
     +String? whatsapp
     +List~String~ products
+    +List~String~ permissions
     +Long version
   }
   class AdminAccountResponse {

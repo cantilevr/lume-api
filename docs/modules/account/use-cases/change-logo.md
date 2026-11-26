@@ -40,7 +40,8 @@ classDiagram
   ChangeLogo ..> ChangeLogo_Command
   ChangeLogo --> LogoFiles
   ChangeLogo --> AccountStore
-  ChangeLogo ..> AccountView : AccountView.from(account, logoUrl)
+  ChangeLogo ..> AccountView : AccountView.from(account, logoUrl, permissions)
+  ChangeLogo --> AccountAccess
 ```
 
 ## Refusals
@@ -65,6 +66,7 @@ sequenceDiagram
   participant G as PermissionGate
   participant UC as ChangeLogo
   participant LF as LogoFiles
+  participant Ac as AccountAccess
   participant FS as FileStore
   participant St as AccountStore
   participant TM as LumeTransactionManager
@@ -93,7 +95,8 @@ sequenceDiagram
   St->>DB: commit
   St-->>UC: the Account
   UC->>LF: publicUrl(the logo's key), if it has one
-  UC->>UC: AccountView.from(account, logoUrl)
+  UC->>Ac: permissionsOf(PersonActor, account)
+  UC->>UC: AccountView.from(account, logoUrl, permissions)
   UC-->>D: the AccountView
   D->>DB: store the result, marked done
   D-->>Ctl: the view

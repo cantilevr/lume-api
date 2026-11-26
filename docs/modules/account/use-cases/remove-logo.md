@@ -31,7 +31,8 @@ classDiagram
   }
   RemoveLogo ..> RemoveLogo_Command
   RemoveLogo --> AccountStore
-  RemoveLogo ..> AccountView : AccountView.from(account, logoUrl)
+  RemoveLogo ..> AccountView : AccountView.from(account, logoUrl, permissions)
+  RemoveLogo --> AccountAccess
 ```
 
 ## Refusals
@@ -51,6 +52,7 @@ sequenceDiagram
   participant D as Dispatcher
   participant G as PermissionGate
   participant UC as RemoveLogo
+  participant Ac as AccountAccess
   participant St as AccountStore
   participant TM as LumeTransactionManager
   participant Repo as AccountRepository
@@ -72,7 +74,8 @@ sequenceDiagram
   end
   St->>DB: commit
   St-->>UC: the Account
-  UC->>UC: AccountView.from(account, no logo)
+  UC->>Ac: permissionsOf(PersonActor, account)
+  UC->>UC: AccountView.from(account, no logo, permissions)
   UC-->>D: the AccountView
   D->>DB: store the result, marked done
   D-->>Ctl: the view

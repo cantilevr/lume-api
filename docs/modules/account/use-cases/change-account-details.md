@@ -40,7 +40,8 @@ classDiagram
   }
   ChangeAccountDetails ..> ChangeAccountDetails_Command
   ChangeAccountDetails --> AccountStore
-  ChangeAccountDetails ..> AccountView : AccountView.from(account, logoUrl)
+  ChangeAccountDetails ..> AccountView : AccountView.from(account, logoUrl, permissions)
+  ChangeAccountDetails --> AccountAccess
   ChangeAccountDetails --> LogoFiles
 ```
 
@@ -69,6 +70,7 @@ sequenceDiagram
   participant TM as LumeTransactionManager
   participant Repo as AccountRepository
   participant LF as LogoFiles
+  participant Ac as AccountAccess
   participant DB as Postgres
   C->>Ctl: PATCH /accounts/[accountId], with Idempotency-Key
   Ctl->>Ctl: Fields builds the Change fields, collecting refusals
@@ -94,7 +96,8 @@ sequenceDiagram
   St->>DB: commit
   St-->>UC: the Account
   UC->>LF: publicUrl(the logo's key), if it has one
-  UC->>UC: AccountView.from(account, logoUrl)
+  UC->>Ac: permissionsOf(PersonActor, account)
+  UC->>UC: AccountView.from(account, logoUrl, permissions)
   UC-->>D: the view
   D->>DB: store the result, marked done
   D-->>Ctl: the view
