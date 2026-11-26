@@ -13,3 +13,40 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   ...)`, matching its use case's file. A springdoc customiser writes them into that endpoint's error
   responses as an enum, so clients get a typed list of each call's refusals. The machinery's own codes
   are added to every endpoint.
+
+## The clients
+
+`@cantilevr/lume-api-client` and `@cantilevr/lume-api-admin-client` are generated from the spec with
+Orval: the types, and one function per endpoint, named after its operation id, such as
+`inviteOwner(body)`. Every generated call goes through one hand-written function, the mutator, kept in
+`lume-api` beside Orval's configuration and shared by both packages.
+
+| The mutator | Does |
+|---|---|
+| `Idempotency-Key` | Made, a UUIDv7, for every request that changes something, and reused on that request's retries |
+| Retries | As below, with the contract's defaults; an app can change the attempts and the timeout |
+| Failures | Throws `LumeApiError`: `status`, `code`, `params`, `fields` (each with its field, code and params) and `traceId`, from the problem response and `Lume-Trace-Id` |
+| No answer | After the retries, a network error or a timeout throws `LumeApiError` too, with `status` and `traceId` null, the code `client.api.unreachable`, and the original error as its `cause` |
+
+| The API answers | The client |
+|---|---|
+| No answer, or 503 | Retries, with the same key |
+| 429, or 409 `command.in_progress` | Waits for `Retry-After`, then retries |
+| 409 `account.invite.in_progress` | Retries |
+| Anything else | Doesn't retry |
+
+- By default, at most 3 attempts, waiting 1, 2 then 4 seconds unless `Retry-After` says otherwise; each
+  request times out after 30 seconds.
+- Codes the client makes itself start with `client.`, so they never clash with the API's.
+- `isRefusal(error, code)` tells whether an error is that refusal, with the code checked against the
+  spec's codes and the client's own, so an app can treat one refusal on its own:
+
+  ```ts
+  catch (e) {
+    if (isRefusal(e, 'identity.link.too_soon')) showCountdown(e.params.retryAfter)
+    else throw e
+  }
+  ```
+
+- What the client doesn't do: each app has its own sentence for each code, and shows a failure its
+  own way.

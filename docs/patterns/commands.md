@@ -94,8 +94,8 @@ sequenceDiagram
 ## Idempotency
 
 - Every request that changes something carries an `Idempotency-Key`: a UUIDv7 the client makes when
-  the person acts, and reuses on every retry. The generated client does this itself. A request without
-  one is refused with a 400, `request.idempotency_key.missing`.
+  the person acts, and reuses on every retry. The generated client does this itself (see `openapi.md`).
+  A request without one is refused with a 400, `request.idempotency_key.missing`.
 - A command started by a listener takes its id from the event and the listener, so an event delivered
   twice runs its command once.
 - The request's hash is taken over the command as parsed, written out in a fixed form. The same key
