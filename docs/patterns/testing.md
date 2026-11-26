@@ -21,8 +21,10 @@ Use case tests carry the weight. Web tests stay thin.
 - A test's name is a sentence: ``fun `a link can't be used twice`()``. Its body has three parts,
   marked `// given`, `// when` and `// then`.
 - Shared setup comes from builders that return what they make: `anAccount()`, `anOwner(account)`,
-  `aMember(account, role = ...)`, `anAdmin()`, `anonymous()`. They live in `shared`'s test fixtures;
-  each module adds its own.
+  `aMember(account, role = ...)`, `anAdmin()`, `anonymous()`. The machinery's fixtures live in
+  `shared`; each module's builders and fakes live in that module's (see `modules/shared/testing.md`).
+- Builders make their data through the module's own services, not through use cases, so the
+  domain's rules apply but no events, log entries or emails come with it.
 - A use case test sends as an actor: `send(command, as = member)`, `ask(query, as = member)`.
 - A web test signs in per request: `.with(signedIn(member))`.
 - Not used: `@Sql` scripts, and identity annotations such as `@WithMockUser`. Both fix data when the

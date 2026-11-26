@@ -23,3 +23,4 @@ builds it.
 | [Logging](logging.md) | The log context, the request line, masking, outside calls |
 | [Tracing](tracing.md) | The trace id header, observations, and traces through events |
 | [Metrics](metrics.md) | The tag guard, and the meters `shared` registers |
+| [Test fixtures](testing.md) | The test database, the bases for use case and web tests, the test clock, the fake file store, the test module |
