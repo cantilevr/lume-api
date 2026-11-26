@@ -19,7 +19,7 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   | `PersonName` | `identity.person.name` | `minLength: 1`, `maxLength: 80` |
   | `Email` | `email` | `format: email`, `maxLength: 254` |
   | `Language` | `language` | `enum: [pt, en]` |
-  | `PhoneNumber`, as an account's WhatsApp contact | `account.whatsapp` | `pattern`: international form, as `PhoneNumber` defines it |
+  | `PhoneNumber`, as an account's WhatsApp contact | `account.whatsapp` | `pattern`: international form, as `PhoneNumber` defines it, spaces allowed |
 
 - A value type's codes follow from its schema's name and the rule broken, so a client knows the code
   without asking; a test checks every value type's codes against this table:
@@ -47,9 +47,9 @@ springdoc generates the spec from the controllers, and the typed clients are gen
 `@cantilevr/lume-api-client` and `@cantilevr/lume-api-admin-client` are generated from the spec with
 Orval: the types, one function per endpoint, named after its operation id, such as
 `inviteOwner(body)`, and a Zod schema per request, from the spec's rules, so an app checks a field
-before sending it and shows the code the API would, worked out as above. The API stays the authority. Every
-generated call goes through one hand-written function, the mutator, kept in `lume-api` beside Orval's
-configuration and shared by both packages.
+before sending it and shows the code the API would, worked out as above. The API stays the authority.
+Every generated call goes through one hand-written function, the mutator, kept in `lume-api` beside
+Orval's configuration and shared by both packages.
 
 | The mutator | Does |
 |---|---|
@@ -65,8 +65,12 @@ configuration and shared by both packages.
 | 409 `account.invite.in_progress` | Retries |
 | Anything else | Doesn't retry |
 
+- A call can turn the retries off for itself, `retry: false`, when it must see the answer itself, such
+  as a 429 it shows as a countdown.
 - By default, at most 3 attempts, waiting 1, 2 then 4 seconds unless `Retry-After` says otherwise; each
   request times out after 30 seconds.
+- `codeOf(issue)` turns a Zod schema's failure into its lume code, by the table above, so an app shows
+  the same sentence before sending as after. A required field sent empty gives `<schema>.required`.
 - Codes the client makes itself start with `client.`, so they never clash with the API's.
 - `isRefusal(error, code)` tells whether an error is that refusal, with the code checked against the
   spec's codes and the client's own, so an app can treat one refusal on its own:
