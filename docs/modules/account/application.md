@@ -23,7 +23,7 @@ classDiagram
 
 `AccountApi` and `AccountSummary` are what other modules see. `AccountApiImpl`, in `application/api/`,
 implements it,
-with `shared`'s `ProductGate` and `AccountDirectory`.
+with `platform`'s `ProductGate` and `AccountDirectory`.
 
 ## Services, ports, permissions, errors and the Api's implementation
 

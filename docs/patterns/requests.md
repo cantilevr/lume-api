@@ -9,7 +9,7 @@ on an open stream, costs almost nothing while it does.
 
 - A path names the account, the venue where something belongs to one, then the product, then what:
   `/accounts/{accountId}/cellar/wines`, `/accounts/{accountId}/venues/{venueId}/floor/tables`.
-- The platform modules follow the same rule: `/accounts/{accountId}` is `account`'s own, and signing
+- The base modules follow the same rule: `/accounts/{accountId}` is `account`'s own, and signing
   in is under `/identity/...`.
 - Admin endpoints, called only by the admin client, are under `/admin/...`, in their own OpenAPI group.
 - Paths carry no version. A change only adds; oasdiff fails CI on a change that would break a caller.
@@ -29,7 +29,7 @@ on an open stream, costs almost nothing while it does.
 - A request that changes some fields of something is a `PATCH`, with a body following JSON Merge Patch
   (RFC 7396): a missing field keeps its value, a value sets it, and `null` clears it. The body is
   accepted as `application/merge-patch+json` or plain `application/json`.
-- Each updatable field of a request type is a `Change<T>`, from `shared`: `Keep`, `Set(value)` or
+- Each updatable field of a request type is a `Change<T>`, from `platform`: `Keep`, `Set(value)` or
   `Clear`. Jackson turns a missing field into `Keep` and `null` into `Clear`, configured once.
 - `Fields` builds a `Change` through the field's value type, so its rules run on whatever is set.
 - A field that can't be empty can't be cleared: `null` there is refused, such as

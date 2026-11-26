@@ -1,4 +1,4 @@
-# Actors and the current call
+# Actors, permissions and the current call
 
 ```mermaid
 classDiagram
@@ -50,3 +50,32 @@ classDiagram
   happened, from `Lume-Occurred-At` within its limits, or now. A key that isn't a UUID is refused
   with `request.idempotency_key.invalid`; any UUID version is accepted. A missing key is refused
   later, by the dispatcher, when a command that names its account has none.
+
+## Permissions and the gates
+
+```mermaid
+classDiagram
+  class Permission {
+    <<data class>>
+    +Module module
+    +String resource
+    +String verb
+    +String key
+  }
+  class PermissionGate {
+    <<interface>>
+    +allows(actor, account, permission) Boolean
+  }
+  class ProductGate {
+    <<interface>>
+    +hasProduct(account, product) Boolean
+  }
+  class Dispatcher
+  Dispatcher ..> PermissionGate : implemented by identity
+  Dispatcher ..> ProductGate : implemented by account
+```
+
+- `Permission` is `<module>:<resource>:<verb>`, its `key`, such as `account:details:change` (see
+  `patterns/permissions.md`).
+- The dispatcher asks `PermissionGate` whether the actor may use the use case's permission in that
+  account, and `ProductGate` whether the account has the permission's module on, when it's a product.

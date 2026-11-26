@@ -1,6 +1,6 @@
 # JSON
 
-How requests and responses are read and written, configured once in `shared`.
+How requests and responses are read and written, configured once in `platform`.
 
 | What | In JSON |
 |---|---|

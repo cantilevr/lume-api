@@ -2,6 +2,10 @@
 
 ```mermaid
 classDiagram
+  class FileKey {
+    <<value class>>
+    +String value
+  }
   class FileStore {
     <<interface>>
     +signUpload(key, contentType, ttl) URL

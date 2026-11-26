@@ -1,6 +1,6 @@
 # Test fixtures
 
-`shared`'s part of the test fixtures: the machinery's. Each module's builders and fakes live in that
+`platform`'s part of the test fixtures: the machinery's. Each module's builders and fakes live in that
 module's own: `anAccount()` in `account`; `aPerson()`, `anOwner(account)`, `aMember(account, role)`,
 `anAdmin()`, `anonymous()` and `signedIn(person)` in `identity`; `FakeEmailSender` in `notification`.
 
@@ -54,6 +54,6 @@ classDiagram
   code, for `then` checks.
 - `TestClock` replaces `ClockConfig`'s clock. Tests that call `advance` or `set` are `@Isolated`.
 - `FakeFileStore` keeps files in a map; a test finds its own by key.
-- `TestModule` is a module that exists only in `shared`'s test sources, with its own migration. The
+- `TestModule` is a module that exists only in `platform`'s test sources, with its own migration. The
   machinery's tests run against it: the dispatcher, claims and idempotency, the gates, row-level
   security, the command log, and event delivery.

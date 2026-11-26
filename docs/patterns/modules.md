@@ -6,14 +6,18 @@ The API is one Spring Modulith application, made of modules:
 
 - One module per product (`cellar`, `menu`, `team` and the rest), named after its document in
   `lume-backlog`.
-- Three platform modules every product needs: `identity` (who signs in), `account` (the customer and
+- Three base modules every product needs: `identity` (who signs in), `account` (the customer and
   its products) and `notification` (the messages sent to people).
 - `Module`, an enum in `shared`, lists every module by its lowercase name (`account`, `cellar`,
   `restaurant-apps`) and marks which are products. Products are those modules, not a second list. A
   test fails if a module has no entry, or an entry has no module.
-- `shared`: what every module needs and no module owns: the ids (`AccountId`, `PersonId`,
-  `VenueId`), `Money`, `Language`, the API's error type, and the machinery every use case runs in. It
-  holds no product's rules and depends on no module.
+- `shared`: the values the modules share to talk about the business: the ids (`AccountId`,
+  `PersonId`, `VenueId`), `Email`, `Language`, `Module`, `Money`. It depends on nothing.
+- `platform`: the machinery every use case runs in, one sub-package per concern: `command`,
+  `security`, `event`, `error`, `web`, `persistence`, `files`, `jobs`, `observability`, and `testing`
+  in the test sources. It holds no product's rules, and depends only on `shared`.
+- Modules depend on `shared` and `platform`; `platform` on `shared`; `shared` on nothing. Where
+  `platform` needs a module's answer, it declares an interface that module implements.
 
 ## Between modules
 
@@ -68,7 +72,7 @@ flowchart LR
     event["event: listeners"]
     job["job: jobs"]
   end
-  dispatcher["Dispatcher, in shared"]
+  dispatcher["Dispatcher, in platform"]
   subgraph core["Core"]
     usecase["Use cases: command, query"]
     service["Services"]

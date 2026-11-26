@@ -48,7 +48,7 @@ Not measured: business figures, such as sign-ins or accounts created.
 Grafana Cloud's free tier holds 10,000 series. To stay well under it:
 
 - Tags take values only from closed sets: routes, use cases, outcomes, listeners, jobs, services.
-  `MetricTagGuard`, a `MeterFilter` in `shared`, refuses any tag named like an id: ending in `_id`.
+  `MetricTagGuard`, a `MeterFilter` in `platform`, refuses any tag named like an id: ending in `_id`.
   Which account or command was slow is for traces and logs, which carry the ids.
 - No histograms: a timer shows its count, sum and max.
 

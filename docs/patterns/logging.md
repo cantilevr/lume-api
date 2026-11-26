@@ -15,7 +15,7 @@ Cloud. The command log in Postgres is another thing (see `commands.md`).
 ## Context
 
 Every line carries, as top-level fields, whichever of these apply. They're put in the MDC by
-`LogContext`, a helper in `shared`, at each place that binds `CurrentCall`, and removed when that
+`LogContext`, a helper in `platform`, at each place that binds `CurrentCall`, and removed when that
 scope ends.
 
 | Field | Example | Set by |
@@ -50,7 +50,7 @@ The machinery writes these lines. A use case adds its own only for something non
 
 | Line | Written by | Fields, beyond the context |
 |---|---|---|
-| One per request, when it ends | `RequestLogFilter`, in `shared` | `method`; `route`, the path's template, such as `/accounts/{accountId}/logo`; `status`; `code`, when refused; `duration_ms` |
+| One per request, when it ends | `RequestLogFilter`, in `platform` | `method`; `route`, the path's template, such as `/accounts/{accountId}/logo`; `status`; `code`, when refused; `duration_ms` |
 | One per event a listener handles | `Listening` | `event`, such as `SignInLinkRequested`; `outcome`: handled, skipped (product off) or failed; `attempt`; `duration_ms` |
 | One per job run | `Jobs` | `outcome`; `count`, the items it handled; `duration_ms` |
 | One per call to an outside service | That service's adapter, such as `resend/` | `service`; `operation`; `status`; `duration_ms`; `external_id`, the service's own id when it returns one |

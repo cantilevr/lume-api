@@ -25,29 +25,20 @@ classDiagram
   }
   UseCase <|-- CommandUseCase
   UseCase <|-- QueryUseCase
-  class Permission {
-    <<data class>>
-    +Module module
-    +String resource
-    +String verb
-    +String key
+  class CommandId {
+    <<value class>>
+    +UUID value
   }
   class Dispatcher {
     +send(command Command~R~) R
     +ask(query Query~R~) R
   }
-  class PermissionGate {
-    <<interface>>
-    +allows(actor, account, permission) Boolean
-  }
-  class ProductGate {
-    <<interface>>
-    +hasProduct(account, product) Boolean
-  }
+  class PermissionGate
+  class ProductGate
   Dispatcher ..> CommandUseCase : finds by the command's type
   Dispatcher ..> QueryUseCase : finds by the query's type
-  Dispatcher ..> PermissionGate : implemented by identity
-  Dispatcher ..> ProductGate : implemented by account
+  Dispatcher ..> PermissionGate : see security
+  Dispatcher ..> ProductGate : see security
   Dispatcher ..> ForAccount : reads the account
   Dispatcher ..> CommandLog : claims
 ```

@@ -27,7 +27,7 @@ membership is an owner's; other roles, and roles per venue, come with the releas
 | [Delete ended sessions](use-cases/delete-ended-sessions.md) | Command | None: a daily job | `identity:sessions:delete-ended`, system |
 
 All of them are outside any account, so none is claimed or logged. Every use case can also be refused
-with the machinery's own codes, listed in `shared`'s errors.
+with the machinery's own codes, listed in `platform`'s errors.
 
 ## What it offers other modules
 

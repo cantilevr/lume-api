@@ -29,7 +29,7 @@ the export and closing join it with their releases.
 | [Remove the logo](use-cases/remove-logo.md) | Command | `DELETE /accounts/{accountId}/logo` | `account:logo:remove`, `OWNER` |
 | [Sweep unused logos](use-cases/sweep-unused-logos.md) | Command | None: a daily job | `account:logos:sweep`, system |
 
-Every use case can also be refused with the machinery's own codes, listed in `shared`'s errors, which
+Every use case can also be refused with the machinery's own codes, listed in `platform`'s errors, which
 its file doesn't repeat.
 
 ## What it offers other modules

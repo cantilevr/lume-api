@@ -23,7 +23,7 @@ holds every query to it.
   in the call; for a request, it's the account in the path. A transaction sees one account's rows.
 - A transaction outside any account is marked `@OutsideAccount` on the method, and the hook marks it
   so in Postgres.
-- Policies compare with `current_account()`, a function from `shared`'s migrations. It raises an
+- Policies compare with `current_account()`, a function from `platform`'s migrations. It raises an
   error when the transaction is outside any account, and when the setting was never set at all, with
   a different message for each. Reading a customer table where no account applies is always a bug,
   and is loud, never an empty result.
@@ -47,7 +47,7 @@ holds every query to it.
 - Each module migrates its own schema with its own Flyway run and its own history table, from
   `internal/adapter/persistence/migration/` in its resources. Versions are plain numbers per module:
   `V1__create_account.sql`.
-- `shared` migrates first, since it holds the command log, the history trigger's function and the
+- `platform` migrates first, since it holds the command log, the history trigger's function and the
   policy helpers. The modules follow in any order, since none references another's tables.
 - The locations come from the `Module` enum, for the API and for jOOQ's code generation alike.
 
@@ -71,9 +71,9 @@ holds every query to it.
 ## Products
 
 - A use case in a product's module runs only for an account with that product on, checked by the
-  machinery from the permission's module, through `ProductGate`, an interface in `shared` that
+  machinery from the permission's module, through `ProductGate`, an interface in `platform` that
   `account` implements.
 - A request is refused with a 403 and `product.off`. A use case started by a listener is
   skipped quietly.
-- The platform modules belong to no product, and always run.
+- The base modules belong to no product, and always run.
 - A closed account refuses everything but the export and reopening (see `retention.md`).

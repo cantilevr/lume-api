@@ -25,7 +25,7 @@ classDiagram
 |---|---|---|---|
 | Delete dead links | `identity` | Daily | Links used, cancelled or expired over a day ago |
 | Delete ended sessions | `identity` | Daily | Sessions ended over 30 days ago |
-| Clear results | `shared` | Hourly | Command results over 24 hours old, and claims left running over an hour with nothing written, account by account |
-| Retry events | `shared` | Every minute | Undelivered events that are due |
-| Delete delivered events | `shared` | Daily | Events delivered over 90 days ago |
+| Clear results | `platform` | Hourly | Command results over 24 hours old, and claims left running over an hour with nothing written, account by account |
+| Retry events | `platform` | Every minute | Undelivered events that are due |
+| Delete delivered events | `platform` | Daily | Events delivered over 90 days ago |
 | Delete unused files | `account` | Daily | Logos no account points to, for over a day |

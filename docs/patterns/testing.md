@@ -22,7 +22,8 @@ Use case tests carry the weight. Web tests stay thin.
   marked `// given`, `// when` and `// then`.
 - Shared setup comes from builders that return what they make: `anAccount()`, `anOwner(account)`,
   `aMember(account, role = ...)`, `anAdmin()`, `anonymous()`. The machinery's fixtures live in
-  `shared`; each module's builders and fakes live in that module's (see `modules/shared/testing.md`).
+  `platform`; each module's builders and fakes live in that module's (see
+  `modules/platform/testing/testing.md`).
 - Builders make their data through the module's own services, not through use cases, so the
   domain's rules apply but no events, log entries or emails come with it.
 - A use case test sends as an actor: `send(command, as = member)`, `ask(query, as = member)`.
@@ -62,7 +63,7 @@ Only the use case's own behaviour:
   each variation, has its test.
 - A field's rules are tested once, in the domain tests of its value type. Each endpoint has one web
   test showing an invalid field answered 422, with the field.
-- The machinery is tested once, in `shared`, against a small fake module in its test sources: the
+- The machinery is tested once, in `platform`, against a small fake module in its test sources: the
   dispatcher, claims and idempotency, the permission and product gates, row-level security, the
   command log, and event delivery.
 

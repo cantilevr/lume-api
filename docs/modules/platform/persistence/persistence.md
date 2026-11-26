@@ -1,6 +1,6 @@
 # Persistence
 
-`shared`'s own tables, in the `shared` schema, migrated before every module's.
+`platform`'s own tables, in the `platform` schema, migrated before every module's.
 
 ```mermaid
 erDiagram
@@ -50,6 +50,6 @@ erDiagram
 | `event_publication` | Spring Modulith's registry, in its own shape. No `account_id`; on the list of tables that belong to no account. An event's account is in its header, inside `serialized_event` |
 | `shedlock` | ShedLock's locks for jobs. No `account_id`; on the same list |
 
-- The history trigger's function, and the helpers the policies use, are created by `shared`'s
-  migrations, which is why `shared` migrates first.
+- The history trigger's function, and the helpers the policies use, are created by `platform`'s
+  migrations, which is why `platform` migrates first.
 - Venue and device columns join `command` with the releases that bring venues and devices.

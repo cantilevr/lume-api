@@ -1,7 +1,7 @@
 # identity: security
 
 Spring Security's filters, in `adapter/security/`: the only code that reads credentials. They turn them
-into the actor, and `shared`'s `CallFilter` then binds `CurrentCall`.
+into the actor, and `platform`'s `CallFilter` then binds `CurrentCall`.
 
 ```mermaid
 classDiagram
