@@ -1,0 +1,60 @@
+# Conventions
+
+How the API's code is written, and which tool enforces each rule. What every lume repo follows is in
+`lume-backlog`'s Engineering conventions.
+
+| Piece | Choice |
+|---|---|
+| Java | JDK 25, the current long-term release |
+| Kotlin | The current 2.x release |
+| Framework | Spring Boot 4, on Spring Framework 7, with Spring Modulith |
+| Persistence | jOOQ, and Flyway (see `patterns/tenancy.md`) |
+| Build | Gradle 9, Kotlin DSL, one project: the modules are packages, as Spring Modulith wants. Versions in `gradle/libs.versions.toml` |
+| Format | ktlint's official Kotlin style, with a 100-character line, through Spotless |
+| Lint | detekt, with its defaults and the rules below |
+| Structure | Konsist, and Spring Modulith's verification |
+| Tests | JUnit 5, Spring's test support, Kotest's assertions, Testcontainers (see `patterns/testing.md`) |
+
+The exact versions are set when the repo is, and kept current by Renovate.
+
+## Code style
+
+| Rule | Enforced by |
+|---|---|
+| A public method reads as a recipe: the steps it takes, in order, each a well-named private method that holds the work, when that reads better than the work written out | Review |
+| `val`, not `var`, unless the value really changes | detekt `VarCouldBeVal` |
+| No `!!` | detekt `UnsafeCallOnNullableType` |
+| No `lateinit` outside tests | detekt `LateinitUsage` |
+| A choice between cases is a `when` over a sealed type, with no `else`, so a new case fails to compile | Kotlin, and detekt `ElseCaseInsteadOfExhaustiveWhen` |
+| A refusal is one of `Refusal`'s kinds (see `modules/platform/error/errors.md`); any other exception is a bug, never caught to hide it | detekt `TooGenericExceptionCaught`, `SwallowedException` |
+| Ids and single values are `value class`es; commands, queries, views and events are `data class`es | Konsist |
+| Dependencies come through the constructor, never `@Autowired` on a field | Konsist |
+| Read-only collection types (`List`, `Set`, `Map`) in every signature | detekt |
+| No wildcard imports | ktlint |
+| Time comes from the injected `Clock`, never `Instant.now()` (see `patterns/time.md`) | Konsist |
+| Logging goes through `LogContext` and `LogField`, never `println` (see `patterns/logging.md`) | detekt `ForbiddenMethodCall` |
+| Comments only for what the code doesn't already say (see the Engineering conventions) | Review |
+| Code a reader follows top to bottom on first read: plain types over clever generics, one job per class | Review |
+
+## The structural rules
+
+| Rule | From | Enforced by |
+|---|---|---|
+| A module is reached only through its `Api` and its events | `patterns/modules.md` | Spring Modulith's verification |
+| Modules depend on each other one way, with no cycles | `patterns/modules.md` | Spring Modulith's verification |
+| No module uses another's jOOQ classes | `patterns/modules.md` | Konsist |
+| The domain imports nothing from `application/` or `adapter/`; the core imports neither Spring web nor jOOQ; only adapters import the adapter libraries | `patterns/modules.md` | Konsist |
+| A front door's copy of a value type refuses the same values as the domain's | `patterns/modules.md` | A test |
+| Every module has an entry in `Module`, and every entry a module | `patterns/modules.md` | A test |
+| Every use case declares its `permission` | `patterns/permissions.md` | The compiler |
+| A `@Transactional` method has exactly one `@InAccount` parameter, unless it's `@OutsideAccount` | `modules/platform/command/command-log.md` | A test |
+| No two `LockSpace` entries share a number | `modules/platform/command/command-log.md` | A test |
+| An id's `toString()` prints its kind and its UUID | `patterns/logging.md` | Konsist |
+| No metric tag ends in `_id` | `patterns/metrics.md` | `MetricTagGuard`, at startup |
+| The committed `openapi.json` is the one the code generates | `patterns/testing.md` | A test |
+
+## CI
+
+`./gradlew check` runs the format check, detekt, the tests, Konsist and Spring Modulith's verification,
+and Kover's coverage report, which isn't a gate. Commitlint and oasdiff run as the Engineering
+conventions and the Development lifecycle say.

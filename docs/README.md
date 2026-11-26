@@ -4,7 +4,7 @@ What concerns only the API. What concerns more than one repo is in `lume-backlog
 
 | Doc | Holds |
 |---|---|
-| Conventions | How the API's code is written, and which tool enforces each rule |
+| [Conventions](conventions.md) | How the API's code is written, and which tool enforces each rule |
 | Patterns, under `patterns/` | The patterns every module follows, one file each |
 | Domain model | The conceptual ERD: every module's entities and how they link |
 | [Modules](modules/README.md), one directory each | How the modules connect; then, per module, its README (what it offers and needs, and its use cases), one file per layer (domain, application, web, persistence with its tables, jobs), and one file per use case with its complete flow, kept matching the code |
