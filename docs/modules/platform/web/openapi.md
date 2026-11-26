@@ -19,6 +19,7 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   | `PersonName` | `identity.person.name` | `minLength: 1`, `maxLength: 80` |
   | `Email` | `email` | `format: email`, `maxLength: 254` |
   | `Language` | `language` | `enum: [pt, en]` |
+  | `PhoneNumber`, as an account's WhatsApp contact | `account.whatsapp` | `pattern`: international form, as `PhoneNumber` defines it |
 
 - A value type's codes follow from its schema's name and the rule broken, so a client knows the code
   without asking; a test checks every value type's codes against this table:
@@ -28,7 +29,7 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   | `required`, or `minLength: 1` once trimmed | `<schema>.required` |
   | `maxLength` | `<schema>.too_long` |
   | `minLength` above 1 | `<schema>.too_short` |
-  | `format` or `enum` | `<schema>.invalid` |
+  | `format`, `pattern` or `enum` | `<schema>.invalid` |
 
 - A rule that depends on what's stored, such as a name required only for a new person, is the API's
   alone, and isn't in the spec.
