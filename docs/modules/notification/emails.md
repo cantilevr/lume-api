@@ -17,3 +17,32 @@ and built into templates the API fills.
   `templates/sign-in.pt.txt`, and so on.
 - The API never runs JavaScript: `MustacheEmailTemplates` fills the built files.
 - A test renders every email in both languages, so a missing placeholder or file fails CI.
+
+## Their text
+
+Both share one layout: lume, the heading, the text, the button, the link written out for when the
+button doesn't work, a safety line, and a footer. The system font, and `lume-tokens`' colours.
+
+| Part | Sign-in, English | Sign-in, Portuguese |
+|---|---|---|
+| Subject | Your link to sign in to lume | O seu link para entrar no lume |
+| Preview line | It works for 15 minutes. | Funciona durante 15 minutos. |
+| Heading | Sign in to lume | Entrar no lume |
+| Text | Hi {{name}}, use this button to sign in. It works once, for 15 minutes. | Olá {{name}}, use este botão para entrar. Funciona uma vez, durante 15 minutos. |
+| Button | Sign in to lume | Entrar no lume |
+| Under it | If the button doesn't work, copy this address into your browser: | Se o botão não funcionar, copie este endereço para o navegador: |
+| Safety | If you didn't ask to sign in, ignore this email. | Se não pediu para entrar, ignore este email. |
+| Footer | lume · You got this email because someone asked to sign in with this address. | lume · Recebeu este email porque alguém pediu para entrar com este endereço. |
+
+| Part | Invite, English | Invite, Portuguese |
+|---|---|---|
+| Subject | You're invited to {{accountName}} on lume | Tem um convite para {{accountName}} no lume |
+| Preview line | You can sign in now. | Já pode entrar. |
+| Heading | Welcome to lume | Boas-vindas ao lume |
+| Text | Hi {{name}}, you can now manage {{accountName}} on lume. Use this button to sign in. It works once, for 7 days. | Olá {{name}}, já pode gerir {{accountName}} no lume. Use este botão para entrar. Funciona uma vez, durante 7 dias. |
+| Button | Sign in to lume | Entrar no lume |
+| Under it | If the button doesn't work, copy this address into your browser: | Se o botão não funcionar, copie este endereço para o navegador: |
+| Safety | If you weren't expecting this, ignore this email. | Se não estava à espera deste email, ignore-o. |
+| Footer | lume · You got this email because you were given access to an account on lume. | lume · Recebeu este email porque recebeu um convite para uma conta no lume. |
+
+Design: [sign-in](https://claude.ai/artifact/ACp8zsHfLyQ9AFe7f12HUs#email-sign-in), [invite](https://claude.ai/artifact/ACp8zsHfLyQ9AFe7f12HUs#email-invite).
