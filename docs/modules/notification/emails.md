@@ -8,6 +8,8 @@ and built into templates the API fills.
 | Sign-in | `name`, `link` |
 | Invite | `name`, `accountName`, `link` |
 
+- Each component takes its colours and sizes from `@cantilevr/lume-tokens`' TypeScript values, in hex
+  and px, which every email client reads.
 - Each component holds its copy in Portuguese and English, and placeholders for its values, such as
   `{{name}}` and `{{link}}`.
 - The build runs React Email's export, with Node, and writes each email, per language, as HTML and plain
