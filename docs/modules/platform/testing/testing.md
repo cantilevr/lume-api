@@ -1,8 +1,8 @@
 # Test fixtures
 
-`platform`'s part of the test fixtures: the machinery's. Each module's builders and fakes live in that
-module's own: `anAccount()` in `account`; `aPerson()`, `anOwner(account)`, `aMember(account, role)`,
-`anAdmin()`, `anonymous()` and `signedIn(person)` in `identity`; `FakeEmailSender` in `notification`.
+`platform`'s part of the test fixtures: the machinery's. Each module's builders and fakes live in
+that module's own: `anAccount()` in `account`; `aPerson()`, `anOwner(account)` and `signedIn(person)`
+in `identity`; `FakeEmailSender` in `notification`.
 
 ```mermaid
 classDiagram

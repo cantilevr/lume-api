@@ -20,14 +20,15 @@ Use case tests carry the weight. Web tests stay thin.
 - JUnit 5 and Spring's test support, with Kotest's assertions.
 - A test's name is a sentence: ``fun `a link can't be used twice`()``. Its body has three parts,
   marked `// given`, `// when` and `// then`.
-- Shared setup comes from builders that return what they make: `anAccount()`, `anOwner(account)`,
-  `aMember(account, role = ...)`, `anAdmin()`, `anonymous()`. The machinery's fixtures live in
-  `platform`; each module's builders and fakes live in that module's (see
-  `modules/platform/testing/testing.md`).
-- Builders make their data through the module's own services, not through use cases, so the
-  domain's rules apply but no events, log entries or emails come with it.
-- A use case test sends as an actor: `send(command, as = member)`, `ask(query, as = member)`.
-- A web test signs in per request: `.with(signedIn(member))`.
+- Shared setup comes from builders that return what they make: `anAccount()`, `aPerson()`,
+  `anOwner(account)`. The machinery's fixtures live in `platform`; each module's builders and fakes
+  live in that module's (see `modules/platform/testing/testing.md`).
+- Builders make their data with the domain's own factories and save it through the module's
+  repository, in a transaction in its account. The domain's rules apply, and nothing else comes with
+  it: no events, log entries or emails.
+- A use case test sends as an actor: `send(command, as = owner.actor)`, `ask(query, as = owner.actor)`.
+  The admin and anonymous actors are used as they are: `as = AdminActor`.
+- A web test signs in per request: `.with(signedIn(owner))`.
 - Not used: `@Sql` scripts, and identity annotations such as `@WithMockUser`. Both fix data when the
   code is compiled, which clashes with fresh ids and parallel runs.
 - Database and architecture tests aren't scenarios; each is named as the rule it checks.

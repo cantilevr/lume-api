@@ -11,6 +11,7 @@ the export and closing join it with their releases.
 | [Web](web.md) | The controllers, and their requests and responses |
 | [Persistence](persistence.md) | The tables, their policies and the repository |
 | [Jobs](jobs.md) | The daily logo sweep |
+| [Test fixtures](testing.md) | `anAccount()` |
 | `use-cases/` | One file per use case: its command or query, permission, refusals and flow |
 
 ## Use cases

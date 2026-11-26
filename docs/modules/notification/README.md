@@ -10,6 +10,7 @@ went out shows in `identity`, as a link requested but never issued, and Resend k
 | [Application](application.md) | The services and ports, permissions and errors |
 | [Adapters](adapters.md) | The listener, the Resend client and the templates |
 | [Emails](emails.md) | How emails are written in React Email and built into templates |
+| [Test fixtures](testing.md) | `FakeEmailSender` |
 | `use-cases/` | One file per use case |
 
 ## Use cases
