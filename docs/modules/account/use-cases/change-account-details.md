@@ -17,7 +17,7 @@ WhatsApp can be cleared with `null` (see Changes in `requests.md`).
 |---|---|---|
 | `version` | Number | Required: the version the client saw |
 | `name` | Text | 1 to 80 characters, trimmed. Can't be cleared |
-| `whatsapp` | Text, or `null` | In international form, such as `+351912345678`; `null` removes it |
+| `whatsapp` | Text, or `null` | In international form, such as `+351912345678`; spaces are removed first; `null` removes it |
 
 It answers 200 with the account, the same view as getting it.
 

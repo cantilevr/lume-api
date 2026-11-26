@@ -34,3 +34,6 @@ classDiagram
 ```
 
 Each change answers whether anything changed, so the service saves only when it did.
+
+- `PhoneNumber.of` removes spaces, then accepts only international form: `+351 912 345 678` is kept as
+  `+351912345678`.
