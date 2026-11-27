@@ -1,8 +1,7 @@
 # Errors
 
-`Refusal` and its kinds, `ErrorCode`, `FieldError` and `SharedErrors` live in `shared`, so a value
-type there and every module's domain can refuse while `shared` depends on nothing. `ProblemHandler`
-and `Problems`, which turn them into responses, are `platform`'s.
+`shared`'s value types can't throw these, since `shared` depends on nothing: they throw `shared`'s
+own `InvalidValue(code, params)`, which `ProblemHandler` answers like `Refused`, a 422 with its code.
 
 ```mermaid
 classDiagram
@@ -94,7 +93,7 @@ classDiagram
 
 ## The machinery's own codes
 
-Declared in `SharedErrors`, in `shared`, with no prefix. Every endpoint can answer with them.
+Declared in `PlatformErrors`, with no prefix. Every endpoint can answer with them.
 
 | Status | Code | When |
 |---|---|---|

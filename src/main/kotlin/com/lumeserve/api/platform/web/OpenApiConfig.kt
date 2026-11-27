@@ -1,6 +1,6 @@
 package com.lumeserve.api.platform.web
 
-import com.lumeserve.api.shared.SharedErrors
+import com.lumeserve.api.platform.error.PlatformErrors
 import io.swagger.v3.oas.models.Components
 import io.swagger.v3.oas.models.OpenAPI
 import io.swagger.v3.oas.models.info.Info
@@ -40,7 +40,7 @@ class OpenApiConfig {
                     )?.codes
                     .orEmpty()
                     .toList()
-            val codes = (declared + SharedErrors.machinery).distinct()
+            val codes = (declared + PlatformErrors.all).distinct()
             operation.responses.addApiResponse("default", refusalResponse(codes))
             operation
         }

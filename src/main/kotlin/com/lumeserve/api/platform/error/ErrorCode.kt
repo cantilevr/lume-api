@@ -1,4 +1,4 @@
-package com.lumeserve.api.shared
+package com.lumeserve.api.platform.error
 
 @JvmInline
 value class ErrorCode(

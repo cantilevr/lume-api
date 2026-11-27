@@ -1,7 +1,6 @@
 package com.lumeserve.api.shared
 
-data class FieldError(
-    val field: String,
-    val code: ErrorCode,
+class InvalidValue(
+    val code: String,
     val params: Map<String, Any?> = emptyMap(),
-)
+) : RuntimeException(code)

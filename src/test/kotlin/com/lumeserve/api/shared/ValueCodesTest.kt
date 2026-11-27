@@ -22,7 +22,7 @@ class ValueCodesTest {
         }
     }
 
-    private fun refusalOf(build: () -> Any): String = shouldThrow<Refused> { build() }.code.key
+    private fun refusalOf(build: () -> Any): String = shouldThrow<InvalidValue> { build() }.code
 
     class ValueType(
         val schema: ValueSchema,

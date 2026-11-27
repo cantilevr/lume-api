@@ -18,11 +18,11 @@ value class Email private constructor(
             return Email(value)
         }
 
-        private fun refusalOf(value: String): Refused? =
+        private fun refusalOf(value: String): InvalidValue? =
             when {
-                value.isEmpty() -> Refused(SharedErrors.EMAIL_REQUIRED)
-                value.length > MAX -> Refused(SharedErrors.EMAIL_TOO_LONG, mapOf("max" to MAX))
-                !SHAPE.matches(value) -> Refused(SharedErrors.EMAIL_INVALID)
+                value.isEmpty() -> InvalidValue(SharedErrors.EMAIL_REQUIRED)
+                value.length > MAX -> InvalidValue(SharedErrors.EMAIL_TOO_LONG, mapOf("max" to MAX))
+                !SHAPE.matches(value) -> InvalidValue(SharedErrors.EMAIL_INVALID)
                 else -> null
             }
     }

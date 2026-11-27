@@ -1,7 +1,5 @@
 package com.lumeserve.api.platform.error
 
-import com.lumeserve.api.shared.ErrorCode
-import com.lumeserve.api.shared.FieldError
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpMethod
 import org.springframework.http.HttpStatus

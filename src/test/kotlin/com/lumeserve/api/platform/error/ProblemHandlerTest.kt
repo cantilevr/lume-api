@@ -1,15 +1,8 @@
 package com.lumeserve.api.platform.error
 
+import com.lumeserve.api.platform.error.PlatformErrors
 import com.lumeserve.api.platform.web.Http
-import com.lumeserve.api.shared.Conflict
-import com.lumeserve.api.shared.ErrorCode
-import com.lumeserve.api.shared.FieldError
-import com.lumeserve.api.shared.Invalid
-import com.lumeserve.api.shared.NotAllowed
-import com.lumeserve.api.shared.NotFound
-import com.lumeserve.api.shared.Refused
-import com.lumeserve.api.shared.SharedErrors
-import com.lumeserve.api.shared.TryLater
+import com.lumeserve.api.shared.InvalidValue
 import com.lumeserve.fixture.web.RefusingController
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -43,6 +36,15 @@ class ProblemHandlerTest(
     }
 
     @Test
+    fun `a shared value's refusal answers 422 with its code and params`() {
+        val problem = handler.invalidValue(InvalidValue("email.too_long", mapOf("max" to 254)))
+
+        problem.statusCode.value() shouldBe 422
+        problem.property("code") shouldBe "email.too_long"
+        problem.property("params") shouldBe mapOf("max" to 254)
+    }
+
+    @Test
     fun `Invalid answers 422 request invalid with an entry per field`() {
         val error = FieldError("name", ErrorCode(TOO_LONG), mapOf("max" to 80))
 
@@ -61,14 +63,14 @@ class ProblemHandlerTest(
 
     @Test
     fun `NotAllowed answers 403`() {
-        handler.refusal(NotAllowed(SharedErrors.ACCESS_DENIED)).statusCode.value() shouldBe 403
+        handler.refusal(NotAllowed(PlatformErrors.ACCESS_DENIED)).statusCode.value() shouldBe 403
     }
 
     @Test
     fun `Conflict answers 409, with Retry-After in whole seconds when it carries a time`() {
         val problem =
             handler.refusal(
-                Conflict(SharedErrors.COMMAND_IN_PROGRESS, retryAfter = Duration.ofMillis(1500)),
+                Conflict(PlatformErrors.COMMAND_IN_PROGRESS, retryAfter = Duration.ofMillis(1500)),
             )
 
         problem.statusCode.value() shouldBe 409
@@ -77,7 +79,7 @@ class ProblemHandlerTest(
 
     @Test
     fun `Conflict without a time sends no Retry-After`() {
-        val problem = handler.refusal(Conflict(SharedErrors.CONFLICT_STALE))
+        val problem = handler.refusal(Conflict(PlatformErrors.CONFLICT_STALE))
 
         problem.headers.getFirst("Retry-After").shouldBeNull()
     }
@@ -94,7 +96,7 @@ class ProblemHandlerTest(
     fun `TryLater for server unavailable answers 503 with Retry-After`() {
         val problem =
             handler.refusal(
-                TryLater(SharedErrors.SERVER_UNAVAILABLE, Duration.ofSeconds(5)),
+                TryLater(PlatformErrors.SERVER_UNAVAILABLE, Duration.ofSeconds(5)),
             )
 
         problem.statusCode.value() shouldBe 503

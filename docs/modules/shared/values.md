@@ -61,6 +61,9 @@ classDiagram
   `maxLength: 254` and `format: email`, `language` has `values: [pt, en]`. `platform` writes each one
   into the spec (see `platform/web/openapi.md`). Their codes are `const val`s in `SharedErrors`, and a
   test checks each matches the name openapi.md's table gives the rule.
+- A value type refuses by throwing `InvalidValue(code, params)`, since `shared` can't use `platform`'s
+  refusals. `ProblemHandler` answers it as a 422 with its code, like `Refused` (see
+  `platform/error/errors.md`).
 - `Module.key` is the lowercase name, such as `restaurant-apps`. `isProduct` marks the products; the
   others (`account`, `identity`, `notification`) always run. It lists every product in
   `lume-backlog`'s Product lines: team, menu, cellar, floor, reservations, orders, kitchen, payments,

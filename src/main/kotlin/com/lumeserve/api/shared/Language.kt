@@ -13,12 +13,12 @@ enum class Language {
         fun of(raw: String?): Language =
             when {
                 raw.isNullOrBlank() -> {
-                    throw Refused(SharedErrors.LANGUAGE_REQUIRED)
+                    throw InvalidValue(SharedErrors.LANGUAGE_REQUIRED)
                 }
 
                 else -> {
                     entries.firstOrNull { it.key == raw }
-                        ?: throw Refused(SharedErrors.LANGUAGE_INVALID)
+                        ?: throw InvalidValue(SharedErrors.LANGUAGE_INVALID)
                 }
             }
     }
