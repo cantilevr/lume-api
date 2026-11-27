@@ -15,8 +15,10 @@ springdoc generates the spec from the controllers, and the typed clients are gen
 | Admin endpoints | Their own group, generated into the admin client only |
 
 - Each value type has its own schema in the spec, named after its codes' prefix, with its rules; a
-  request field built from it refers to it. A springdoc customiser writes them from the value types,
-  so a rule is written once, in the domain:
+  request field built from it refers to it. Each value type's `ValueSchema` is a Spring bean, `shared`'s
+  declared by `platform` and each module's by that module, and a springdoc customiser writes every
+  one into the spec, so a rule is written once, in the domain. springdoc keeps these schemas even
+  before an endpoint refers to them:
 
   | Value type | Schema | Rules |
   |---|---|---|

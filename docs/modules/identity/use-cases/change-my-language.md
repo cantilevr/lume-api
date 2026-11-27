@@ -38,7 +38,7 @@ classDiagram
 | Status | Code | When |
 |---|---|---|
 | 422 | `request.invalid`, field `language`: `language.invalid` | Neither `pt` nor `en` |
-| 422 | `request.invalid`, field `language`: `language.invalid` | `null` |
+| 422 | `request.invalid`, field `language`: `language.required` | `null` |
 
 ## The flow
 

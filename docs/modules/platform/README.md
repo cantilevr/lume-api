@@ -10,7 +10,7 @@ implements. Drawn as Foundation builds it.
 | `command` | [The command log and transactions](command/command-log.md) | Claims, the log, and how each transaction is set up |
 | `security` | [Actors, permissions and the current call](security/actors.md) | The four actors, `CurrentCall`, `Permission`, and the permission and product gates |
 | `event` | [Events](event/events.md) | Event types, the header, publishing, listening and retries |
-| `error` | [Errors](error/errors.md) | Refusals, error codes, `Fields`, problem details |
+| `error` | [Errors](error/errors.md) | `Fields` and problem details; the refusals and codes they use are `shared`'s |
 | `web` | [JSON](web/json.md) | How requests and responses are read and written |
 | `web` | [The OpenAPI spec](web/openapi.md) | How the spec is generated, and each endpoint's refusal codes |
 | `web` | [Paging](web/paging.md) | `PageRequest`, `Cursor`, `Page` |

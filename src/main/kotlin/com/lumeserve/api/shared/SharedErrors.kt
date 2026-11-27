@@ -1,4 +1,4 @@
-package com.lumeserve.api.platform.error
+package com.lumeserve.api.shared
 
 object SharedErrors {
     const val REQUEST_MALFORMED = "request.malformed"
@@ -19,8 +19,13 @@ object SharedErrors {
     const val COMMAND_ID_REUSED = "command.id_reused"
     const val SERVER_ERROR = "server.error"
     const val SERVER_UNAVAILABLE = "server.unavailable"
+    const val EMAIL_REQUIRED = "email.required"
+    const val EMAIL_TOO_LONG = "email.too_long"
+    const val EMAIL_INVALID = "email.invalid"
+    const val LANGUAGE_REQUIRED = "language.required"
+    const val LANGUAGE_INVALID = "language.invalid"
 
-    val all: List<String> =
+    val machinery: List<String> =
         listOf(
             REQUEST_MALFORMED,
             REQUEST_FIELD_MALFORMED,

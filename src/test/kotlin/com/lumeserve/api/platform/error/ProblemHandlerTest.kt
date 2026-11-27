@@ -1,6 +1,15 @@
 package com.lumeserve.api.platform.error
 
 import com.lumeserve.api.platform.web.Http
+import com.lumeserve.api.shared.Conflict
+import com.lumeserve.api.shared.ErrorCode
+import com.lumeserve.api.shared.FieldError
+import com.lumeserve.api.shared.Invalid
+import com.lumeserve.api.shared.NotAllowed
+import com.lumeserve.api.shared.NotFound
+import com.lumeserve.api.shared.Refused
+import com.lumeserve.api.shared.SharedErrors
+import com.lumeserve.api.shared.TryLater
 import com.lumeserve.fixture.web.RefusingController
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe

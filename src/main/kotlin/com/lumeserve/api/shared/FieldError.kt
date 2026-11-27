@@ -1,4 +1,4 @@
-package com.lumeserve.api.platform.error
+package com.lumeserve.api.shared
 
 data class FieldError(
     val field: String,

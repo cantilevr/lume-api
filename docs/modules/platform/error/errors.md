@@ -1,5 +1,9 @@
 # Errors
 
+`Refusal` and its kinds, `ErrorCode`, `FieldError` and `SharedErrors` live in `shared`, so a value
+type there and every module's domain can refuse while `shared` depends on nothing. `ProblemHandler`
+and `Problems`, which turn them into responses, are `platform`'s.
+
 ```mermaid
 classDiagram
   class Refusal {
@@ -90,7 +94,7 @@ classDiagram
 
 ## The machinery's own codes
 
-Declared in `SharedErrors`, with no prefix. Every endpoint can answer with them.
+Declared in `SharedErrors`, in `shared`, with no prefix. Every endpoint can answer with them.
 
 | Status | Code | When |
 |---|---|---|
