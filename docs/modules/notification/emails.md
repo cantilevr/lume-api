@@ -12,9 +12,12 @@ and built into templates the API fills.
   and px, which every email client reads.
 - Each component holds its copy in Portuguese and English, and placeholders for its values, such as
   `{{name}}` and `{{link}}`.
-- The build runs React Email's export, with Node, and writes each email, per language, as HTML and plain
+- CI runs React Email's export in a Node step before `./gradlew check` and before the image is built, with the `read:packages`
+  token for `@cantilevr/lume-tokens`, and writes each email, per language, as HTML and plain
   text, with its subject, into `notification`'s resources: `templates/sign-in.pt.html`,
   `templates/sign-in.pt.txt`, and so on.
+- The built files aren't committed; the image's Gradle stage copies them in, so the image needs neither
+  Node nor the token. Locally, `pnpm --dir emails build` makes them.
 - The API never runs JavaScript: `MustacheEmailTemplates` fills the built files.
 - A test renders every email in both languages, so a missing placeholder or file fails CI.
 

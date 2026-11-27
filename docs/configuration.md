@@ -15,6 +15,8 @@ from).
 | `lume.email.resend-api-key` | Resend's API key | SOPS |
 | `spring.mail.host`, `spring.mail.port` | The SMTP server, when the sender is `smtp` | Not set |
 | `lume.web.sign-in-url` | Console's sign-in page | `https://app.lumeserve.com/sign-in` |
+| `lume.web.allowed-origin` | The one origin CORS lets send the session cookie | `https://app.lumeserve.com` |
+| `lume.web.cookie-domain` | The session cookie's domain; unset, the cookie is host-only | `.lumeserve.com` |
 | `lume.files.bucket` | The public files bucket | `lume-files` |
 | `lume.files.endpoint` | R2's S3 address, `https://<account id>.r2.cloudflarestorage.com` | Terraform's output |
 | `lume.files.access-key-id`, `lume.files.secret-access-key` | The bucket's R2 keys | Terraform's Secret |
@@ -22,5 +24,6 @@ from).
 | `sentry.dsn`, `sentry.environment` | Where errors go, and the environment's name | Terraform's Secret; `production` |
 | `management.otlp.tracing.endpoint` | Where traces go | Alloy, in the cluster |
 
-In the end-to-end tests the files settings point at MinIO, the email at Mailpit, and the admin key's
-hash at a fixed test key's.
+In the end-to-end tests the files settings point at MinIO, the email at Mailpit, the admin key's hash
+at a fixed test key's, `lume.web.allowed-origin` at the test's Console address, and
+`lume.web.cookie-domain` is unset. Locally, the same.

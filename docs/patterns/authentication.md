@@ -25,7 +25,8 @@ reading the database or a backup signs nobody in.
 
 - A session is an opaque token stored in Postgres, not a JWT, so it can be ended at once.
 - A browser client carries it in an `HttpOnly`, `SameSite=Lax` cookie the API sets when you sign in. The API
-  accepts cookies only from `app.lumeserve.com`, through CORS. The phone apps send it as
+  accepts cookies only from `lume.web.allowed-origin`, `https://app.lumeserve.com` in production,
+  through CORS. The phone apps send it as
   `Authorization: Bearer`.
 - A session keeps the browser or app it was started from (its user agent), as well as when it began.
 - Credentials that don't work (a session that ended, expired or never existed, or a wrong key) are

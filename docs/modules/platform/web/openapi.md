@@ -53,6 +53,7 @@ Orval's configuration and shared by both packages.
 
 | The mutator | Does |
 |---|---|
+| Credentials | Every request is sent with `credentials: 'include'`, so the session cookie crosses to the API's origin |
 | `Idempotency-Key` | Made, a UUIDv7, for every request that changes something, and reused on that request's retries |
 | Retries | As below, with the contract's defaults; an app can change the attempts and the timeout |
 | Failures | Throws `LumeApiError`: `status`, `code`, `params`, `fields` (each with its field, code and params) and `traceId`, from the problem response and `Lume-Trace-Id` |
@@ -67,7 +68,7 @@ Orval's configuration and shared by both packages.
 
 - A call can turn the retries off for itself, `retry: false`, when it must see the answer itself, such
   as a 429 it shows as a countdown.
-- By default, at most 3 attempts, waiting 1, 2 then 4 seconds unless `Retry-After` says otherwise; each
+- By default, at most 3 retries, 4 attempts in all, waiting 1, 2 then 4 seconds unless `Retry-After` says otherwise; each
   request times out after 30 seconds.
 - `codeOf(issue)` turns a Zod schema's failure into its lume code, by the table above, so an app shows
   the same sentence before sending as after. A required field sent empty gives `<schema>.required`.

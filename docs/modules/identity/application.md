@@ -120,7 +120,7 @@ classDiagram
     +accountsOf(person) List~AccountId~
     +ownersOf(account) List~Email~
     +person(id) PersonSummary
-    +issueLink(link) IssuedLink
+    +issueLink(link) IssuedLink?
     +allows(actor, account, permission) Boolean
     +granted(actor, account) Set~Permission~
   }

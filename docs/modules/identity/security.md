@@ -32,7 +32,26 @@ classDiagram
 | None | | `AnonymousActor` |
 
 - `SecurityConfig` sets two chains: `/admin/...` takes only the key, and everything else takes a session
-  or nothing. It also sets CORS for `app.lumeserve.com`, and the security headers.
+  or nothing. It also sets CORS and the security headers:
+
+  | CORS | Value |
+  |---|---|
+  | Allowed origin | `lume.web.allowed-origin` only |
+  | Credentials | Allowed, so the session cookie is sent |
+  | Methods | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` |
+  | Request headers | `Content-Type`, `Idempotency-Key` |
+  | Exposed response headers | `Lume-Trace-Id`, `Retry-After` |
+  | Preflight cached | 10 minutes |
+
+  | Header | Value |
+  |---|---|
+  | `X-Content-Type-Options` | `nosniff` |
+  | `X-Frame-Options` | `DENY` |
+  | `Cache-Control` | `no-store` |
+  | `Referrer-Policy` | `no-referrer` |
+  | `Content-Security-Policy` | `default-src 'none'; frame-ancestors 'none'` |
+
+  HSTS is sent by Cloudflare, for the domain.
 - Credentials that don't work are refused with a 401, `auth.required`, never treated as anonymous.
 - `SessionFilter` touches the session through `SessionStore` at most once an hour, and refreshes the
   cookie when it does. The touch writes to `session`, which belongs to no account, so it's not a

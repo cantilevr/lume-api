@@ -13,6 +13,7 @@ How the API's code is written, and which tool enforces each rule. What every lum
 | Format | ktlint's official Kotlin style, with a 100-character line, through Spotless |
 | Lint | detekt, with its defaults and the rules below |
 | Structure | Konsist, and Spring Modulith's verification |
+| Image | A multi-stage `Dockerfile` in the repo: Gradle builds the jar on `eclipse-temurin:25-jdk`, and it runs on `eclipse-temurin:25-jre` as a non-root user |
 | Tests | JUnit 5, Spring's test support, Kotest's assertions, Testcontainers (see `patterns/testing.md`) |
 
 The exact versions are set when the repo is, and kept current by Renovate.
@@ -45,7 +46,7 @@ The exact versions are set when the repo is, and kept current by Renovate.
 | No module uses another's jOOQ classes | `patterns/modules.md` | Konsist |
 | The domain imports nothing from `application/` or `adapter/`; the core imports neither Spring web nor jOOQ; only adapters import the adapter libraries | `patterns/modules.md` | Konsist |
 | A front door's copy of a value type refuses the same values as the domain's | `patterns/modules.md` | A test |
-| Every module has an entry in `Module`, and every entry a module | `patterns/modules.md` | A test |
+| Every module has an entry in `Module`, and every base module's entry a module; a product's entry may have none yet | `patterns/modules.md` | A test |
 | Every use case declares its `permission` | `patterns/permissions.md` | The compiler |
 | A `@Transactional` method has exactly one `@InAccount` parameter, unless it's `@OutsideAccount` | `modules/platform/command/command-log.md` | A test |
 | No two `LockSpace` entries share a number | `modules/platform/command/command-log.md` | A test |

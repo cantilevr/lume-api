@@ -49,7 +49,8 @@ holds every query to it.
   `V1__create_account.sql`.
 - `platform` migrates first, since it holds the command log, the history trigger's function and the
   policy helpers. The modules follow in any order, since none references another's tables.
-- The locations come from the `Module` enum, for the API and for jOOQ's code generation alike.
+- The locations come from the `Module` enum, for the API and for jOOQ's code generation alike: only
+  the modules that exist, so a product listed ahead of its module has none.
 
 ## Policies
 
