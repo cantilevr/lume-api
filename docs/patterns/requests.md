@@ -51,7 +51,7 @@ on an open stream, costs almost nothing while it does.
   ```json
   {
     "status": 422,
-    "title": "Invalid request",
+    "title": "Unprocessable Content",
     "code": "request.invalid",
     "errors": [
       {"field": "name", "code": "account.name.too_long", "params": {"max": 80}},
@@ -60,7 +60,8 @@ on an open stream, costs almost nothing while it does.
   }
   ```
 
-- Codes are named `<module>.<thing>.<problem>`. `title` is for developers and never shown.
+- Codes are named `<module>.<thing>.<problem>`. `title` is the status's name, for developers, and
+  never shown.
 - The status says what the app does next:
 
   | Status | Means |

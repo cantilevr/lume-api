@@ -2,6 +2,11 @@ spring:
   application:
     name: lume-api
 
+springdoc:
+  api-docs:
+    enabled: false
+  override-with-generic-response: false
+
 server:
   port: 8080
 

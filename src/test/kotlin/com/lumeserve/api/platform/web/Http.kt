@@ -1,0 +1,32 @@
+package com.lumeserve.api.platform.web
+
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+
+class Http(
+    private val port: Int,
+) {
+    private val client = HttpClient.newHttpClient()
+
+    fun get(path: String): HttpResponse<String> = send(request(path).GET())
+
+    fun post(
+        path: String,
+        body: String,
+        type: String = "application/json",
+    ): HttpResponse<String> =
+        send(
+            request(
+                path,
+            ).header("Content-Type", type).POST(HttpRequest.BodyPublishers.ofString(body)),
+        )
+
+    fun delete(path: String): HttpResponse<String> = send(request(path).DELETE())
+
+    private fun request(path: String) = HttpRequest.newBuilder(URI("http://localhost:$port$path"))
+
+    private fun send(builder: HttpRequest.Builder): HttpResponse<String> =
+        client.send(builder.build(), HttpResponse.BodyHandlers.ofString())
+}
