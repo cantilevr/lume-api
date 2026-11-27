@@ -1,5 +1,8 @@
 # Errors
 
+`shared`'s value types can't throw these, since `shared` depends on nothing: they throw `shared`'s
+own `InvalidValue(code, params)`, which `ProblemHandler` answers like `Refused`, a 422 with its code.
+
 ```mermaid
 classDiagram
   class Refusal {
@@ -90,7 +93,7 @@ classDiagram
 
 ## The machinery's own codes
 
-Declared in `SharedErrors`, with no prefix. Every endpoint can answer with them.
+Declared in `PlatformErrors`, with no prefix. Every endpoint can answer with them.
 
 | Status | Code | When |
 |---|---|---|

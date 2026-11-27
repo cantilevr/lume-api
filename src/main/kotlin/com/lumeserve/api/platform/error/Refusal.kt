@@ -14,7 +14,7 @@ class Refused(
 
 class Invalid(
     val errors: List<FieldError>,
-) : Refusal(ErrorCode(SharedErrors.REQUEST_INVALID), emptyMap())
+) : Refusal(ErrorCode(PlatformErrors.REQUEST_INVALID), emptyMap())
 
 class NotFound(
     code: String,
@@ -36,4 +36,6 @@ class TryLater(
     code: String,
     val retryAfter: Duration,
     params: Map<String, Any?> = emptyMap(),
-) : Refusal(ErrorCode(code), params)
+) : Refusal(ErrorCode(code), params) {
+    val isServerSide: Boolean get() = code.key == PlatformErrors.SERVER_UNAVAILABLE
+}

@@ -33,6 +33,7 @@ dependencies {
     implementation(libs.kotlin.reflect)
     implementation(libs.jackson.module.kotlin)
     implementation(libs.springdoc.webmvc.api)
+    implementation(libs.java.uuid.generator)
 
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(libs.kotest.assertions.core)

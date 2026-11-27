@@ -1,6 +1,6 @@
 package com.lumeserve.api.platform.error
 
-object SharedErrors {
+object PlatformErrors {
     const val REQUEST_MALFORMED = "request.malformed"
     const val REQUEST_FIELD_MALFORMED = "request.field.malformed"
     const val REQUEST_FIELD_UNKNOWN = "request.field.unknown"

@@ -5,4 +5,4 @@ every module depend on it. Drawn as Foundation builds it.
 
 | Part | Holds |
 |---|---|
-| [Values](values.md) | `AccountId`, `PersonId`, `Email`, `Language`, `Module` |
+| [Values](values.md) | `AccountId`, `PersonId`, `Email`, `Language`, `Module`, `ValueSchema`, `InvalidValue`, `SharedErrors` |

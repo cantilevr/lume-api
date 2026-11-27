@@ -1,15 +1,17 @@
 package com.lumeserve.api.platform.error
 
-import com.lumeserve.api.platform.error.SharedErrors.METHOD_NOT_ALLOWED
-import com.lumeserve.api.platform.error.SharedErrors.REQUEST_FIELD_MALFORMED
-import com.lumeserve.api.platform.error.SharedErrors.REQUEST_FIELD_UNKNOWN
-import com.lumeserve.api.platform.error.SharedErrors.REQUEST_MALFORMED
-import com.lumeserve.api.platform.error.SharedErrors.ROUTE_UNKNOWN
-import com.lumeserve.api.platform.error.SharedErrors.SERVER_ERROR
-import com.lumeserve.api.platform.error.SharedErrors.SERVER_UNAVAILABLE
-import com.lumeserve.api.platform.error.SharedErrors.UNSUPPORTED_TYPE
+import com.lumeserve.api.platform.error.PlatformErrors.METHOD_NOT_ALLOWED
+import com.lumeserve.api.platform.error.PlatformErrors.REQUEST_FIELD_MALFORMED
+import com.lumeserve.api.platform.error.PlatformErrors.REQUEST_FIELD_UNKNOWN
+import com.lumeserve.api.platform.error.PlatformErrors.REQUEST_MALFORMED
+import com.lumeserve.api.platform.error.PlatformErrors.ROUTE_UNKNOWN
+import com.lumeserve.api.platform.error.PlatformErrors.SERVER_ERROR
+import com.lumeserve.api.platform.error.PlatformErrors.UNSUPPORTED_TYPE
+import com.lumeserve.api.shared.InvalidValue
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
+import org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE
+import org.springframework.http.HttpStatus.TOO_MANY_REQUESTS
 import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.web.HttpMediaTypeNotSupportedException
 import org.springframework.web.HttpRequestMethodNotSupportedException
@@ -27,6 +29,9 @@ class ProblemHandler {
 
     @ExceptionHandler(Refusal::class)
     fun refusal(refusal: Refusal): Problem = toProblem(refusal)
+
+    @ExceptionHandler(InvalidValue::class)
+    fun invalidValue(value: InvalidValue): Problem = toProblem(Refused(value.code, value.params))
 
     @ExceptionHandler(HttpMessageNotReadableException::class)
     fun unreadable(failure: HttpMessageNotReadableException): Problem =
@@ -107,19 +112,12 @@ class ProblemHandler {
 
             is TryLater -> {
                 Problems.of(
-                    statusOf(refusal),
+                    if (refusal.isServerSide) SERVICE_UNAVAILABLE else TOO_MANY_REQUESTS,
                     refusal.code,
                     refusal.params,
                     refusal.retryAfter,
                 )
             }
-        }
-
-    private fun statusOf(refusal: TryLater): HttpStatus =
-        if (refusal.code.key == SERVER_UNAVAILABLE) {
-            HttpStatus.SERVICE_UNAVAILABLE
-        } else {
-            HttpStatus.TOO_MANY_REQUESTS
         }
 
     private fun malformed(field: String): Problem =
