@@ -20,6 +20,8 @@ classDiagram
   `@SchedulerLock`. Its body runs inside `jobs.run(name) { ... }` and sends commands through the
   dispatcher.
 - `ClockConfig` is the one place the real clock is made; tests replace it.
+- Until `account` provides it, `platform`'s `NoAccountDirectory` answers no open accounts, a bean only
+  when no module declares its own.
 
 | Job | Lives in | Runs | Does |
 |---|---|---|---|

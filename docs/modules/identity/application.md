@@ -122,6 +122,7 @@ classDiagram
     +person(id) PersonSummary
     +issueLink(link) IssuedLink
     +allows(actor, account, permission) Boolean
+    +granted(actor, account) Set~Permission~
   }
   PersonStore --> PersonRepository
   PersonStore --> MembershipRepository

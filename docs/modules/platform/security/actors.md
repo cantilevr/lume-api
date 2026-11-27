@@ -83,3 +83,6 @@ classDiagram
 - `granted` answers every permission the actor's role grants in the account, spelled out: `OWNER`'s
   "every permission" becomes the list of every role permission the modules declare. Admin, system and
   person permissions are never in it, since no role holds them.
+- Until a module provides the real one, `platform`'s defaults answer: `DenyingPermissionGate` allows
+  nothing and grants nothing, and `NoProductGate` says no account has any product. Each is a bean
+  only when no module declares its own, so the API starts before `identity` and `account` exist.

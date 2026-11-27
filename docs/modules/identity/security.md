@@ -37,4 +37,5 @@ classDiagram
 - `SessionFilter` touches the session through `SessionStore` at most once an hour, and refreshes the
   cookie when it does. The touch writes to `session`, which belongs to no account, so it's not a
   command.
-- `ApiKeyHash` comes from the environment, through `lume-infra`.
+- `ApiKeyHash` comes from `lume.admin.api-key-hash`: the key's SHA-256, in lowercase hex, from the
+  environment, through `lume-infra`.
