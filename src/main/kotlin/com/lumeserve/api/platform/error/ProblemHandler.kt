@@ -31,9 +31,19 @@ class ProblemHandler {
     @ExceptionHandler(HttpMessageNotReadableException::class)
     fun unreadable(failure: HttpMessageNotReadableException): Problem =
         when (val cause = failure.cause) {
-            is UnrecognizedPropertyException -> toProblem(Invalid(listOf(FieldError(pathOf(cause), ErrorCode(REQUEST_FIELD_UNKNOWN)))))
-            is MismatchedInputException -> malformed(pathOf(cause))
-            else -> Problems.of(HttpStatus.BAD_REQUEST, ErrorCode(REQUEST_MALFORMED))
+            is UnrecognizedPropertyException -> {
+                toProblem(
+                    Invalid(listOf(FieldError(pathOf(cause), ErrorCode(REQUEST_FIELD_UNKNOWN)))),
+                )
+            }
+
+            is MismatchedInputException -> {
+                malformed(pathOf(cause))
+            }
+
+            else -> {
+                Problems.of(HttpStatus.BAD_REQUEST, ErrorCode(REQUEST_MALFORMED))
+            }
         }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException::class)
@@ -62,17 +72,55 @@ class ProblemHandler {
 
     fun toProblem(refusal: Refusal): Problem =
         when (refusal) {
-            is Refused -> Problems.of(HttpStatus.UNPROCESSABLE_CONTENT, refusal.code, refusal.params)
-            is Invalid -> Problems.of(HttpStatus.UNPROCESSABLE_CONTENT, refusal.code, errors = refusal.errors)
-            is NotFound -> Problems.of(HttpStatus.NOT_FOUND, refusal.code, refusal.params)
-            is NotAllowed -> Problems.of(HttpStatus.FORBIDDEN, refusal.code, refusal.params)
-            is Conflict -> Problems.of(HttpStatus.CONFLICT, refusal.code, refusal.params, refusal.retryAfter)
-            is TryLater -> Problems.of(statusOf(refusal), refusal.code, refusal.params, refusal.retryAfter)
+            is Refused -> {
+                Problems.of(
+                    HttpStatus.UNPROCESSABLE_CONTENT,
+                    refusal.code,
+                    refusal.params,
+                )
+            }
+
+            is Invalid -> {
+                Problems.of(
+                    HttpStatus.UNPROCESSABLE_CONTENT,
+                    refusal.code,
+                    errors = refusal.errors,
+                )
+            }
+
+            is NotFound -> {
+                Problems.of(HttpStatus.NOT_FOUND, refusal.code, refusal.params)
+            }
+
+            is NotAllowed -> {
+                Problems.of(HttpStatus.FORBIDDEN, refusal.code, refusal.params)
+            }
+
+            is Conflict -> {
+                Problems.of(
+                    HttpStatus.CONFLICT,
+                    refusal.code,
+                    refusal.params,
+                    refusal.retryAfter,
+                )
+            }
+
+            is TryLater -> {
+                Problems.of(
+                    statusOf(refusal),
+                    refusal.code,
+                    refusal.params,
+                    refusal.retryAfter,
+                )
+            }
         }
 
     private fun statusOf(refusal: TryLater): HttpStatus =
-        if (refusal.code.key == SERVER_UNAVAILABLE) HttpStatus.SERVICE_UNAVAILABLE
-        else HttpStatus.TOO_MANY_REQUESTS
+        if (refusal.code.key == SERVER_UNAVAILABLE) {
+            HttpStatus.SERVICE_UNAVAILABLE
+        } else {
+            HttpStatus.TOO_MANY_REQUESTS
+        }
 
     private fun malformed(field: String): Problem =
         Problems.of(
@@ -83,6 +131,8 @@ class ProblemHandler {
 
     private fun pathOf(failure: DatabindException): String =
         failure.path
-            .joinToString("") { reference -> reference.propertyName?.let { ".$it" } ?: "[${reference.index}]" }
-            .removePrefix(".")
+            .joinToString("") { reference ->
+                reference.propertyName?.let { ".$it" }
+                    ?: "[${reference.index}]"
+            }.removePrefix(".")
 }

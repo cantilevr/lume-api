@@ -9,7 +9,6 @@ import com.lumeserve.api.platform.error.NotFound
 import com.lumeserve.api.platform.error.Refused
 import com.lumeserve.api.platform.error.SharedErrors
 import com.lumeserve.api.platform.error.TryLater
-import com.lumeserve.api.platform.web.Refuses
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
@@ -22,7 +21,6 @@ import java.util.UUID
 @RestController
 class RefusingController {
     @GetMapping("/fixture/refused")
-    @Refuses(THING_TOO_LONG)
     fun refused(): Nothing = throw Refused(THING_TOO_LONG, mapOf("max" to 80))
 
     @GetMapping("/fixture/invalid")
