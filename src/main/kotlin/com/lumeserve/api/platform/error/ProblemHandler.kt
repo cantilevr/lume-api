@@ -70,7 +70,7 @@ class ProblemHandler {
         return Problems.of(HttpStatus.INTERNAL_SERVER_ERROR, ErrorCode(SERVER_ERROR))
     }
 
-    fun toProblem(refusal: Refusal): Problem =
+    private fun toProblem(refusal: Refusal): Problem =
         when (refusal) {
             is Refused -> {
                 Problems.of(

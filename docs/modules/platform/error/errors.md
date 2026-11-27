@@ -40,7 +40,7 @@ classDiagram
     +orThrow()
   }
   class ProblemHandler {
-    +toProblem(refusal) Problem
+    +refusal(refusal) Problem
   }
   class Problems {
     <<object>>
