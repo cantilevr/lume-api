@@ -1,0 +1,36 @@
+name: version
+description: The version merging this commit releases (scripts/version.sh)
+outputs:
+  version:
+    value: ${{ steps.next.outputs.version }}
+  bump:
+    value: ${{ steps.next.outputs.bump }}
+  reason:
+    value: ${{ steps.next.outputs.reason }}
+runs:
+  using: composite
+  steps:
+    - name: Install oasdiff
+      shell: bash
+      env:
+        OASDIFF_VERSION: "1.41.0"
+      run: |
+        curl -fsSL "https://github.com/oasdiff/oasdiff/releases/download/v${OASDIFF_VERSION}/oasdiff_${OASDIFF_VERSION}_linux_amd64.tar.gz" \
+          | sudo tar -xz -C /usr/local/bin oasdiff
+    - name: Latest release
+      id: latest
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        tag=$(gh release view --json tagName -q .tagName 2>/dev/null || true)
+        if [ -n "$tag" ]; then
+          gh release download "$tag" --pattern openapi.json --output "$RUNNER_TEMP/latest.json"
+        fi
+        echo "tag=$tag" >> "$GITHUB_OUTPUT"
+    - name: Next version
+      id: next
+      shell: bash
+      env:
+        TAG: ${{ steps.latest.outputs.tag }}
+      run: scripts/version.sh openapi.json "$TAG" "$RUNNER_TEMP/latest.json" >> "$GITHUB_OUTPUT"
