@@ -73,9 +73,11 @@ Only the use case's own behaviour:
 - The OpenAPI spec is committed as `openapi.json`. A test fails if the generated spec differs, so
   every change to the contract shows in the pull request. `./gradlew test -PwriteOpenApi` writes the
   generated spec over it.
-- CI compares it with `main`'s using `oasdiff`, and fails on a breaking change. A deliberate one,
-  such as removing an endpoint no app version calls any more (see `requests.md`), goes through with
-  the `breaking-change` label on the pull request.
+- CI compares it, using `oasdiff`, with the `openapi.json` on the latest GitHub release, and
+  comments the version merging would release (doc-6, Versions; `scripts/version.sh`). It fails on a
+  breaking change. A deliberate one, such as removing an endpoint no app version calls any more (see
+  `requests.md`), goes through with the `breaking-change` label on the pull request, and is a major
+  version.
 
 ## Running
 
