@@ -11,10 +11,10 @@ How the API's code is written, and which tool enforces each rule. What every lum
 | Persistence | jOOQ, and Flyway (see `patterns/tenancy.md`) |
 | Build | Gradle 9, Kotlin DSL, one project: the modules are packages, as Spring Modulith wants. Versions in `gradle/libs.versions.toml` |
 | Format | ktlint's official Kotlin style, with a 100-character line, through Spotless |
-| Lint | detekt, with its defaults and the rules below |
+| Lint | detekt, with its defaults and the rules below. The 2.0 pre-release until 2.0 is out: 1.23 can't run on JDK 25 |
 | Structure | Konsist, and Spring Modulith's verification |
 | Image | A multi-stage `Dockerfile` in the repo: Gradle builds the jar on `eclipse-temurin:25-jdk`, and it runs on `eclipse-temurin:25-jre` as a non-root user |
-| Tests | JUnit 5, Spring's test support, Kotest's assertions, Testcontainers (see `patterns/testing.md`) |
+| Tests | JUnit 6, Spring's test support, Kotest's assertions, Testcontainers (see `patterns/testing.md`) |
 
 The exact versions are set when the repo is, and kept current by Renovate.
 
@@ -30,7 +30,7 @@ The exact versions are set when the repo is, and kept current by Renovate.
 | A refusal is one of `Refusal`'s kinds (see `modules/platform/error/errors.md`); any other exception is a bug, never caught to hide it | detekt `TooGenericExceptionCaught`, `SwallowedException` |
 | Ids and single values are `value class`es; commands, queries, views and events are `data class`es | Konsist |
 | Dependencies come through the constructor, never `@Autowired` on a field | Konsist |
-| Read-only collection types (`List`, `Set`, `Map`) in every signature | detekt |
+| Read-only collection types (`List`, `Set`, `Map`) in every signature | Konsist |
 | No wildcard imports | ktlint |
 | Time comes from the injected `Clock`, never `Instant.now()` (see `patterns/time.md`) | Konsist |
 | Logging goes through `LogContext` and `LogField`, never `println` (see `patterns/logging.md`) | detekt `ForbiddenMethodCall` |
