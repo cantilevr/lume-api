@@ -31,9 +31,7 @@ classDiagram
     +Map params
   }
   class ErrorCode {
-    +Module module
-    +String thing
-    +String problem
+    <<value class>>
     +String key
   }
   class Fields {
@@ -42,11 +40,17 @@ classDiagram
     +orThrow()
   }
   class ProblemHandler {
-    +toProblem(refusal) ProblemDetail
+    +toProblem(refusal) Problem
+  }
+  class Problems {
+    <<object>>
+    +of(status, code, params, retryAfter, errors) Problem
+    +allowing(problem, methods) Problem
   }
   Invalid --> FieldError
   Fields ..> Invalid
   ProblemHandler ..> Refusal
+  ProblemHandler ..> Problems
 ```
 
 | Refusal | Status |
@@ -56,16 +60,33 @@ classDiagram
 | `NotFound` | 404 |
 | `NotAllowed` | 403 |
 | `Conflict` | 409, with `Retry-After` when it carries a retry time |
-| `TryLater` | 429 or 503, with `Retry-After` |
+| `TryLater` | 503 for `server.unavailable`, 429 for any other code, with `Retry-After` |
 
 - Refusals are exceptions, so a refused command's transaction rolls back by itself.
-- `ErrorCode` is built from its module, like a permission, and reads `account.name.too_long`. Each
-  module declares its codes in one place. Each use case's possible codes are listed in its module's
-  doc.
+- A code is a `const val` string, such as `const val NAME_TOO_LONG = "account.name.too_long"`, so a
+  controller can name it in `@Refuses` (see `web/openapi.md`). Each module declares its codes in one
+  place, `<Module>Errors`, and they start with the module's key. A refusal takes the string, and
+  `ErrorCode` is the value class over it, which refuses a key that isn't lowercase dotted segments.
+  Each use case's possible codes are listed in its module's doc.
 - `Fields` builds every value type from a request and collects every refusal; `orThrow` throws
   `Invalid` with all of them.
-- `ProblemHandler` turns a `Refusal` into a problem details response; anything else is a 500, logged,
-  with no detail sent.
+- `ProblemHandler` turns a `Refusal` into a problem details response, built by `Problems`: `status`,
+  `title`, `code` and `params`, and `errors` when there are fields. `type` is left out, which RFC 9457
+  reads as `about:blank`. `Retry-After` is in whole seconds, rounded up.
+- It answers Spring's own failures with the machinery's codes:
+
+  | Failure | Answer |
+  |---|---|
+  | The body isn't valid JSON | 400 `request.malformed` |
+  | A field of the wrong type, or missing | 400 `request.malformed`, each field at fault as `request.field.malformed` |
+  | A path or query value of the wrong type | 400 `request.malformed`, that parameter as `request.field.malformed` |
+  | A field the API doesn't know | 422 `request.invalid`, that field as `request.field.unknown` |
+  | No such path | 404 `request.route_unknown` |
+  | The path, with another method | 405 `request.method_not_allowed`, with `Allow` |
+  | A body that isn't JSON by its type | 415 `request.unsupported_type` |
+  | Anything else | 500 `server.error`, logged, with no detail sent |
+
+- A field at fault is named by its path in the body: `name`, `items[0].name`.
 
 ## The machinery's own codes
 
@@ -73,7 +94,7 @@ Declared in `SharedErrors`, with no prefix. Every endpoint can answer with them.
 
 | Status | Code | When |
 |---|---|---|
-| 400 | `request.malformed` | The body isn't valid JSON |
+| 400 | `request.malformed` | The body isn't valid JSON, or a value isn't of its type |
 | 400 | `request.idempotency_key.missing` | A change without its key |
 | 400 | `request.idempotency_key.invalid` | A key that isn't a UUID |
 | 401 | `auth.required` | No credentials, or a session that ended or doesn't exist |
@@ -86,6 +107,8 @@ Declared in `SharedErrors`, with no prefix. Every endpoint can answer with them.
 | 409 | `command.already_done` | Done, but its result was lost |
 | 415 | `request.unsupported_type` | A body that isn't JSON |
 | 422 | `request.invalid` | Field errors |
+| In `errors` | `request.field.malformed` | A field of the wrong type, or missing, in a 400 |
+| In `errors` | `request.field.unknown` | A field the API doesn't know, in a 422 |
 | 422 | `command.id_reused` | The same key with a different request |
 | 500 | `server.error` | Anything unexpected, logged, with no detail sent |
 | 503 | `server.unavailable` | Starting or stopping, with `Retry-After` |

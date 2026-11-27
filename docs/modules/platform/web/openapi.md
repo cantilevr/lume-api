@@ -2,6 +2,11 @@
 
 springdoc generates the spec from the controllers, and the typed clients are generated from the spec.
 
+- The spec is committed as `openapi.json` (see `patterns/testing.md`), and the clients are built from
+  that file. springdoc serves it at `/v3/api-docs` only in the tests; production doesn't serve it.
+- Its `info` and `servers` are fixed, `lume API` and `https://api.lumeserve.com`, so the file doesn't
+  change with the port a test runs on.
+
 | Shape | In the spec |
 |---|---|
 | A `Change` field | Optional and nullable: left out, or sent as `null` |
@@ -38,9 +43,11 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   case. Every permission is also published as one enum schema, `Permission`, which a response's
   `permissions` refers to.
 - Each controller method lists the codes it can refuse with, `@Refuses(NAME_TOO_LONG, NAME_REQUIRED,
-  ...)`, matching its use case's file. A springdoc customiser writes them into that endpoint's error
-  responses as an enum, so clients get a typed list of each call's refusals. The machinery's own codes
-  are added to every endpoint.
+  ...)`, matching its use case's file. The codes are `const val` strings (see `error/errors.md`). A
+  springdoc customiser gives every operation a `default` response in `application/problem+json`,
+  whose schema is `Problem` with `code` narrowed to an enum: the method's codes, then the machinery's
+  own, which every endpoint can answer with. So clients get a typed list of each call's refusals.
+  springdoc's own generic error responses are off.
 
 ## The clients
 

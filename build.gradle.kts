@@ -31,6 +31,8 @@ dependencies {
     implementation(libs.spring.boot.starter.webmvc)
     implementation(libs.spring.boot.starter.actuator)
     implementation(libs.kotlin.reflect)
+    implementation(libs.jackson.module.kotlin)
+    implementation(libs.springdoc.webmvc.api)
 
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(libs.kotest.assertions.core)
@@ -42,6 +44,14 @@ testing {
     suites {
         named<JvmTestSuite>("test") {
             useJUnitJupiter()
+            targets.configureEach {
+                testTask.configure {
+                    val write = providers.gradleProperty("writeOpenApi").isPresent
+                    systemProperty("lume.openapi.write", write)
+                    inputs.files("openapi.json")
+                    if (write) outputs.upToDateWhen { false }
+                }
+            }
         }
         register<JvmTestSuite>("buildTest") {
             useJUnitJupiter()
