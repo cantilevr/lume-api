@@ -1,0 +1,44 @@
+name: version
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  version:
+    if: github.base_ref != 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - id: next
+        uses: ./.github/actions/version
+      - name: Comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          VERSION: ${{ steps.next.outputs.version }}
+          BUMP: ${{ steps.next.outputs.bump }}
+          REASON: ${{ steps.next.outputs.reason }}
+          LABELLED: ${{ contains(github.event.pull_request.labels.*.name, 'breaking-change') }}
+        run: |
+          marker='<!-- lume-version -->'
+          body="$marker
+          Merging this releases **lume-api v$VERSION** ($BUMP: $REASON)."
+          if [ "$BUMP" = major ] && [ "$LABELLED" != true ]; then
+            body="$body
+
+          This breaks the contract. If that's deliberate, add the \`breaking-change\` label."
+          fi
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            -q ".[] | select(.body | startswith(\"$marker\")) | .id" | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" > /dev/null
+          else
+            gh pr comment "$PR" --body "$body"
+          fi
+      - name: Breaking changes need the label
+        if: steps.next.outputs.bump == 'major' && !contains(github.event.pull_request.labels.*.name, 'breaking-change')
+        run: |
+          echo "::error::This pull request breaks the contract. Add the breaking-change label if that's deliberate."
+          exit 1

@@ -1,0 +1,53 @@
+name: release
+on:
+  pull_request:
+    types: [closed]
+concurrency:
+  group: release
+  cancel-in-progress: false
+permissions:
+  contents: write
+  packages: write
+jobs:
+  release:
+    if: github.event.pull_request.merged && github.base_ref != 'main'
+    runs-on: ubuntu-latest
+    env:
+      SHA: ${{ github.event.pull_request.merge_commit_sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+      - id: next
+        uses: ./.github/actions/version
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}:${{ steps.next.outputs.version }}
+            ghcr.io/${{ github.repository }}:${{ github.event.pull_request.merge_commit_sha }}
+          labels: |
+            org.opencontainers.image.version=${{ steps.next.outputs.version }}
+            org.opencontainers.image.revision=${{ github.event.pull_request.merge_commit_sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.next.outputs.version }}
+          BUMP: ${{ steps.next.outputs.bump }}
+          REASON: ${{ steps.next.outputs.reason }}
+          PR: ${{ github.event.pull_request.number }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          gh release create "v$VERSION" openapi.json \
+            --target "$SHA" \
+            --title "v$VERSION" \
+            --notes "#$PR $TITLE ($BUMP: $REASON)"
