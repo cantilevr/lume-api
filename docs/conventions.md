@@ -28,7 +28,7 @@ The exact versions are set when the repo is, and kept current by Renovate.
 | No `lateinit` outside tests | detekt `LateinitUsage` |
 | A choice between cases is a `when` over a sealed type, with no `else`, so a new case fails to compile | Kotlin, and detekt `ElseCaseInsteadOfExhaustiveWhen` |
 | A refusal is one of `Refusal`'s kinds (see `modules/platform/error/errors.md`); any other exception is a bug, never caught to hide it | detekt `TooGenericExceptionCaught`, `SwallowedException` |
-| Ids and single values are `value class`es; commands, queries, views and events are `data class`es | Konsist |
+| Ids and single values are `value class`es; commands, queries, views and events are `data class`es. An id is a class named `...Id`; a single value is a class with one `val` in its constructor, in `shared` or a module's `domain/`, that could be a value class: not an enum, annotation, abstract or sealed class, and with no superclass | Konsist |
 | Dependencies come through the constructor, never `@Autowired` on a field | Konsist |
 | Read-only collection types (`List`, `Set`, `Map`) in every signature | Konsist |
 | No wildcard imports | ktlint |

@@ -63,6 +63,7 @@ The API is one Spring Modulith application, made of modules:
       event/               listeners for other modules' events
       job/                 jobs that run on a schedule
       persistence/         jOOQ, implementing the repositories
+        jooq/              the classes jOOQ generates from the module's schema
         migration/         its Flyway migrations and afterMigrate.sql, as resources
       <service>/           one per outside service, such as resend/
 ```
