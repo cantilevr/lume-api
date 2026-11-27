@@ -1,0 +1,29 @@
+exceptions:
+  TooGenericExceptionCaught:
+    active: true
+  SwallowedException:
+    active: true
+
+potential-bugs:
+  UnsafeCallOnNullableType:
+    active: true
+  LateinitUsage:
+    active: true
+    excludes: ['**/test/**', '**/buildTest/**']
+  ElseCaseInsteadOfExhaustiveWhen:
+    active: true
+
+naming:
+  FunctionNaming:
+    excludes: ['**/test/**', '**/buildTest/**']
+
+style:
+  VarCouldBeVal:
+    active: true
+  ForbiddenMethodCall:
+    active: true
+    methods:
+      - reason: 'Log through LogContext and LogField (docs/patterns/logging.md).'
+        value: 'kotlin.io.print'
+      - reason: 'Log through LogContext and LogField (docs/patterns/logging.md).'
+        value: 'kotlin.io.println'

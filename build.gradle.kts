@@ -1,0 +1,86 @@
+plugins {
+    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.spring)
+    alias(libs.plugins.spring.boot)
+    alias(libs.plugins.spring.dependency.management)
+    alias(libs.plugins.spotless)
+    alias(libs.plugins.detekt)
+}
+
+group = "com.lumeserve"
+
+kotlin {
+    jvmToolchain(25)
+    compilerOptions {
+        freeCompilerArgs.addAll("-Xjsr305=strict")
+        allWarningsAsErrors = true
+    }
+}
+
+dependencies {
+    implementation(libs.spring.boot.starter.webmvc)
+    implementation(libs.spring.boot.starter.actuator)
+    implementation(libs.kotlin.reflect)
+
+    testImplementation(libs.spring.boot.starter.test)
+    testImplementation(libs.kotest.assertions.core)
+}
+
+testing {
+    suites {
+        named<JvmTestSuite>("test") {
+            useJUnitJupiter()
+        }
+        register<JvmTestSuite>("buildTest") {
+            useJUnitJupiter()
+            dependencies {
+                implementation(gradleTestKit())
+                implementation(libs.kotest.assertions.core)
+            }
+            targets.configureEach {
+                testTask.configure {
+                    systemProperty("lume.projectDir", rootDir.absolutePath)
+                    systemProperty("lume.gradleHome", gradle.gradleHomeDir?.absolutePath.orEmpty())
+                    systemProperty("lume.gradleUserHome", gradle.gradleUserHomeDir.absolutePath)
+                    inputs.files(
+                        "settings.gradle.kts",
+                        "build.gradle.kts",
+                        "gradle/libs.versions.toml",
+                        ".editorconfig",
+                        "config/detekt/detekt.yml",
+                    )
+                }
+            }
+        }
+    }
+}
+
+spotless {
+    kotlin {
+        ktlint(libs.versions.ktlint.get())
+    }
+    kotlinGradle {
+        ktlint(libs.versions.ktlint.get())
+    }
+}
+
+detekt {
+    buildUponDefaultConfig = true
+    config.setFrom("config/detekt/detekt.yml")
+}
+
+val detektKotlin =
+    libs.versions.detekt.kotlin
+        .get()
+
+configurations.matching { it.name.startsWith("detekt") }.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.jetbrains.kotlin") {
+            useVersion(detektKotlin)
+        }
+    }
+}
+
+tasks.check {
+    dependsOn("detektMain", "detektTest", "detektBuildTest", testing.suites.named("buildTest"))
+}
