@@ -111,10 +111,8 @@ class ProblemHandler {
             }
 
             is TryLater -> {
-                val busy =
-                    if (refusal.isServerSide) SERVICE_UNAVAILABLE else TOO_MANY_REQUESTS
                 Problems.of(
-                    busy,
+                    if (refusal.isServerSide) SERVICE_UNAVAILABLE else TOO_MANY_REQUESTS,
                     refusal.code,
                     refusal.params,
                     refusal.retryAfter,
