@@ -1,0 +1,46 @@
+package com.lumeserve.api.architecture
+
+import com.lemonappdev.konsist.api.Konsist
+import com.lemonappdev.konsist.api.container.KoScope
+import io.kotest.matchers.collections.shouldBeEmpty
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.MethodSource
+
+class StructuralRulesTest {
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("rules")
+    fun `the code follows the rule`(rule: Rule) {
+        rule.check(Konsist.scopeFromProduction()).shouldBeEmpty()
+    }
+
+    class Rule(
+        private val name: String,
+        val check: (KoScope) -> List<String>,
+    ) {
+        override fun toString() = name
+    }
+
+    companion object {
+        @JvmStatic
+        fun rules(): List<Rule> =
+            listOf(
+                Rule("no module uses another's jOOQ classes", StructuralRules::otherModulesJooq),
+                Rule(
+                    "the domain imports nothing from application or adapter",
+                    StructuralRules::domainImportsApplicationOrAdapter,
+                ),
+                Rule(
+                    "the core imports neither Spring web nor jOOQ",
+                    StructuralRules::coreImportsSpringWebOrJooq,
+                ),
+                Rule("ids and single values are value classes", StructuralRules::notValueClasses),
+                Rule("dependencies come through the constructor", StructuralRules::fieldInjection),
+                Rule("time comes from the injected clock", StructuralRules::systemClockReads),
+                Rule("an id prints its kind and its UUID", StructuralRules::idsWithoutKind),
+                Rule(
+                    "signatures use read-only collections",
+                    StructuralRules::mutableCollectionsInSignatures,
+                ),
+            )
+    }
+}

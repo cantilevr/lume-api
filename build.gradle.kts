@@ -17,6 +17,16 @@ kotlin {
     }
 }
 
+dependencyManagement {
+    imports {
+        mavenBom(
+            libs.spring.modulith.bom
+                .get()
+                .toString(),
+        )
+    }
+}
+
 dependencies {
     implementation(libs.spring.boot.starter.webmvc)
     implementation(libs.spring.boot.starter.actuator)
@@ -24,6 +34,8 @@ dependencies {
 
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(libs.kotest.assertions.core)
+    testImplementation(libs.spring.modulith.starter.test)
+    testImplementation(libs.konsist)
 }
 
 testing {

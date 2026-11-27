@@ -17,7 +17,7 @@ Use case tests carry the weight. Web tests stay thin.
 
 ## Writing a test
 
-- JUnit 5 and Spring's test support, with Kotest's assertions.
+- JUnit 6 and Spring's test support, with Kotest's assertions.
 - A test's name is a sentence: ``fun `a link can't be used twice`()``. Its body has three parts,
   marked `// given`, `// when` and `// then`.
 - Shared setup comes from builders that return what they make: `anAccount()`, `aPerson()`,

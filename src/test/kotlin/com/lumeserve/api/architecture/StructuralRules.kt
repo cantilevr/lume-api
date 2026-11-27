@@ -1,0 +1,157 @@
+package com.lumeserve.api.architecture
+
+import com.lemonappdev.konsist.api.container.KoScope
+import com.lemonappdev.konsist.api.declaration.KoClassDeclaration
+import com.lemonappdev.konsist.api.declaration.KoFileDeclaration
+
+object StructuralRules {
+    private const val ROOT = "com.lumeserve.api"
+    private val jooqImport =
+        Regex("""^${Regex.escape(ROOT)}\.([a-z-]+)\.internal\.adapter\.persistence\.jooq(\..*)?$""")
+    private val coreForbidden =
+        listOf("org.springframework.web.", "org.springframework.http.", "org.jooq.")
+    private val systemClock =
+        Regex(
+            listOf(
+                """\b(Instant|LocalDate|LocalDateTime|LocalTime|OffsetDateTime|OffsetTime)\.now\(\s*\)""",
+                """\b(ZonedDateTime|Year|YearMonth|MonthDay)\.now\(\s*\)""",
+                """\bSystem\.currentTimeMillis\(""",
+                """\bClock\.system(UTC|DefaultZone)?\(""",
+                """\bDate\(\s*\)""",
+            ).joinToString("|"),
+        )
+    private val mutableType =
+        Regex("""\b(Mutable[A-Z]\w*|ArrayList|HashMap|HashSet|LinkedHashMap|LinkedHashSet)\b""")
+
+    fun otherModulesJooq(scope: KoScope): List<String> =
+        scope.files.flatMap { file ->
+            file.imports
+                .map { it.name }
+                .filter { name -> jooqOwner(name).let { it != null && it != moduleOf(file) } }
+                .map { "${file.path} imports $it" }
+        }
+
+    fun domainImportsApplicationOrAdapter(scope: KoScope): List<String> =
+        scope.files
+            .filter { it.packagee?.name?.contains(".internal.core.domain") == true }
+            .flatMap { file ->
+                file.imports
+                    .filter {
+                        it.name.contains(".internal.core.application") ||
+                            it.name.contains(".internal.adapter")
+                    }.map { "${file.path} imports ${it.name}" }
+            }
+
+    fun coreImportsSpringWebOrJooq(scope: KoScope): List<String> =
+        scope.files
+            .filter { it.packagee?.name?.contains(".internal.core") == true }
+            .flatMap { file ->
+                file.imports
+                    .filter { import -> coreForbidden.any { import.name.startsWith(it) } }
+                    .map { "${file.path} imports ${it.name}" }
+            }
+
+    fun notValueClasses(scope: KoScope): List<String> =
+        scope
+            .classes(includeNested = true)
+            .filter { it.name.endsWith("Id") || isSingleValue(it) }
+            .filterNot { it.hasValueModifier }
+            .map { it.fullyQualifiedName ?: it.name }
+
+    fun fieldInjection(scope: KoScope): List<String> =
+        scope
+            .properties(includeNested = true)
+            .filter { it.hasAnnotationWithName("Autowired") || it.hasAnnotationWithName("Inject") }
+            .map { "${it.path}: ${it.name}" }
+
+    fun systemClockReads(scope: KoScope): List<String> =
+        scope.files
+            .filterNot { it.packagee?.name == "$ROOT.platform.jobs" && it.name == "ClockConfig" }
+            .flatMap { file -> systemClock.findAll(file.text).map { "${file.path}: ${it.value}" } }
+
+    fun idsWithoutKind(scope: KoScope): List<String> =
+        scope
+            .classes(includeNested = true)
+            .filter { it.name.endsWith("Id") }
+            .filterNot { printsKind(it) }
+            .map { it.fullyQualifiedName ?: it.name }
+
+    fun mutableCollectionsInSignatures(scope: KoScope): List<String> {
+        val functions =
+            scope
+                .functions(includeNested = true, includeLocal = false)
+                .filterNot { it.hasPrivateModifier }
+                .flatMap { function ->
+                    val types =
+                        function.parameters.map { it.type.text } +
+                            listOfNotNull(function.returnType?.text)
+                    types
+                        .filter { mutableType.containsMatchIn(it) }
+                        .map { "${function.path}: ${function.name}($it)" }
+                }
+        val properties =
+            scope
+                .properties(includeNested = true)
+                .filterNot { it.hasPrivateModifier }
+                .mapNotNull { property -> property.type?.text?.let { property to it } }
+                .filter { (_, type) -> mutableType.containsMatchIn(type) }
+                .map { (property, type) -> "${property.path}: ${property.name}: $type" }
+        val constructors =
+            scope
+                .classes(includeNested = true)
+                .flatMap { cls ->
+                    cls.primaryConstructor
+                        ?.parameters
+                        .orEmpty()
+                        .filterNot { it.isVal || it.isVar }
+                        .map { cls to it }
+                }.filter { (_, parameter) -> mutableType.containsMatchIn(parameter.type.text) }
+                .map { (cls, parameter) ->
+                    "${cls.path}: ${cls.name}(${parameter.name}: ${parameter.type.text})"
+                }
+        return functions + properties + constructors
+    }
+
+    private fun jooqOwner(import: String): String? = jooqImport.find(import)?.groupValues?.get(1)
+
+    private fun moduleOf(file: KoFileDeclaration): String? =
+        file.packagee
+            ?.name
+            ?.removePrefix("$ROOT.")
+            ?.takeIf { it != file.packagee?.name }
+            ?.substringBefore('.')
+
+    private fun isSingleValue(cls: KoClassDeclaration): Boolean {
+        val properties =
+            cls.primaryConstructor
+                ?.parameters
+                .orEmpty()
+                .filter { it.isVal || it.isVar }
+        return inValueHome(cls) &&
+            properties.size == 1 &&
+            properties.none { it.isVar } &&
+            !cls.hasEnumModifier &&
+            !cls.hasAnnotationModifier &&
+            !cls.hasAbstractModifier &&
+            !cls.hasSealedModifier &&
+            cls.parents().none { it.text.contains("(") }
+    }
+
+    private fun inValueHome(cls: KoClassDeclaration): Boolean {
+        val pkg = cls.packagee?.name ?: return false
+        return pkg == "$ROOT.shared" || pkg.startsWith("$ROOT.shared.") ||
+            pkg.contains(".internal.core.domain")
+    }
+
+    private fun printsKind(cls: KoClassDeclaration): Boolean {
+        val kind = kebab(cls.name.removeSuffix("Id"))
+        val toString =
+            cls.functions().firstOrNull { it.name == "toString" && it.hasOverrideModifier }
+                ?: return false
+        return toString.text.contains("\"$kind:\$value\"") ||
+            toString.text.contains("\"$kind:\${value}\"")
+    }
+
+    private fun kebab(name: String): String =
+        name.replace(Regex("(?<=[a-z0-9])(?=[A-Z])"), "-").lowercase()
+}
