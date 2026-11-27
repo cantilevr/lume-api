@@ -69,7 +69,6 @@ testing {
 
 spotless {
     kotlin {
-        targetExclude("src/test/resources/**")
         ktlint(libs.versions.ktlint.get())
     }
     kotlinGradle {
