@@ -56,6 +56,6 @@ The exact versions are set when the repo is, and kept current by Renovate.
 
 ## CI
 
-`./gradlew check` runs the format check, detekt, the tests, Konsist and Spring Modulith's verification,
-and Kover's coverage report, which isn't a gate. Commitlint and oasdiff run as the Engineering
-conventions and the Development lifecycle say.
+`./gradlew check` runs the format check, detekt, the tests, Konsist and Spring Modulith's
+verification. Commitlint and oasdiff run as the Engineering conventions and the Development lifecycle
+say.

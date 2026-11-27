@@ -81,4 +81,3 @@ Only the use case's own behaviour:
 - `./gradlew check` runs everything, locally and in CI. It needs Docker.
 - Every pull request runs it on GitHub Actions, and merging needs every check green.
 - No retries. A flaky test is a bug, fixed or removed the same day.
-- Coverage is reported (Kover), never a gate.
