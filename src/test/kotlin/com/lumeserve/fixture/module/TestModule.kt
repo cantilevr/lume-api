@@ -7,7 +7,7 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
 
 @TestConfiguration(proxyBeanMethods = false)
-@Import(Widgets::class)
+@Import(Widgets::class, NestedWidgets::class)
 class TestModule {
     @Bean
     fun testModuleSchema(migrations: Migrations): Schema =

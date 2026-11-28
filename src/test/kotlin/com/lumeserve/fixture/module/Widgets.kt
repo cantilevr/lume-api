@@ -5,6 +5,7 @@ import com.lumeserve.api.platform.command.OutsideAccount
 import com.lumeserve.api.shared.AccountId
 import org.jooq.DSLContext
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
@@ -51,6 +52,10 @@ class Widgets(
         @InAccount account: AccountId,
         id: UUID,
     ): Int = db.execute("delete from test_module.widget where id = ?", id)
+
+    @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
+    fun countInNewTransaction(): Int =
+        db.fetchSingle("select count(*) from test_module.widget").get(0, Int::class.java)
 
     @Transactional(readOnly = true)
     @OutsideAccount

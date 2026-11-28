@@ -6,37 +6,91 @@ import org.aspectj.lang.annotation.Around
 import org.aspectj.lang.annotation.Aspect
 import org.aspectj.lang.reflect.MethodSignature
 import org.springframework.core.Ordered
+import org.springframework.core.annotation.AnnotatedElementUtils
 import org.springframework.core.annotation.Order
 import org.springframework.stereotype.Component
+import org.springframework.transaction.annotation.Propagation
+import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.lang.reflect.Method
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.reflect.jvm.kotlinFunction
 
 @Aspect
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 class InAccountAspect {
+    private val inAccountIndexes = ConcurrentHashMap<Method, Int>()
+
     @Around("@annotation(org.springframework.transaction.annotation.Transactional)")
     fun aroundTransaction(call: ProceedingJoinPoint): Any? {
-        val account = accountOf(call) ?: return call.proceed()
+        val method = (call.signature as MethodSignature).method
+        val account = accountOf(method, call.args)
+        refuseJoiningAnotherAccount(method, account)
         return ScopedValue
-            .where(TransactionAccount.next, account)
+            .where(AccountHandover.current, AccountHandover(account))
             .call<Any?, Throwable> { call.proceed() }
     }
 
-    private fun accountOf(call: ProceedingJoinPoint): TransactionAccount? {
-        val method = (call.signature as MethodSignature).method
+    private fun accountOf(
+        method: Method,
+        args: Array<Any?>,
+    ): TransactionAccount {
         val index = inAccountIndex(method)
         return when {
             method.isAnnotationPresent(OutsideAccount::class.java) -> TransactionAccount.Outside
-            index != null -> TransactionAccount.In(accountId(call.args[index]))
-            else -> null
+            index != null -> TransactionAccount.In(accountId(args[index]))
+            else -> TransactionAccount.Unmarked
         }
     }
 
+    private fun refuseJoiningAnotherAccount(
+        method: Method,
+        account: TransactionAccount,
+    ) {
+        if (!TransactionSynchronizationManager.isActualTransactionActive()) return
+        val open = LumeTransactionManager.openAccount() ?: return
+        check(!joins(method) || account == TransactionAccount.Unmarked || account == open) {
+            "$method asks for $account but would join a transaction in $open"
+        }
+    }
+
+    private fun joins(method: Method): Boolean {
+        val propagation =
+            AnnotatedElementUtils
+                .findMergedAnnotation(method, Transactional::class.java)
+                ?.propagation
+        return propagation !in nonJoining
+    }
+
     private fun inAccountIndex(method: Method): Int? =
-        method.parameterAnnotations
-            .indexOfFirst { annotations -> annotations.any { it is InAccount } }
-            .takeIf { it >= 0 }
+        inAccountIndexes.computeIfAbsent(method, ::findInAccountIndex).takeIf { it >= 0 }
+
+    private fun findInAccountIndex(method: Method): Int {
+        val index =
+            method.parameterAnnotations.indexOfFirst { annotations ->
+                annotations.any { it is InAccount }
+            }
+        if (index >= 0) requireAccountId(method, index)
+        return index
+    }
+
+    private fun requireAccountId(
+        method: Method,
+        index: Int,
+    ) {
+        val type =
+            method.kotlinFunction
+                ?.parameters
+                ?.drop(1)
+                ?.getOrNull(index)
+                ?.type
+                ?.classifier
+        check(
+            type == AccountId::class,
+        ) { "$method marks a parameter @InAccount that isn't an AccountId" }
+    }
 
     private fun accountId(argument: Any?): AccountId =
         when (argument) {
@@ -44,4 +98,9 @@ class InAccountAspect {
             is UUID -> AccountId(argument)
             else -> error("an @InAccount parameter must be an AccountId, not $argument")
         }
+
+    private companion object {
+        val nonJoining =
+            setOf(Propagation.REQUIRES_NEW, Propagation.NOT_SUPPORTED, Propagation.NEVER)
+    }
 }

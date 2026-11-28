@@ -3,7 +3,7 @@ package com.lumeserve.api.platform.command
 import com.lumeserve.api.shared.AccountId
 
 sealed interface TransactionAccount {
-    val setting: String
+    val setting: String?
 
     data class In(
         val account: AccountId,
@@ -15,7 +15,23 @@ sealed interface TransactionAccount {
         override val setting: String = "outside"
     }
 
+    data object Unmarked : TransactionAccount {
+        override val setting: String? = null
+    }
+}
+
+class AccountHandover(
+    private val account: TransactionAccount,
+) {
+    private var taken = false
+
+    fun take(): TransactionAccount {
+        if (taken) return TransactionAccount.Unmarked
+        taken = true
+        return account
+    }
+
     companion object {
-        val next: ScopedValue<TransactionAccount> = ScopedValue.newInstance()
+        val current: ScopedValue<AccountHandover> = ScopedValue.newInstance()
     }
 }

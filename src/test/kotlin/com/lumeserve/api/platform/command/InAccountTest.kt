@@ -1,0 +1,77 @@
+package com.lumeserve.api.platform.command
+
+import com.lumeserve.api.platform.testing.TestDatabase
+import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.PersonId
+import com.lumeserve.fixture.module.NestedWidgets
+import com.lumeserve.fixture.module.Widgets
+import io.kotest.assertions.throwables.shouldThrowAny
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import org.junit.jupiter.api.Test
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.context.annotation.Import
+import java.util.UUID
+
+@SpringBootTest
+@Import(TestDatabase::class)
+class InAccountTest(
+    private val widgets: Widgets,
+    private val nested: NestedWidgets,
+) {
+    @Test
+    fun `a call can join a transaction in its own account`() {
+        // given
+        val mine = anAccount()
+        val id = widgets.add(mine, "mine")
+
+        // when
+        val name = nested.nameOfInside(mine, mine, id)
+
+        // then
+        name shouldBe "mine"
+    }
+
+    @Test
+    fun `a call can't join a transaction in another account`() {
+        // given
+        val mine = anAccount()
+        val theirs = anAccount()
+        val id = widgets.add(mine, "mine")
+
+        // when
+        val refused = shouldThrowAny { nested.nameOfInside(theirs, mine, id) }
+
+        // then
+        refused.reason shouldContain "would join a transaction in"
+    }
+
+    @Test
+    fun `a new transaction doesn't take the account of the one around it`() {
+        // given
+        val mine = anAccount()
+
+        // when
+        val refused = shouldThrowAny { nested.countInNewTransactionInside(mine) }
+
+        // then
+        refused.reason shouldContain "before any account was set"
+    }
+
+    @Test
+    fun `an @InAccount parameter that isn't an AccountId is refused`() {
+        // given
+        val person = PersonId(UUID.randomUUID())
+
+        // when
+        val refused = shouldThrowAny { nested.countAsPerson(person) }
+
+        // then
+        refused.reason shouldContain "isn't an AccountId"
+    }
+
+    private fun anAccount() = AccountId(UUID.randomUUID())
+
+    private val Throwable.reason: String
+        get() = generateSequence(this) { it.cause }.last().message.orEmpty()
+}
