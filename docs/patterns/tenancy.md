@@ -35,6 +35,9 @@ holds every query to it.
 | `lume_owner` | Owns the schemas and tables. Flyway runs as it, with its own credentials, when the API starts | Skipped, as for any owner. No request runs as it |
 | `lume_app` | What every request and job runs as | Applied |
 
+- Each schema's `afterMigrate.sql` grants `lume_app` `USAGE` on the schema; `SELECT`, `INSERT`,
+  `UPDATE` and `DELETE` on its tables; `USAGE` on its sequences; and `EXECUTE` on its functions.
+  Nothing else: it can't change a table's shape, and it can't read the schema's Flyway history.
 - Nothing bypasses the policies. Admin use cases follow the same one-account rule. Jobs that span
   accounts go account by account, each in its own transaction.
 - The one exception is listing every account. For the admin actor only, the machinery also sets

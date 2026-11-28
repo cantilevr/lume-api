@@ -8,7 +8,7 @@ in `identity`; `FakeEmailSender` in `notification`.
 classDiagram
   class TestDatabase {
     <<TestConfiguration>>
-    +postgres() PostgreSQLContainer
+    +jdbcConnectionDetails() JdbcConnectionDetails
   }
   class UseCaseTest {
     <<abstract>>
@@ -45,8 +45,11 @@ classDiagram
   }
 ```
 
-- `TestDatabase` starts one Postgres container per run, at the managed database's major version,
-  and hands it to Spring through `@ServiceConnection`. Migrations run once.
+- `TestDatabase` starts one Postgres container per run, at the managed database's major version.
+  An init script creates `lume_owner` and `lume_app` as Terraform does in production. It hands
+  Spring the container as `lume_app`, through a `JdbcConnectionDetails`, and Flyway's settings as
+  `lume_owner`. Not `@ServiceConnection`: that connects as the container's own user, a superuser,
+  which skips every policy. Migrations run once.
 - `UseCaseTest` starts the Spring context. `send` and `ask` bind `CurrentCall` to the given actor,
   as `CallFilter` would, and go through the real dispatcher.
 - `WebTest` starts the context with its HTTP layer, for the endpoint tests, through `RestTestClient`.

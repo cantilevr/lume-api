@@ -24,7 +24,7 @@ management:
         enabled: true
       group:
         public:
-          include: ping
+          include: ping, db
           show-components: never
           show-details: never
           additional-path: "server:/health"

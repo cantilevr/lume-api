@@ -34,11 +34,19 @@ dependencies {
     implementation(libs.jackson.module.kotlin)
     implementation(libs.springdoc.webmvc.api)
     implementation(libs.java.uuid.generator)
+    implementation(libs.spring.boot.starter.jooq)
+    implementation(libs.spring.boot.starter.aspectj)
+    implementation(libs.flyway.core)
+    implementation(libs.flyway.database.postgresql)
+    runtimeOnly(libs.postgresql)
 
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(libs.kotest.assertions.core)
     testImplementation(libs.spring.modulith.starter.test)
     testImplementation(libs.konsist)
+    testImplementation(libs.spring.boot.resttestclient)
+    testImplementation(libs.spring.boot.testcontainers)
+    testImplementation(libs.testcontainers.postgresql)
 }
 
 testing {
