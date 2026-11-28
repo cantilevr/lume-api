@@ -12,6 +12,8 @@ jobs:
   release:
     if: github.event.pull_request.merged && github.base_ref != 'main'
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.next.outputs.version }}
     env:
       SHA: ${{ github.event.pull_request.merge_commit_sha }}
     steps:
@@ -51,3 +53,39 @@ jobs:
             --target "$SHA" \
             --title "v$VERSION" \
             --notes "#$PR $TITLE ($BUMP: $REASON)"
+  record:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          sparse-checkout: scripts
+      - id: token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.LUME_BOT_APP_ID }}
+          private-key: ${{ secrets.LUME_BOT_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: lume-infra
+          permission-contents: write
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/lume-infra
+          path: lume-infra
+          token: ${{ steps.token.outputs.token }}
+      - name: Identify as lume-bot
+        working-directory: lume-infra
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          SLUG: ${{ steps.token.outputs.app-slug }}
+        run: |
+          id=$(gh api "/users/${SLUG}[bot]" --jq .id)
+          git config user.name "${SLUG}[bot]"
+          git config user.email "${id}+${SLUG}[bot]@users.noreply.github.com"
+      - name: Commit the version
+        env:
+          BRANCH: ${{ github.base_ref }}
+          VERSION: ${{ needs.release.outputs.version }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: scripts/record-version.sh lume-infra "$BRANCH" "$VERSION" "$TITLE"
