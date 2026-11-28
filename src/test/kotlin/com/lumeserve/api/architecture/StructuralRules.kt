@@ -20,6 +20,15 @@ object StructuralRules {
                 """\bDate\(\s*\)""",
             ).joinToString("|"),
         )
+    private val mappings =
+        setOf(
+            "RequestMapping",
+            "GetMapping",
+            "PostMapping",
+            "PutMapping",
+            "PatchMapping",
+            "DeleteMapping",
+        )
     private val mutableType =
         Regex("""\b(Mutable[A-Z]\w*|ArrayList|HashMap|HashSet|LinkedHashMap|LinkedHashSet)\b""")
 
@@ -111,6 +120,13 @@ object StructuralRules {
                 }
         return functions + properties + constructors
     }
+
+    fun endpointsNotNamingWhatTheySend(scope: KoScope): List<String> =
+        scope
+            .functions(includeNested = true, includeLocal = false)
+            .filter { function -> function.annotations.any { it.name in mappings } }
+            .filterNot { it.hasAnnotationWithName("Sends") }
+            .map { "${it.path}: ${it.name}" }
 
     private fun jooqOwner(import: String): String? = jooqImport.find(import)?.groupValues?.get(1)
 

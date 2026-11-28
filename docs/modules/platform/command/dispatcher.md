@@ -46,10 +46,16 @@ classDiagram
 - A command or query object implements `Command<R>` or `Query<R>`, naming its result's type, and
   `ForAccount` when it's about an account.
 - A use case implements exactly one of `CommandUseCase` or `QueryUseCase`, so a query can never be
-  sent with `send`.
+  sent with `send`. The dispatcher refuses to start on one that implements both, or neither.
 - At startup the dispatcher maps each command and query type to its use case, read from the type
   argument each use case declares (`CommandUseCase<ChangeAccountDetails.Command, ...>`) with Spring's
   `ResolvableType`, together with its result type. It refuses to start if a type has none, or two.
+- Before running a use case, the dispatcher reads `CurrentCall`'s actor and asks `PermissionGate`,
+  for the command's account if it's `ForAccount` or for none, refusing with a 403 `access.denied`; then,
+  when the permission's module is a product, `ProductGate`, refusing with a 403 `product.off`. A
+  command type with no use case is a bug, answered 500.
+- `permissions` is every use case's permission, and `permissionOf(type)` the permission of the use
+  case that takes a type, for the spec (see `web/openapi.md`).
 - Before claiming, the dispatcher hashes the command as built (its value types applied), written as
   JSON with its fields in alphabetical order, with its name, using SHA-256.
 - A finished command's result is stored as JSON. A retry reads it back as the use case's result type,

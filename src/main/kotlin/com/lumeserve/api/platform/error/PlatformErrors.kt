@@ -6,6 +6,7 @@ object PlatformErrors {
     const val REQUEST_FIELD_UNKNOWN = "request.field.unknown"
     const val IDEMPOTENCY_KEY_MISSING = "request.idempotency_key.missing"
     const val IDEMPOTENCY_KEY_INVALID = "request.idempotency_key.invalid"
+    const val OCCURRED_AT_INVALID = "command.occurred_at.invalid"
     const val AUTH_REQUIRED = "auth.required"
     const val ACCESS_DENIED = "access.denied"
     const val PRODUCT_OFF = "product.off"
@@ -27,6 +28,7 @@ object PlatformErrors {
             REQUEST_FIELD_UNKNOWN,
             IDEMPOTENCY_KEY_MISSING,
             IDEMPOTENCY_KEY_INVALID,
+            OCCURRED_AT_INVALID,
             AUTH_REQUIRED,
             ACCESS_DENIED,
             PRODUCT_OFF,

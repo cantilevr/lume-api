@@ -48,6 +48,7 @@ The exact versions are set when the repo is, and kept current by Renovate.
 | A front door's copy of a value type refuses the same values as the domain's | `patterns/modules.md` | A test |
 | Every module has an entry in `Module`, and every base module's entry a module; a product's entry may have none yet | `patterns/modules.md` | A test |
 | Every use case declares its `permission` | `patterns/permissions.md` | The compiler |
+| Every endpoint names the command or query it sends, `@Sends` | `modules/platform/web/openapi.md` | Konsist |
 | A `@Transactional` method has exactly one `@InAccount` parameter, unless it's `@OutsideAccount` | `modules/platform/command/command-log.md` | A test |
 | No two `LockSpace` entries share a number | `modules/platform/command/command-log.md` | A test |
 | An id's `toString()` prints its kind and its UUID | `patterns/logging.md` | Konsist |
