@@ -22,8 +22,12 @@ class Migrations(
             .configure()
             .dataSource(connection.jdbcUrl, user, password)
             .schemas(schema.name)
-            .locations("classpath:${schema.location}")
+            .locations("classpath:${schema.location}", "classpath:$CALLBACKS")
             .load()
             .migrate()
+    }
+
+    private companion object {
+        const val CALLBACKS = "com/lumeserve/api/platform/persistence/callback"
     }
 }

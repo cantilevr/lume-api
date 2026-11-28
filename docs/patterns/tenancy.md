@@ -35,7 +35,7 @@ holds every query to it.
 | `lume_owner` | Owns the schemas and tables. Flyway runs as it, with its own credentials, when the API starts | Skipped, as for any owner. No request runs as it |
 | `lume_app` | What every request and job runs as | Applied |
 
-- Each schema's `afterMigrate.sql` grants `lume_app` `USAGE` on the schema; `SELECT`, `INSERT`,
+- `platform`'s `afterMigrate.sql` grants `lume_app`, in each schema, `USAGE` on the schema; `SELECT`, `INSERT`,
   `UPDATE` and `DELETE` on its tables; `USAGE` on its sequences; and `EXECUTE` on its functions.
   Nothing else: it can't change a table's shape, and it can't read the schema's Flyway history.
 - Nothing bypasses the policies. Admin use cases follow the same one-account rule. Jobs that span
@@ -57,8 +57,10 @@ holds every query to it.
 
 ## Policies
 
-- Each module's `afterMigrate.sql` runs after its own migrations, over its own schema. It gives every
-  table with an `account_id` and no policy yet row-level security and the standard policy.
+- One `afterMigrate.sql`, `platform`'s, in `platform/persistence/callback/`, runs after every
+  schema's migrations, over that schema: every Flyway run lists its location beside the schema's
+  own. It gives every table with an `account_id` and no policy yet row-level security and the
+  standard policy, `in_account`. A module has no `afterMigrate.sql` of its own.
 - A table that needs another policy, such as `account`, writes it in its own migration.
 - `membership` has `account_id` but no policy: it's `identity`'s access-control data, read across
   accounts by nature and only by `identity`, whose queries filter it themselves. It's the one entry on
