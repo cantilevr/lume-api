@@ -40,7 +40,7 @@ classDiagram
     <<test sources>>
     TestCommand, TestQuery
     TestUseCase, TestQueryUseCase
-    test_thing table, with account_id
+    widget table, with account_id
     TestEvent, TestListener
   }
 ```

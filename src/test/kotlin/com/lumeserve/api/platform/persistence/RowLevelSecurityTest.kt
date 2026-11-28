@@ -2,7 +2,7 @@ package com.lumeserve.api.platform.persistence
 
 import com.lumeserve.api.platform.testing.TestDatabase
 import com.lumeserve.api.shared.AccountId
-import com.lumeserve.fixture.module.TestThings
+import com.lumeserve.fixture.module.Widgets
 import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -15,7 +15,7 @@ import java.util.UUID
 @SpringBootTest
 @Import(TestDatabase::class)
 class RowLevelSecurityTest(
-    private val things: TestThings,
+    private val widgets: Widgets,
     private val db: DSLContext,
 ) {
     @Test
@@ -23,14 +23,14 @@ class RowLevelSecurityTest(
         // given
         val mine = anAccount()
         val theirs = anAccount()
-        val id = things.add(mine, "mine")
+        val id = widgets.add(mine, "mine")
 
         // when
-        val seenByThem = things.nameOf(theirs, id)
+        val seenByThem = widgets.nameOf(theirs, id)
 
         // then
         seenByThem shouldBe null
-        things.nameOf(mine, id) shouldBe "mine"
+        widgets.nameOf(mine, id) shouldBe "mine"
     }
 
     @Test
@@ -38,16 +38,16 @@ class RowLevelSecurityTest(
         // given
         val mine = anAccount()
         val theirs = anAccount()
-        val id = things.add(mine, "mine")
+        val id = widgets.add(mine, "mine")
 
         // when
-        val renamed = things.rename(theirs, id, "theirs")
-        val removed = things.remove(theirs, id)
+        val renamed = widgets.rename(theirs, id, "theirs")
+        val removed = widgets.remove(theirs, id)
 
         // then
         renamed shouldBe 0
         removed shouldBe 0
-        things.nameOf(mine, id) shouldBe "mine"
+        widgets.nameOf(mine, id) shouldBe "mine"
     }
 
     @Test
@@ -58,7 +58,7 @@ class RowLevelSecurityTest(
 
         // when
         val refused =
-            shouldThrowAny { things.add(theirs, "mine", carrying = mine) }
+            shouldThrowAny { widgets.add(theirs, "mine", carrying = mine) }
 
         // then
         refused.reason shouldContain "row-level security"
@@ -67,7 +67,7 @@ class RowLevelSecurityTest(
     @Test
     fun `reading an account's table outside any account fails`() {
         // when
-        val refused = shouldThrowAny { things.countOutside() }
+        val refused = shouldThrowAny { widgets.countOutside() }
 
         // then
         refused.reason shouldContain "outside any account"
@@ -78,7 +78,7 @@ class RowLevelSecurityTest(
         // when
         val refused =
             shouldThrowAny {
-                db.fetch("select * from test_module.test_thing")
+                db.fetch("select * from test_module.widget")
             }
 
         // then

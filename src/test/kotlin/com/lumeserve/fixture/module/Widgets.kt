@@ -10,7 +10,7 @@ import java.util.UUID
 
 @Service
 @Suppress("UnusedParameter")
-class TestThings(
+class Widgets(
     private val db: DSLContext,
 ) {
     @Transactional
@@ -21,7 +21,7 @@ class TestThings(
     ): UUID {
         val id = UUID.randomUUID()
         db.execute(
-            "insert into test_module.test_thing (account_id, id, name) values (?, ?, ?)",
+            "insert into test_module.widget (account_id, id, name) values (?, ?, ?)",
             carrying.value,
             id,
             name,
@@ -35,7 +35,7 @@ class TestThings(
         id: UUID,
     ): String? =
         db
-            .fetchOptional("select name from test_module.test_thing where id = ?", id)
+            .fetchOptional("select name from test_module.widget where id = ?", id)
             .map { it.get(0, String::class.java) }
             .orElse(null)
 
@@ -44,16 +44,16 @@ class TestThings(
         @InAccount account: AccountId,
         id: UUID,
         name: String,
-    ): Int = db.execute("update test_module.test_thing set name = ? where id = ?", name, id)
+    ): Int = db.execute("update test_module.widget set name = ? where id = ?", name, id)
 
     @Transactional
     fun remove(
         @InAccount account: AccountId,
         id: UUID,
-    ): Int = db.execute("delete from test_module.test_thing where id = ?", id)
+    ): Int = db.execute("delete from test_module.widget where id = ?", id)
 
     @Transactional(readOnly = true)
     @OutsideAccount
     fun countOutside(): Int =
-        db.fetchSingle("select count(*) from test_module.test_thing").get(0, Int::class.java)
+        db.fetchSingle("select count(*) from test_module.widget").get(0, Int::class.java)
 }
