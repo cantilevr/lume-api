@@ -86,17 +86,16 @@ class InAccountAspect {
                 ?.drop(1)
                 ?.getOrNull(index)
                 ?.type
-                ?.classifier
-        check(
-            type == AccountId::class,
-        ) { "$method marks a parameter @InAccount that isn't an AccountId" }
+        check(type?.classifier == AccountId::class && !type.isMarkedNullable) {
+            "$method marks a parameter @InAccount that isn't a non-null AccountId"
+        }
     }
 
     private fun accountId(argument: Any?): AccountId =
         when (argument) {
             is AccountId -> argument
             is UUID -> AccountId(argument)
-            else -> error("an @InAccount parameter must be an AccountId, not $argument")
+            else -> error("unreachable: requireAccountId lets only a non-null AccountId through")
         }
 
     private companion object {

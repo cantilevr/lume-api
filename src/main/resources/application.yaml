@@ -1,6 +1,11 @@
 spring:
   application:
     name: lume-api
+  datasource:
+    hikari:
+      connection-timeout: 5000
+  jooq:
+    sql-dialect: postgres
 
 springdoc:
   api-docs:

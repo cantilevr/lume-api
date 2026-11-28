@@ -1,8 +1,8 @@
 package com.lumeserve.api.platform.persistence
 
-import com.lumeserve.api.platform.testing.TestDatabase
+import com.lumeserve.api.platform.testing.fixtures.TestDatabase
+import com.lumeserve.api.platform.testing.fixtures.module.Widgets
 import com.lumeserve.api.shared.AccountId
-import com.lumeserve.fixture.module.Widgets
 import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -51,6 +51,21 @@ class RowLevelSecurityTest(
     }
 
     @Test
+    fun `a row can't be moved to another account`() {
+        // given
+        val mine = anAccount()
+        val theirs = anAccount()
+        val id = widgets.add(mine, "mine")
+
+        // when
+        val refused = shouldThrowAny { widgets.moveTo(mine, id, to = theirs) }
+
+        // then
+        refused.reason shouldContain "row-level security"
+        widgets.nameOf(mine, id) shouldBe "mine"
+    }
+
+    @Test
     fun `a row can't be written carrying another account's id`() {
         // given
         val mine = anAccount()
@@ -66,6 +81,9 @@ class RowLevelSecurityTest(
 
     @Test
     fun `reading an account's table outside any account fails`() {
+        // given
+        widgets.add(anAccount(), "mine")
+
         // when
         val refused = shouldThrowAny { widgets.countOutside() }
 
@@ -75,6 +93,9 @@ class RowLevelSecurityTest(
 
     @Test
     fun `reading an account's table before any account is set fails`() {
+        // given
+        widgets.add(anAccount(), "mine")
+
         // when
         val refused =
             shouldThrowAny {

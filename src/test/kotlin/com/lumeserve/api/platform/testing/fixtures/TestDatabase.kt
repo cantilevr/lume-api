@@ -1,6 +1,6 @@
-package com.lumeserve.api.platform.testing
+package com.lumeserve.api.platform.testing.fixtures
 
-import com.lumeserve.fixture.module.TestModule
+import com.lumeserve.api.platform.testing.fixtures.module.TestModule
 import org.springframework.boot.jdbc.autoconfigure.JdbcConnectionDetails
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean

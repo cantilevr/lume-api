@@ -1,6 +1,6 @@
 package com.lumeserve.api.platform.web
 
-import com.lumeserve.api.platform.testing.TestDatabase
+import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test

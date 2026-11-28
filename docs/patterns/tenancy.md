@@ -37,7 +37,9 @@ holds every query to it.
 
 - `platform`'s `afterMigrate.sql` grants `lume_app`, in each schema, `USAGE` on the schema; `SELECT`, `INSERT`,
   `UPDATE` and `DELETE` on its tables; `USAGE` on its sequences; and `EXECUTE` on its functions.
-  Nothing else: it can't change a table's shape, and it can't read the schema's Flyway history.
+  Nothing else from our grants: it can't change a table's shape, and it can't read the schema's
+  Flyway history. Postgres's default right to create temporary tables, which last one connection
+  and see nothing else, stays.
 - Nothing bypasses the policies. Admin use cases follow the same one-account rule. Jobs that span
   accounts go account by account, each in its own transaction.
 - The one exception is listing every account. For the admin actor only, the machinery also sets
@@ -59,21 +61,29 @@ holds every query to it.
 
 - One `afterMigrate.sql`, `platform`'s, in `platform/persistence/callback/`, runs after every
   schema's migrations, over that schema: every Flyway run lists its location beside the schema's
-  own. It gives every table with an `account_id` and no policy yet row-level security and the
-  standard policy, `in_account`. A module has no `afterMigrate.sql` of its own.
+  own. It gives every table with an `account_id` row-level security and the standard policy,
+  `in_account`, for every command, where it doesn't have it yet:
+  `account_id = (select platform.current_account())`, written as a sub-select so Postgres calls the
+  function once per query, not once per row. A module has no `afterMigrate.sql` of its own.
+- Any other policy on a table with `account_id` is `FOR SELECT` only. Postgres lets a row through
+  when any one policy for that command does, so such a policy can widen what is read, never what is
+  written: writes are held to the account by `in_account` alone.
 - A table that needs another policy, such as `account`, writes it in its own migration.
 - `membership` is read across accounts: it's `identity`'s access-control data, read across accounts
-  by nature and only by `identity`, whose queries filter it themselves. `identity`'s own migration
-  gives it a policy that lets every row through, `across_accounts` (`using (true)`), so the shared
-  `afterMigrate.sql` leaves it alone and `platform` never names it. The exception is written where
-  the table is.
+  by nature and only by `identity`, whose queries filter it themselves. Beside `in_account`,
+  `identity`'s own migration gives it `across_accounts`, `for select using (true)`. Reads see every
+  row; writes stay in the account. `platform` never names it: the exception is written where the
+  table is.
 - Views are created with `security_invoker`, and functions never use `SECURITY DEFINER`, so neither
-  runs past the policies.
+  runs past the policies. There are no materialized views: one is filled as its owner, past every
+  policy, and holds every account's rows.
 - A test against the migrated database fails when:
-  - a table with `account_id` has no policy, or allows an empty `account_id`;
+  - a table with `account_id` lacks `in_account` for every command, has another policy that isn't
+    `FOR SELECT`, or allows an empty `account_id`;
   - a table without `account_id` is missing from the list of tables that belong to no account, such
     as `person` and `session`;
-  - a view lacks `security_invoker`, or a function uses `SECURITY DEFINER`.
+  - a view lacks `security_invoker`, a materialized view exists, or a function uses
+    `SECURITY DEFINER`.
 
 ## Products
 

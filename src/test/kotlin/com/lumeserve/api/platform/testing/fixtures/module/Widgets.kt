@@ -1,15 +1,15 @@
-package com.lumeserve.fixture.module
+package com.lumeserve.api.platform.testing.fixtures.module
 
 import com.lumeserve.api.platform.command.InAccount
 import com.lumeserve.api.platform.command.OutsideAccount
 import com.lumeserve.api.shared.AccountId
 import org.jooq.DSLContext
-import org.springframework.stereotype.Service
+import org.springframework.boot.test.context.TestComponent
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
-@Service
+@TestComponent
 @Suppress("UnusedParameter")
 class Widgets(
     private val db: DSLContext,
@@ -52,6 +52,13 @@ class Widgets(
         @InAccount account: AccountId,
         id: UUID,
     ): Int = db.execute("delete from test_module.widget where id = ?", id)
+
+    @Transactional
+    fun moveTo(
+        @InAccount account: AccountId,
+        id: UUID,
+        to: AccountId,
+    ): Int = db.execute("update test_module.widget set account_id = ? where id = ?", to.value, id)
 
     @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
     fun countInNewTransaction(): Int =

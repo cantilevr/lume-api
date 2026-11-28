@@ -1,10 +1,10 @@
 package com.lumeserve.api.platform.command
 
-import com.lumeserve.api.platform.testing.TestDatabase
+import com.lumeserve.api.platform.testing.fixtures.TestDatabase
+import com.lumeserve.api.platform.testing.fixtures.module.NestedWidgets
+import com.lumeserve.api.platform.testing.fixtures.module.Widgets
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.PersonId
-import com.lumeserve.fixture.module.NestedWidgets
-import com.lumeserve.fixture.module.Widgets
 import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -15,7 +15,7 @@ import java.util.UUID
 
 @SpringBootTest
 @Import(TestDatabase::class)
-class InAccountTest(
+class InAccountAspectTest(
     private val widgets: Widgets,
     private val nested: NestedWidgets,
 ) {
@@ -67,7 +67,19 @@ class InAccountTest(
         val refused = shouldThrowAny { nested.countAsPerson(person) }
 
         // then
-        refused.reason shouldContain "isn't an AccountId"
+        refused.reason shouldContain "isn't a non-null AccountId"
+    }
+
+    @Test
+    fun `an @InAccount parameter that may be null is refused`() {
+        // given
+        val account = anAccount()
+
+        // when
+        val refused = shouldThrowAny { nested.countInMaybeAccount(account) }
+
+        // then
+        refused.reason shouldContain "isn't a non-null AccountId"
     }
 
     private fun anAccount() = AccountId(UUID.randomUUID())

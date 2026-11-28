@@ -7,7 +7,7 @@ What the API measures, and how Grafana Cloud gets it: Alloy reads the API's Prom
 
 | Address | Port | Reachable from | Shows |
 |---|---|---|---|
-| `/health` | The API's public port, 8080 | Anyone, through the load balancer | `UP` or `DOWN` only. It checks the database |
+| `/health` | The API's public port, 8080 | Anyone, through the load balancer | `UP` or `DOWN` only. It checks the database, waiting at most the pool's 5-second connection timeout |
 | `/actuator/prometheus`, and Actuator's other endpoints | The management port, 8081 | Inside the cluster only. The load balancer never routes to it | Everything |
 | `/actuator/health/liveness`, `/actuator/health/readiness` | The management port, 8081 | The cluster's probes | Liveness: the app is running. Readiness: it can reach the database and has migrated |
 
