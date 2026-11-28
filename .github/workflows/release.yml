@@ -12,6 +12,8 @@ jobs:
   release:
     if: github.event.pull_request.merged && github.base_ref != 'main'
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.next.outputs.version }}
     env:
       SHA: ${{ github.event.pull_request.merge_commit_sha }}
     steps:
@@ -51,3 +53,60 @@ jobs:
             --target "$SHA" \
             --title "v$VERSION" \
             --notes "#$PR $TITLE ($BUMP: $REASON)"
+  record:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - id: token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.LUME_BOT_APP_ID }}
+          private-key: ${{ secrets.LUME_BOT_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: lume-infra
+          permission-contents: write
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/lume-infra
+          ref: main
+          token: ${{ steps.token.outputs.token }}
+          fetch-depth: 0
+      - name: Identify as lume-bot
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          SLUG: ${{ steps.token.outputs.app-slug }}
+        run: |
+          id=$(gh api "/users/${SLUG}[bot]" --jq .id)
+          git config user.name "${SLUG}[bot]"
+          git config user.email "${id}+${SLUG}[bot]@users.noreply.github.com"
+      - name: Commit the version
+        env:
+          BRANCH: ${{ github.base_ref }}
+          VERSION: ${{ needs.release.outputs.version }}
+          TITLE: ${{ github.event.pull_request.title }}
+          VALUES: environments/production/lume-api/values.yaml
+        run: |
+          task=$(printf '%s' "$TITLE" | grep -oE '^LUME-[0-9]+')
+          subject="$task: record lume-api $VERSION"
+          for attempt in 1 2 3 4 5; do
+            if git ls-remote --exit-code --heads origin "$BRANCH" > /dev/null; then
+              git fetch --quiet origin "$BRANCH"
+              git checkout --quiet -B "$BRANCH" "origin/$BRANCH"
+            else
+              git checkout --quiet -B "$BRANCH" origin/main
+            fi
+            sed -i -E "/^image:/,/^[^ ]/ s/^(  tag: ).*/\1$VERSION/" "$VALUES"
+            [ "$(yq '.image.tag' "$VALUES")" = "$VERSION" ] || { echo "::error::$VALUES has no image.tag to set"; exit 1; }
+            if git diff --quiet; then
+              echo "$BRANCH already records lume-api $VERSION"
+              exit 0
+            fi
+            git commit --quiet --no-verify -m "$subject" -- "$VALUES"
+            if git push --quiet origin "HEAD:refs/heads/$BRANCH"; then
+              echo "$subject, on $BRANCH"
+              exit 0
+            fi
+            sleep $((attempt * 5))
+          done
+          echo "::error::Couldn't push lume-api $VERSION to lume-infra's $BRANCH"
+          exit 1
