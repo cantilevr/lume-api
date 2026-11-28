@@ -1,6 +1,8 @@
 spring:
   application:
     name: lume-api
+  autoconfigure:
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
   datasource:
     hikari:
       connection-timeout: 5000

@@ -1,7 +1,10 @@
 # identity: security
 
 Spring Security's filters, in `adapter/security/`: the only code that reads credentials. They turn them
-into the actor, and `platform`'s `CallFilter` then binds `CurrentCall`.
+into the actor, set in the security context as `platform`'s `ActorAuthentication`, and `platform`'s
+`CallFilter` then binds `CurrentCall`. `SecurityConfig`'s chains replace `platform`'s fallback chain.
+Spring Security's own anonymous authentication may stay on: `CallFilter` reads it as `AnonymousActor`.
+Any other `Authentication` is answered 500.
 
 ```mermaid
 classDiagram

@@ -16,6 +16,10 @@
         "required" : [ "code", "field", "params" ],
         "type" : "object"
       },
+      "Permission" : {
+        "enum" : [ ],
+        "type" : "string"
+      },
       "Problem" : {
         "properties" : {
           "code" : {
@@ -52,6 +56,13 @@
       "language" : {
         "enum" : [ "pt", "en" ],
         "type" : "string"
+      }
+    },
+    "securitySchemes" : {
+      "session" : {
+        "in" : "cookie",
+        "name" : "lume_session",
+        "type" : "apiKey"
       }
     }
   },

@@ -41,6 +41,10 @@ class StructuralRulesTest {
                     "signatures use read-only collections",
                     StructuralRules::mutableCollectionsInSignatures,
                 ),
+                Rule(
+                    "every endpoint names the command or query it sends",
+                    StructuralRules::endpointsNotNamingWhatTheySend,
+                ),
             )
     }
 }

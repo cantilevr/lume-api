@@ -42,8 +42,11 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   alone, and isn't in the spec.
 - Each operation names the permission its use case declares, as OpenAPI's own security scope:
   `security: [{session: ["account:details:change"]}]`, written by a springdoc customiser from the use
-  case. Every permission is also published as one enum schema, `Permission`, which a response's
-  `permissions` refers to.
+  case. A controller method names the command or query it sends, `@Sends(ChangeAccountDetails.Command::class)`;
+  the customiser asks the dispatcher for the permission of the use case that takes it. A test fails
+  on an endpoint without `@Sends`. `session` is the security scheme, the `lume_session` cookie.
+  Every permission is also published as one enum schema, `Permission`, which a response's
+  `permissions` refers to: every use case's permission, sorted, empty until the first use case.
 - Each controller method lists the codes it can refuse with, `@Refuses(NAME_TOO_LONG, NAME_REQUIRED,
   ...)`, matching its use case's file. The codes are `const val` strings (see `error/errors.md`). A
   springdoc customiser gives every operation a `default` response in `application/problem+json`,

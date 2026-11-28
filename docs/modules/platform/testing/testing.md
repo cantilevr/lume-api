@@ -18,17 +18,16 @@ classDiagram
   }
   TestDatabase ..> TestPostgres
   class UseCaseTest {
-    <<abstract>>
-    +send(command, as Actor) R
-    +ask(query, as Actor) R
+    +send(command, by Actor, occurredAt) R
+    +ask(query, by Actor) R
   }
   class WebTest {
     <<abstract>>
     #client RestTestClient
   }
   class Attempt {
-    +attempt(block)$ Result~R~
-    +refusalCode(result)$ String
+    +attempt(block) Result~R~
+    +refusalCode(result) String
   }
   class TestClock {
     +now() Instant
@@ -45,10 +44,22 @@ classDiagram
   FakeFileStore ..|> FileStore
   class TestModule {
     <<test sources>>
-    TestCommand, TestQuery
-    TestUseCase, TestQueryUseCase
     widget table, with account_id
     TestEvent, TestListener
+  }
+  class TestUseCases {
+    <<test sources>>
+    TestCommand, TestQuery, TestOutsideCommand, TestProductCommand
+    their use cases, under TestPermissions
+  }
+  class TestGates {
+    +grant(actor, account, permission)
+    +turnOn(account, product)
+  }
+  TestGates ..|> PermissionGate
+  TestGates ..|> ProductGate
+  class CallController {
+    GET /fixture/call
   }
 ```
 
@@ -64,12 +75,20 @@ classDiagram
   `lume_owner`. Not `@ServiceConnection`: that connects as the container's own user, a superuser,
   which skips every policy. Migrations run on each Spring context's start, and only the first
   changes anything.
-- `UseCaseTest` starts the Spring context. `send` and `ask` bind `CurrentCall` to the given actor,
-  as `CallFilter` would, and go through the real dispatcher.
+- `UseCaseTest` starts the Spring context, with `TestUseCases`. `send` and `ask` bind `CurrentCall`
+  to the given actor, `by`, as `CallFilter` would, and go through the real dispatcher. `send` takes
+  the moment too, now by default. Each test takes the dispatcher and the clock in its constructor and
+  passes them on.
+- `TestUseCases` are the use cases the dispatcher's tests send: one in an account, a query, one
+  outside any account, and one of a product (`cellar`). They're kept out of `TestModule`, so they
+  aren't in the generated `openapi.json`.
+- `TestGates` replaces both gates where a test imports it. It allows what a test grants, per actor and
+  account, and has on what a test turns on, so parallel tests don't meet.
+- `CallController` answers with the current call, for the tests of `CallFilter`.
 - `WebTest` starts the context with its HTTP layer, for the endpoint tests, through `RestTestClient`.
   Each test takes the client in its constructor and passes it on: `class HealthTest(client:
   RestTestClient) : WebTest(client)`.
-- `attempt` runs a block and returns its result or its refusal. `refusalCode` reads the refusal's
+- `attempt`, a top-level function, runs a block and returns its result or its refusal. `refusalCode` reads the refusal's
   code, for `then` checks.
 - `TestClock` replaces `ClockConfig`'s clock. Tests that call `advance` or `set` are `@Isolated`.
 - `FakeFileStore` keeps files in a map; a test finds its own by key.

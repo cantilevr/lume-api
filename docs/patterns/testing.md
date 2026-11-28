@@ -26,8 +26,8 @@ Use case tests carry the weight. Web tests stay thin.
 - Builders make their data with the domain's own factories and save it through the module's
   repository, in a transaction in its account. The domain's rules apply, and nothing else comes with
   it: no events, log entries or emails.
-- A use case test sends as an actor: `send(command, as = owner.actor)`, `ask(query, as = owner.actor)`.
-  The admin and anonymous actors are used as they are: `as = AdminActor`.
+- A use case test sends as an actor: `send(command, by = owner.actor)`, `ask(query, by = owner.actor)`.
+  The admin and anonymous actors are used as they are: `by = AdminActor`. (`as` is a Kotlin keyword.)
 - A web test signs in per request: `.with(signedIn(owner))`.
 - Not used: `@Sql` scripts, and identity annotations such as `@WithMockUser`. Both fix data when the
   code is compiled, which clashes with fresh ids and parallel runs.

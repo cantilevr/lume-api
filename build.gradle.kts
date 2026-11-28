@@ -36,6 +36,7 @@ dependencies {
     implementation(libs.java.uuid.generator)
     implementation(libs.spring.boot.starter.jooq)
     implementation(libs.spring.boot.starter.aspectj)
+    implementation(libs.spring.boot.starter.security)
     implementation(libs.flyway.core)
     implementation(libs.flyway.database.postgresql)
     runtimeOnly(libs.postgresql)

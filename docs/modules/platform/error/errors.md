@@ -100,6 +100,7 @@ Declared in `PlatformErrors`, with no prefix. Every endpoint can answer with the
 | 400 | `request.malformed` | The body isn't valid JSON, or a value isn't of its type |
 | 400 | `request.idempotency_key.missing` | A change without its key |
 | 400 | `request.idempotency_key.invalid` | A key that isn't a UUID |
+| 400 | `command.occurred_at.invalid` | A `Lume-Occurred-At` that can't be read, is in the future, or is more than 7 days old |
 | 401 | `auth.required` | No credentials, or a session that ended or doesn't exist |
 | 403 | `access.denied` | The actor doesn't hold the permission |
 | 403 | `product.off` | The account doesn't have that product on |
