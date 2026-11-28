@@ -58,13 +58,8 @@ classDiagram
   }
   TestGates ..|> PermissionGate
   TestGates ..|> ProductGate
-  class TestCredentials {
-    <<TestConfiguration>>
-    a chain that reads X-Test-Actor
-  }
   class CallController {
     GET /fixture/call
-    POST /fixture/accounts/~accountId~/widgets
   }
 ```
 
@@ -89,9 +84,7 @@ classDiagram
   aren't in the generated `openapi.json`.
 - `TestGates` replaces both gates where a test imports it. It allows what a test grants, per actor and
   account, and has on what a test turns on, so parallel tests don't meet.
-- `TestCredentials` replaces the fallback chain with one that turns `X-Test-Actor` into the actor
-  (`admin`, or a person's and a session's ids), and `CallController` answers with the current call or
-  sends `TestCommand`, for the tests of `CallFilter` and the spec.
+- `CallController` answers with the current call, for the tests of `CallFilter`.
 - `WebTest` starts the context with its HTTP layer, for the endpoint tests, through `RestTestClient`.
   Each test takes the client in its constructor and passes it on: `class HealthTest(client:
   RestTestClient) : WebTest(client)`.

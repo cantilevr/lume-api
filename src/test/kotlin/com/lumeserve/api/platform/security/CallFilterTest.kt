@@ -115,6 +115,8 @@ class CallFilterTest(
             .isEqualTo(400)
             .jsonPath("$.code")
             .isEqualTo(code)
+            .jsonPath("$.instance")
+            .isEqualTo("/fixture/call")
     }
 
     private companion object {

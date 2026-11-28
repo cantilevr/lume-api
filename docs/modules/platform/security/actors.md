@@ -55,17 +55,20 @@ classDiagram
 - `CurrentCall` is held in a Java `ScopedValue` (Java 25): bound around the work it belongs to,
   readable anywhere inside, unchangeable partway, and gone when the work ends, so it can never leak
   into another request.
-- `CurrentCall` is filled by Spring Security's filter for a request, by `Listening` for a listener and
-  by `Jobs` for a job, and read wherever it's needed.
+- `CurrentCall` is bound by `CallFilter` for a request, by `Listening` for a listener and by `Jobs`
+  for a job, and read wherever it's needed.
 - Spring Security's filters put the actor they found in its security context as an
-  `ActorAuthentication`. With no credentials there is none, and the actor is `AnonymousActor`.
+  `ActorAuthentication`. With no credentials there is none, or Spring Security's own anonymous
+  authentication, and the actor is `AnonymousActor`. Any other authentication is a bug: it's logged,
+  and answered 500 `server.error`.
 - `CallFilter` runs right after Spring Security's chain, and binds `CurrentCall` around the rest of
   the request: the actor; the command id from `Idempotency-Key`, if sent; and when it happened, from
   `Lume-Occurred-At` within its limits, or now. A key that isn't a UUID (in its 8-4-4-4-12 form) is
   refused with a 400, `request.idempotency_key.invalid`; any UUID version is accepted. A
   `Lume-Occurred-At` that isn't an ISO-8601 instant, is in the future, or is more than 7 days old is
   refused with a 400, `command.occurred_at.invalid`. `CallFilter` writes these problems itself, as
-  `ProblemHandler` would, since a filter's failures don't reach it. A missing key is refused later,
+  `ProblemHandler` would, with the request's path as `instance`, since a filter's failures don't
+  reach it. A missing key is refused later,
   by the dispatcher, when a command that names its account has none.
 - Until `identity` declares its chains, `platform`'s fallback chain lets every request through with
   no actor: no CSRF, sessions, login or headers. It's a bean only while no module declares a

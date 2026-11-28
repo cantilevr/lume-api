@@ -49,7 +49,8 @@ classDiagram
   sent with `send`. The dispatcher refuses to start on one that implements both, or neither.
 - At startup the dispatcher maps each command and query type to its use case, read from the type
   argument each use case declares (`CommandUseCase<ChangeAccountDetails.Command, ...>`) with Spring's
-  `ResolvableType`, together with its result type. It refuses to start if a type has none, or two.
+  `ResolvableType`, together with its result type. It refuses to start if a use case's type can't be
+  resolved, or if a type has two use cases.
 - Before running a use case, the dispatcher reads `CurrentCall`'s actor and asks `PermissionGate`,
   for the command's account if it's `ForAccount` or for none, refusing with a 403 `access.denied`; then,
   when the permission's module is a product, `ProductGate`, refusing with a 403 `product.off`. A

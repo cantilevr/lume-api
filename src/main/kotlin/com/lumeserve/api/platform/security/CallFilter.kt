@@ -7,14 +7,17 @@ import com.lumeserve.api.platform.error.Problems
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
+import org.slf4j.LoggerFactory
 import org.springframework.boot.security.autoconfigure.web.servlet.SecurityFilterProperties
 import org.springframework.core.annotation.Order
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
+import org.springframework.security.authentication.AnonymousAuthenticationToken
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.stereotype.Component
 import org.springframework.web.filter.OncePerRequestFilter
 import tools.jackson.databind.json.JsonMapper
+import java.net.URI
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -27,42 +30,58 @@ class CallFilter(
     private val clock: Clock,
     private val json: JsonMapper,
 ) : OncePerRequestFilter() {
+    private val log = LoggerFactory.getLogger(CallFilter::class.java)
+
     override fun doFilterInternal(
         request: HttpServletRequest,
         response: HttpServletResponse,
         chain: FilterChain,
     ) {
         val now = clock.instant()
+        val actor = actor()
         val key = request.getHeader(IDEMPOTENCY_KEY)
         val sentAt = request.getHeader(OCCURRED_AT)
         val commandId = key?.let(::commandIdOf)
         val occurredAt = sentAt?.let { occurredAtOf(it, now) }
         when {
-            key != null && commandId == null -> {
-                refuse(
+            actor == null -> {
+                answer(
+                    request,
                     response,
+                    HttpStatus.INTERNAL_SERVER_ERROR,
+                    PlatformErrors.SERVER_ERROR,
+                )
+            }
+
+            key != null && commandId == null -> {
+                answer(
+                    request,
+                    response,
+                    HttpStatus.BAD_REQUEST,
                     PlatformErrors.IDEMPOTENCY_KEY_INVALID,
                 )
             }
 
             sentAt != null && occurredAt == null -> {
-                refuse(
+                answer(
+                    request,
                     response,
+                    HttpStatus.BAD_REQUEST,
                     PlatformErrors.OCCURRED_AT_INVALID,
                 )
             }
 
             else -> {
-                CurrentCall(actor(), commandId, occurredAt ?: now).around {
+                CurrentCall(actor, commandId, occurredAt ?: now).around {
                     chain.doFilter(request, response)
                 }
             }
         }
     }
 
-    private fun actor(): Actor =
+    private fun actor(): Actor? =
         when (val authentication = SecurityContextHolder.getContext().authentication) {
-            null -> {
+            null, is AnonymousAuthenticationToken -> {
                 AnonymousActor
             }
 
@@ -71,9 +90,11 @@ class CallFilter(
             }
 
             else -> {
-                error(
-                    "Credentials became ${authentication.javaClass.name}, not an ActorAuthentication",
+                log.error(
+                    "Credentials became {}, not an ActorAuthentication",
+                    authentication.javaClass.name,
                 )
+                null
             }
         }
 
@@ -93,11 +114,14 @@ class CallFilter(
         return instant.takeIf { !it.isAfter(now) && !it.isBefore(now - OLDEST) }
     }
 
-    private fun refuse(
+    private fun answer(
+        request: HttpServletRequest,
         response: HttpServletResponse,
+        status: HttpStatus,
         code: String,
     ) {
-        val problem = Problems.of(HttpStatus.BAD_REQUEST, ErrorCode(code))
+        val problem = Problems.of(status, ErrorCode(code))
+        problem.body?.instance = URI.create(request.requestURI)
         response.status = problem.statusCode.value()
         response.contentType = MediaType.APPLICATION_PROBLEM_JSON_VALUE
         json.writeValue(response.outputStream, problem.body)
