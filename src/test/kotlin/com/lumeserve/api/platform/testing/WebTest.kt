@@ -1,0 +1,15 @@
+package com.lumeserve.api.platform.testing
+
+import com.lumeserve.api.platform.testing.fixtures.TestDatabase
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT
+import org.springframework.context.annotation.Import
+import org.springframework.test.web.servlet.client.RestTestClient
+
+@SpringBootTest(webEnvironment = RANDOM_PORT)
+@AutoConfigureRestTestClient
+@Import(TestDatabase::class)
+class WebTest(
+    protected val client: RestTestClient,
+)

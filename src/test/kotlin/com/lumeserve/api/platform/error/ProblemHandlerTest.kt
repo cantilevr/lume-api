@@ -1,9 +1,9 @@
 package com.lumeserve.api.platform.error
 
-import com.lumeserve.api.platform.error.PlatformErrors
+import com.lumeserve.api.platform.testing.fixtures.RefusingController
+import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import com.lumeserve.api.platform.web.Http
 import com.lumeserve.api.shared.InvalidValue
-import com.lumeserve.fixture.web.RefusingController
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
@@ -18,7 +18,7 @@ import java.net.http.HttpResponse
 import java.time.Duration
 
 @SpringBootTest(webEnvironment = RANDOM_PORT)
-@Import(RefusingController::class)
+@Import(RefusingController::class, TestDatabase::class)
 class ProblemHandlerTest(
     @LocalServerPort port: Int,
 ) {

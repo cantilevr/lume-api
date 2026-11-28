@@ -52,4 +52,35 @@ erDiagram
 
 - The history trigger's function, and the helpers the policies use, are created by `platform`'s
   migrations, which is why `platform` migrates first.
+
+## Migrations
+
+```mermaid
+classDiagram
+  class Schema {
+    <<data class>>
+    +String name
+    +String location
+    +platform$ Schema
+    +of(module)$ Schema
+    +ofModules()$ List~Schema~
+  }
+  class Migrations {
+    +migrate(schema)
+  }
+  class MigrationsDetector
+  Migrations ..> Schema
+  MigrationsDetector ..> Migrations : tells Spring Boot it initializes the database
+```
+
+- `Migrations` runs as the app starts, before anything that uses the database: `MigrationsDetector`
+  registers it with Spring Boot as a database initializer, so jOOQ and JDBC wait for it. It
+  migrates `Schema.platform` first, then `Schema.ofModules()`.
+- Each schema is one Flyway run as `lume_owner` (`spring.flyway.user`), at the database address the
+  app uses, with its history in its own `flyway_schema_history`. Each run reads two locations: the
+  schema's migrations and the shared callback.
+- `platform`'s migrations are in `platform/persistence/migration/`, and the shared
+  `afterMigrate.sql` in `platform/persistence/callback/` (see `patterns/tenancy.md`). A module's are
+  in its `internal/adapter/persistence/migration/`; `Schema.ofModules()` lists only the `Module`
+  entries where that directory exists. A module's schema is its entry's name in lower case.
 - Venue and device columns join `command` with the releases that bring venues and devices.

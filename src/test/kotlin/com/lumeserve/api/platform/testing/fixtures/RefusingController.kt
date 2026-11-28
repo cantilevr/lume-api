@@ -1,5 +1,6 @@
-package com.lumeserve.fixture.web
+package com.lumeserve.api.platform.testing.fixtures
 
+import org.springframework.boot.test.context.TestComponent
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
@@ -9,6 +10,7 @@ import java.time.Instant
 import java.util.UUID
 
 @RestController
+@TestComponent
 class RefusingController {
     @GetMapping("/fixture/boom")
     fun boom(): Nothing = error("a secret detail")

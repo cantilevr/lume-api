@@ -40,6 +40,12 @@ classDiagram
   `InAccountAspect` runs just before the transaction opens and hands that account to the transaction
   manager. A test fails on a `@Transactional` method without exactly one `@InAccount` parameter,
   unless it's marked `@OutsideAccount`.
+- The account handed over serves the one transaction that method opens. A transaction opened
+  further in, such as a `REQUIRES_NEW` method's or one started in code, takes its account from its
+  own method; without one, it reads no account, and fails as `tenancy.md` says.
+- A method that would join a transaction already open in a different account fails before it runs,
+  so a call can never act on one account while its signature names another.
+- The `@InAccount` parameter must be an `AccountId`; any other type fails on the method's first call.
 - `claim` takes over a claim left running for over a minute in one statement (`update ... where state
   = 'running' and claimed_at < now() - interval '1 minute'`). If it changes a row, this retry runs the
   command; if not, the retry gets the normal answer. Two racing retries can't both win.

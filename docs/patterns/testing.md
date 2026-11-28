@@ -35,8 +35,9 @@ Use case tests carry the weight. Web tests stay thin.
 
 ## The database
 
-- Postgres from Testcontainers, at the managed database's major version, started and migrated once
-  per run. Migrations run as `lume_owner`; tests connect as `lume_app`, so the policies apply.
+- Postgres from Testcontainers, at the managed database's major version, started once per run.
+  Migrations run on each Spring context's start, and only the first changes anything. They run as
+  `lume_owner`; tests connect as `lume_app`, so the policies apply.
 - Each test makes its own world: its own accounts and people, fresh ids, random emails. Nothing is
   deleted between tests, and tests run in parallel. Row-level security keeps them apart.
 - A test never asserts a total across accounts. A test of something that spans accounts, such as

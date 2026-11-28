@@ -1,6 +1,11 @@
 spring:
   application:
     name: lume-api
+  datasource:
+    hikari:
+      connection-timeout: 5000
+  jooq:
+    sql-dialect: postgres
 
 springdoc:
   api-docs:
@@ -24,7 +29,7 @@ management:
         enabled: true
       group:
         public:
-          include: ping
+          include: ping, db
           show-components: never
           show-details: never
           additional-path: "server:/health"
