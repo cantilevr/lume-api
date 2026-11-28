@@ -62,14 +62,15 @@ holds every query to it.
   own. It gives every table with an `account_id` and no policy yet row-level security and the
   standard policy, `in_account`. A module has no `afterMigrate.sql` of its own.
 - A table that needs another policy, such as `account`, writes it in its own migration.
-- `membership` has `account_id` but no policy: it's `identity`'s access-control data, read across
-  accounts by nature and only by `identity`, whose queries filter it themselves. It's the one entry on
-  the list of tables with `account_id` and no policy.
+- `membership` is read across accounts: it's `identity`'s access-control data, read across accounts
+  by nature and only by `identity`, whose queries filter it themselves. `identity`'s own migration
+  gives it a policy that lets every row through, `across_accounts` (`using (true)`), so the shared
+  `afterMigrate.sql` leaves it alone and `platform` never names it. The exception is written where
+  the table is.
 - Views are created with `security_invoker`, and functions never use `SECURITY DEFINER`, so neither
   runs past the policies.
 - A test against the migrated database fails when:
-  - a table with `account_id` has no policy, unless it's on the list of exceptions (`membership`), or
-    allows an empty `account_id`;
+  - a table with `account_id` has no policy, or allows an empty `account_id`;
   - a table without `account_id` is missing from the list of tables that belong to no account, such
     as `person` and `session`;
   - a view lacks `security_invoker`, or a function uses `SECURITY DEFINER`.

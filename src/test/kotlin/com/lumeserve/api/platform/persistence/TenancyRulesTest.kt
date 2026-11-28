@@ -12,14 +12,12 @@ import org.springframework.context.annotation.Import
 class TenancyRulesTest(
     private val db: DSLContext,
 ) {
-    private val withoutPolicy = emptySet<String>()
     private val belongingToNoAccount = emptySet<String>()
 
     @Test
     fun `every table with account_id has a policy and never an empty account_id`() {
-        val unguarded =
-            names(
-                """
+        names(
+            """
                 select n.nspname || '.' || c.relname
                 from pg_class c
                     join pg_namespace n on n.oid = c.relnamespace
@@ -29,9 +27,7 @@ class TenancyRulesTest(
                         or not a.attnotnull
                         or not exists (select from pg_policy p where p.polrelid = c.oid))
                 """,
-            )
-
-        (unguarded - withoutPolicy).shouldBeEmpty()
+        ).shouldBeEmpty()
     }
 
     @Test

@@ -52,7 +52,7 @@ erDiagram
 | Table | Notes |
 |---|---|
 | `identity.person`, `identity.magic_link`, `identity.session` | Belong to no account: on the list of tables without `account_id`, with no policy |
-| `identity.membership` | Has `account_id` but no policy: `identity`'s access-control data, read across accounts, and filtered by `identity`'s own queries. The one listed exception. `(account_id, person_id)` is unique |
+| `identity.membership` | Has `account_id`, and its own policy `across_accounts` (`using (true)`), written in its migration: `identity`'s access-control data, read across accounts, and filtered by `identity`'s own queries. `(account_id, person_id)` is unique |
 
 - Every update matches the `version`, as for every entity.
 
