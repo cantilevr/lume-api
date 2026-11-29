@@ -18,7 +18,8 @@ classDiagram
 
 - A job is a method in a module's `adapter/job/`, with `@Scheduled` and ShedLock's
   `@SchedulerLock`. Its body runs inside `jobs.run(name) { ... }`, where `name` is its lock's name, and
-  sends commands through the dispatcher.
+  sends commands through the dispatcher. A name no `@SchedulerLock` has fails the run before it
+  starts, so the job's own test catches the mistake.
 - `jobs.run` binds `CurrentCall` around the body: `SystemActor`, no command id, and the clock's now
   as `occurredAt`. The body's commands are checked like anyone's, so System needs each one's
   permission.
