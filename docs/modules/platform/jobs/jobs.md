@@ -29,7 +29,8 @@ classDiagram
   records nothing. Both advisors' orders are in `JobsOrder`, ShedLock's `LOCK` first and `Jobs`' `RUN`
   right after it, and a test checks that ShedLock's advisor comes before `Jobs` on a job's proxy.
 - When the API starts, `Jobs` refuses to start it if a `@Scheduled` method has no `@SchedulerLock`,
-  since that job would run on every pod.
+  since that job would run on every pod, or if a lock's name isn't a plain string: no `${...}` or
+  `#{...}`, which ShedLock would expand in the lock but not in the metrics.
 - `JobsConfig` turns on scheduling and ShedLock. Locks live in `platform.shedlock` and are timed by
   the database's clock, so the pods' clocks don't matter. ShedLock writes those times in UTC with no
   zone, so every connection is set to UTC (`connection-init-sql` in `application.yaml`), whatever the

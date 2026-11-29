@@ -60,6 +60,7 @@ testing {
                 testTask.configure {
                     val write = providers.gradleProperty("writeOpenApi").isPresent
                     systemProperty("lume.openapi.write", write)
+                    jvmArgs("-Duser.timezone=Europe/Lisbon")
                     inputs.files("openapi.json")
                     if (write) outputs.upToDateWhen { false }
                 }

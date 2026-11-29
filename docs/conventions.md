@@ -53,7 +53,7 @@ The exact versions are set when the repo is, and kept current by Renovate.
 | No two `LockSpace` entries share a number | `modules/platform/command/command-log.md` | A test |
 | An id's `toString()` prints its kind and its UUID | `patterns/logging.md` | Konsist |
 | No metric tag ends in `_id` | `patterns/metrics.md` | `MetricTagGuard`, at startup |
-| Every `@Scheduled` method has `@SchedulerLock` | `modules/platform/jobs/jobs.md` | `Jobs`, at startup |
+| Every `@Scheduled` method has `@SchedulerLock`, whose name is a plain string | `modules/platform/jobs/jobs.md` | `Jobs`, at startup |
 | The committed `openapi.json` is the one the code generates | `patterns/testing.md` | A test |
 
 ## CI

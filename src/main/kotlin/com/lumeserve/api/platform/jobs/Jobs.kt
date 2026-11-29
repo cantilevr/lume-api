@@ -38,6 +38,11 @@ class Jobs(
             "Every @Scheduled method needs @SchedulerLock, or it runs on every pod: " +
                 unlocked.joinToString { "${it.method.declaringClass.name}.${it.method.name}" }
         }
+        val unplain = methods.mapNotNull { it.lock?.name }.filter { "\${" in it || "#{" in it }
+        check(unplain.isEmpty()) {
+            "A job's lock name is a plain string, the same in its lock and its metrics: " +
+                unplain.joinToString()
+        }
         val startedAt = clock.instant().epochSecond
         lastSuccess =
             methods.mapNotNull { it.lock?.name }.toSet().associateWith { AtomicLong(startedAt) }
@@ -55,6 +60,7 @@ class Jobs(
         call: ProceedingJoinPoint,
         lock: SchedulerLock,
     ): Any? {
+        val success = lastSuccess.getValue(lock.name)
         val sample = Timer.start(meters)
         var outcome = FAILED
         val result =
@@ -71,7 +77,7 @@ class Jobs(
                         .register(meters),
                 )
             }
-        lastSuccess.getValue(lock.name).set(clock.instant().epochSecond)
+        success.set(clock.instant().epochSecond)
         return result
     }
 
@@ -86,7 +92,9 @@ class Jobs(
             }.map {
                 JobMethod(
                     it,
-                    AnnotatedElementUtils.hasAnnotation(it, Scheduled::class.java),
+                    AnnotatedElementUtils
+                        .findMergedRepeatableAnnotations(it, Scheduled::class.java)
+                        .isNotEmpty(),
                     AnnotatedElementUtils.findMergedAnnotation(it, SchedulerLock::class.java),
                 )
             }.filter { it.isScheduled || it.lock != null }
