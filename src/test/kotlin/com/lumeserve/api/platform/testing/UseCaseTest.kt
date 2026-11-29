@@ -5,6 +5,7 @@ import com.lumeserve.api.platform.command.Dispatcher
 import com.lumeserve.api.platform.command.Query
 import com.lumeserve.api.platform.security.Actor
 import com.lumeserve.api.platform.security.CurrentCall
+import com.lumeserve.api.platform.testing.fixtures.TestClock
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import com.lumeserve.api.platform.testing.fixtures.module.TestUseCases
 import org.springframework.boot.test.context.SpringBootTest
@@ -13,7 +14,7 @@ import java.time.Clock
 import java.time.Instant
 
 @SpringBootTest
-@Import(TestDatabase::class, TestUseCases::class)
+@Import(TestDatabase::class, TestClock::class, TestUseCases::class)
 class UseCaseTest(
     protected val dispatcher: Dispatcher,
     private val clock: Clock,
