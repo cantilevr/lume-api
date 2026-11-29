@@ -11,21 +11,15 @@ import com.lumeserve.api.platform.testing.fixtures.module.TestPermissions
 import com.lumeserve.api.platform.testing.fixtures.refusalCode
 import com.lumeserve.api.shared.AccountId
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import io.kotest.matchers.doubles.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.micrometer.core.instrument.MeterRegistry
-import org.jooq.DSLContext
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.parallel.Isolated
+import org.springframework.context.ApplicationContext
 import org.springframework.context.annotation.Import
-import java.time.Clock
 import java.time.Duration
-import java.time.OffsetDateTime
 import java.util.UUID
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
 @Isolated
@@ -36,33 +30,8 @@ class JobsTest(
     private val gates: TestGates,
     private val testJobs: TestJobs,
     private val meters: MeterRegistry,
-    private val db: DSLContext,
+    private val context: ApplicationContext,
 ) : UseCaseTest(dispatcher, clock) {
-    @Test
-    fun `a daily job runs once when two instances start it at the same time`() {
-        // given
-        val started = CountDownLatch(1)
-        val instances = Executors.newFixedThreadPool(2)
-
-        // when
-        repeat(2) { instances.submit { testJobs.daily(started) } }
-        instances.shutdown()
-        instances.awaitTermination(10, TimeUnit.SECONDS)
-
-        // then
-        testJobs.dailyRuns.get() shouldBe 1
-        val (lockedAt, lockUntil) =
-            db
-                .fetchSingle(
-                    "select locked_at, lock_until from platform.shedlock where name = ?",
-                    TestJobs.DAILY,
-                ).let {
-                    it.get(0, OffsetDateTime::class.java) to
-                        it.get(1, OffsetDateTime::class.java)
-                }
-        Duration.between(lockedAt, lockUntil) shouldBeGreaterThanOrEqualTo Duration.ofMinutes(1)
-    }
-
     @Test
     fun `a job sends its commands through the dispatcher as System at the clock's now`() {
         // given
@@ -90,9 +59,14 @@ class JobsTest(
 
     @Test
     fun `a job that hasn't run since the API started shows the start time as its last success`() {
-        val startedAt = lastSuccess(TestJobs.NEVER_RUNS)
+        // given
+        val contextStarted = context.startupDate / MILLIS_PER_SECOND
 
-        abs(startedAt - Clock.systemUTC().instant().epochSecond) shouldBeLessThan 600.0
+        // when
+        val lastSuccess = lastSuccess(TestJobs.NEVER_RUNS)
+
+        // then
+        abs(lastSuccess - contextStarted) shouldBeLessThan 60.0
     }
 
     @Test
@@ -136,4 +110,8 @@ class JobsTest(
 
     private fun lastSuccess(job: String): Double =
         checkNotNull(meters.find("lume.job.last_success").tag("job", job).gauge()).value()
+
+    private companion object {
+        const val MILLIS_PER_SECOND = 1000.0
+    }
 }

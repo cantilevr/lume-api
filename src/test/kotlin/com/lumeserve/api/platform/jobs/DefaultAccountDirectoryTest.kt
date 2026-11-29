@@ -14,7 +14,11 @@ class DefaultAccountDirectoryTest(
 ) : UseCaseTest(dispatcher, clock) {
     @Test
     fun `until account provides the directory, no accounts are open`() {
+        // when
+        val open = accounts.openAccounts()
+
+        // then
         accounts.shouldBeInstanceOf<NoAccountDirectory>()
-        accounts.openAccounts().shouldBeEmpty()
+        open.shouldBeEmpty()
     }
 }

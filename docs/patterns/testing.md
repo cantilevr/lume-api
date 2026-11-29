@@ -67,7 +67,7 @@ Only the use case's own behaviour:
   test showing an invalid field answered 422, with the field.
 - The machinery is tested once, in `platform`, against a small fake module in its test sources: the
   dispatcher, claims and idempotency, the permission and product gates, row-level security, the
-  command log, and event delivery.
+  command log, event delivery, and jobs.
 
 ## The contract
 

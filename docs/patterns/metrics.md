@@ -64,6 +64,6 @@ Grafana Cloud's free tier holds 10,000 series. To stay well under it:
 | Errors rising | `http.server.requests`, status 5xx |
 | An event can't be delivered | `lume.event.stuck` |
 | A job failed | `lume.job.run`, outcome failed |
-| A job stopped running | `lume.job.last_success`, older than twice the job's interval |
+| A job stopped running | `lume.job.last_success`, the latest across pods (only the pod holding the lock moves it), older than twice the job's interval |
 | Database getting full or busy | The database's metrics |
 | A free tier running out | Grafana's and Sentry's own usage figures |

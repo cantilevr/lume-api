@@ -23,9 +23,12 @@ classDiagram
   as `occurredAt`. The body's commands are checked like anyone's, so System needs each one's
   permission.
 - `JobsConfig` turns on scheduling and ShedLock. Locks live in `platform.shedlock` and are timed by
-  the database's clock, so the pods' clocks don't matter. A lock is held at most 10 minutes, if its
-  run dies, and at least 1 minute, so a second pod firing on the same schedule skips the run even
-  when the first finishes at once. A job can set its own times on `@SchedulerLock`.
+  the database's clock, so the pods' clocks don't matter. ShedLock writes those times in UTC with no
+  zone, so every connection is set to UTC (`connection-init-sql` in `application.yaml`), whatever the
+  JVM's zone. A lock is held at most 10 minutes, if its run dies, and at least 1 minute, so a second
+  pod firing on the same schedule skips the run even when the first finishes at once. A job can set
+  its own times on `@SchedulerLock`; one that runs every minute sets a shorter `lockAtLeastFor`, or a
+  little drift between the pods skips its runs.
 - `ClockConfig` is the one place the real clock is made; tests replace it with `TestClock`.
 - Until `account` provides it, `platform`'s `NoAccountDirectory` answers no open accounts, a bean only
   when no module declares its own. It's declared in `JobsDefaults`, an auto-configuration, as

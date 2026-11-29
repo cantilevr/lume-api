@@ -17,7 +17,7 @@ class TestClock(
 
     override fun getZone(): ZoneId = ZoneOffset.UTC
 
-    override fun withZone(zone: ZoneId): Clock = Clock.fixed(now, zone)
+    override fun withZone(zone: ZoneId): Clock = InZone(this, zone)
 
     fun now(): Instant = now
 
@@ -27,5 +27,16 @@ class TestClock(
 
     fun set(to: Instant) {
         now = to
+    }
+
+    private class InZone(
+        private val clock: TestClock,
+        private val zone: ZoneId,
+    ) : Clock() {
+        override fun instant(): Instant = clock.instant()
+
+        override fun getZone(): ZoneId = zone
+
+        override fun withZone(zone: ZoneId): Clock = InZone(clock, zone)
     }
 }

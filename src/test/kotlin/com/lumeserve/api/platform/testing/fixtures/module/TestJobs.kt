@@ -8,6 +8,7 @@ import net.javacrumbs.shedlock.spring.annotation.SchedulerLock
 import org.springframework.boot.test.context.TestComponent
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 @TestComponent
@@ -19,11 +20,14 @@ class TestJobs(
     val calls = CopyOnWriteArrayList<CurrentCall>()
 
     @SchedulerLock(name = DAILY)
-    fun daily(started: CountDownLatch) =
-        jobs.run(DAILY) {
-            dailyRuns.incrementAndGet()
-            started.countDown()
-        }
+    fun daily(
+        started: CountDownLatch,
+        release: CountDownLatch,
+    ) = jobs.run(DAILY) {
+        dailyRuns.incrementAndGet()
+        started.countDown()
+        check(release.await(WAIT_SECONDS, TimeUnit.SECONDS)) { "The test never released the job" }
+    }
 
     @SchedulerLock(name = SENDS, lockAtLeastFor = "PT0S")
     fun sends(account: AccountId) =
@@ -44,5 +48,6 @@ class TestJobs(
         const val SUCCEEDS = "test-succeeds"
         const val FAILS = "test-fails"
         const val NEVER_RUNS = "test-never-runs"
+        const val WAIT_SECONDS = 10L
     }
 }
