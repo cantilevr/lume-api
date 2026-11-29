@@ -39,7 +39,7 @@ sequenceDiagram
   participant UC as DeleteEndedSessions
   participant St as SessionStore
   participant Repo as SessionRepository
-  J->>J: jobs.run, as the SystemActor, holding its lock
+  J->>J: holding its lock, Jobs runs it as the SystemActor
   J->>D: send(DeleteEndedSessions.Command)
   D->>UC: execute(command), not claimed
   UC->>St: deleteEnded()

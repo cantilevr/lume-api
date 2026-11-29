@@ -6,26 +6,41 @@ import io.micrometer.core.instrument.Gauge
 import io.micrometer.core.instrument.MeterRegistry
 import io.micrometer.core.instrument.Timer
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock
+import org.aspectj.lang.ProceedingJoinPoint
+import org.aspectj.lang.annotation.Around
+import org.aspectj.lang.annotation.Aspect
 import org.springframework.beans.factory.ListableBeanFactory
 import org.springframework.beans.factory.SmartInitializingSingleton
 import org.springframework.core.annotation.AnnotatedElementUtils
+import org.springframework.core.annotation.Order
+import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 import org.springframework.util.ClassUtils
 import org.springframework.util.ReflectionUtils
+import java.lang.reflect.Method
 import java.time.Clock
 import java.util.concurrent.atomic.AtomicLong
 
+@Aspect
 @Component
+@Order(JobsOrder.RUN)
 class Jobs(
     private val clock: Clock,
     private val meters: MeterRegistry,
     private val beans: ListableBeanFactory,
 ) : SmartInitializingSingleton {
-    private var lastSuccess: Map<String, AtomicLong> = emptyMap()
+    @Volatile private var lastSuccess: Map<String, AtomicLong> = emptyMap()
 
     override fun afterSingletonsInstantiated() {
+        val methods = jobMethods()
+        val unlocked = methods.filter { it.isScheduled && it.lock == null }
+        check(unlocked.isEmpty()) {
+            "Every @Scheduled method needs @SchedulerLock, or it runs on every pod: " +
+                unlocked.joinToString { "${it.method.declaringClass.name}.${it.method.name}" }
+        }
         val startedAt = clock.instant().epochSecond
-        lastSuccess = lockNames().associateWith { AtomicLong(startedAt) }
+        lastSuccess =
+            methods.mapNotNull { it.lock?.name }.toSet().associateWith { AtomicLong(startedAt) }
         lastSuccess.forEach { (job, at) ->
             Gauge
                 .builder("lume.job.last_success", at) { it.get().toDouble() }
@@ -35,30 +50,32 @@ class Jobs(
         }
     }
 
+    @Around("@annotation(lock)")
     fun run(
-        name: String,
-        block: () -> Unit,
-    ) {
-        val success = checkNotNull(lastSuccess[name]) { "No @SchedulerLock is named $name" }
+        call: ProceedingJoinPoint,
+        lock: SchedulerLock,
+    ): Any? {
         val sample = Timer.start(meters)
         var outcome = FAILED
-        try {
-            CurrentCall(SystemActor, null, clock.instant()).around(block)
-            outcome = DONE
-        } finally {
-            sample.stop(
-                Timer
-                    .builder(
-                        "lume.job.run",
-                    ).tag("job", name)
-                    .tag("outcome", outcome)
-                    .register(meters),
-            )
-        }
-        success.set(clock.instant().epochSecond)
+        val result =
+            try {
+                CurrentCall(SystemActor, null, clock.instant())
+                    .around { call.proceed() }
+                    .also { outcome = DONE }
+            } finally {
+                sample.stop(
+                    Timer
+                        .builder("lume.job.run")
+                        .tag("job", lock.name)
+                        .tag("outcome", outcome)
+                        .register(meters),
+                )
+            }
+        lastSuccess.getValue(lock.name).set(clock.instant().epochSecond)
+        return result
     }
 
-    private fun lockNames(): Set<String> =
+    private fun jobMethods(): List<JobMethod> =
         beans.beanDefinitionNames
             .mapNotNull { beans.getType(it, false) }
             .flatMap {
@@ -66,13 +83,19 @@ class Jobs(
                     .getUniqueDeclaredMethods(
                         ClassUtils.getUserClass(it),
                     ).asList()
-            }.mapNotNull {
-                AnnotatedElementUtils
-                    .findMergedAnnotation(
-                        it,
-                        SchedulerLock::class.java,
-                    )?.name
-            }.toSet()
+            }.map {
+                JobMethod(
+                    it,
+                    AnnotatedElementUtils.hasAnnotation(it, Scheduled::class.java),
+                    AnnotatedElementUtils.findMergedAnnotation(it, SchedulerLock::class.java),
+                )
+            }.filter { it.isScheduled || it.lock != null }
+
+    private data class JobMethod(
+        val method: Method,
+        val isScheduled: Boolean,
+        val lock: SchedulerLock?,
+    )
 
     private companion object {
         const val DONE = "done"

@@ -10,7 +10,8 @@ classDiagram
     +stuck(listener) Long
   }
   class Jobs {
-    +run(name, block)
+    <<aspect>>
+    +run(call, lock)
   }
   class Listening
   class OutsideCalls

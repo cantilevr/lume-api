@@ -5,8 +5,11 @@ import com.lumeserve.api.platform.testing.UseCaseTest
 import com.lumeserve.api.platform.testing.fixtures.module.TestJobs
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import io.kotest.matchers.shouldBe
+import io.micrometer.core.instrument.MeterRegistry
 import org.jooq.DSLContext
 import org.junit.jupiter.api.Test
+import org.springframework.aop.aspectj.AbstractAspectJAdvice
+import org.springframework.aop.framework.Advised
 import org.springframework.context.annotation.Import
 import java.time.Clock
 import java.time.Duration
@@ -21,7 +24,30 @@ class JobLockTest(
     clock: Clock,
     private val testJobs: TestJobs,
     private val db: DSLContext,
+    private val meters: MeterRegistry,
 ) : UseCaseTest(dispatcher, clock) {
+    @Test
+    fun `the lock wraps the run, so a run that doesn't get the lock is never measured`() {
+        // given
+        val proxy = testJobs as Advised
+
+        // when
+        val order =
+            proxy.advisors.map {
+                when {
+                    it.javaClass.simpleName == "MethodProxyScheduledLockAdvisor" -> "lock"
+
+                    (it.advice as? AbstractAspectJAdvice)?.aspectJAdviceMethod?.declaringClass ==
+                        Jobs::class.java -> "run"
+
+                    else -> "other"
+                }
+            }
+
+        // then
+        order.filter { it != "other" } shouldBe listOf("lock", "run")
+    }
+
     @Test
     fun `a daily job runs once when a second instance starts it while the first is running`() {
         // given
@@ -39,6 +65,13 @@ class JobLockTest(
 
         // then
         testJobs.dailyRuns.get() shouldBe 1
+        meters
+            .find(
+                "lume.job.run",
+            ).tag("job", TestJobs.DAILY)
+            .timers()
+            .sumOf { it.count() } shouldBe
+            1
         val (lockedAt, lockUntil) =
             db
                 .fetchSingle(

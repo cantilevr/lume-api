@@ -3,7 +3,8 @@
 ```mermaid
 classDiagram
   class Jobs {
-    +run(name, block)
+    <<aspect>>
+    +run(call, lock)
   }
   class AccountDirectory {
     <<interface>>
@@ -12,17 +13,23 @@ classDiagram
   class ClockConfig {
     +clock() Clock
   }
+  Jobs ..> SchedulerLock : wraps every method with
   Jobs ..> CurrentCall : sets SystemActor and now
   Jobs ..> AccountDirectory : implemented by account
 ```
 
 - A job is a method in a module's `adapter/job/`, with `@Scheduled` and ShedLock's
-  `@SchedulerLock`. Its body runs inside `jobs.run(name) { ... }`, where `name` is its lock's name, and
-  sends commands through the dispatcher. A name no `@SchedulerLock` has fails the run before it
-  starts, so the job's own test catches the mistake.
-- `jobs.run` binds `CurrentCall` around the body: `SystemActor`, no command id, and the clock's now
-  as `occurredAt`. The body's commands are checked like anyone's, so System needs each one's
-  permission.
+  `@SchedulerLock`. Its body is only the work: it sends commands through the dispatcher. The lock's
+  name is the job's name, in its metrics and logs.
+- `Jobs` is an aspect around every `@SchedulerLock` method. It binds `CurrentCall` around the body:
+  `SystemActor`, no command id, and the clock's now as `occurredAt`. The body's commands are checked
+  like anyone's, so System needs each one's permission. It also times the run and keeps its last
+  success (see `observability/metrics.md`).
+- `Jobs` runs inside ShedLock's lock, so a pod that doesn't get the lock never runs the body and
+  records nothing. Both advisors' orders are in `JobsOrder`, ShedLock's `LOCK` first and `Jobs`' `RUN`
+  right after it, and a test checks that ShedLock's advisor comes before `Jobs` on a job's proxy.
+- When the API starts, `Jobs` refuses to start it if a `@Scheduled` method has no `@SchedulerLock`,
+  since that job would run on every pod.
 - `JobsConfig` turns on scheduling and ShedLock. Locks live in `platform.shedlock` and are timed by
   the database's clock, so the pods' clocks don't matter. ShedLock writes those times in UTC with no
   zone, so every connection is set to UTC (`connection-init-sql` in `application.yaml`), whatever the
