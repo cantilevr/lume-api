@@ -3,7 +3,8 @@
 ```mermaid
 classDiagram
   class Jobs {
-    +run(name, block)
+    <<aspect>>
+    +run(call, lock)
   }
   class AccountDirectory {
     <<interface>>
@@ -12,16 +13,35 @@ classDiagram
   class ClockConfig {
     +clock() Clock
   }
+  Jobs ..> SchedulerLock : wraps every method with
   Jobs ..> CurrentCall : sets SystemActor and now
   Jobs ..> AccountDirectory : implemented by account
 ```
 
 - A job is a method in a module's `adapter/job/`, with `@Scheduled` and ShedLock's
-  `@SchedulerLock`. Its body runs inside `jobs.run(name) { ... }` and sends commands through the
-  dispatcher.
-- `ClockConfig` is the one place the real clock is made; tests replace it.
+  `@SchedulerLock`. Its body is only the work: it sends commands through the dispatcher. The lock's
+  name is the job's name, in its metrics and logs.
+- `Jobs` is an aspect around every `@SchedulerLock` method. It binds `CurrentCall` around the body:
+  `SystemActor`, no command id, and the clock's now as `occurredAt`. The body's commands are checked
+  like anyone's, so System needs each one's permission. It also times the run and keeps its last
+  success (see `observability/metrics.md`).
+- `Jobs` runs inside ShedLock's lock, so a pod that doesn't get the lock never runs the body and
+  records nothing. Both advisors' orders are in `JobsOrder`, ShedLock's `LOCK` first and `Jobs`' `RUN`
+  right after it, and a test checks that ShedLock's advisor comes before `Jobs` on a job's proxy.
+- When the API starts, `Jobs` refuses to start it if a `@Scheduled` method has no `@SchedulerLock`,
+  since that job would run on every pod, or if a lock's name isn't a plain string: no `${...}` or
+  `#{...}`, which ShedLock would expand in the lock but not in the metrics.
+- `JobsConfig` turns on scheduling and ShedLock. Locks live in `platform.shedlock` and are timed by
+  the database's clock, so the pods' clocks don't matter. ShedLock writes those times in UTC with no
+  zone, so every connection is set to UTC (`connection-init-sql` in `application.yaml`), whatever the
+  JVM's zone. A lock is held at most 10 minutes, if its run dies, and at least 1 minute, so a second
+  pod firing on the same schedule skips the run even when the first finishes at once. A job can set
+  its own times on `@SchedulerLock`; one that runs every minute sets a shorter `lockAtLeastFor`, or a
+  little drift between the pods skips its runs.
+- `ClockConfig` is the one place the real clock is made; tests replace it with `TestClock`.
 - Until `account` provides it, `platform`'s `NoAccountDirectory` answers no open accounts, a bean only
-  when no module declares its own.
+  when no module declares its own. It's declared in `JobsDefaults`, an auto-configuration, as
+  `SecurityDefaults` declares the gates.
 
 | Job | Lives in | Runs | Does |
 |---|---|---|---|

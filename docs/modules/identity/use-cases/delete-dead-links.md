@@ -38,7 +38,7 @@ sequenceDiagram
   participant UC as DeleteDeadLinks
   participant St as LinkStore
   participant Repo as MagicLinkRepository
-  J->>J: jobs.run, as the SystemActor, holding its lock
+  J->>J: holding its lock, Jobs runs it as the SystemActor
   J->>D: send(DeleteDeadLinks.Command)
   D->>UC: execute(command), not claimed
   UC->>St: deleteDead()

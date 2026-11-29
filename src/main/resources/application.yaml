@@ -6,6 +6,7 @@ spring:
   datasource:
     hikari:
       connection-timeout: 5000
+      connection-init-sql: set time zone 'UTC'
   jooq:
     sql-dialect: postgres
 

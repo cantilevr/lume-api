@@ -47,7 +47,7 @@ sequenceDiagram
   participant Rd as AccountReader
   participant LF as LogoFiles
   participant FS as FileStore
-  J->>J: jobs.run, as the SystemActor, holding its lock
+  J->>J: holding its lock, Jobs runs it as the SystemActor
   J->>Dir: openAccounts()
   loop each account
     J->>D: send(SweepUnusedLogos.Command)

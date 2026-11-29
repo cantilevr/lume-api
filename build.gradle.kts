@@ -37,6 +37,8 @@ dependencies {
     implementation(libs.spring.boot.starter.jooq)
     implementation(libs.spring.boot.starter.aspectj)
     implementation(libs.spring.boot.starter.security)
+    implementation(libs.shedlock.spring)
+    implementation(libs.shedlock.provider.jdbc.template)
     implementation(libs.flyway.core)
     implementation(libs.flyway.database.postgresql)
     runtimeOnly(libs.postgresql)
@@ -58,6 +60,7 @@ testing {
                 testTask.configure {
                     val write = providers.gradleProperty("writeOpenApi").isPresent
                     systemProperty("lume.openapi.write", write)
+                    jvmArgs("-Duser.timezone=Europe/Lisbon")
                     inputs.files("openapi.json")
                     if (write) outputs.upToDateWhen { false }
                 }
