@@ -29,7 +29,7 @@ class JobLockTest(
     @Test
     fun `the lock wraps the run, so a run that doesn't get the lock is never measured`() {
         // given
-        val proxy = testJobs as Advised
+        val proxy = Advised::class.java.cast(testJobs)
 
         // when
         val order =
