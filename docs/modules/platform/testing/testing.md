@@ -46,6 +46,7 @@ classDiagram
     <<test sources>>
     widget table, with account_id
     TestEvent, TestListener
+    TestJobs
   }
   class TestUseCases {
     <<test sources>>
@@ -90,11 +91,14 @@ classDiagram
   RestTestClient) : WebTest(client)`.
 - `attempt`, a top-level function, runs a block and returns its result or its refusal. `refusalCode` reads the refusal's
   code, for `then` checks.
-- `TestClock` replaces `ClockConfig`'s clock. Tests that call `advance` or `set` are `@Isolated`.
+- `TestClock` replaces `ClockConfig`'s clock: a `@Primary` `@TestComponent` that `UseCaseTest` and
+  `WebTest` import. It stays at the real time the context started, moving only with `advance` or
+  `set`. Tests that call `advance` or `set` are `@Isolated`.
 - `FakeFileStore` keeps files in a map; a test finds its own by key.
 - `TestModule` is a module that exists only in `platform`'s test sources, in
   `platform.testing.fixtures.module`,
   with its own migration, run into the `test_module` schema by `TestModuleMigration`, through
   `Migrations` like any module's. The
   machinery's tests run against it: the dispatcher, claims and idempotency, the gates, row-level
-  security, the command log, and event delivery.
+  security, the command log, event delivery, and jobs. `TestJobs` has `@SchedulerLock` methods with
+  no `@Scheduled`, so they run only when a test calls them.

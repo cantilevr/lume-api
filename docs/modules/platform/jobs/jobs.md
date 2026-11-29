@@ -17,11 +17,19 @@ classDiagram
 ```
 
 - A job is a method in a module's `adapter/job/`, with `@Scheduled` and ShedLock's
-  `@SchedulerLock`. Its body runs inside `jobs.run(name) { ... }` and sends commands through the
-  dispatcher.
-- `ClockConfig` is the one place the real clock is made; tests replace it.
+  `@SchedulerLock`. Its body runs inside `jobs.run(name) { ... }`, where `name` is its lock's name, and
+  sends commands through the dispatcher.
+- `jobs.run` binds `CurrentCall` around the body: `SystemActor`, no command id, and the clock's now
+  as `occurredAt`. The body's commands are checked like anyone's, so System needs each one's
+  permission.
+- `JobsConfig` turns on scheduling and ShedLock. Locks live in `platform.shedlock` and are timed by
+  the database's clock, so the pods' clocks don't matter. A lock is held at most 10 minutes, if its
+  run dies, and at least 1 minute, so a second pod firing on the same schedule skips the run even
+  when the first finishes at once. A job can set its own times on `@SchedulerLock`.
+- `ClockConfig` is the one place the real clock is made; tests replace it with `TestClock`.
 - Until `account` provides it, `platform`'s `NoAccountDirectory` answers no open accounts, a bean only
-  when no module declares its own.
+  when no module declares its own. It's declared in `JobsDefaults`, an auto-configuration, as
+  `SecurityDefaults` declares the gates.
 
 | Job | Lives in | Runs | Does |
 |---|---|---|---|
