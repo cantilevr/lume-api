@@ -65,7 +65,9 @@ holds every query to it.
   own. It gives every table with an `account_id` row-level security and the standard policy,
   `in_account`, for every command, where it doesn't have it yet:
   `account_id = (select platform.current_account())`, written as a sub-select so Postgres calls the
-  function once per query, not once per row. A module has no `afterMigrate.sql` of its own.
+  function once per query, not once per row. In the same pass it attaches the history trigger,
+  `record_change`, to every such table but `platform.command` and `platform.command_change`, where
+  it isn't attached yet (see `commands.md`). A module has no `afterMigrate.sql` of its own.
 - Any other policy on a table with `account_id` is `FOR SELECT` only. Postgres lets a row through
   when any one policy for that command does, so such a policy can widen what is read, never what is
   written: writes are held to the account by `in_account` alone.

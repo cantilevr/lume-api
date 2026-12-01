@@ -85,11 +85,11 @@ sequenceDiagram
   tables keep when it happened.
 - A command is logged under its use case's permission name, such as `identity:invites:issue`. Once
   commands are logged under a name, the name is permanent.
-- `command_change` is written by a trigger on every customer table but `command` and
-  `command_change` themselves, attached by each module's `afterMigrate.sql`.
+- `command_change` is written by the history trigger, on every customer table but `command` and
+  `command_change` themselves, attached by `platform`'s `afterMigrate.sql` (see `tenancy.md`).
   Every customer table has a single `id` primary key, a UUIDv7, so a change always names its row.
 - A write outside a command fails: the trigger refuses when `app.command_id` isn't set. Migrations run
-  as `lume_owner` and aren't logged.
+  as `lume_owner` and aren't logged: the trigger records and checks only `lume_app`'s writes.
 - A command's row is kept 90 days, then deleted whole, with its result and its change rows, or sooner
   with its account (see `retention.md`). Deleting a row for retention also deletes its change rows.
 

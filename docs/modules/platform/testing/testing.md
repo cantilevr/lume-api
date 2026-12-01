@@ -91,6 +91,9 @@ classDiagram
 - `CommandRows` claims a row as the dispatcher would, reads a command's row in its account, and ages
   it or sets its state or answer, for the command log's tests. `Locking` holds a `TransactionLocks` lock in a transaction until the
   test releases it.
+- `Widgets` writes widgets directly, for the tests of row-level security and transactions. Each of
+  its writing methods first logs a fresh command that wasn't claimed, through `CommandLog.written`,
+  so its write runs inside a command, as every write to a customer table must.
 - `TestUseCases` are the use cases the dispatcher's tests send: one in an account, a query, one
   outside any account, and one of a product (`cellar`). They're kept out of `TestModule`, so they
   aren't in the generated `openapi.json`.

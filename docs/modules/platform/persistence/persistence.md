@@ -54,6 +54,31 @@ erDiagram
 - The history trigger's function, and the helpers the policies use, are created by `platform`'s
   migrations, which is why `platform` migrates first.
 
+## The history trigger
+
+- `platform.record_change()` runs `after insert or update or delete`, for each row, on every customer
+  table but `command` and `command_change`; `afterMigrate.sql` attaches it (see
+  `patterns/tenancy.md`).
+- A write by any role but `lume_app`, such as a migration as `lume_owner`, passes unlogged.
+- A write by `lume_app` with no `app.command_id` set fails: a customer table is written only inside a
+  command.
+- Otherwise it inserts one `command_change` row per row touched, an update that changed nothing
+  included:
+
+  | Column | Holds |
+  |---|---|
+  | `id` | `uuidv7()` |
+  | `account_id` | The row's own |
+  | `command_id` | `app.command_id` |
+  | `table_name` | Schema and table, as `identity.person` |
+  | `row_id` | The row's `id`; a table without one fails |
+  | `before` | The row before, as JSON; none on an insert |
+  | `after` | The row after, as JSON; none on a delete |
+
+- `command_change` points at its command by `(account_id, command_id)`, `on delete cascade`, so
+  deleting a command takes its change rows with it. `command` is unique on `(account_id, id)` for
+  it, and `command_change` is indexed on `(account_id, command_id)`.
+
 ## Migrations
 
 ```mermaid
