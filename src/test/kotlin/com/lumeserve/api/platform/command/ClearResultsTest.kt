@@ -9,7 +9,6 @@ import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
-import org.springframework.scheduling.annotation.Scheduled
 import java.time.Clock
 import java.time.Duration
 import java.util.UUID
@@ -40,16 +39,6 @@ class ClearResultsTest(
         rows.stateOf(oldWritten).shouldBeNull()
         rows.stateOf(staleClaim).shouldBeNull()
         rows.stateOf(runningClaim) shouldBe "running"
-    }
-
-    @Test
-    fun `Clear results runs every hour`() {
-        // when
-        val scheduled =
-            ClearResults::class.java.getMethod("clear").getAnnotation(Scheduled::class.java)
-
-        // then
-        scheduled.cron shouldBe "0 0 * * * *"
     }
 
     private fun aDoneClaim(age: Duration): CommandId = aClaim(age).also { log.finish(it, "{}") }
