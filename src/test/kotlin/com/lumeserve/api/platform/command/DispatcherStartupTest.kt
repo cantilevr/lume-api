@@ -6,11 +6,15 @@ import com.lumeserve.api.platform.security.NoProductGate
 import com.lumeserve.api.platform.testing.fixtures.module.TestCommand
 import com.lumeserve.api.platform.testing.fixtures.module.TestPermissions
 import com.lumeserve.api.platform.testing.fixtures.module.TestUseCase
+import com.lumeserve.api.shared.AccountId
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.support.StaticListableBeanFactory
+import tools.jackson.databind.json.JsonMapper
+import java.time.Clock
+import java.time.Instant
 
 class DispatcherStartupTest {
     @Test
@@ -38,12 +42,44 @@ class DispatcherStartupTest {
     }
 
     private fun dispatcherOf(useCases: ObjectProvider<UseCase<*, *>>) =
-        Dispatcher(useCases, DenyingPermissionGate(), NoProductGate())
+        Dispatcher(
+            useCases,
+            DenyingPermissionGate(),
+            NoProductGate(),
+            UnusedLog,
+            CommandJson(JsonMapper()),
+            Clock.systemUTC(),
+        )
 
     private fun provider(vararg useCases: UseCase<*, *>): ObjectProvider<UseCase<*, *>> {
         val factory = StaticListableBeanFactory()
         useCases.forEachIndexed { index, useCase -> factory.addBean("useCase$index", useCase) }
         return factory.getBeanProvider(UseCase::class.java)
+    }
+
+    private object UnusedLog : CommandLog {
+        override fun claim(
+            account: AccountId,
+            entry: LogEntry,
+            hash: ByteArray,
+        ): Claim = error("never claimed")
+
+        override fun written(
+            account: AccountId,
+            command: RunningCommand,
+        ) = error("never written")
+
+        override fun finish(
+            account: AccountId,
+            id: CommandId,
+            run: RunId,
+            answer: String,
+        ) = error("never finished")
+
+        override fun deleteOld(
+            account: AccountId,
+            before: Instant,
+        ): Int = error("never deleted")
     }
 
     private class AnotherTestUseCase : CommandUseCase<TestCommand, CurrentCall> {

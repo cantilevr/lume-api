@@ -1,52 +1,152 @@
 package com.lumeserve.api.platform.command
 
+import com.lumeserve.api.platform.error.Conflict
+import com.lumeserve.api.platform.error.Malformed
 import com.lumeserve.api.platform.error.NotAllowed
 import com.lumeserve.api.platform.error.PlatformErrors
+import com.lumeserve.api.platform.error.Refusal
+import com.lumeserve.api.platform.error.Refused
+import com.lumeserve.api.platform.error.TryLater
 import com.lumeserve.api.platform.security.CurrentCall
 import com.lumeserve.api.platform.security.Permission
 import com.lumeserve.api.platform.security.PermissionGate
 import com.lumeserve.api.platform.security.ProductGate
+import com.lumeserve.api.platform.security.SystemActor
+import com.lumeserve.api.shared.AccountId
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.core.ResolvableType
 import org.springframework.stereotype.Component
 import org.springframework.util.ClassUtils
+import java.time.Clock
+import java.time.Duration
 
 @Component
 class Dispatcher(
     useCases: ObjectProvider<UseCase<*, *>>,
     private val permissionGate: PermissionGate,
     private val productGate: ProductGate,
+    private val log: CommandLog,
+    private val json: CommandJson,
+    private val clock: Clock,
 ) {
-    private val byType: Map<Class<*>, UseCase<*, *>> =
-        mapByInputType(useCases.orderedStream().toList())
+    private val routes: Map<Class<*>, Route> = routesByInputType(useCases.orderedStream().toList())
 
-    val permissions: Set<Permission> = byType.values.map { it.permission }.toSet()
+    val permissions: Set<Permission> = routes.values.map { it.useCase.permission }.toSet()
 
-    fun <R> send(command: Command<R>): R = run(command, CommandUseCase::class.java)
-
-    fun <R> ask(query: Query<R>): R = run(query, QueryUseCase::class.java)
-
-    fun permissionOf(input: Class<*>): Permission? = byType[input]?.permission
-
-    private fun <R> run(
-        input: Any,
-        kind: Class<*>,
-    ): R {
-        val useCase = useCaseFor(input, kind)
-        admit(useCase.permission, input)
-        @Suppress("UNCHECKED_CAST")
-        return (useCase as UseCase<Any, R>).execute(input)
+    fun <R> send(command: Command<R>): R {
+        val route = routeFor(command, CommandUseCase::class.java)
+        admit(route.useCase.permission, command)
+        val account = (command as? ForAccount)?.account
+        return if (account == null) {
+            runUnclaimed(route, command)
+        } else {
+            runClaimed(route, command, account)
+        }
     }
 
-    private fun useCaseFor(
+    fun <R> ask(query: Query<R>): R {
+        val route = routeFor(query, QueryUseCase::class.java)
+        admit(route.useCase.permission, query)
+        return execute(route, query)
+    }
+
+    fun permissionOf(input: Class<*>): Permission? = routes[input]?.useCase?.permission
+
+    private fun <R> runUnclaimed(
+        route: Route,
+        command: Command<R>,
+    ): R =
+        runAs(
+            RunningCommand(LogEntry.of(CommandId.new(clock), route.name, clock), run = null),
+            route,
+            command,
+        )
+
+    @Suppress("ThrowsCount")
+    private fun <R> runClaimed(
+        route: Route,
+        command: Command<R>,
+        account: AccountId,
+    ): R {
+        val entry = LogEntry.of(commandId(), route.name, clock)
+        return when (val claim = log.claim(account, entry, json.hash(route.name, command))) {
+            is Claim.New -> {
+                runAndFinish(route, command, account, RunningCommand(entry, claim.run))
+            }
+
+            Claim.Running -> {
+                throw Conflict(PlatformErrors.COMMAND_IN_PROGRESS, retryAfter = RETRY)
+            }
+
+            Claim.Written -> {
+                throw Conflict(PlatformErrors.COMMAND_ALREADY_DONE)
+            }
+
+            Claim.Reused -> {
+                throw Refused(PlatformErrors.COMMAND_ID_REUSED)
+            }
+
+            is Claim.Done -> {
+                @Suppress("UNCHECKED_CAST")
+                json.replay(claim.answer, route.resultType) as R
+            }
+        }
+    }
+
+    private fun <R> runAndFinish(
+        route: Route,
+        command: Command<R>,
+        account: AccountId,
+        running: RunningCommand,
+    ): R {
+        val run = checkNotNull(running.run)
+        val result =
+            try {
+                runAs(running, route, command)
+            } catch (busy: TryLater) {
+                throw busy
+            } catch (refusal: Refusal) {
+                log.finish(account, running.id, run, json.refusal(refusal))
+                throw refusal
+            }
+        log.finish(account, running.id, run, json.result(result))
+        return result
+    }
+
+    private fun <R> runAs(
+        running: RunningCommand,
+        route: Route,
+        command: Command<R>,
+    ): R =
+        CurrentCall.get().copy(commandId = running.id).around {
+            running.around { execute<R>(route, command) }
+        }
+
+    private fun commandId(): CommandId {
+        val call = CurrentCall.get()
+        return call.commandId
+            ?: if (call.actor == SystemActor) {
+                CommandId.new(clock)
+            } else {
+                throw Malformed(PlatformErrors.IDEMPOTENCY_KEY_MISSING)
+            }
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun <R> execute(
+        route: Route,
+        input: Any,
+    ): R = (route.useCase as UseCase<Any, R>).execute(input)
+
+    private fun routeFor(
         input: Any,
         kind: Class<*>,
-    ): UseCase<*, *> {
-        val useCase = byType[input.javaClass]
-        check(useCase != null && kind.isInstance(useCase)) {
+    ): Route {
+        val route = routes[input.javaClass]
+        check(route != null && kind.isInstance(route.useCase)) {
             "No ${kind.simpleName} takes ${input.javaClass.name}"
         }
-        return useCase
+        return route
     }
 
     private fun admit(
@@ -65,41 +165,41 @@ class Dispatcher(
         }
     }
 
+    private class Route(
+        val useCase: UseCase<*, *>,
+        val resultType: ResolvableType,
+    ) {
+        val name: String get() = useCase.permission.key
+    }
+
     private companion object {
-        fun mapByInputType(useCases: List<UseCase<*, *>>): Map<Class<*>, UseCase<*, *>> {
-            val byType = useCases.groupBy(::inputTypeOf)
-            val shared = byType.filterValues { it.size > 1 }
+        val RETRY: Duration = Duration.ofSeconds(1)
+
+        fun routesByInputType(useCases: List<UseCase<*, *>>): Map<Class<*>, Route> {
+            val typed = useCases.map(::typesOf)
+            val shared = typed.groupBy { it.first }.filterValues { it.size > 1 }
             check(shared.isEmpty()) {
                 shared.entries.joinToString("; ") { (type, cases) ->
-                    "${type.name} is taken by ${cases.joinToString {
-                        ClassUtils
-                            .getUserClass(
-                                it,
-                            ).name
-                    }}"
+                    "${type.name} is taken by " +
+                        cases.joinToString { ClassUtils.getUserClass(it.second.useCase).name }
                 }
             }
-            return byType.mapValues { it.value.single() }
+            return typed.toMap()
         }
 
-        fun inputTypeOf(useCase: UseCase<*, *>): Class<*> {
+        fun typesOf(useCase: UseCase<*, *>): Pair<Class<*>, Route> {
             val type = ClassUtils.getUserClass(useCase)
             val asCommand = ResolvableType.forClass(type).`as`(CommandUseCase::class.java)
             val asQuery = ResolvableType.forClass(type).`as`(QueryUseCase::class.java)
             check((asCommand == ResolvableType.NONE) != (asQuery == ResolvableType.NONE)) {
                 "${type.name} must implement exactly one of CommandUseCase or QueryUseCase"
             }
+            val declared = if (asCommand != ResolvableType.NONE) asCommand else asQuery
             val input =
-                (
-                    if (asCommand !=
-                        ResolvableType.NONE
-                    ) {
-                        asCommand
-                    } else {
-                        asQuery
-                    }
-                ).getGeneric(0).resolve()
-            return checkNotNull(input) { "${type.name} doesn't name the type it takes" }
+                checkNotNull(declared.getGeneric(0).resolve()) {
+                    "${type.name} doesn't name the type it takes"
+                }
+            return input to Route(useCase, declared.getGeneric(1))
         }
     }
 }

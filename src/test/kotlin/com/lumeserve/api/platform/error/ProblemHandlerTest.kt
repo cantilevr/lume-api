@@ -57,6 +57,14 @@ class ProblemHandlerTest(
     }
 
     @Test
+    fun `Malformed answers 400 with its code`() {
+        val problem = handler.refusal(Malformed(PlatformErrors.IDEMPOTENCY_KEY_MISSING))
+
+        problem.statusCode.value() shouldBe 400
+        problem.property("code") shouldBe "request.idempotency_key.missing"
+    }
+
+    @Test
     fun `NotFound answers 404`() {
         handler.refusal(NotFound("fixture.thing.not_found")).statusCode.value() shouldBe 404
     }

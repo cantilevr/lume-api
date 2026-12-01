@@ -4,10 +4,10 @@
 classDiagram
   class CommandLog {
     <<interface>>
-    +claim(account, id, name, hash) Claim
-    +written(command, account)
-    +finish(account, id, run, result)
-    +deleteOld(account, before)
+    +claim(account, entry, hash) Claim
+    +written(account, command)
+    +finish(account, id, run, answer)
+    +deleteOld(account, before) Int
   }
   class Claim {
     <<sealed>>
@@ -17,10 +17,17 @@ classDiagram
     Done(result)
     Reused
   }
-  class RunningCommand {
-    <<scoped value>>
+  class LogEntry {
     +CommandId id
     +String name
+    +String actorKind
+    +PersonId? person
+    +Instant occurredAt
+    +Instant receivedAt
+  }
+  class RunningCommand {
+    <<scoped value>>
+    +LogEntry entry
     +RunId? run
   }
   class RunId {
@@ -99,8 +106,8 @@ three steps, each committed on its own:
 
 - A takeover is one statement, which gives the row a new run: `update ... set run = ?, claimed_at =
   now() where id = ? and state = 'running' and claimed_at < now() - interval '1 minute'`. If it
-  changes the row, this retry runs the command; if not, it reads the row again. Two racing retries
-  can't both win.
+  changes the row, this retry runs the command; if not, another retry won it, and this one is
+  answered `Running`. Two racing retries can't both win.
 - A run that was taken over can't write: marking the row `written`, and `finish`, both match on the
   row's `run`, so the old run's transaction fails and rolls back. Its outside work, done before its
   write, may already have happened twice; that needs the run to hang for over a minute, and is

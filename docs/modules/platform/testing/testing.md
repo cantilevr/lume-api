@@ -84,10 +84,12 @@ classDiagram
   by default, the same one to send a retry, or none to send without a key. Each test takes the
   dispatcher and the clock in its constructor and passes them on.
 - `CountedCommand` counts its runs in `Recorder` by name, and writes a widget in its account in one
-  transaction, answering the `app.command_id` it saw; it can write nothing, refuse after writing, or fail.
-  `CountedOutsideCommand` counts without naming an account. The command log's tests send them.
-- `CommandRows` reads a command's row in its account, and ages it or sets its state, for the command
-  log's tests. `Locking` holds a `TransactionLocks` lock in a transaction until the
+  transaction, answering the `app.command_id` it saw. It can write nothing, read in a read-only
+  transaction first, write twice, or end its write by refusing, trying later or failing.
+  `CountedOutsideCommand` counts without naming an account, and can write in one it's given. The
+  command log's tests send them.
+- `CommandRows` claims a row as the dispatcher would, reads a command's row in its account, and ages
+  it or sets its state or answer, for the command log's tests. `Locking` holds a `TransactionLocks` lock in a transaction until the
   test releases it.
 - `TestUseCases` are the use cases the dispatcher's tests send: one in an account, a query, one
   outside any account, and one of a product (`cellar`). They're kept out of `TestModule`, so they
