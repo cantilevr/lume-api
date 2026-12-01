@@ -28,12 +28,7 @@ class Recorder(
         name: String,
         ending: Ending,
     ): String? {
-        db.execute(
-            "insert into test_module.widget (account_id, id, name) values (?, ?, ?)",
-            account.value,
-            UUID.randomUUID(),
-            name,
-        )
+        insert(account, name)
         when (ending) {
             Ending.COMMITS -> Unit
             Ending.REFUSES -> throw Refused("fixture.widget.refused", mapOf("name" to name))
@@ -45,12 +40,34 @@ class Recorder(
             .get(0, String::class.java)
     }
 
+    @Transactional
+    fun writeAround(
+        @InAccount account: AccountId,
+        name: String,
+        inside: () -> Unit,
+    ) {
+        insert(account, name)
+        inside()
+    }
+
     @Suppress("UnusedParameter")
     @Transactional(readOnly = true)
     fun widgets(
         @InAccount account: AccountId,
         name: String,
     ): Int = db.fetchCount(db.selectOne().from("test_module.widget").where("name = ?", name))
+
+    private fun insert(
+        account: AccountId,
+        name: String,
+    ) {
+        db.execute(
+            "insert into test_module.widget (account_id, id, name) values (?, ?, ?)",
+            account.value,
+            UUID.randomUUID(),
+            name,
+        )
+    }
 
     enum class Ending { COMMITS, REFUSES, TRIES_LATER, FAILS }
 }

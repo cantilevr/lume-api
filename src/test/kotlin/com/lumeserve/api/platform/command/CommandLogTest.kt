@@ -323,13 +323,36 @@ class CommandLogTest(
         val stale = log.claim(account, entry(id), ByteArray(1)) as Claim.New
         rows.backdateClaim(account, id, Duration.ofMinutes(2))
         log.claim(account, entry(id), ByteArray(1)) as Claim.New
+        val name = aName()
 
         // when
+        val marking =
+            runCatching { recorderWriteAs(RunningCommand(entry(id), stale.run), account, name) }
         val finishing = runCatching { log.finish(account, id, stale.run, """{"result": null}""") }
 
         // then
-        finishing.exceptionOrNull().shouldNotBeNull()
+        marking.exceptionOrNull().shouldBeInstanceOf<IllegalStateException>()
+        recorder.widgets(account, name) shouldBe 0
+        finishing.exceptionOrNull().shouldBeInstanceOf<IllegalStateException>()
         rows.logged(account, id)?.state shouldBe "running"
+    }
+
+    @Test
+    fun `a transaction that joins the writing one doesn't count as a second writing transaction`() {
+        // given
+        val account = anAccount()
+        val id = CommandId.new(clock)
+        val claim = log.claim(account, entry(id), ByteArray(1)) as Claim.New
+        val name = aName()
+
+        // when
+        RunningCommand(entry(id), claim.run).around {
+            recorder.writeAround(account, name) { recorder.write(account, name, Ending.COMMITS) }
+        }
+
+        // then
+        recorder.widgets(account, name) shouldBe 2
+        rows.logged(account, id)?.state shouldBe "written"
     }
 
     @Test
@@ -342,6 +365,51 @@ class CommandLogTest(
 
         // then
         rows.ids(account) shouldHaveSize 0
+    }
+
+    @Test
+    fun `a command sent from inside a running command fails before it's claimed`() {
+        // given
+        val (account, person) = anAllowedPerson()
+        val inner = CommandId.new(clock)
+        val running = RunningCommand(entry(CommandId.new(clock)), RunId.new())
+
+        // when
+        val sent =
+            runCatching {
+                running.around {
+                    send(
+                        CountedCommand(account, aName()),
+                        by = person,
+                        commandId = inner,
+                    )
+                }
+            }
+
+        // then
+        sent.exceptionOrNull().shouldBeInstanceOf<IllegalStateException>()
+        rows.logged(account, inner).shouldBeNull()
+    }
+
+    @Test
+    fun `a command sent from inside an open transaction fails, and the transaction rolls back`() {
+        // given
+        val (account, person) = anAllowedPerson()
+        val name = aName()
+        val inner = CommandId.new(clock)
+
+        // when
+        val sent =
+            runCatching {
+                recorder.writeAround(account, name) {
+                    send(CountedCommand(account, aName()), by = person, commandId = inner)
+                }
+            }
+
+        // then
+        sent.exceptionOrNull().shouldBeInstanceOf<IllegalStateException>()
+        recorder.widgets(account, name) shouldBe 0
+        rows.logged(account, inner).shouldBeNull()
     }
 
     @Test
@@ -462,7 +530,8 @@ class CommandLogTest(
     private fun recorderWriteAs(
         running: RunningCommand,
         account: AccountId,
-    ) = running.around { recorder.write(account, aName(), Ending.COMMITS) }
+        name: String = aName(),
+    ) = running.around { recorder.write(account, name, Ending.COMMITS) }
 
     private fun <T> race(claim: () -> T): List<T> {
         val start = CountDownLatch(1)

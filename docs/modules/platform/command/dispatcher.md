@@ -59,6 +59,9 @@ classDiagram
   command type with no use case is a bug, answered 500.
 - `permissions` is every use case's permission, and `permissionOf(type)` the permission of the use
   case that takes a type, for the spec (see `web/openapi.md`).
+- `send` fails at once when it's called inside a running command or an open transaction: its claim
+  would join that transaction, and its writing transaction would mark the other command's row.
+  Commands are sent only by controllers, listeners and jobs, which hold neither.
 - After the checks, a command that names its account takes its id from `CurrentCall`. With none, the
   dispatcher makes a UUIDv7 if the actor is the `SystemActor`, and otherwise refuses with a 400,
   `request.idempotency_key.missing` (a `Malformed` refusal). A command that doesn't name its account

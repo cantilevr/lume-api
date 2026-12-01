@@ -16,6 +16,7 @@ import com.lumeserve.api.shared.AccountId
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.core.ResolvableType
 import org.springframework.stereotype.Component
+import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.util.ClassUtils
 import java.time.Clock
 import java.time.Duration
@@ -34,6 +35,12 @@ class Dispatcher(
     val permissions: Set<Permission> = routes.values.map { it.useCase.permission }.toSet()
 
     fun <R> send(command: Command<R>): R {
+        check(
+            RunningCommand.current() == null &&
+                !TransactionSynchronizationManager.isActualTransactionActive(),
+        ) {
+            "${command.javaClass.name} was sent from inside a running command or an open transaction"
+        }
         val route = routeFor(command, CommandUseCase::class.java)
         admit(route.useCase.permission, command)
         val account = (command as? ForAccount)?.account
