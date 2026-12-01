@@ -30,8 +30,9 @@ classDiagram
 - Each run is a trace of its own and writes one line, with `actor` and `job` in its context (see
   `observability/logging.md`). A job may return the items it handled, as `Int?`, which the line
   shows as `count`; ShedLock can't lock a method returning a primitive, since a skipped run returns
-  `null`. A failed run's line is its ERROR, and the failure is rethrown; `JobsConfig` turns off the
-  scheduler's own logging of it, so it's reported once.
+  `null`. A failed run's line is its ERROR, and the failure is rethrown. `JobsConfig` gives the
+  scheduler `LoggedFailures` as its error handler, which skips a failure `Jobs` has written and logs
+  any other scheduled task's, so each is reported once.
 - `Jobs` runs inside ShedLock's lock, so a pod that doesn't get the lock never runs the body and
   records nothing. Both advisors' orders are in `JobsOrder`, ShedLock's `LOCK` first and `Jobs`' `RUN`
   right after it, and a test checks that ShedLock's advisor comes before `Jobs` on a job's proxy.

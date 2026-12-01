@@ -79,9 +79,12 @@ classDiagram
 - `ProblemHandler` turns a `Refusal` into a problem details response, built by `Problems`: `status`,
   `title`, `code` and `params`, and `errors` when there are fields. `type` is left out, which RFC 9457
   reads as `about:blank`. `Retry-After` is in whole seconds, rounded up.
+- A failure outside Spring MVC, in a filter, never reaches `ProblemHandler`: `RequestBoundary`
+  catches it, logs it and answers the same 500, through `Problems.answer`, which `CallFilter` uses
+  for its own refusals too.
 - `ProblemStamp`, a `ResponseBodyAdvice`, finishes every problem body on its way out with
   `Problems.stamp`: it leaves the `code` on the request, for the request's log line, and adds
-  `traceId`, the request's trace id, to a 5xx. `CallFilter` stamps the problems it answers itself.
+  `traceId`, the request's trace id, to a 5xx. `Problems.answer` stamps the problems a filter answers.
 - It answers Spring's own failures with the machinery's codes:
 
   | Failure | Answer |
@@ -93,7 +96,7 @@ classDiagram
   | No such path | 404 `request.route_unknown` |
   | The path, with another method | 405 `request.method_not_allowed`, with `Allow` |
   | A body that isn't JSON by its type | 415 `request.unsupported_type` |
-  | Anything else | 500 `server.error`, logged, with no detail sent |
+  | Anything else | 500 `server.error`, with no detail sent. `ProblemHandler` leaves the failure on the request, and `RequestBoundary` logs it |
 
 - A field at fault is named by its path in the body: `name`, `items[0].name`.
 

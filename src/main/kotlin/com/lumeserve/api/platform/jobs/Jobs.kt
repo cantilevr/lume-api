@@ -133,6 +133,7 @@ class Jobs(
         started: Long,
     ) {
         tracer.currentSpan()?.error(failure)
+        LoggedFailures.remember(failure)
         log
             .atError()
             .setCause(failure)

@@ -47,6 +47,7 @@ dependencies {
     implementation(libs.spring.boot.micrometer.tracing.opentelemetry)
     implementation(libs.micrometer.tracing.bridge.otel)
     implementation(libs.opentelemetry.exporter.otlp)
+    implementation(libs.datasource.micrometer.spring.boot)
     implementation(libs.sentry.spring.boot.starter)
     implementation(libs.sentry.logback)
     implementation(libs.flyway.core)

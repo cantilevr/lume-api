@@ -19,14 +19,16 @@ classDiagram
     +put(field LogField, value Any)
   }
   LogContext ..> LogField
-  class RequestLogFilter {
+  class RequestBoundary {
     +doFilter(request, response, chain)
   }
+  class ProblemHandler
   class ProblemStamp {
     <<ResponseBodyAdvice>>
     +beforeBodyWrite(body, ...)
   }
-  ProblemStamp ..> RequestLogFilter : leaves the refusal's code on the request
+  ProblemStamp ..> RequestBoundary : leaves the refusal's code on the request
+  ProblemHandler ..> RequestBoundary : leaves an unexpected failure on the request
   class PersonalDataMask {
     <<object>>
     +mask(text String) String
@@ -48,7 +50,7 @@ classDiagram
   class UseCaseObservations
   class Listening
   class Jobs
-  RequestLogFilter ..> LogContext : opens the request's scope
+  RequestBoundary ..> LogContext : opens the request's scope
   CallFilter ..> LogContext : actor
   UseCaseObservations ..> LogContext : use_case, account_id
   Dispatcher ..> LogContext : command_id
@@ -62,16 +64,21 @@ classDiagram
   scope; `CallFilter` uses it for the actor, the dispatcher for the command id once it has one, and
   the invite once it has found its account. An actor is written as `person:<id>`, `admin`, `system`
   or `anonymous`.
-- `RequestLogFilter` runs before Spring Security, right after the trace id is set, so a request
-  refused by security or by `CallFilter` still has its line. It opens a `LogContext` scope around the
-  request and writes the line once the response is done: the route from Spring's matched pattern,
-  the status, and the refusal's code, which `Problems.stamp` leaves as a request attribute. It skips
-  the health and metrics addresses (`Machinery`).
+- `RequestBoundary` runs before Spring Security, right after the trace id is set, and wraps the
+  whole request, every request, in a `LogContext` scope, so nothing put in the MDC outlives it.
+  - It writes the request's line once the response is done: the route from Spring's matched
+    pattern (none when nothing matched, Spring's `/**` included), the status, and the code that
+    `Problems.stamp` leaves as a request attribute. It writes no line for the health and metrics
+    addresses (`Machinery`).
+  - It's the one place a request's unexpected failure is logged: the one `ProblemHandler` left on the
+    request, or one that escaped a filter, which it answers itself with a stamped 500, unless the
+    response is already committed.
 - A line's optional field is added with `withField`, which leaves it out when it's null.
 - `PersonalDataMask` holds the one matching rule, for emails and phone numbers, that `LogMasking`
   and `SentryMasking` both use. Spring Boot makes `LogMasking` itself, from
   `logging.structured.json.customizer`, so the rule is an object, not a bean.
 - `SentryMasking` masks an event's message and its parameters, its exceptions' values and its
-  breadcrumbs, and drops its request and user.
+  breadcrumbs; it drops its request, user and transaction name, and the `http` breadcrumbs Sentry's
+  servlet filter adds, since each can carry the path.
 - `OutsideCalls.record` writes the outside-call line, so every adapter's line has the same fields.
   The Resend and R2 adapters call it; it comes with the first of them.

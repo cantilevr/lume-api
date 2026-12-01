@@ -1,7 +1,6 @@
 package com.lumeserve.api.platform.security
 
 import com.lumeserve.api.platform.command.CommandId
-import com.lumeserve.api.platform.error.ErrorCode
 import com.lumeserve.api.platform.error.PlatformErrors
 import com.lumeserve.api.platform.error.Problems
 import com.lumeserve.api.platform.observability.LogContext
@@ -9,17 +8,14 @@ import com.lumeserve.api.platform.observability.LogField
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
-import org.slf4j.LoggerFactory
 import org.springframework.boot.security.autoconfigure.web.servlet.SecurityFilterProperties
 import org.springframework.core.annotation.Order
 import org.springframework.http.HttpStatus
-import org.springframework.http.MediaType
 import org.springframework.security.authentication.AnonymousAuthenticationToken
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.stereotype.Component
 import org.springframework.web.filter.OncePerRequestFilter
 import tools.jackson.databind.json.JsonMapper
-import java.net.URI
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -32,8 +28,6 @@ class CallFilter(
     private val clock: Clock,
     private val json: JsonMapper,
 ) : OncePerRequestFilter() {
-    private val log = LoggerFactory.getLogger(CallFilter::class.java)
-
     override fun doFilterInternal(
         request: HttpServletRequest,
         response: HttpServletResponse,
@@ -41,20 +35,12 @@ class CallFilter(
     ) {
         val now = clock.instant()
         val actor = actor()
+        LogContext.put(LogField.ACTOR, actor)
         val key = request.getHeader(IDEMPOTENCY_KEY)
         val sentAt = request.getHeader(OCCURRED_AT)
         val commandId = key?.let(::commandIdOf)
         val occurredAt = sentAt?.let { occurredAtOf(it, now) }
         when {
-            actor == null -> {
-                answer(
-                    request,
-                    response,
-                    HttpStatus.INTERNAL_SERVER_ERROR,
-                    PlatformErrors.SERVER_ERROR,
-                )
-            }
-
             key != null && commandId == null -> {
                 answer(
                     request,
@@ -74,7 +60,6 @@ class CallFilter(
             }
 
             else -> {
-                LogContext.put(LogField.ACTOR, actor)
                 CurrentCall(actor, commandId, occurredAt ?: now).around {
                     chain.doFilter(request, response)
                 }
@@ -82,7 +67,7 @@ class CallFilter(
         }
     }
 
-    private fun actor(): Actor? =
+    private fun actor(): Actor =
         when (val authentication = SecurityContextHolder.getContext().authentication) {
             null, is AnonymousAuthenticationToken -> {
                 AnonymousActor
@@ -93,11 +78,9 @@ class CallFilter(
             }
 
             else -> {
-                log.error(
-                    "Credentials became {}, not an ActorAuthentication",
-                    authentication.javaClass.name,
+                error(
+                    "Credentials became ${authentication.javaClass.name}, not an ActorAuthentication",
                 )
-                null
             }
         }
 
@@ -122,15 +105,7 @@ class CallFilter(
         response: HttpServletResponse,
         status: HttpStatus,
         code: String,
-    ) {
-        val problem = Problems.of(status, ErrorCode(code))
-        val body = checkNotNull(problem.body)
-        body.instance = URI.create(request.requestURI)
-        Problems.stamp(request, body)
-        response.status = problem.statusCode.value()
-        response.contentType = MediaType.APPLICATION_PROBLEM_JSON_VALUE
-        response.outputStream.write(json.writeValueAsBytes(body))
-    }
+    ) = Problems.answer(request, response, status, code, json)
 
     private companion object {
         const val IDEMPOTENCY_KEY = "Idempotency-Key"

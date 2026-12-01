@@ -2,11 +2,15 @@ package com.lumeserve.api.platform.error
 
 import com.lumeserve.api.platform.observability.CallAttributes
 import jakarta.servlet.http.HttpServletRequest
+import jakarta.servlet.http.HttpServletResponse
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpMethod
 import org.springframework.http.HttpStatus
+import org.springframework.http.MediaType
 import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
+import tools.jackson.databind.json.JsonMapper
+import java.net.URI
 import java.time.Duration
 
 typealias Problem = ResponseEntity<ProblemDetail>
@@ -41,6 +45,21 @@ object Problems {
             .status(problem.statusCode)
             .headers { it.allow = methods }
             .body(problem.body)
+
+    fun answer(
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+        status: HttpStatus,
+        code: String,
+        json: JsonMapper,
+    ) {
+        val body = checkNotNull(of(status, ErrorCode(code)).body)
+        body.instance = URI.create(request.requestURI)
+        stamp(request, body)
+        response.status = status.value()
+        response.contentType = MediaType.APPLICATION_PROBLEM_JSON_VALUE
+        response.outputStream.write(json.writeValueAsBytes(body))
+    }
 
     fun stamp(
         request: HttpServletRequest,

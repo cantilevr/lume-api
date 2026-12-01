@@ -1,9 +1,6 @@
 package com.lumeserve.api.platform.observability
 
-import com.lumeserve.api.platform.testing.fixtures.CallController
-import com.lumeserve.api.platform.testing.fixtures.LeakingController
-import com.lumeserve.api.platform.testing.fixtures.RefusingController
-import com.lumeserve.api.platform.testing.fixtures.TestDatabase
+import com.lumeserve.api.platform.testing.fixtures.WebFixtures
 import com.lumeserve.api.platform.testing.fixtures.text
 import com.lumeserve.api.platform.web.Http
 import io.kotest.matchers.shouldBe
@@ -19,12 +16,7 @@ import java.net.http.HttpResponse
 import java.util.UUID
 
 @SpringBootTest(webEnvironment = RANDOM_PORT)
-@Import(
-    CallController::class,
-    RefusingController::class,
-    LeakingController::class,
-    TestDatabase::class,
-)
+@Import(WebFixtures::class)
 class TraceIdTest(
     @LocalServerPort port: Int,
 ) {

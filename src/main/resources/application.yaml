@@ -25,6 +25,9 @@ logging:
       exclude: "@version, level_value"
       customizer: com.lumeserve.api.platform.observability.LogMasking
 
+jdbc:
+  includes: QUERY
+
 sentry:
   send-default-pii: false
   max-request-body-size: none
@@ -36,6 +39,10 @@ sentry:
 management:
   server:
     port: 8081
+  observations:
+    enable:
+      spring.security: false
+      tasks.scheduled: false
   tracing:
     sampling:
       probability: 1.0

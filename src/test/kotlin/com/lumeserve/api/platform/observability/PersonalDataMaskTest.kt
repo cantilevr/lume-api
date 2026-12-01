@@ -28,6 +28,24 @@ class PersonalDataMaskTest {
     }
 
     @Test
+    fun `a phone number followed by a colon is masked whole`() {
+        PersonalDataMask.mask("Number +351 912 345 678: unreachable") shouldBe
+            "Number ***: unreachable"
+    }
+
+    @Test
+    fun `an id whose middle groups are all digits is left alone`() {
+        val id = "person:019fc8cc-1380-7441-8662-4f03040f8d63"
+
+        PersonalDataMask.mask(id) shouldBe id
+    }
+
+    @Test
+    fun `a date followed by a time is left alone`() {
+        PersonalDataMask.mask("at 2026-12-01 10:15") shouldBe "at 2026-12-01 10:15"
+    }
+
+    @Test
     fun `a number longer than a phone number is left alone`() {
         PersonalDataMask.mask("1234567890123456") shouldBe "1234567890123456"
     }

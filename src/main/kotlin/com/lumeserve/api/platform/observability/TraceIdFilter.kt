@@ -33,5 +33,5 @@ class TraceIdFilter(
 
 object ObservabilityOrder {
     const val TRACE_ID = Ordered.HIGHEST_PRECEDENCE + 2
-    const val REQUEST_LOG = TRACE_ID + 1
+    const val REQUEST_BOUNDARY = TRACE_ID + 1
 }

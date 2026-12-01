@@ -10,7 +10,6 @@ import org.springframework.context.annotation.Configuration
 import org.springframework.core.Ordered
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.scheduling.annotation.EnableScheduling
-import org.springframework.util.ErrorHandler
 import javax.sql.DataSource
 
 @Configuration
@@ -33,16 +32,12 @@ class JobsConfig {
         )
 
     @Bean
-    fun poolSchedulerAlreadyLogged() =
-        ThreadPoolTaskSchedulerCustomizer { it.setErrorHandler(LOGGED) }
+    fun poolSchedulerFailures() =
+        ThreadPoolTaskSchedulerCustomizer { it.setErrorHandler(LoggedFailures) }
 
     @Bean
-    fun simpleSchedulerAlreadyLogged() =
-        SimpleAsyncTaskSchedulerCustomizer { it.setErrorHandler(LOGGED) }
-
-    private companion object {
-        val LOGGED = ErrorHandler { }
-    }
+    fun simpleSchedulerFailures() =
+        SimpleAsyncTaskSchedulerCustomizer { it.setErrorHandler(LoggedFailures) }
 }
 
 object JobsOrder {

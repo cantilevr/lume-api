@@ -59,16 +59,16 @@ classDiagram
   for a job, and read wherever it's needed.
 - Spring Security's filters put the actor they found in its security context as an
   `ActorAuthentication`. With no credentials there is none, or Spring Security's own anonymous
-  authentication, and the actor is `AnonymousActor`. Any other authentication is a bug: it's logged,
-  and answered 500 `server.error`.
+  authentication, and the actor is `AnonymousActor`. Any other authentication is a bug: `CallFilter` throws,
+  and `RequestBoundary` logs it and answers 500 `server.error`.
 - `CallFilter` runs right after Spring Security's chain, and binds `CurrentCall` around the rest of
   the request: the actor; the command id from `Idempotency-Key`, if sent; and when it happened, from
   `Lume-Occurred-At` within its limits, or now. A key that isn't a UUID (in its 8-4-4-4-12 form) is
   refused with a 400, `request.idempotency_key.invalid`; any UUID version is accepted. A
   `Lume-Occurred-At` that isn't an ISO-8601 instant, is in the future, or is more than 7 days old is
-  refused with a 400, `command.occurred_at.invalid`. `CallFilter` writes these problems itself, as
-  `ProblemHandler` would, with the request's path as `instance`, since a filter's failures don't
-  reach it. A missing key is refused later,
+  refused with a 400, `command.occurred_at.invalid`. `CallFilter` writes these problems itself, through
+  `Problems.answer`, as `ProblemHandler` would, with the request's path as `instance`, since a
+  filter's failures don't reach it. A missing key is refused later,
   by the dispatcher, when a command that names its account has none and its actor isn't the
   `SystemActor`; for System, a job's command, the dispatcher makes one.
 - Until `identity` declares its chains, `platform`'s fallback chain lets every request through with

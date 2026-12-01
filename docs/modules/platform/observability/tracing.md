@@ -27,7 +27,11 @@ classDiagram
   attribute for `Problems.stamp`. Ignoring an incoming `traceparent` is configuration
   (`management.tracing.propagation.consume` is empty), not a class.
 - `ObservabilityConfig`'s predicate drops the observation of a request to the health or metrics
-  addresses, so they're neither traced nor timed.
+  addresses, so they're neither traced nor timed. Spring Security's observations (`spring.security`)
+  and the scheduler's (`tasks.scheduled`) are turned off in configuration: they'd add spans per
+  request, and a trace per scheduler tick on every pod.
+- Each SQL statement is a span, made by datasource-micrometer's proxy around the `DataSource`, for
+  statements only (`jdbc.includes: QUERY`), and without parameter values, its default.
 - `UseCaseObservations` wraps each use case in a Micrometer observation, `lume.use_case`, named
   after it, which makes both the use case's span and its timing metric, and puts its `use_case` and
   `account_id` in the log context.

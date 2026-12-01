@@ -15,8 +15,10 @@ class SentryMasking : SentryOptions.BeforeSendCallback {
     ): SentryEvent {
         event.message?.let(::mask)
         event.exceptions?.forEach { exception -> exception.value = exception.value?.let(::masked) }
+        event.breadcrumbs = event.breadcrumbs?.filter { it.type != HTTP }
         event.breadcrumbs?.forEach(::mask)
         event.request = null
+        event.transaction = null
         event.user = null
         return event
     }
@@ -33,4 +35,8 @@ class SentryMasking : SentryOptions.BeforeSendCallback {
     }
 
     private fun masked(text: String): String = PersonalDataMask.mask(text)
+
+    private companion object {
+        const val HTTP = "http"
+    }
 }

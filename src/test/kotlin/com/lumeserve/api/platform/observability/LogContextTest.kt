@@ -11,7 +11,9 @@ import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.PersonId
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldStartWith
+import io.micrometer.tracing.Tracer
 import org.junit.jupiter.api.Test
 import org.slf4j.MDC
 import org.springframework.context.annotation.Import
@@ -23,7 +25,25 @@ class LogContextTest(
     dispatcher: Dispatcher,
     clock: Clock,
     private val gates: TestGates,
+    private val tracer: Tracer,
 ) : UseCaseTest(dispatcher, clock) {
+    @Test
+    fun `a use case runs in a span of its own, in the trace that sent it`() {
+        // given
+        val account = AccountId(UUID.randomUUID())
+        val person = PersonActor(PersonId(UUID.randomUUID()), SessionId(UUID.randomUUID()))
+        gates.grant(person, account, TestPermissions.WIDGETS_LOOK)
+        val outer = tracer.nextSpan().name("test").start()
+
+        // when
+        val seen = tracer.withSpan(outer).use { send(ContextSeenCommand(account), by = person) }
+        outer.end()
+
+        // then
+        seen["trace_id"] shouldBe outer.context().traceId()
+        seen["span_id"] shouldNotBe outer.context().spanId()
+    }
+
     @Test
     fun `a use case's lines carry its use case, command id and account`() {
         // given
