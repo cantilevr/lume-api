@@ -28,6 +28,7 @@ How modules react to each other: what an event holds, and how it's published, de
 
   | Header field | For |
   |---|---|
+  | `eventId` | The event's own UUIDv7, made when it's made; with the listener's name, the id of the listener's command |
   | `actor` | The listener's command is logged with the actor who caused it |
   | `occurredAt` | When the command happened, as in its log entry: for a command made offline, when it was made, not when it arrived. The listener's command takes it as its own |
   | `accountId`, in an account | The listener's transaction and policies |

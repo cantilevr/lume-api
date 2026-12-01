@@ -62,13 +62,14 @@ classDiagram
 - After the checks, a command that names its account takes its id from `CurrentCall`. With none, the
   dispatcher makes a UUIDv7 if the actor is the `SystemActor`, and otherwise refuses with a 400,
   `request.idempotency_key.missing` (a `Malformed` refusal). A command that doesn't name its account
-  always runs under a fresh id, and isn't claimed.
+  always runs under a fresh id, and isn't claimed. The dispatcher binds `CurrentCall` again with
+  the id it chose, around the use case, so the command's events name it in their header.
 - Before claiming, the dispatcher hashes the command as built (its value types applied), written as
   JSON with its fields in alphabetical order, with its name, using SHA-256.
 - It answers from the claim (see `command-log.md`): `New` runs the use case; `Running` is a 409
   `command.in_progress` with `Retry-After: 1`; `Written` a 409 `command.already_done`; `Reused` a 422
   `command.id_reused`; `Done` the stored answer.
-- It runs the use case inside a `RunningCommand`, so its writing transaction marks the row (see
+- It binds a `RunningCommand` only around the use case's `execute`, so its writing transaction marks the row (see
   `command-log.md`). When the use case returns, or refuses, it stores the answer with `finish`. When
   it refuses with `TryLater`, or fails any other way, it leaves the row running, for a retry to take
   over.

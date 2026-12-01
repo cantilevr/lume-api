@@ -85,7 +85,8 @@ sequenceDiagram
   tables keep when it happened.
 - A command is logged under its use case's permission name, such as `identity:invites:issue`. Once
   commands are logged under a name, the name is permanent.
-- `command_change` is written by a trigger on every customer table, attached by each module's `afterMigrate.sql`.
+- `command_change` is written by a trigger on every customer table but `command` and
+  `command_change` themselves, attached by each module's `afterMigrate.sql`.
   Every customer table has a single `id` primary key, a UUIDv7, so a change always names its row.
 - A write outside a command fails: the trigger refuses when `app.command_id` isn't set. Migrations run
   as `lume_owner` and aren't logged.
@@ -96,9 +97,12 @@ sequenceDiagram
 
 - Every request that changes something carries an `Idempotency-Key`: a UUIDv7 the client makes when
   the person acts, and reuses on every retry. The generated client does this itself (see `openapi.md`).
-  A request without one is refused with a 400, `request.idempotency_key.missing`.
+  A command that names its account and comes without one is refused with a 400,
+  `request.idempotency_key.missing`.
 - A command started by a listener takes its id from the event and the listener, so an event delivered
-  twice runs its command once.
+  twice runs its command once. A listener reads `command.already_done`, a stored refusal and
+  `command.id_reused` as delivered: its command for that event was already handled (see
+  `events.md`).
 - A job's command has no key: when the actor is the `SystemActor` and no id is bound, the dispatcher
   makes a UUIDv7 for it. Any other actor without one is refused as above.
 - The request's hash is taken over the command as parsed, written out in a fixed form. The same key
@@ -128,9 +132,9 @@ stateDiagram-v2
   | Running for over a minute | A new run, which takes the row over |
   | In another account, or with another request | A 422, `command.id_reused` |
 
-- A refusal is an answer: it's stored, and a retry gets the same refusal. A use case that crashes,
-  or refuses with a 429 or 503 (`TryLater`), leaves the row running, and a retry takes it over after
-  a minute.
+- A refusal is an answer: it's stored, and a retry gets the same refusal. A use case that fails any
+  other way, or refuses with a 429 or 503 (`TryLater`), leaves the row running, and a retry takes it
+  over after a minute. Nothing is written on the failure path.
 - A row lives 90 days, longer than any offline command waits (see `offline.md`). A retry after
   that runs the command again.
 
@@ -151,9 +155,12 @@ stateDiagram-v2
   `identity.invite.already_used`.
 - `POST /accounts/{accountId}/commands/{commandId}/undo` calls `Dispatcher.undo`, which:
   1. finds the command in the log, in that account, or answers 404;
-  2. finds the use case that ran it; if that use case isn't `Undoable`, it refuses with a 422,
+  2. refuses with a 422, `command.not_undoable`, unless the command changed something: it's
+     `written`, or `done` with a result rather than a refusal;
+  3. finds the use case that ran it; if that use case isn't `Undoable`, it refuses with a 422,
      `command.not_undoable`;
-  3. sends the command that `undo` returned.
+  4. sends the command that `undo` returned.
+- A command can be undone while its row is kept: 90 days.
 - Other modules follow an undo through its ordinary events. Rows are never put back generically.
 
 ```mermaid
