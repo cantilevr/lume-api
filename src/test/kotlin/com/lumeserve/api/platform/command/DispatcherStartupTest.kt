@@ -1,5 +1,6 @@
 package com.lumeserve.api.platform.command
 
+import com.lumeserve.api.platform.observability.UseCaseObservations
 import com.lumeserve.api.platform.security.CurrentCall
 import com.lumeserve.api.platform.security.DenyingPermissionGate
 import com.lumeserve.api.platform.security.NoProductGate
@@ -9,6 +10,7 @@ import com.lumeserve.api.platform.testing.fixtures.module.TestUseCase
 import com.lumeserve.api.shared.AccountId
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.string.shouldContain
+import io.micrometer.observation.ObservationRegistry
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.support.StaticListableBeanFactory
@@ -49,6 +51,7 @@ class DispatcherStartupTest {
             UnusedLog,
             CommandJson(JsonMapper()),
             Clock.systemUTC(),
+            UseCaseObservations(ObservationRegistry.NOOP),
         )
 
     private fun provider(vararg useCases: UseCase<*, *>): ObjectProvider<UseCase<*, *>> {

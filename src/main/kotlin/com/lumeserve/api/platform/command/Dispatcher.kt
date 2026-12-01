@@ -7,6 +7,9 @@ import com.lumeserve.api.platform.error.PlatformErrors
 import com.lumeserve.api.platform.error.Refusal
 import com.lumeserve.api.platform.error.Refused
 import com.lumeserve.api.platform.error.TryLater
+import com.lumeserve.api.platform.observability.LogContext
+import com.lumeserve.api.platform.observability.LogField
+import com.lumeserve.api.platform.observability.UseCaseObservations
 import com.lumeserve.api.platform.security.CurrentCall
 import com.lumeserve.api.platform.security.Permission
 import com.lumeserve.api.platform.security.PermissionGate
@@ -22,6 +25,7 @@ import java.time.Clock
 import java.time.Duration
 
 @Component
+@Suppress("LongParameterList")
 class Dispatcher(
     useCases: ObjectProvider<UseCase<*, *>>,
     private val permissionGate: PermissionGate,
@@ -29,6 +33,7 @@ class Dispatcher(
     private val log: CommandLog,
     private val json: CommandJson,
     private val clock: Clock,
+    private val observations: UseCaseObservations,
 ) {
     private val routes: Map<Class<*>, Route> = routesByInputType(useCases.orderedStream().toList())
 
@@ -42,19 +47,23 @@ class Dispatcher(
             "${command.javaClass.name} was sent from inside a running command or an open transaction"
         }
         val route = routeFor(command, CommandUseCase::class.java)
-        admit(route.useCase.permission, command)
         val account = (command as? ForAccount)?.account
-        return if (account == null) {
-            runUnclaimed(route, command)
-        } else {
-            runClaimed(route, command, account)
+        return observations.around(route.name, account) {
+            admit(route.useCase.permission, command)
+            if (account == null) {
+                runUnclaimed(route, command)
+            } else {
+                runClaimed(route, command, account)
+            }
         }
     }
 
     fun <R> ask(query: Query<R>): R {
         val route = routeFor(query, QueryUseCase::class.java)
-        admit(route.useCase.permission, query)
-        return execute(route, query)
+        return observations.around(route.name, (query as? ForAccount)?.account) {
+            admit(route.useCase.permission, query)
+            execute(route, query)
+        }
     }
 
     fun permissionOf(input: Class<*>): Permission? = routes[input]?.useCase?.permission
@@ -124,10 +133,12 @@ class Dispatcher(
         running: RunningCommand,
         route: Route,
         command: Command<R>,
-    ): R =
-        CurrentCall.get().copy(commandId = running.id).around {
+    ): R {
+        LogContext.put(LogField.COMMAND_ID, running.id)
+        return CurrentCall.get().copy(commandId = running.id).around {
             running.around { execute<R>(route, command) }
         }
+    }
 
     private fun commandId(): CommandId {
         val call = CurrentCall.get()

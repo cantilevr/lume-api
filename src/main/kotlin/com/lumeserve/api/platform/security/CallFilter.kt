@@ -4,6 +4,8 @@ import com.lumeserve.api.platform.command.CommandId
 import com.lumeserve.api.platform.error.ErrorCode
 import com.lumeserve.api.platform.error.PlatformErrors
 import com.lumeserve.api.platform.error.Problems
+import com.lumeserve.api.platform.observability.LogContext
+import com.lumeserve.api.platform.observability.LogField
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
@@ -72,6 +74,7 @@ class CallFilter(
             }
 
             else -> {
+                LogContext.put(LogField.ACTOR, actor)
                 CurrentCall(actor, commandId, occurredAt ?: now).around {
                     chain.doFilter(request, response)
                 }
@@ -121,10 +124,12 @@ class CallFilter(
         code: String,
     ) {
         val problem = Problems.of(status, ErrorCode(code))
-        problem.body?.instance = URI.create(request.requestURI)
+        val body = checkNotNull(problem.body)
+        body.instance = URI.create(request.requestURI)
+        Problems.stamp(request, body)
         response.status = problem.statusCode.value()
         response.contentType = MediaType.APPLICATION_PROBLEM_JSON_VALUE
-        json.writeValue(response.outputStream, problem.body)
+        response.outputStream.write(json.writeValueAsBytes(body))
     }
 
     private companion object {

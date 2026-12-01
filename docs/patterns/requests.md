@@ -22,7 +22,7 @@ on an open stream, costs almost nothing while it does.
   the thing asked for, goes in headers (see `commands.md`).
 - The one exception is the offline sync endpoint, designed with the POS release.
 - Every response carries `Lume-Trace-Id`, its trace's id, which clients show when something goes
-  wrong (see `tracing.md`).
+  wrong (see `tracing.md`). A 5xx's problem body also carries it, as `traceId`.
 
 ## Changes
 

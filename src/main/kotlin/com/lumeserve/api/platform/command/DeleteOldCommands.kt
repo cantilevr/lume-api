@@ -15,9 +15,9 @@ class DeleteOldCommands(
 ) {
     @Scheduled(cron = "0 15 3 * * *")
     @SchedulerLock(name = "delete-old-commands")
-    fun run() {
+    fun run(): Int? {
         val before = clock.instant().minus(KEPT)
-        accounts.openAccounts().forEach { log.deleteOld(it, before) }
+        return accounts.openAccounts().sumOf { log.deleteOld(it, before) }
     }
 
     companion object {

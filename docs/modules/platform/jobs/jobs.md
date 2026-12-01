@@ -27,6 +27,11 @@ classDiagram
   `SystemActor`, no command id, and the clock's now as `occurredAt`. The body's commands are checked
   like anyone's, so System needs each one's permission. It also times the run and keeps its last
   success (see `observability/metrics.md`).
+- Each run is a trace of its own and writes one line, with `actor` and `job` in its context (see
+  `observability/logging.md`). A job may return the items it handled, as `Int?`, which the line
+  shows as `count`; ShedLock can't lock a method returning a primitive, since a skipped run returns
+  `null`. A failed run's line is its ERROR, and the failure is rethrown; `JobsConfig` turns off the
+  scheduler's own logging of it, so it's reported once.
 - `Jobs` runs inside ShedLock's lock, so a pod that doesn't get the lock never runs the body and
   records nothing. Both advisors' orders are in `JobsOrder`, ShedLock's `LOCK` first and `Jobs`' `RUN`
   right after it, and a test checks that ShedLock's advisor comes before `Jobs` on a job's proxy.
@@ -49,7 +54,7 @@ classDiagram
 |---|---|---|---|
 | Delete dead links | `identity` | Daily | Links used, cancelled or expired over a day ago |
 | Delete ended sessions | `identity` | Daily | Sessions ended over 30 days ago |
-| Delete old commands | `platform` | Daily | Command log rows over 90 days old, with their results, account by account. It sends no command |
+| Delete old commands | `platform` | Daily | Command log rows over 90 days old, with their results, account by account, returning how many. It sends no command |
 | Retry events | `platform` | Every minute | Undelivered events that are due |
 | Delete delivered events | `platform` | Daily | Events delivered over 90 days ago |
 | Delete unused files | `account` | Daily | Logos no account points to, for over a day |

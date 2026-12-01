@@ -38,6 +38,9 @@ class TestJobs(
     @SchedulerLock(name = FAILS, lockAtLeastFor = "PT0S")
     fun fails(): Unit = error("The job failed")
 
+    @SchedulerLock(name = COUNTS, lockAtLeastFor = "PT0S")
+    fun counts(): Int? = COUNTED
+
     @SchedulerLock(name = NEVER_RUNS)
     fun neverRuns() = Unit
 
@@ -47,6 +50,8 @@ class TestJobs(
         const val SUCCEEDS = "test-succeeds"
         const val FAILS = "test-fails"
         const val NEVER_RUNS = "test-never-runs"
+        const val COUNTS = "test-counts"
+        const val COUNTED = 3
         const val WAIT_SECONDS = 10L
     }
 }

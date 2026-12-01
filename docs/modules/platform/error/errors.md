@@ -79,6 +79,9 @@ classDiagram
 - `ProblemHandler` turns a `Refusal` into a problem details response, built by `Problems`: `status`,
   `title`, `code` and `params`, and `errors` when there are fields. `type` is left out, which RFC 9457
   reads as `about:blank`. `Retry-After` is in whole seconds, rounded up.
+- `ProblemStamp`, a `ResponseBodyAdvice`, finishes every problem body on its way out with
+  `Problems.stamp`: it leaves the `code` on the request, for the request's log line, and adds
+  `traceId`, the request's trace id, to a 5xx. `CallFilter` stamps the problems it answers itself.
 - It answers Spring's own failures with the machinery's codes:
 
   | Failure | Answer |

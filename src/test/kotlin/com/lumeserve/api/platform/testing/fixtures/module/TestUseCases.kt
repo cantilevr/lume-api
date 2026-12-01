@@ -9,6 +9,7 @@ import com.lumeserve.api.platform.security.CurrentCall
 import com.lumeserve.api.platform.security.Permission
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Module
+import org.slf4j.MDC
 import org.springframework.boot.test.context.TestComponent
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Import
@@ -21,6 +22,7 @@ import org.springframework.context.annotation.Import
     TestProductUseCase::class,
     CountedUseCase::class,
     CountedOutsideUseCase::class,
+    ContextSeenUseCase::class,
     Recorder::class,
 )
 class TestUseCases
@@ -32,6 +34,7 @@ object TestPermissions {
     val WINES_ADD = Permission(Module.CELLAR, "wines", "add")
     val WIDGETS_COUNT = Permission(Module.ACCOUNT, "widgets", "count")
     val WIDGETS_COUNT_OUTSIDE = Permission(Module.ACCOUNT, "widgets", "count-outside")
+    val WIDGETS_LOOK = Permission(Module.ACCOUNT, "widgets", "look")
 }
 
 data class TestCommand(
@@ -134,4 +137,17 @@ class CountedOutsideUseCase(
         val seen = input.writesIn?.let { recorder.write(it, input.name, Recorder.Ending.COMMITS) }
         return Counted(runs, seen)
     }
+}
+
+data class ContextSeenCommand(
+    override val account: AccountId,
+) : Command<Map<String, String>>,
+    ForAccount
+
+@TestComponent
+class ContextSeenUseCase : CommandUseCase<ContextSeenCommand, Map<String, String>> {
+    override val permission = TestPermissions.WIDGETS_LOOK
+
+    override fun execute(input: ContextSeenCommand): Map<String, String> =
+        MDC.getCopyOfContextMap().orEmpty()
 }

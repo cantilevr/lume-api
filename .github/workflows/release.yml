@@ -32,6 +32,8 @@ jobs:
         with:
           context: .
           push: true
+          build-args: |
+            REVISION=${{ github.event.pull_request.merge_commit_sha }}
           tags: |
             ghcr.io/${{ github.repository }}:${{ steps.next.outputs.version }}
             ghcr.io/${{ github.repository }}:${{ github.event.pull_request.merge_commit_sha }}

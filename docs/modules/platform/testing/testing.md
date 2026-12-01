@@ -52,7 +52,7 @@ classDiagram
   class TestUseCases {
     <<test sources>>
     TestCommand, TestQuery, TestOutsideCommand, TestProductCommand
-    CountedCommand, CountedOutsideCommand
+    CountedCommand, CountedOutsideCommand, ContextSeenCommand
     their use cases, under TestPermissions
   }
   class TestGates {
@@ -64,6 +64,19 @@ classDiagram
   class CallController {
     GET /fixture/call
   }
+  class LeakingController {
+    GET /fixture/leak/marker
+    GET /fixture/busy
+  }
+  class LogLines {
+    <<object>>
+    +of(output CapturedOutput) List~JsonNode~
+    +from(output, logger) List~JsonNode~
+  }
+  class SentryEvents {
+    +containing(marker) List
+  }
+  SentryEvents ..|> ITransportFactory
 ```
 
 - `WebTest` is in `platform.testing`; `TestDatabase` and the other fixtures in
@@ -78,6 +91,16 @@ classDiagram
   `lume_owner`. Not `@ServiceConnection`: that connects as the container's own user, a superuser,
   which skips every policy. Migrations run on each Spring context's start, and only the first
   changes anything.
+- Each Spring context keeps its own connection pools, and the container allows 100 connections, so
+  tests keep at most 2 idle connections per pool (`spring.datasource.hikari.minimum-idle`, set on the
+  test task), and a new test class reuses an existing context's imports where it can.
+- Tests log the cluster's JSON lines (`logging.structured.format.console`, set on the test task). A
+  test reads its own lines with Spring Boot's `OutputCaptureExtension` and `LogLines`, finding them
+  by the response's trace id or the job's name.
+- `LeakingController` logs and throws an email and a phone number, for the masking tests; `busy`
+  answers 503.
+- `SentryEvents`, given as Sentry's transport with a DSN that goes nowhere, keeps every event Sentry
+  would send, after `beforeSend`, with its JSON.
 - `UseCaseTest` starts the Spring context, with `TestUseCases`. `send` and `ask` bind `CurrentCall`
   to the given actor, `by`, as `CallFilter` would, and go through the real dispatcher. `send` takes
   the moment too, now by default, and the command id, as a client's `Idempotency-Key`: a fresh UUIDv7

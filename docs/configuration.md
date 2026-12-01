@@ -22,7 +22,9 @@ from).
 | `lume.files.access-key-id`, `lume.files.secret-access-key` | The bucket's R2 keys | Terraform's Secret |
 | `lume.files.public-base-url` | Where public files are read | `https://files.lumeserve.com` |
 | `sentry.dsn`, `sentry.environment` | Where errors go, and the environment's name | Terraform's Secret; `production` |
-| `management.otlp.tracing.endpoint` | Where traces go | Alloy, in the cluster |
+| `sentry.release` | The image's git commit | `SENTRY_RELEASE`, set in the image |
+| `management.opentelemetry.tracing.export.otlp.endpoint` | Where traces go; unset, they go nowhere | Alloy, in the cluster, from LUME-77 |
+| `logging.structured.format.console` | `logstash` for JSON lines; unset, Spring's readable text | `logstash`, set in the image |
 
 In the end-to-end tests the files settings point at MinIO, the email at Mailpit, the admin key's hash
 at a fixed test key's, `lume.web.allowed-origin` at the test's Console address, and
