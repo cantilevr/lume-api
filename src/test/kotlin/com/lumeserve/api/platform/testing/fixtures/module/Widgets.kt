@@ -13,6 +13,7 @@ import java.util.UUID
 @Suppress("UnusedParameter")
 class Widgets(
     private val db: DSLContext,
+    private val command: FixtureCommand,
 ) {
     @Transactional
     fun add(
@@ -20,6 +21,7 @@ class Widgets(
         name: String,
         carrying: AccountId = account,
     ): UUID {
+        command.logUnlessRunning(account)
         val id = UUID.randomUUID()
         db.execute(
             "insert into test_module.widget (account_id, id, name) values (?, ?, ?)",
@@ -28,6 +30,38 @@ class Widgets(
             name,
         )
         return id
+    }
+
+    @Transactional
+    fun addParts(
+        @InAccount account: AccountId,
+        widget: UUID,
+        count: Int,
+    ): List<UUID> {
+        command.logUnlessRunning(account)
+        return List(count) {
+            val id = UUID.randomUUID()
+            db.execute(
+                "insert into test_module.widget_part (account_id, id, widget_id) values (?, ?, ?)",
+                account.value,
+                id,
+                widget,
+            )
+            id
+        }
+    }
+
+    @Transactional
+    fun addOutsideCommand(
+        @InAccount account: AccountId,
+        name: String,
+    ) {
+        db.execute(
+            "insert into test_module.widget (account_id, id, name) values (?, ?, ?)",
+            account.value,
+            UUID.randomUUID(),
+            name,
+        )
     }
 
     @Transactional(readOnly = true)
@@ -45,20 +79,34 @@ class Widgets(
         @InAccount account: AccountId,
         id: UUID,
         name: String,
-    ): Int = db.execute("update test_module.widget set name = ? where id = ?", name, id)
+    ): Int {
+        command.logUnlessRunning(account)
+        return db.execute("update test_module.widget set name = ? where id = ?", name, id)
+    }
 
     @Transactional
     fun remove(
         @InAccount account: AccountId,
         id: UUID,
-    ): Int = db.execute("delete from test_module.widget where id = ?", id)
+    ): Int {
+        command.logUnlessRunning(account)
+        return db.execute("delete from test_module.widget where id = ?", id)
+    }
 
     @Transactional
     fun moveTo(
         @InAccount account: AccountId,
         id: UUID,
         to: AccountId,
-    ): Int = db.execute("update test_module.widget set account_id = ? where id = ?", to.value, id)
+    ): Int {
+        command.logUnlessRunning(account)
+        return db.execute("update test_module.widget set account_id = ? where id = ?", to.value, id)
+    }
+
+    @Transactional(readOnly = true)
+    fun countIn(
+        @InAccount account: AccountId,
+    ): Int = db.fetchSingle("select count(*) from test_module.widget").get(0, Int::class.java)
 
     @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
     fun countInNewTransaction(): Int =

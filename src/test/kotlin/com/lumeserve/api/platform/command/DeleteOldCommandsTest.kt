@@ -42,6 +42,8 @@ class DeleteOldCommandsTest(
         // then
         rows.ids(first) shouldBe listOf(firstRecent.value)
         rows.ids(second) shouldBe listOf(secondRecent.value)
+        rows.changes(first).map { it.command }.distinct() shouldBe listOf(firstRecent)
+        rows.changes(second).map { it.command }.distinct() shouldBe listOf(secondRecent)
     }
 
     private fun recentAfterAnOldIn(account: AccountId): CommandId {

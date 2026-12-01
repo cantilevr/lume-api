@@ -37,6 +37,25 @@ class TenancyRulesTest(
     }
 
     @Test
+    fun `every table with account_id but the command log's own has the history trigger`() {
+        names(
+            """
+            select n.nspname || '.' || c.relname
+            from pg_class c
+                join pg_namespace n on n.oid = c.relnamespace
+                join pg_attribute a on a.attrelid = c.oid and a.attname = 'account_id'
+            where $OURS and c.relkind in ('r', 'p')
+                and n.nspname || '.' || c.relname not in ('platform.command', 'platform.command_change')
+                and not exists (
+                    select from pg_trigger g
+                    where g.tgrelid = c.oid and g.tgname = 'record_change'
+                        and g.tgfoid = 'platform.record_change'::regproc
+                )
+            """,
+        ).shouldBeEmpty()
+    }
+
+    @Test
     fun `every other policy on a table with account_id is for select only`() {
         names(
             """

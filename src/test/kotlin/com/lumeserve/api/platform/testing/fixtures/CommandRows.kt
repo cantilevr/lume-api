@@ -48,6 +48,32 @@ class CommandRows(
             it.get(0, UUID::class.java)
         }
 
+    @Transactional(readOnly = true)
+    fun changes(
+        @InAccount account: AccountId,
+    ): List<Change> =
+        db
+            .fetch(
+                "select command_id, table_name, row_id, before::text, after::text " +
+                    "from platform.command_change order by id",
+            ).map {
+                Change(
+                    CommandId(it.get(0, UUID::class.java)),
+                    it.get(1, String::class.java),
+                    it.get(2, UUID::class.java),
+                    it.get(3, String::class.java),
+                    it.get(4, String::class.java),
+                )
+            }
+
+    @Transactional
+    fun rewriteChanges(
+        @InAccount account: AccountId,
+        statement: String,
+    ) {
+        db.execute(statement)
+    }
+
     @Transactional
     fun backdateClaim(
         @InAccount account: AccountId,
@@ -103,5 +129,13 @@ class CommandRows(
         val receivedAt: Instant,
         val state: String,
         val claimed: Boolean,
+    )
+
+    data class Change(
+        val command: CommandId,
+        val table: String,
+        val row: UUID,
+        val before: String?,
+        val after: String?,
     )
 }

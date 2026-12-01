@@ -125,7 +125,7 @@ class JooqCommandLog(
                  request_hash, run, state, claimed_at)
             values (?, ?, ?, ?, ?, ?::timestamptz, ?::timestamptz, ?, ?, ?,
                     case when ?::uuid is null then null else now() end)
-            on conflict (id) do nothing
+            on conflict do nothing
             """.trimIndent(),
             entry.id.value,
             account.value,

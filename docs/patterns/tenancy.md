@@ -39,7 +39,8 @@ holds every query to it.
 - `platform`'s `afterMigrate.sql` grants `lume_app`, in each schema, `USAGE` on the schema; `SELECT`, `INSERT`,
   `UPDATE` and `DELETE` on its tables; `USAGE` on its sequences; and `EXECUTE` on its functions.
   Nothing else from our grants: it can't change a table's shape, and it can't read the schema's
-  Flyway history. Postgres's default right to create temporary tables, which last one connection
+  Flyway history. It can't change or delete `platform.command_change`, the history (see
+  `commands.md`). Postgres's default right to create temporary tables, which last one connection
   and see nothing else, stays.
 - Nothing bypasses the policies. Admin use cases follow the same one-account rule. Jobs that span
   accounts go account by account, each in its own transaction.
@@ -65,7 +66,10 @@ holds every query to it.
   own. It gives every table with an `account_id` row-level security and the standard policy,
   `in_account`, for every command, where it doesn't have it yet:
   `account_id = (select platform.current_account())`, written as a sub-select so Postgres calls the
-  function once per query, not once per row. A module has no `afterMigrate.sql` of its own.
+  function once per query, not once per row. In the same pass it attaches the history trigger,
+  `record_change`, to every such table but `platform.command` and `platform.command_change`, and
+  but partitions, which take it from their parent, where it isn't attached yet (see `commands.md`).
+  A test fails on a table with `account_id` that lacks it. A module has no `afterMigrate.sql` of its own.
 - Any other policy on a table with `account_id` is `FOR SELECT` only. Postgres lets a row through
   when any one policy for that command does, so such a policy can widen what is read, never what is
   written: writes are held to the account by `in_account` alone.
