@@ -30,9 +30,11 @@ classDiagram
   ObservabilityConfig ..> MeterRegistry : drops error from lume.use_case
 ```
 
-- `MetricTagGuard` fails at startup when any meter declares a tag ending in `_id`, so the mistake
-  never reaches production. A meter registered on first use, such as a timer, fails that first use
-  instead, which the tests reach.
+- `MetricTagGuard` fails at startup when any meter declares a tag named like an id: ending in `_id`,
+  `.id`, `-id` or `Id`, so the mistake never reaches production. A meter made on first use, such as a
+  timer, fails that first use instead, which the tests reach. Should one slip past them, the call that
+  made the meter fails: a use case answers 500 even after its command committed, and its span is never
+  ended, since the metrics handler throws before the tracing handler stops.
 - `UseCaseObservations` tags `lume.use_case` with `outcome`: `done` when the use case returns,
   `refused` when it throws a `Refusal`, `failed` when it throws anything else. Both throws still mark
   the span as an error.
