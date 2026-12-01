@@ -6,7 +6,9 @@ import org.jooq.impl.DefaultConnectionProvider
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import java.sql.Connection
+import java.time.Instant
 import java.time.ZoneOffset
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 @Component
@@ -40,8 +42,8 @@ class JooqCommandLog(
             entry.name,
             entry.actorKind,
             entry.person?.value,
-            entry.occurredAt.atOffset(ZoneOffset.UTC),
-            entry.receivedAt.atOffset(ZoneOffset.UTC),
+            entry.occurredAt.inPostgres(),
+            entry.receivedAt.inPostgres(),
         )
         if (entry.run != null) {
             val marked =
@@ -181,6 +183,8 @@ class JooqCommandLog(
             )
         return run.takeIf { changed == 1 }
     }
+
+    private fun Instant.inPostgres() = truncatedTo(ChronoUnit.MICROS).atOffset(ZoneOffset.UTC)
 
     private class StoredClaim(
         val account: UUID,
