@@ -10,7 +10,11 @@ class Http(
 ) {
     private val client = HttpClient.newHttpClient()
 
-    fun get(path: String): HttpResponse<String> = send(request(path).GET())
+    fun get(
+        path: String,
+        headers: Map<String, String> = emptyMap(),
+    ): HttpResponse<String> =
+        send(request(path).GET().apply { headers.forEach { (name, value) -> header(name, value) } })
 
     fun post(
         path: String,

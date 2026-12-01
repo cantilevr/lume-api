@@ -24,6 +24,11 @@ dependencyManagement {
                 .get()
                 .toString(),
         )
+        mavenBom(
+            libs.sentry.bom
+                .get()
+                .toString(),
+        )
     }
 }
 
@@ -39,6 +44,12 @@ dependencies {
     implementation(libs.spring.boot.starter.security)
     implementation(libs.shedlock.spring)
     implementation(libs.shedlock.provider.jdbc.template)
+    implementation(libs.spring.boot.micrometer.tracing.opentelemetry)
+    implementation(libs.micrometer.tracing.bridge.otel)
+    implementation(libs.opentelemetry.exporter.otlp)
+    implementation(libs.datasource.micrometer.spring.boot)
+    implementation(libs.sentry.spring.boot.starter)
+    implementation(libs.sentry.logback)
     implementation(libs.flyway.core)
     implementation(libs.flyway.database.postgresql)
     runtimeOnly(libs.postgresql)
@@ -61,6 +72,8 @@ testing {
                     val write = providers.gradleProperty("writeOpenApi").isPresent
                     systemProperty("lume.openapi.write", write)
                     jvmArgs("-Duser.timezone=Europe/Lisbon")
+                    systemProperty("logging.structured.format.console", "logstash")
+                    systemProperty("spring.datasource.hikari.minimum-idle", "2")
                     inputs.files("openapi.json")
                     if (write) outputs.upToDateWhen { false }
                 }

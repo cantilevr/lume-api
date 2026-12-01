@@ -3,6 +3,7 @@ package com.lumeserve.api.platform.jobs
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.string.shouldContain
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
+import io.micrometer.tracing.Tracer
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.support.StaticListableBeanFactory
@@ -15,7 +16,7 @@ class JobsStartupTest {
         // given
         val beans = StaticListableBeanFactory()
         beans.addBean("unlockedJob", UnlockedJob())
-        val jobs = Jobs(Clock.systemUTC(), SimpleMeterRegistry(), beans)
+        val jobs = Jobs(Clock.systemUTC(), SimpleMeterRegistry(), beans, Tracer.NOOP)
 
         // when
         val refused = shouldThrow<IllegalStateException> { jobs.afterSingletonsInstantiated() }
@@ -29,7 +30,7 @@ class JobsStartupTest {
         // given
         val beans = StaticListableBeanFactory()
         beans.addBean("twiceJob", TwiceJob())
-        val jobs = Jobs(Clock.systemUTC(), SimpleMeterRegistry(), beans)
+        val jobs = Jobs(Clock.systemUTC(), SimpleMeterRegistry(), beans, Tracer.NOOP)
 
         // when
         val refused = shouldThrow<IllegalStateException> { jobs.afterSingletonsInstantiated() }
@@ -43,7 +44,7 @@ class JobsStartupTest {
         // given
         val beans = StaticListableBeanFactory()
         beans.addBean("placeholderJob", PlaceholderJob())
-        val jobs = Jobs(Clock.systemUTC(), SimpleMeterRegistry(), beans)
+        val jobs = Jobs(Clock.systemUTC(), SimpleMeterRegistry(), beans, Tracer.NOOP)
 
         // when
         val refused = shouldThrow<IllegalStateException> { jobs.afterSingletonsInstantiated() }

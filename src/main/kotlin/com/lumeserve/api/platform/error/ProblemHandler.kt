@@ -7,8 +7,9 @@ import com.lumeserve.api.platform.error.PlatformErrors.REQUEST_MALFORMED
 import com.lumeserve.api.platform.error.PlatformErrors.ROUTE_UNKNOWN
 import com.lumeserve.api.platform.error.PlatformErrors.SERVER_ERROR
 import com.lumeserve.api.platform.error.PlatformErrors.UNSUPPORTED_TYPE
+import com.lumeserve.api.platform.observability.CallAttributes
 import com.lumeserve.api.shared.InvalidValue
-import org.slf4j.LoggerFactory
+import jakarta.servlet.http.HttpServletRequest
 import org.springframework.http.HttpStatus
 import org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE
 import org.springframework.http.HttpStatus.TOO_MANY_REQUESTS
@@ -25,8 +26,6 @@ import tools.jackson.databind.exc.UnrecognizedPropertyException
 
 @RestControllerAdvice
 class ProblemHandler {
-    private val log = LoggerFactory.getLogger(ProblemHandler::class.java)
-
     @ExceptionHandler(Refusal::class)
     fun refusal(refusal: Refusal): Problem = toProblem(refusal)
 
@@ -70,8 +69,11 @@ class ProblemHandler {
         Problems.of(HttpStatus.UNSUPPORTED_MEDIA_TYPE, ErrorCode(UNSUPPORTED_TYPE))
 
     @ExceptionHandler(Exception::class)
-    fun unexpected(failure: Exception): Problem {
-        log.error("Unexpected failure", failure)
+    fun unexpected(
+        failure: Exception,
+        request: HttpServletRequest,
+    ): Problem {
+        request.setAttribute(CallAttributes.FAILURE, failure)
         return Problems.of(HttpStatus.INTERNAL_SERVER_ERROR, ErrorCode(SERVER_ERROR))
     }
 

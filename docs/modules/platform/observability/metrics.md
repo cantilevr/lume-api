@@ -15,12 +15,12 @@ classDiagram
   }
   class Listening
   class OutsideCalls
-  class Dispatcher
+  class UseCaseObservations
   EventMetrics ..> MeterRegistry : registers lume.event.stuck
   Jobs ..> MeterRegistry : lume.job.run, lume.job.last_success
   Listening ..> MeterRegistry : lume.event.delivery
   OutsideCalls ..> MeterRegistry : lume.outside.call
-  Dispatcher ..> ObservationRegistry : lume.use_case
+  UseCaseObservations ..> ObservationRegistry : lume.use_case
 ```
 
 - `MetricTagGuard` fails at startup when any meter declares a tag ending in `_id`, so the mistake

@@ -19,9 +19,42 @@ springdoc:
 server:
   port: 8080
 
+logging:
+  structured:
+    json:
+      exclude: "@version, level_value"
+      customizer: com.lumeserve.api.platform.observability.LogMasking
+
+jdbc:
+  includes: QUERY
+
+sentry:
+  send-default-pii: false
+  max-request-body-size: none
+  context-tags: actor, use_case, command_id, account_id, caused_by, listener, job, trace_id
+  logging:
+    minimum-event-level: error
+    minimum-breadcrumb-level: info
+
 management:
   server:
     port: 8081
+  observations:
+    enable:
+      spring.security: false
+      tasks.scheduled: false
+  tracing:
+    sampling:
+      probability: 1.0
+    propagation:
+      consume: ""
+    mdc:
+      trace-id-key: trace_id
+      span-id-key: span_id
+  logging:
+    export:
+      otlp:
+        enabled: false
   endpoints:
     web:
       exposure:
