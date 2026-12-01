@@ -184,8 +184,6 @@ class JooqCommandLog(
         return run.takeIf { changed == 1 }
     }
 
-    private fun Instant.inPostgres() = truncatedTo(ChronoUnit.MICROS).atOffset(ZoneOffset.UTC)
-
     private class StoredClaim(
         val account: UUID,
         val hash: ByteArray,
@@ -198,3 +196,5 @@ class JooqCommandLog(
         const val ATTEMPTS = 3
     }
 }
+
+private fun Instant.inPostgres() = truncatedTo(ChronoUnit.MICROS).atOffset(ZoneOffset.UTC)
