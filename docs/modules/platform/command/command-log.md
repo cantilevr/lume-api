@@ -82,9 +82,11 @@ three steps, each committed on its own:
 
 1. **The claim.** Before the use case runs, `claim` inserts the row, `running`, with the request's
    hash, the database's time as `claimed_at`, and a fresh `RunId`, in its own transaction:
-   `insert ... on conflict (id) do nothing`, then, if nothing was inserted, a select of the row by
+   `insert ... on conflict do nothing`, then, if nothing was inserted, a select of the row by
    its id. Nothing else changes. The row is how every other request with the same id sees that the
-   command is taken.
+   command is taken. The insert names no conflict target: `command` is unique on `id` and on
+   `(account_id, id)`, which `command_change` references, and two racing claims in one account can
+   meet on either.
 2. **The change.** The use case's one writing transaction makes its changes and marks the row
    `written`, in that same transaction, so the two commit together or not at all.
 3. **The answer.** The dispatcher stores the result on the row, `done`, with `finish`. A refusal is
