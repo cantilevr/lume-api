@@ -128,8 +128,9 @@ stateDiagram-v2
   | Running for over a minute | A new run, which takes the row over |
   | In another account, or with another request | A 422, `command.id_reused` |
 
-- A refusal is an answer: it's stored, and a retry gets the same refusal. A use case that crashes
-  leaves the row running, and a retry takes it over after a minute.
+- A refusal is an answer: it's stored, and a retry gets the same refusal. A use case that crashes,
+  or refuses with a 429 or 503 (`TryLater`), leaves the row running, and a retry takes it over after
+  a minute.
 - A row lives 90 days, longer than any offline command waits (see `offline.md`). A retry after
   that runs the command again.
 

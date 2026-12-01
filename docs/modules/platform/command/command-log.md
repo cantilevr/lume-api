@@ -73,7 +73,8 @@ three steps, each committed on its own:
 2. **The change.** The use case's one writing transaction makes its changes and marks the row
    `written`, in that same transaction, so the two commit together or not at all.
 3. **The answer.** The dispatcher stores the result on the row, `done`, with `finish`. A refusal is
-   an answer like any other, and is stored the same way.
+   an answer like any other, and is stored the same way, except `TryLater` (a 429 or 503), which
+   says to try again: it leaves the row running, as a crash does.
 
 - `claim` answers from the row it finds:
 
