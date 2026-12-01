@@ -17,8 +17,9 @@ erDiagram
   }
   COMMAND_CLAIM {
     uuid id PK "the command's id"
-    uuid account_id "checked by the dispatcher, not by a policy"
+    uuid account_id "checked by the claim, not by a policy"
     bytea request_hash
+    uuid run "the run that holds it"
     text state "running, written or done"
     timestamptz claimed_at "the database's time"
     jsonb result "until the claim is cleared"
@@ -51,7 +52,7 @@ erDiagram
 | Table | Notes |
 |---|---|
 | `command`, `command_change` | Customer tables: the standard policy, by `account_id`. `command` is the log: a row per command that wrote, kept while the account is open |
-| `command_claim` | Idempotency: a row per claimed command, deleted by Clear results within a day. It carries `account_id` but no policy, the one table that does (see `patterns/tenancy.md`); only the dispatcher's claim reads it, by id, checking the account and the hash |
+| `command_claim` | Idempotency: a row per claimed command, deleted by the hourly Clear results once over 24 hours old, so within 25 hours. It carries `account_id` but no policy, the one table that does (see `patterns/tenancy.md`); only `CommandLog.claim` reads it, by id, checking the account and the hash |
 | `event_publication` | Spring Modulith's registry, in its own shape. No `account_id`; on the list of tables that belong to no account. An event's account is in its header, inside `serialized_event` |
 | `shedlock` | ShedLock's locks for jobs. No `account_id`; on the same list |
 

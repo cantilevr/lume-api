@@ -16,9 +16,8 @@ import com.lumeserve.api.platform.testing.fixtures.module.TestPermissions
 import com.lumeserve.api.platform.testing.fixtures.refusalCode
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.PersonId
-import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.springframework.context.annotation.Import
@@ -231,7 +230,24 @@ class CommandLogTest(
             }
 
         // then
-        claims.count { it == Claim.New } shouldBe 1
+        claims.count { it is Claim.New } shouldBe 1
+    }
+
+    @Test
+    fun `a run whose claim was taken over can neither release nor finish it`() {
+        // given
+        val account = anAccount()
+        val id = CommandId.new(clock)
+        val stale = log.claim(account, id, ByteArray(1)) as Claim.New
+        rows.backdate(id, Duration.ofMinutes(2))
+        log.claim(account, id, ByteArray(1)) as Claim.New
+
+        // when
+        log.release(id, stale.run)
+        log.finish(id, stale.run, "{}")
+
+        // then
+        rows.stateOf(id) shouldBe "running"
     }
 
     @Test
@@ -291,7 +307,13 @@ class CommandLogTest(
         // then
         counted.commandIdSeen shouldBe id.value.toString()
         rows.logged(account, id) shouldBe
-            CommandRows.Logged("account:widgets:count", "person", person.person.value, occurredAt)
+            CommandRows.Logged(
+                "account:widgets:count",
+                "person",
+                person.person.value,
+                occurredAt,
+                clock.instant().truncatedTo(ChronoUnit.MICROS),
+            )
         rows.stateOf(id) shouldBe "done"
     }
 
@@ -314,18 +336,18 @@ class CommandLogTest(
     }
 
     @Test
-    fun `a command is logged only in its own account`() {
+    fun `a command's log entry is seen only in its own account`() {
         // given
         val (account, person) = anAllowedPerson()
-        val name = aName()
-        send(CountedCommand(account, name), by = person)
+        val id = CommandId.new(clock)
+        send(CountedCommand(account, aName()), by = person, commandId = id)
 
         // when
-        val elsewhere = rows.loggedIn(anAccount())
+        val elsewhere = rows.logged(anAccount(), id)
 
         // then
-        elsewhere.shouldBeEmpty()
-        rows.loggedIn(account).map { it.name } shouldContainExactly listOf("account:widgets:count")
+        elsewhere.shouldBeNull()
+        rows.logged(account, id).shouldNotBeNull()
     }
 
     private fun anAllowedPerson(): Pair<AccountId, PersonActor> {

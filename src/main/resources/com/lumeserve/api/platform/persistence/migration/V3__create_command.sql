@@ -15,6 +15,7 @@ create table platform.command_claim (
     id uuid primary key,
     account_id uuid not null,
     request_hash bytea not null,
+    run uuid not null,
     state text not null check (state in ('running', 'written', 'done')),
     claimed_at timestamptz not null,
     result jsonb

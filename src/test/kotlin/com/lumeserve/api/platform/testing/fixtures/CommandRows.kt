@@ -39,14 +39,6 @@ class CommandRows(
             .fetchOne("$LOGGED where id = ?", id.value)
             ?.let(::loggedOf)
 
-    @Transactional(readOnly = true)
-    fun loggedIn(
-        @InAccount account: AccountId,
-    ): List<Logged> =
-        db
-            .fetch(LOGGED)
-            .map(::loggedOf)
-
     fun stateOf(id: CommandId): String? =
         db
             .fetchOptional("select state from platform.command_claim where id = ?", id.value)
@@ -81,6 +73,7 @@ class CommandRows(
             row.get("actor_kind", String::class.java),
             row.get("person_id", UUID::class.java),
             row.get("occurred_at", OffsetDateTime::class.java).toInstant(),
+            row.get("received_at", OffsetDateTime::class.java).toInstant(),
         )
 
     data class Logged(
@@ -88,9 +81,11 @@ class CommandRows(
         val actorKind: String,
         val person: UUID?,
         val occurredAt: Instant,
+        val receivedAt: Instant,
     )
 
     private companion object {
-        const val LOGGED = "select name, actor_kind, person_id, occurred_at from platform.command"
+        const val LOGGED =
+            "select name, actor_kind, person_id, occurred_at, received_at from platform.command"
     }
 }

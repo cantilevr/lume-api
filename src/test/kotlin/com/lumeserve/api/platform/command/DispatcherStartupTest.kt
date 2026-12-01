@@ -71,10 +71,14 @@ class DispatcherStartupTest {
 
         override fun finish(
             id: CommandId,
+            run: RunId,
             result: String,
         ) = error("never finished")
 
-        override fun release(id: CommandId) = error("never released")
+        override fun release(
+            id: CommandId,
+            run: RunId,
+        ) = error("never released")
 
         override fun clearResults() = error("never cleared")
     }

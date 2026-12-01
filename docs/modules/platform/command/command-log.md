@@ -6,13 +6,13 @@ classDiagram
     <<interface>>
     +claim(account, id, hash) Claim
     +log(connection, entry)
-    +finish(id, result)
-    +release(id)
+    +finish(id, run, result)
+    +release(id, run)
     +clearResults()
   }
   class Claim {
     <<sealed>>
-    New
+    New(run)
     Running
     Written
     Done(result)
@@ -27,14 +27,18 @@ classDiagram
     +PersonId? person
     +Instant occurredAt
     +Instant receivedAt
-    +Boolean claimed
+    +RunId? run
+  }
+  class RunId {
+    <<value class>>
+    +UUID value
   }
   class JooqCommandLog
   JooqCommandLog ..|> CommandLog
   class RunningCommand {
     +CommandId id
     +String name
-    +Boolean claimed
+    +RunId? run
     +around(work)
     +current()$ RunningCommand?
   }
@@ -81,30 +85,38 @@ classDiagram
 
 - `claim` runs in its own transaction, in the command's account, and inserts a running claim into
   `platform.command_claim` unless the id is already in that account's log. It answers:
-  - `New` when it inserted one, or took over a stale one;
+  - `New(run)` when it inserted one, or took over a stale one, with the run that now holds it;
   - `Reused` when the claim is another account's or holds another hash;
   - `Written` when the claim is written, or when there is no claim but the log holds the id (its claim
     was cleared, so a late retry never runs a logged command again);
   - `Done(result)` with the stored result;
   - `Running` otherwise.
+
+  If the insert found a claim that is gone by the time it's read (its run released it, or it was
+  cleared) and the id isn't in the log, `claim` tries again, up to three times, and then answers
+  `Running`.
 - It takes over a claim left running for over a minute in one statement (`update ... where state =
-  'running' and claimed_at < now() - interval '1 minute'`). If it changes a row, this retry runs the
-  command; if not, the retry gets `Running`. Two racing retries can't both win.
+  'running' and claimed_at < now() - interval '1 minute'`), giving it a new run. If it changes a row,
+  this retry runs the command; if not, the retry gets `Running`. Two racing retries can't both win.
+- Each claim names the run that holds it, a random `RunId`. `finish`, `release` and marking the claim
+  written match on it, so a run whose claim was taken over can't finish, release or mark the new
+  run's claim: its writing transaction fails instead.
 - Claim times come from the database's clock, as ShedLock's do.
 - `finish` stores the result, marked done; `release` deletes a claim still running. Both run outside
-  any account, since `command_claim` has no policy.
+  any account, since `command_claim` has no policy, and touch the claim only if their run holds it.
 - `CommandJson` hashes a command (SHA-256 over its name and its JSON, keys in alphabetical order),
   writes a result as JSON, and reads it back as the use case's result type. A `Unit` result is
   stored as JSON `null`.
 
 ## Logging
 
-- The dispatcher binds a `RunningCommand` (its id, its name, whether it was claimed) around the use
-  case, in a `ScopedValue`.
+- The dispatcher binds a `RunningCommand` (its id, its name, and its run if it was claimed) around the
+  use case, in a `ScopedValue`.
 - As each transaction opens, `LumeTransactionManager` sets `app.account_id`. When the transaction is
   in an account, isn't read-only, and a `RunningCommand` is bound, it also sets `app.command_id` and
-  calls `log` on the transaction's own connection: it writes the `command` row, and for a claimed
-  command flips its claim to written, in the same transaction. A read-only transaction, or one
+  calls `log` on the transaction's own connection, through the app's jOOQ configuration: it writes
+  the `command` row, and for a claimed command flips its run's claim to written, in the same
+  transaction. A read-only transaction, or one
   outside any account, is neither logged nor marked.
 - The row names the actor who caused the command (`causedBy`, else the actor) as `actor_kind`
   (its `kind`) and `person_id`; `occurred_at` from `CurrentCall`; and
@@ -115,7 +127,7 @@ classDiagram
 
 ## Clear results
 
-- `ClearResults`, in `platform.command`, runs hourly (`0 0 * * * *`) under the lock
+- `ClearResults`, in `platform.command` (`platform` has no `adapter/job/`), runs hourly (`0 0 * * * *`) under the lock
   `clear-results`. It calls `clearResults`, one statement over every account: it deletes claims done
   or written over 24 hours ago, with their results, and claims left running over an hour.
 - It sends no command: it is the log's own upkeep, needs no permission, and would otherwise log itself

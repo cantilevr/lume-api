@@ -85,7 +85,7 @@ class LumeTransactionManager(
             person = (actor as? PersonActor)?.person,
             occurredAt = call.occurredAt,
             receivedAt = clock.instant(),
-            claimed = command.claimed,
+            run = command.run,
         )
     }
 

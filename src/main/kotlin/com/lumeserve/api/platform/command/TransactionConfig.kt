@@ -12,6 +12,6 @@ class TransactionConfig {
     fun transactionManager(
         dataSource: DataSource,
         log: ObjectProvider<CommandLog>,
-        clock: ObjectProvider<Clock>,
-    ) = LumeTransactionManager(dataSource, log, clock.getObject())
+        clock: Clock,
+    ) = LumeTransactionManager(dataSource, log, clock)
 }

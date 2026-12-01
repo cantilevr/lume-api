@@ -16,13 +16,12 @@ import java.util.UUID
 @SpringBootTest
 @Import(TestDatabase::class, TestClock::class, CommandRows::class)
 class ClearResultsTest(
-    private val job: ClearResults,
     private val log: CommandLog,
     private val rows: CommandRows,
     private val clock: Clock,
 ) {
     @Test
-    fun `Clear results clears results over 24 hours old and claims left running over an hour`() {
+    fun `clearing results deletes claims over 24 hours old and claims left running over an hour`() {
         // given
         val oldResult = aDoneClaim(Duration.ofHours(25))
         val youngResult = aDoneClaim(Duration.ofHours(23))
@@ -31,7 +30,7 @@ class ClearResultsTest(
         val runningClaim = aClaim(Duration.ofMinutes(59))
 
         // when
-        job.clear()
+        log.clearResults()
 
         // then
         rows.stateOf(oldResult).shouldBeNull()
@@ -41,7 +40,13 @@ class ClearResultsTest(
         rows.stateOf(runningClaim) shouldBe "running"
     }
 
-    private fun aDoneClaim(age: Duration): CommandId = aClaim(age).also { log.finish(it, "{}") }
+    private fun aDoneClaim(age: Duration): CommandId {
+        val id = CommandId.new(clock)
+        val claim = log.claim(AccountId(UUID.randomUUID()), id, ByteArray(0)) as Claim.New
+        log.finish(id, claim.run, "{}")
+        rows.backdate(id, age)
+        return id
+    }
 
     private fun aClaim(age: Duration): CommandId {
         val id = CommandId.new(clock)

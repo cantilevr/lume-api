@@ -27,13 +27,7 @@ class CommandJson(
             .digest("$name\n${sorted.writeValueAsString(command)}".toByteArray())
 
     fun write(result: Any?): String =
-        if (result ==
-            Unit
-        ) {
-            "null"
-        } else {
-            json.writeValueAsString(result)
-        }
+        if (result == Unit) "null" else json.writeValueAsString(result)
 
     fun read(
         result: String,

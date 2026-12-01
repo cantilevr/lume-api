@@ -4,6 +4,7 @@ import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.PersonId
 import java.sql.Connection
 import java.time.Instant
+import java.util.UUID
 
 interface CommandLog {
     fun claim(
@@ -19,16 +20,22 @@ interface CommandLog {
 
     fun finish(
         id: CommandId,
+        run: RunId,
         result: String,
     )
 
-    fun release(id: CommandId)
+    fun release(
+        id: CommandId,
+        run: RunId,
+    )
 
     fun clearResults()
 }
 
 sealed interface Claim {
-    data object New : Claim
+    data class New(
+        val run: RunId,
+    ) : Claim
 
     data object Running : Claim
 
@@ -49,5 +56,12 @@ data class LogEntry(
     val person: PersonId?,
     val occurredAt: Instant,
     val receivedAt: Instant,
-    val claimed: Boolean,
+    val run: RunId?,
 )
+
+@JvmInline
+value class RunId(
+    val value: UUID,
+) {
+    override fun toString() = "run:$value"
+}

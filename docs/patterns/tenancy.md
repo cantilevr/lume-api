@@ -76,7 +76,7 @@ holds every query to it.
   table is.
 - `platform.command_claim` is the one table with `account_id` and no policy. It holds idempotency,
   not the account's history: a claim, and for a day the result its command answered. It's swept
-  across every account by Clear results, which a policy would forbid. Only the dispatcher's claim
+  across every account by Clear results, which a policy would forbid. Only `CommandLog.claim`
   reads it, by the command's id, and refuses a claim whose account or hash differs from the
   command's. `afterMigrate.sql` skips it by name, and `TenancyRulesTest` lists it, so the exception
   is visible and can't spread.

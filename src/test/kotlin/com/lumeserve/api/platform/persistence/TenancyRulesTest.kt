@@ -2,6 +2,7 @@ package com.lumeserve.api.platform.persistence
 
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.shouldBe
 import org.jooq.DSLContext
 import org.junit.jupiter.api.Test
 import org.springframework.boot.test.context.SpringBootTest
@@ -116,7 +117,17 @@ class TenancyRulesTest(
     }
 
     @Test
-    fun `a table with account_id but no policy has none at all, and is only the claims`() {
+    fun `a table with account_id but no policy exists and has no policy at all`() {
+        names(
+            """
+            select n.nspname || '.' || c.relname
+            from pg_class c
+                join pg_namespace n on n.oid = c.relnamespace
+                join pg_attribute a on a.attrelid = c.oid and a.attname = 'account_id'
+            where n.nspname || '.' || c.relname = any(?)
+            """,
+            withAccountButNoPolicy.toTypedArray(),
+        ) shouldBe withAccountButNoPolicy
         names(
             """
             select n.nspname || '.' || c.relname

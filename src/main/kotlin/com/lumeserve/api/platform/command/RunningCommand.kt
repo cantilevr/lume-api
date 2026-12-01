@@ -3,7 +3,7 @@ package com.lumeserve.api.platform.command
 data class RunningCommand(
     val id: CommandId,
     val name: String,
-    val claimed: Boolean,
+    val run: RunId?,
 ) {
     fun <R> around(work: () -> R): R = ScopedValue.where(bound, this).call<R, Throwable>(work)
 

@@ -54,7 +54,7 @@ class Dispatcher(
         route: Route,
         command: Command<R>,
     ): R =
-        RunningCommand(CommandId.new(clock), route.name, claimed = false).around {
+        RunningCommand(CommandId.new(clock), route.name, run = null).around {
             execute<R>(route, command)
         }
 
@@ -66,7 +66,7 @@ class Dispatcher(
     ): R {
         val id = commandId()
         return when (val claim = log.claim(account, id, json.hash(route.name, command))) {
-            Claim.New -> runAndFinish(route, command, id)
+            is Claim.New -> runAndFinish(route, command, id, claim.run)
             Claim.Running -> throw Conflict(PlatformErrors.COMMAND_IN_PROGRESS, retryAfter = RETRY)
             Claim.Written -> throw Conflict(PlatformErrors.COMMAND_ALREADY_DONE)
             Claim.Reused -> throw Refused(PlatformErrors.COMMAND_ID_REUSED)
@@ -78,18 +78,19 @@ class Dispatcher(
         route: Route,
         command: Command<R>,
         id: CommandId,
+        run: RunId,
     ): R {
         var ran = false
         try {
             val result: R =
-                RunningCommand(id, route.name, claimed = true).around {
+                RunningCommand(id, route.name, run).around {
                     execute<R>(route, command)
                 }
             ran = true
-            log.finish(id, json.write(result))
+            log.finish(id, run, json.write(result))
             return result
         } finally {
-            if (!ran) log.release(id)
+            if (!ran) log.release(id, run)
         }
     }
 

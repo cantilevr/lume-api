@@ -2,8 +2,7 @@ package com.lumeserve.api.platform.command
 
 import com.lumeserve.api.shared.AccountId
 import org.jooq.DSLContext
-import org.jooq.SQLDialect
-import org.jooq.impl.DSL
+import org.jooq.impl.DefaultConnectionProvider
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import java.sql.Connection
@@ -20,17 +19,16 @@ class JooqCommandLog(
         id: CommandId,
         hash: ByteArray,
     ): Claim =
-        if (insertUnlessLogged(account, id, hash)) {
-            Claim.New
-        } else {
-            answerFor(account, id, hash)
-        }
+        (1..ATTEMPTS)
+            .asSequence()
+            .mapNotNull { attempt(account, id, hash) }
+            .firstOrNull() ?: Claim.Running
 
     override fun log(
         connection: Connection,
         entry: LogEntry,
     ) {
-        val db = DSL.using(connection, SQLDialect.POSTGRES)
+        val db = db.configuration().derive(DefaultConnectionProvider(connection)).dsl()
         db.execute(
             """
             insert into platform.command
@@ -45,14 +43,15 @@ class JooqCommandLog(
             entry.occurredAt.atOffset(ZoneOffset.UTC),
             entry.receivedAt.atOffset(ZoneOffset.UTC),
         )
-        if (entry.claimed) {
+        if (entry.run != null) {
             val marked =
                 db.execute(
                     "update platform.command_claim set state = 'written' " +
-                        "where id = ? and state = 'running'",
+                        "where id = ? and run = ? and state = 'running'",
                     entry.id.value,
+                    entry.run.value,
                 )
-            check(marked == 1) { "${entry.id} writes, but its claim isn't running" }
+            check(marked == 1) { "${entry.id} writes, but its claim isn't this run's" }
         }
     }
 
@@ -60,21 +59,28 @@ class JooqCommandLog(
     @OutsideAccount
     override fun finish(
         id: CommandId,
+        run: RunId,
         result: String,
     ) {
         db.execute(
-            "update platform.command_claim set state = 'done', result = ?::jsonb where id = ?",
+            "update platform.command_claim set state = 'done', result = ?::jsonb " +
+                "where id = ? and run = ?",
             result,
             id.value,
+            run.value,
         )
     }
 
     @Transactional
     @OutsideAccount
-    override fun release(id: CommandId) {
+    override fun release(
+        id: CommandId,
+        run: RunId,
+    ) {
         db.execute(
-            "delete from platform.command_claim where id = ? and state = 'running'",
+            "delete from platform.command_claim where id = ? and run = ? and state = 'running'",
             id.value,
+            run.value,
         )
     }
 
@@ -90,38 +96,58 @@ class JooqCommandLog(
         )
     }
 
+    private fun attempt(
+        account: AccountId,
+        id: CommandId,
+        hash: ByteArray,
+    ): Claim? {
+        val run = RunId(UUID.randomUUID())
+        if (insertUnlessLogged(account, id, hash, run)) return Claim.New(run)
+        val claim = storedClaim(id)
+        return when {
+            claim != null -> answerFor(claim, account, id, hash)
+            logged(id) -> Claim.Written
+            else -> null
+        }
+    }
+
     private fun insertUnlessLogged(
         account: AccountId,
         id: CommandId,
         hash: ByteArray,
+        run: RunId,
     ): Boolean =
         db.execute(
             """
-            insert into platform.command_claim (id, account_id, request_hash, state, claimed_at)
-            select ?, ?, ?, 'running', now()
+            insert into platform.command_claim
+                (id, account_id, request_hash, run, state, claimed_at)
+            select ?, ?, ?, ?, 'running', now()
             where not exists (select from platform.command where id = ?)
             on conflict (id) do nothing
             """.trimIndent(),
             id.value,
             account.value,
             hash,
+            run.value,
             id.value,
         ) == 1
 
+    private fun logged(id: CommandId): Boolean =
+        db.fetchExists(db.selectOne().from("platform.command").where("id = ?", id.value))
+
     private fun answerFor(
+        claim: StoredClaim,
         account: AccountId,
         id: CommandId,
         hash: ByteArray,
-    ): Claim {
-        val claim = storedClaim(id) ?: return Claim.Written
-        return when {
+    ): Claim =
+        when {
             claim.account != account.value || !claim.hash.contentEquals(hash) -> Claim.Reused
             claim.state == "written" -> Claim.Written
             claim.state == "done" -> Claim.Done(checkNotNull(claim.result))
-            claim.stale && takeOver(id) -> Claim.New
+            claim.stale -> takeOver(id)?.let(Claim::New) ?: Claim.Running
             else -> Claim.Running
         }
-    }
 
     private fun storedClaim(id: CommandId): StoredClaim? =
         db
@@ -142,14 +168,19 @@ class JooqCommandLog(
                 )
             }
 
-    private fun takeOver(id: CommandId): Boolean =
-        db.execute(
-            """
-            update platform.command_claim set claimed_at = now()
-            where id = ? and state = 'running' and claimed_at < now() - interval '1 minute'
-            """.trimIndent(),
-            id.value,
-        ) == 1
+    private fun takeOver(id: CommandId): RunId? {
+        val run = RunId(UUID.randomUUID())
+        val changed =
+            db.execute(
+                """
+                update platform.command_claim set claimed_at = now(), run = ?
+                where id = ? and state = 'running' and claimed_at < now() - interval '1 minute'
+                """.trimIndent(),
+                run.value,
+                id.value,
+            )
+        return run.takeIf { changed == 1 }
+    }
 
     private class StoredClaim(
         val account: UUID,
@@ -158,4 +189,8 @@ class JooqCommandLog(
         val result: String?,
         val stale: Boolean,
     )
+
+    private companion object {
+        const val ATTEMPTS = 3
+    }
 }
