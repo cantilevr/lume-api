@@ -67,6 +67,14 @@ class CommandRows(
             }
 
     @Transactional
+    fun rewriteChanges(
+        @InAccount account: AccountId,
+        statement: String,
+    ) {
+        db.execute(statement)
+    }
+
+    @Transactional
     fun backdateClaim(
         @InAccount account: AccountId,
         id: CommandId,

@@ -52,6 +52,47 @@ class HistoryTriggerTest(
     }
 
     @Test
+    fun `rows a cascade deletes are recorded with the command that deleted their parent`() {
+        // given
+        val account = anAccount()
+        val id = inCommand(CommandId.new(clock)) { widgets.add(account, "parent") }
+        val parts = inCommand(CommandId.new(clock)) { widgets.addParts(account, id, count = 2) }
+        val removing = CommandId.new(clock)
+
+        // when
+        inCommand(removing) { widgets.remove(account, id) }
+
+        // then
+        val removed = rows.changes(account).filter { it.command == removing }
+        removed.map { it.table to it.row }.toSet() shouldBe
+            setOf("test_module.widget" to id) + parts.map { "test_module.widget_part" to it }
+        removed.map { it.after }.distinct() shouldBe listOf(null)
+    }
+
+    @Test
+    fun `the app can't change or delete what was recorded`() {
+        // given
+        val account = anAccount()
+        inCommand(CommandId.new(clock)) { widgets.add(account, "kept") }
+
+        // when
+        val changing =
+            shouldThrowAny {
+                rows.rewriteChanges(
+                    account,
+                    "update platform.command_change set after = null",
+                )
+            }
+        val deleting =
+            shouldThrowAny { rows.rewriteChanges(account, "delete from platform.command_change") }
+
+        // then
+        changing.reason shouldContain "permission denied"
+        deleting.reason shouldContain "permission denied"
+        rows.changes(account).map { nameIn(it.after) } shouldBe listOf("kept")
+    }
+
+    @Test
     fun `a write outside a command fails`() {
         // given
         val account = anAccount()
@@ -61,6 +102,7 @@ class HistoryTriggerTest(
 
         // then
         refused.reason shouldContain "written outside a command"
+        widgets.countIn(account) shouldBe 0
         rows.changes(account).shouldBeEmpty()
     }
 

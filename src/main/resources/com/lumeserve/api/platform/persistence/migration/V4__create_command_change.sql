@@ -22,7 +22,7 @@ declare
     after jsonb;
     changed jsonb;
 begin
-    if current_user <> 'lume_app' then
+    if session_user <> 'lume_app' then
         return null;
     end if;
     if command_id is null or command_id = '' then

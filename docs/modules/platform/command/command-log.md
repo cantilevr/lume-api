@@ -86,7 +86,8 @@ three steps, each committed on its own:
    its id. Nothing else changes. The row is how every other request with the same id sees that the
    command is taken. The insert names no conflict target: `command` is unique on `id` and on
    `(account_id, id)`, which `command_change` references, and two racing claims in one account can
-   meet on either.
+   meet on either. Any unique constraint added to `command` is read the same way: as the id being
+   taken.
 2. **The change.** The use case's one writing transaction makes its changes and marks the row
    `written`, in that same transaction, so the two commit together or not at all.
 3. **The answer.** The dispatcher stores the result on the row, `done`, with `finish`. A refusal is

@@ -89,7 +89,9 @@ sequenceDiagram
   `command_change` themselves, attached by `platform`'s `afterMigrate.sql` (see `tenancy.md`).
   Every customer table has a single `id` primary key, a UUIDv7, so a change always names its row.
 - A write outside a command fails: the trigger refuses when `app.command_id` isn't set. Migrations run
-  as `lume_owner` and aren't logged: the trigger records and checks only `lume_app`'s writes.
+  as `lume_owner` and aren't logged: the trigger records and checks only writes in a session that
+  logged in as `lume_app`. That includes the rows a foreign key's cascade changes, which Postgres
+  runs as the table's owner. `lume_app` can add change rows, never change or delete them.
 - A command's row is kept 90 days, then deleted whole, with its result and its change rows, or sooner
   with its account (see `retention.md`). Deleting a row for retention also deletes its change rows.
 

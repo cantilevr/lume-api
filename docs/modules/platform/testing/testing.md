@@ -44,7 +44,7 @@ classDiagram
   FakeFileStore ..|> FileStore
   class TestModule {
     <<test sources>>
-    widget table, with account_id
+    widget and widget_part tables, with account_id
     TestEvent, TestListener
     TestJobs
     Recorder, Locking, FixtureCommand
@@ -96,7 +96,10 @@ classDiagram
   `FixtureCommand.logUnlessRunning`: when no command is running, it logs a fresh command that wasn't
   claimed, through `CommandLog.written`, so the write runs inside a command, as every write to a
   customer table must. `Widgets.addOutsideCommand` skips it, for the test that such a write fails.
-  `CommandRows.changes` reads an account's `command_change` rows.
+  `widget_part` belongs to a widget, deleted with it by a cascading foreign key, for the trigger's
+  test of cascades; `Widgets.addParts` adds them.
+- `CommandRows.changes` reads an account's `command_change` rows; `rewriteChanges` runs a statement
+  against them as the app, for the test that it can't.
 - `TestUseCases` are the use cases the dispatcher's tests send: one in an account, a query, one
   outside any account, and one of a product (`cellar`). They're kept out of `TestModule`, so they
   aren't in the generated `openapi.json`.

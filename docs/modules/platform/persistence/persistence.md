@@ -59,9 +59,12 @@ erDiagram
 - `platform.record_change()` runs `after insert or update or delete`, for each row, on every customer
   table but `command` and `command_change`; `afterMigrate.sql` attaches it (see
   `patterns/tenancy.md`).
-- A write by any role but `lume_app`, such as a migration as `lume_owner`, passes unlogged.
-- A write by `lume_app` with no `app.command_id` set fails: a customer table is written only inside a
-  command.
+- It goes by `session_user`, the role that logged in, not `current_user`: Postgres runs a foreign
+  key's cascade as the table's owner, and a cascade is part of the statement that caused it.
+- A write in a session that didn't log in as `lume_app`, such as a migration as `lume_owner`,
+  passes unlogged.
+- A write in a `lume_app` session with no `app.command_id` set fails, a cascade's included: a
+  customer table is written only inside a command.
 - Otherwise it inserts one `command_change` row per row touched, an update that changed nothing
   included:
 
@@ -78,6 +81,11 @@ erDiagram
 - `command_change` points at its command by `(account_id, command_id)`, `on delete cascade`, so
   deleting a command takes its change rows with it. `command` is unique on `(account_id, id)` for
   it, and `command_change` is indexed on `(account_id, command_id)`.
+- `lume_app` may read and add change rows, never change or delete them: `afterMigrate.sql` revokes
+  `UPDATE` and `DELETE` on `command_change`. Deleting a command still takes its change rows, since
+  the cascade runs as the owner.
+- A change row holds the whole row, every column. A secret, such as a token's hash, is kept on a
+  table without `account_id`, which the trigger never sees.
 
 ## Migrations
 

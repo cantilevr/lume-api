@@ -33,6 +33,25 @@ class Widgets(
     }
 
     @Transactional
+    fun addParts(
+        @InAccount account: AccountId,
+        widget: UUID,
+        count: Int,
+    ): List<UUID> {
+        command.logUnlessRunning(account)
+        return List(count) {
+            val id = UUID.randomUUID()
+            db.execute(
+                "insert into test_module.widget_part (account_id, id, widget_id) values (?, ?, ?)",
+                account.value,
+                id,
+                widget,
+            )
+            id
+        }
+    }
+
+    @Transactional
     fun addOutsideCommand(
         @InAccount account: AccountId,
         name: String,
@@ -83,6 +102,11 @@ class Widgets(
         command.logUnlessRunning(account)
         return db.execute("update test_module.widget set account_id = ? where id = ?", to.value, id)
     }
+
+    @Transactional(readOnly = true)
+    fun countIn(
+        @InAccount account: AccountId,
+    ): Int = db.fetchSingle("select count(*) from test_module.widget").get(0, Int::class.java)
 
     @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
     fun countInNewTransaction(): Int =
