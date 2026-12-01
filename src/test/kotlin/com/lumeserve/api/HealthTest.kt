@@ -65,9 +65,21 @@ class HealthTest {
 
     @Nested
     @Import(UnreachableDatabase::class)
+    @TestPropertySource(properties = ["management.server.port=0"])
     inner class WithoutTheDatabase(
         client: RestTestClient,
+        @LocalManagementPort managementPort: Int,
     ) : WebTest(client) {
+        private val management = Http(managementPort)
+
+        @Test
+        fun `readiness answers DOWN when the database can't be reached`() {
+            val response = management.get("/actuator/health/readiness")
+
+            response.statusCode() shouldBe 503
+            response.body() shouldContain "\"status\":\"DOWN\""
+        }
+
         @Test
         fun `health answers DOWN when the database can't be reached`() {
             client

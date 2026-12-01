@@ -1,5 +1,7 @@
 package com.lumeserve.api.platform.observability
 
+import io.micrometer.core.instrument.Meter
+import io.micrometer.core.instrument.config.MeterFilter
 import io.micrometer.observation.ObservationPredicate
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -13,6 +15,21 @@ class ObservabilityConfig {
             context !is ServerRequestObservationContext ||
                 context.carrier?.requestURI?.let(Machinery::isAddress) != true
         }
+
+    @Bean
+    fun useCaseWithoutErrorTag(): MeterFilter =
+        object : MeterFilter {
+            override fun map(id: Meter.Id): Meter.Id =
+                if (id.name == UseCaseObservations.NAME) {
+                    id.replaceTags(id.tags.filter { it.key != ERROR_TAG })
+                } else {
+                    id
+                }
+        }
+
+    private companion object {
+        const val ERROR_TAG = "error"
+    }
 }
 
 object Machinery {

@@ -33,8 +33,8 @@ classDiagram
 - Each SQL statement is a span, made by datasource-micrometer's proxy around the `DataSource`, for
   statements only (`jdbc.includes: QUERY`), and without parameter values, its default.
 - `UseCaseObservations` wraps each use case in a Micrometer observation, `lume.use_case`, named
-  after it, which makes both the use case's span and its timing metric, and puts its `use_case` and
-  `account_id` in the log context.
+  after it, which makes both the use case's span and its timing metric (tagged with its outcome, see
+  `metrics.md`), and puts its `use_case` and `account_id` in the log context.
 - `Jobs` starts each run in a span of its own, with no parent, straight from the `Tracer`, so a run
   is a trace of its own. Not an observation, which would add a second timer beside `lume.job.run`.
 - `EventPublisher.header()` writes the current span's `traceparent` into the header. `Listening`
