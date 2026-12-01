@@ -1,0 +1,73 @@
+package com.lumeserve.api.platform.testing.fixtures.module
+
+import com.lumeserve.api.platform.command.InAccount
+import com.lumeserve.api.platform.error.Refused
+import com.lumeserve.api.platform.error.TryLater
+import com.lumeserve.api.shared.AccountId
+import org.jooq.DSLContext
+import org.springframework.boot.test.context.TestComponent
+import org.springframework.transaction.annotation.Transactional
+import java.time.Duration
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
+
+@TestComponent
+class Recorder(
+    private val db: DSLContext,
+) {
+    private val runs = ConcurrentHashMap<String, AtomicInteger>()
+
+    fun run(name: String): Int = runs.computeIfAbsent(name) { AtomicInteger() }.incrementAndGet()
+
+    fun runsOf(name: String): Int = runs[name]?.get() ?: 0
+
+    @Transactional
+    fun write(
+        @InAccount account: AccountId,
+        name: String,
+        ending: Ending,
+    ): String? {
+        insert(account, name)
+        when (ending) {
+            Ending.COMMITS -> Unit
+            Ending.REFUSES -> throw Refused("fixture.widget.refused", mapOf("name" to name))
+            Ending.TRIES_LATER -> throw TryLater("fixture.widget.busy", Duration.ofSeconds(2))
+            Ending.FAILS -> error("the fixture fails after writing")
+        }
+        return db
+            .fetchSingle("select current_setting('app.command_id', true)")
+            .get(0, String::class.java)
+    }
+
+    @Transactional
+    fun writeAround(
+        @InAccount account: AccountId,
+        name: String,
+        inside: () -> Unit,
+    ) {
+        insert(account, name)
+        inside()
+    }
+
+    @Suppress("UnusedParameter")
+    @Transactional(readOnly = true)
+    fun widgets(
+        @InAccount account: AccountId,
+        name: String,
+    ): Int = db.fetchCount(db.selectOne().from("test_module.widget").where("name = ?", name))
+
+    private fun insert(
+        account: AccountId,
+        name: String,
+    ) {
+        db.execute(
+            "insert into test_module.widget (account_id, id, name) values (?, ?, ?)",
+            account.value,
+            UUID.randomUUID(),
+            name,
+        )
+    }
+
+    enum class Ending { COMMITS, REFUSES, TRIES_LATER, FAILS }
+}

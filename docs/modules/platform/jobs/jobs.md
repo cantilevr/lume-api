@@ -19,8 +19,10 @@ classDiagram
 ```
 
 - A job is a method in a module's `adapter/job/`, with `@Scheduled` and ShedLock's
-  `@SchedulerLock`. Its body is only the work: it sends commands through the dispatcher. The lock's
-  name is the job's name, in its metrics and logs.
+  `@SchedulerLock`. Its body is only the work: a module's job sends commands through the dispatcher;
+  `platform`'s jobs keep its own tables (events, the command log) directly, since they're the
+  machinery commands run on, not an account's data. The lock's name is the job's name, in its metrics
+  and logs.
 - `Jobs` is an aspect around every `@SchedulerLock` method. It binds `CurrentCall` around the body:
   `SystemActor`, no command id, and the clock's now as `occurredAt`. The body's commands are checked
   like anyone's, so System needs each one's permission. It also times the run and keeps its last
@@ -47,7 +49,7 @@ classDiagram
 |---|---|---|---|
 | Delete dead links | `identity` | Daily | Links used, cancelled or expired over a day ago |
 | Delete ended sessions | `identity` | Daily | Sessions ended over 30 days ago |
-| Clear results | `platform` | Hourly | Command results over 24 hours old, and claims left running over an hour with nothing written, account by account |
+| Delete old commands | `platform` | Daily | Command log rows over 90 days old, with their results, account by account. It sends no command |
 | Retry events | `platform` | Every minute | Undelivered events that are due |
 | Delete delivered events | `platform` | Daily | Events delivered over 90 days ago |
 | Delete unused files | `account` | Daily | Logos no account points to, for over a day |

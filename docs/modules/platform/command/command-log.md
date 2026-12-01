@@ -4,21 +4,45 @@
 classDiagram
   class CommandLog {
     <<interface>>
-    +claim(id, name, actor, account, occurredAt, hash) Claim
-    +logUnclaimed(id, name, actor, account, occurredAt)
-    +markWritten(id)
-    +finish(id, result)
-    +release(id)
+    +claim(account, entry, hash) Claim
+    +written(account, command)
+    +finish(account, id, run, answer)
+    +deleteOld(account, before) Int
   }
   class Claim {
     <<sealed>>
-    New
+    New(run)
     Running
     Written
     Done(result)
+    Reused
+  }
+  class LogEntry {
+    +CommandId id
+    +String name
+    +String actorKind
+    +PersonId? person
+    +Instant occurredAt
+    +Instant receivedAt
+  }
+  class RunningCommand {
+    <<scoped value>>
+    +LogEntry entry
+    +RunId? run
+  }
+  class RunId {
+    <<value class>>
+    +UUID value
   }
   class JooqCommandLog
   JooqCommandLog ..|> CommandLog
+  class CommandWrites {
+    <<aspect>>
+    +markWritten()
+  }
+  class DeleteOldCommands {
+    <<job>>
+  }
   class InAccount {
     <<annotation>>
   }
@@ -32,25 +56,104 @@ classDiagram
   InAccountAspect ..> InAccount : reads the annotated argument
   InAccountAspect ..> OutsideAccount : opens the transaction outside any account
   InAccountAspect ..> LumeTransactionManager : hands it the account
-  LumeTransactionManager ..> CurrentCall
-  LumeTransactionManager ..> CommandLog
+  CommandWrites ..> RunningCommand
+  CommandWrites ..> CommandLog : marks written
+  DeleteOldCommands ..> CommandLog
+  DeleteOldCommands ..> AccountDirectory : account by account
 ```
 
 - A `@Transactional` service method takes its account as a parameter marked `@InAccount`.
   `InAccountAspect` runs just before the transaction opens and hands that account to the transaction
-  manager. A test fails on a `@Transactional` method without exactly one `@InAccount` parameter,
-  unless it's marked `@OutsideAccount`.
+  manager, which sets `app.account_id` and nothing else. A test fails on a `@Transactional` method
+  without exactly one `@InAccount` parameter, unless it's marked `@OutsideAccount`, and on a class
+  that is `@Transactional` as a whole. Transactions are only ever opened by `@Transactional`: a test
+  fails on `TransactionTemplate` outside `platform`.
 - The account handed over serves the one transaction that method opens. A transaction opened
-  further in, such as a `REQUIRES_NEW` method's or one started in code, takes its account from its
-  own method; without one, it reads no account, and fails as `tenancy.md` says.
+  further in, such as a `REQUIRES_NEW` method's, takes its account from its own method; without one,
+  it reads no account, and fails as `tenancy.md` says.
 - A method that would join a transaction already open in a different account fails before it runs,
   so a call can never act on one account while its signature names another.
 - The `@InAccount` parameter must be an `AccountId`; any other type fails on the method's first call.
-- `claim` takes over a claim left running for over a minute in one statement (`update ... where state
-  = 'running' and claimed_at < now() - interval '1 minute'`). If it changes a row, this retry runs the
-  command; if not, the retry gets the normal answer. Two racing retries can't both win.
-- As each transaction opens, `LumeTransactionManager` sets `app.account_id` and `app.command_id`, and
-  marks the claim written or logs an unclaimed command under that account.
+
+## A command's row
+
+A command has one row in `platform.command`, under its account and the standard policy, written in
+three steps, each committed on its own:
+
+1. **The claim.** Before the use case runs, `claim` inserts the row, `running`, with the request's
+   hash, the database's time as `claimed_at`, and a fresh `RunId`, in its own transaction:
+   `insert ... on conflict (id) do nothing`, then, if nothing was inserted, a select of the row by
+   its id. Nothing else changes. The row is how every other request with the same id sees that the
+   command is taken.
+2. **The change.** The use case's one writing transaction makes its changes and marks the row
+   `written`, in that same transaction, so the two commit together or not at all.
+3. **The answer.** The dispatcher stores the result on the row, `done`, with `finish`. A refusal is
+   an answer like any other, and is stored the same way, except `TryLater` (a 429 or 503), which
+   says to try again: it leaves the row running, as a crash does. Any other failure leaves it
+   running too, and writes nothing, so a retry takes it over after a minute.
+
+- `claim` answers from the row it finds:
+
+  | It finds | `claim` answers |
+  |---|---|
+  | No row: it inserts one | `New(run)` |
+  | A row in another account: the insert conflicts, and the select finds nothing, since the policy hides the row | `Reused` |
+  | A row with another hash | `Reused` |
+  | `running`, claimed under a minute ago | `Running` |
+  | `running`, claimed over a minute ago | `New(run)`, having taken it over |
+  | `written` | `Written` |
+  | `done` | `Done(result)` |
+
+- A takeover is one statement, which gives the row a new run: `update ... set run = ?, claimed_at =
+  now() where id = ? and state = 'running' and claimed_at < now() - interval '1 minute'`. If it
+  changes the row, this retry runs the command; if not, another retry won it, and this one is
+  answered `Running`. Two racing retries can't both win.
+- A run that was taken over can't write: marking the row `written`, and `finish`, both match on the
+  row's `run`, so the old run's transaction fails and rolls back. Its outside work, done before its
+  write, may already have happened twice; that needs the run to hang for over a minute, and is
+  accepted.
+- `command.id` is unique across every account, not within one as `tenancy.md` has it: it's the
+  client's key, and a conflict on a hidden row is how another account's use of it is seen. A
+  conflict whose row has gone by the select, deleted at 90 days in between, is answered `Reused`
+  too; it needs a retry 90 days late, and is accepted.
+- `finish` stores the answer where the row has the command's `run`. If the row exists under another
+  run, it was taken over, and `finish` fails. If there's no row at all, the account was purged by
+  the command itself (see `patterns/retention.md`), and there's nothing to store.
+
+## Marking the row written
+
+- The dispatcher binds `RunningCommand` only around the use case's `execute`, so `claim` and
+  `finish` never meet `CommandWrites`.
+- `CommandWrites` is an aspect just inside the transaction interceptor. Its order is
+  `LOWEST_PRECEDENCE`, and the interceptor's is set one before it with
+  `@EnableTransactionManagement(order = ...)`; `InAccountAspect` stays first, outside the
+  transaction.
+- Before a `@Transactional` method runs, when a `RunningCommand` is bound, the method has just begun
+  a new transaction, it isn't read-only, and it's in an account, `CommandWrites` calls `written`,
+  through the normal `DSLContext`:
+  1. it sets `app.command_id` for the transaction;
+  2. for a claimed command, it marks its row `written`, where the row is `running` with the command's
+     `run`, and fails if no row matches;
+  3. for a command that wasn't claimed, it inserts the row, `written`, with no hash and no run. It
+     stays `written`: there's no result to store.
+- A method that joins an outer transaction isn't new, so it's skipped. A second writing transaction
+  in one command (a `REQUIRES_NEW`, or a second service call) finds the row already `written` and
+  fails, which enforces one writing transaction per command. A read in a command must be
+  `readOnly = true`, or it counts as the writing transaction and the real write fails; that fails
+  every time, so the use case's first test shows it.
+- A test checks the order: a use case that refuses after its write leaves the row `running` until
+  the dispatcher stores the refusal, so the mark was rolled back with the change.
+
+## Keeping the log
+
+- A row is kept 90 days from its `received_at`, which every row has, then deleted whole, with its
+  result. Seven days is the longest a command can
+  wait offline before it's sent (see `patterns/offline.md`), so every retry finds its row.
+- `DeleteOldCommands`, `platform`'s daily job, goes account by account through
+  `AccountDirectory.openAccounts()`, and calls `deleteOld` for each, in its own transaction in that
+  account. It's the log's own upkeep, so it sends no command; a command that deleted the log would
+  log itself.
+- A row left `running` by a crash that was never retried stays until its 90 days are up, harmlessly.
 
 ## Locks
 

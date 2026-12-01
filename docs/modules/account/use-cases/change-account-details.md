@@ -81,7 +81,8 @@ sequenceDiagram
   D->>UC: execute(command)
   UC->>St: changeDetails(account, version, name, whatsapp)
   St->>TM: open the transaction, in that account
-  TM->>DB: set app.account_id and app.command_id, mark the claim written
+  TM->>DB: set app.account_id
+  St->>DB: CommandWrites sets app.command_id, marks the row written
   St->>Repo: find(account)
   alt no such account
     St-->>Ctl: NotFound, and the transaction rolls back

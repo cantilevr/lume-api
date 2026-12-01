@@ -10,7 +10,8 @@ holds every query to it.
 - Foreign keys between them include `account_id`, so a row can never point to another account's row.
 - Indexes start with `account_id`.
 - Unique constraints include `account_id`, unless something is deliberately unique across lume, such
-  as a Cellar seller's public address.
+  as a Cellar seller's public address, or a command's id, the client's key (see
+  `modules/platform/command/command-log.md`).
 - A product's data stays while the account is open, even when the product is turned off, and comes
   back when it's turned on again. It's deleted with the account.
 

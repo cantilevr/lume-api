@@ -128,6 +128,34 @@ object StructuralRules {
             .filterNot { it.hasAnnotationWithName("Sends") }
             .map { "${it.path}: ${it.name}" }
 
+    fun transactionsWithoutOneAccount(scope: KoScope): List<String> {
+        val methods =
+            scope
+                .functions(includeNested = true, includeLocal = false)
+                .filter { it.hasAnnotationWithName("Transactional") }
+                .filterNot { it.hasAnnotationWithName("OutsideAccount") }
+                .filter { function ->
+                    function.parameters.count { it.hasAnnotationWithName("InAccount") } != 1
+                }.map { "${it.path}: ${it.name}" }
+        val classes =
+            scope
+                .classes(includeNested = true)
+                .filter { it.hasAnnotationWithName("Transactional") }
+                .map { "${it.path}: ${it.name} is @Transactional as a whole" }
+        return methods + classes
+    }
+
+    fun transactionTemplatesOutsidePlatform(scope: KoScope): List<String> =
+        scope.files
+            .filterNot { it.packagee?.name?.startsWith("$ROOT.platform") == true }
+            .flatMap { file ->
+                file.imports
+                    .filter {
+                        it.name ==
+                            "org.springframework.transaction.support.TransactionTemplate"
+                    }.map { "${file.path} imports ${it.name}" }
+            }
+
     private fun jooqOwner(import: String): String? = jooqImport.find(import)?.groupValues?.get(1)
 
     private fun moduleOf(file: KoFileDeclaration): String? =

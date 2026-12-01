@@ -6,7 +6,8 @@ What is deleted, when, and how, without leaving copies behind.
 
 - A cleanup is a job: an adapter in `adapter/job/` of the module that owns the data. On its schedule,
   it sends a command through the `Dispatcher`, account by account, as the System actor, which holds
-  only the permissions jobs need.
+  only the permissions jobs need. `platform`'s own tables, its events and the command log, are kept
+  by `platform`'s jobs directly (see `modules/platform/jobs/jobs.md`).
 - Each job takes a lock in Postgres before running (ShedLock), so it runs once even while two copies
   of the API overlap during a deploy.
 - A command that deletes for retention, or to erase someone's data on request, also deletes every
@@ -21,9 +22,8 @@ written with that module. The API's own data:
 
 | What | Kept |
 |---|---|
-| The command log | While the account is open |
-| A command's result | 24 hours |
-| A claim left running | Taken over by a retry after 1 minute; deleted after an hour |
+| The command log, with each command's result | 90 days, then deleted whole, account by account |
+| A claim left running | Taken over by a retry after 1 minute; deleted with the log after 90 days |
 | Delivered events | 90 days |
 | Undelivered events | Until delivered |
 | Magic links | A day after being used, cancelled or expired |

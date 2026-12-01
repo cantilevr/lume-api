@@ -63,7 +63,8 @@ sequenceDiagram
   D->>UC: execute(command)
   UC->>St: turnOff(account, product)
   St->>TM: open the transaction, in that account
-  TM->>DB: set app.account_id and app.command_id, mark the claim written
+  TM->>DB: set app.account_id
+  St->>DB: CommandWrites sets app.command_id, marks the row written
   St->>Repo: find(account)
   alt no such account
     St-->>Ctl: NotFound, account.account.not_found, and the transaction rolls back

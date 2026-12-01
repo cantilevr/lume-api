@@ -69,7 +69,8 @@ classDiagram
   refused with a 400, `command.occurred_at.invalid`. `CallFilter` writes these problems itself, as
   `ProblemHandler` would, with the request's path as `instance`, since a filter's failures don't
   reach it. A missing key is refused later,
-  by the dispatcher, when a command that names its account has none.
+  by the dispatcher, when a command that names its account has none and its actor isn't the
+  `SystemActor`; for System, a job's command, the dispatcher makes one.
 - Until `identity` declares its chains, `platform`'s fallback chain lets every request through with
   no actor: no CSRF, sessions, login or headers. It's a bean only while no module declares a
   `SecurityFilterChain`. Spring Boot's generated user is turned off.

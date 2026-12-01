@@ -14,6 +14,7 @@ classDiagram
   class Invalid {
     +List~FieldError~ errors
   }
+  class Malformed
   class NotFound
   class NotAllowed
   class Conflict {
@@ -24,6 +25,7 @@ classDiagram
   }
   Refusal <|-- Refused
   Refusal <|-- Invalid
+  Refusal <|-- Malformed
   Refusal <|-- NotFound
   Refusal <|-- NotAllowed
   Refusal <|-- Conflict
@@ -60,6 +62,7 @@ classDiagram
 |---|---|
 | `Refused` | 422, with its code |
 | `Invalid` | 422, `request.invalid`, with an entry per field |
+| `Malformed` | 400, with its code: a request the machinery can't act on, such as a change without its `Idempotency-Key` |
 | `NotFound` | 404 |
 | `NotAllowed` | 403 |
 | `Conflict` | 409, with `Retry-After` when it carries a retry time |
@@ -108,7 +111,7 @@ Declared in `PlatformErrors`, with no prefix. Every endpoint can answer with the
 | 405 | `request.method_not_allowed` | The path exists, but not with that method |
 | 409 | `conflict.stale` | The version moved on |
 | 409 | `command.in_progress` | The same command is still running, with `Retry-After` |
-| 409 | `command.already_done` | Done, but its result was lost |
+| 409 | `command.already_done` | Done, but its result was lost, or no longer reads |
 | 415 | `request.unsupported_type` | A body that isn't JSON |
 | 422 | `request.invalid` | Field errors |
 | In `errors` | `request.field.malformed` | A field of the wrong type, or missing, in a 400 |
