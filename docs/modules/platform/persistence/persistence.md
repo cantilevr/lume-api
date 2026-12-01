@@ -9,15 +9,19 @@ erDiagram
     uuid id PK "the Idempotency-Key, or one the dispatcher made"
     uuid account_id
     text name "the use case's permission name"
-    text actor_kind
+    text actor_kind "anonymous, person, admin or system"
     uuid person_id "when a person acted"
     timestamptz occurred_at
     timestamptz received_at
     uuid caused_by "the command whose event started it, or none"
-    bytea request_hash "none when not claimed"
+  }
+  COMMAND_CLAIM {
+    uuid id PK "the command's id"
+    uuid account_id "checked by the dispatcher, not by a policy"
+    bytea request_hash
     text state "running, written or done"
-    timestamptz claimed_at
-    jsonb result "cleared after 24 hours"
+    timestamptz claimed_at "the database's time"
+    jsonb result "until the claim is cleared"
   }
   COMMAND_CHANGE {
     uuid id PK
@@ -46,7 +50,8 @@ erDiagram
 
 | Table | Notes |
 |---|---|
-| `command`, `command_change` | Customer tables: the standard policy, by `account_id` |
+| `command`, `command_change` | Customer tables: the standard policy, by `account_id`. `command` is the log: a row per command that wrote, kept while the account is open |
+| `command_claim` | Idempotency: a row per claimed command, deleted by Clear results within a day. It carries `account_id` but no policy, the one table that does (see `patterns/tenancy.md`); only the dispatcher's claim reads it, by id, checking the account and the hash |
 | `event_publication` | Spring Modulith's registry, in its own shape. No `account_id`; on the list of tables that belong to no account. An event's account is in its header, inside `serialized_event` |
 | `shedlock` | ShedLock's locks for jobs. No `account_id`; on the same list |
 

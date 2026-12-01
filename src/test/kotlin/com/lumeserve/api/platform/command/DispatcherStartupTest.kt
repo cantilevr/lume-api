@@ -6,11 +6,15 @@ import com.lumeserve.api.platform.security.NoProductGate
 import com.lumeserve.api.platform.testing.fixtures.module.TestCommand
 import com.lumeserve.api.platform.testing.fixtures.module.TestPermissions
 import com.lumeserve.api.platform.testing.fixtures.module.TestUseCase
+import com.lumeserve.api.shared.AccountId
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.support.StaticListableBeanFactory
+import tools.jackson.databind.json.JsonMapper
+import java.sql.Connection
+import java.time.Clock
 
 class DispatcherStartupTest {
     @Test
@@ -38,12 +42,41 @@ class DispatcherStartupTest {
     }
 
     private fun dispatcherOf(useCases: ObjectProvider<UseCase<*, *>>) =
-        Dispatcher(useCases, DenyingPermissionGate(), NoProductGate())
+        Dispatcher(
+            useCases,
+            DenyingPermissionGate(),
+            NoProductGate(),
+            UnusedLog,
+            CommandJson(JsonMapper()),
+            Clock.systemUTC(),
+        )
 
     private fun provider(vararg useCases: UseCase<*, *>): ObjectProvider<UseCase<*, *>> {
         val factory = StaticListableBeanFactory()
         useCases.forEachIndexed { index, useCase -> factory.addBean("useCase$index", useCase) }
         return factory.getBeanProvider(UseCase::class.java)
+    }
+
+    private object UnusedLog : CommandLog {
+        override fun claim(
+            account: AccountId,
+            id: CommandId,
+            hash: ByteArray,
+        ): Claim = error("never claimed")
+
+        override fun log(
+            connection: Connection,
+            entry: LogEntry,
+        ) = error("never logged")
+
+        override fun finish(
+            id: CommandId,
+            result: String,
+        ) = error("never finished")
+
+        override fun release(id: CommandId) = error("never released")
+
+        override fun clearResults() = error("never cleared")
     }
 
     private class AnotherTestUseCase : CommandUseCase<TestCommand, CurrentCall> {

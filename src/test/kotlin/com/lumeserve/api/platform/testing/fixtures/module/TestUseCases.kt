@@ -19,6 +19,9 @@ import org.springframework.context.annotation.Import
     TestQueryUseCase::class,
     TestOutsideUseCase::class,
     TestProductUseCase::class,
+    CountedUseCase::class,
+    CountedOutsideUseCase::class,
+    Recorder::class,
 )
 class TestUseCases
 
@@ -27,6 +30,8 @@ object TestPermissions {
     val WIDGETS_READ = Permission(Module.ACCOUNT, "widgets", "read")
     val WIDGETS_COUNT_ALL = Permission(Module.ACCOUNT, "widgets", "count-all")
     val WINES_ADD = Permission(Module.CELLAR, "wines", "add")
+    val WIDGETS_COUNT = Permission(Module.ACCOUNT, "widgets", "count")
+    val WIDGETS_COUNT_OUTSIDE = Permission(Module.ACCOUNT, "widgets", "count-outside")
 }
 
 data class TestCommand(
@@ -72,4 +77,52 @@ class TestProductUseCase : CommandUseCase<TestProductCommand, CurrentCall> {
     override val permission = TestPermissions.WINES_ADD
 
     override fun execute(input: TestProductCommand): CurrentCall = CurrentCall.get()
+}
+
+data class CountedCommand(
+    override val account: AccountId,
+    val name: String,
+    val writes: Boolean = true,
+    val refuses: Boolean = false,
+) : Command<Counted>,
+    ForAccount
+
+data class CountedOutsideCommand(
+    val name: String,
+) : Command<Int>
+
+data class Counted(
+    val runs: Int,
+    val commandIdSeen: String?,
+)
+
+@TestComponent
+class CountedUseCase(
+    private val recorder: Recorder,
+) : CommandUseCase<CountedCommand, Counted> {
+    override val permission = TestPermissions.WIDGETS_COUNT
+
+    override fun execute(input: CountedCommand): Counted {
+        val runs = recorder.run(input.name)
+        val seen =
+            if (input.writes) {
+                recorder.write(
+                    input.account,
+                    input.name,
+                    input.refuses,
+                )
+            } else {
+                null
+            }
+        return Counted(runs, seen)
+    }
+}
+
+@TestComponent
+class CountedOutsideUseCase(
+    private val recorder: Recorder,
+) : CommandUseCase<CountedOutsideCommand, Int> {
+    override val permission = TestPermissions.WIDGETS_COUNT_OUTSIDE
+
+    override fun execute(input: CountedOutsideCommand): Int = recorder.run(input.name)
 }

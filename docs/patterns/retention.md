@@ -22,7 +22,7 @@ written with that module. The API's own data:
 | What | Kept |
 |---|---|
 | The command log | While the account is open |
-| A command's result | 24 hours |
+| A command's claim, with its result | 24 hours, then deleted by Clear results, across every account |
 | A claim left running | Taken over by a retry after 1 minute; deleted after an hour |
 | Delivered events | 90 days |
 | Undelivered events | Until delivered |
@@ -48,7 +48,8 @@ stateDiagram-v2
   Reopening brings everything back as it was.
 - After 30 days, `account`'s job purges it as System, in one transaction:
   1. every row with its `account_id`, in every schema, children before parents;
-  2. its command log, and its events, found by the `accountId` in their header;
+  2. its command log, its claims (by their `account_id`, since they have no policy), and its
+     events, found by the `accountId` in their header;
   3. the account itself;
   4. the people left with no membership in any account, with their sessions and links.
 - Backups age out 7 days later.

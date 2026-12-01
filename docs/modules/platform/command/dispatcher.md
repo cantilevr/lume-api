@@ -40,7 +40,9 @@ classDiagram
   Dispatcher ..> PermissionGate : see security
   Dispatcher ..> ProductGate : see security
   Dispatcher ..> ForAccount : reads the account
-  Dispatcher ..> CommandLog : claims
+  Dispatcher ..> CommandLog : claims, finishes, releases
+  Dispatcher ..> CommandJson : hashes, stores and reads results
+  Dispatcher ..> RunningCommand : binds around the use case
 ```
 
 - A command or query object implements `Command<R>` or `Query<R>`, naming its result's type, and
@@ -57,7 +59,16 @@ classDiagram
   command type with no use case is a bug, answered 500.
 - `permissions` is every use case's permission, and `permissionOf(type)` the permission of the use
   case that takes a type, for the spec (see `web/openapi.md`).
+- After the checks, a command that names its account takes its id from `CurrentCall`. With none, the
+  dispatcher makes a UUIDv7 if the actor is the `SystemActor`, and otherwise refuses with a 400,
+  `request.idempotency_key.missing` (a `Malformed` refusal). A command that doesn't name its account
+  always runs under a fresh id, and isn't claimed.
 - Before claiming, the dispatcher hashes the command as built (its value types applied), written as
   JSON with its fields in alphabetical order, with its name, using SHA-256.
+- It answers from the claim (see `patterns/commands.md`, Idempotency): `New` runs the use case;
+  `Running` is a 409 `command.in_progress` with `Retry-After: 1`; `Written` a 409
+  `command.already_done`; `Reused` a 422 `command.id_reused`; `Done` the stored result.
+- It runs the use case inside a `RunningCommand`, so the writing transaction logs it (see
+  `command-log.md`). If the use case fails, it releases the claim; if it returns, it finishes it.
 - A finished command's result is stored as JSON. A retry reads it back as the use case's result type,
   so a retry's answer can't be told from the first.

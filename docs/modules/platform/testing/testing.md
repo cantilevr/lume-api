@@ -18,7 +18,7 @@ classDiagram
   }
   TestDatabase ..> TestPostgres
   class UseCaseTest {
-    +send(command, by Actor, occurredAt) R
+    +send(command, by Actor, occurredAt, commandId) R
     +ask(query, by Actor) R
   }
   class WebTest {
@@ -47,10 +47,12 @@ classDiagram
     widget table, with account_id
     TestEvent, TestListener
     TestJobs
+    Recorder, Locking
   }
   class TestUseCases {
     <<test sources>>
     TestCommand, TestQuery, TestOutsideCommand, TestProductCommand
+    CountedCommand, CountedOutsideCommand
     their use cases, under TestPermissions
   }
   class TestGates {
@@ -78,8 +80,15 @@ classDiagram
   changes anything.
 - `UseCaseTest` starts the Spring context, with `TestUseCases`. `send` and `ask` bind `CurrentCall`
   to the given actor, `by`, as `CallFilter` would, and go through the real dispatcher. `send` takes
-  the moment too, now by default. Each test takes the dispatcher and the clock in its constructor and
-  passes them on.
+  the moment too, now by default, and the command id, as a client's `Idempotency-Key`: a fresh UUIDv7
+  by default, the same one to send a retry, or none to send without a key. Each test takes the
+  dispatcher and the clock in its constructor and passes them on.
+- `CountedCommand` counts its runs in `Recorder` by name, and writes a widget in its account in one
+  transaction, answering the `app.command_id` it saw; it can write nothing, or refuse after writing.
+  `CountedOutsideCommand` counts without naming an account. The command log's tests send them.
+- `CommandRows` reads a command's log row in its account, and reads, ages, sets or deletes a claim,
+  for the command log's tests. `Locking` holds a `TransactionLocks` lock in a transaction until the
+  test releases it.
 - `TestUseCases` are the use cases the dispatcher's tests send: one in an account, a query, one
   outside any account, and one of a product (`cellar`). They're kept out of `TestModule`, so they
   aren't in the generated `openapi.json`.

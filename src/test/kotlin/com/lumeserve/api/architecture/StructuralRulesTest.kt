@@ -45,6 +45,10 @@ class StructuralRulesTest {
                     "every endpoint names the command or query it sends",
                     StructuralRules::endpointsNotNamingWhatTheySend,
                 ),
+                Rule(
+                    "a transaction has exactly one @InAccount parameter, unless @OutsideAccount",
+                    StructuralRules::transactionsWithoutOneAccount,
+                ),
             )
     }
 }

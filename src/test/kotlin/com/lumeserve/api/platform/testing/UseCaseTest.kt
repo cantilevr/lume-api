@@ -1,6 +1,7 @@
 package com.lumeserve.api.platform.testing
 
 import com.lumeserve.api.platform.command.Command
+import com.lumeserve.api.platform.command.CommandId
 import com.lumeserve.api.platform.command.Dispatcher
 import com.lumeserve.api.platform.command.Query
 import com.lumeserve.api.platform.security.Actor
@@ -23,7 +24,8 @@ class UseCaseTest(
         command: Command<R>,
         by: Actor,
         occurredAt: Instant = clock.instant(),
-    ): R = CurrentCall(by, null, occurredAt).around { dispatcher.send(command) }
+        commandId: CommandId? = CommandId.new(clock),
+    ): R = CurrentCall(by, commandId, occurredAt).around { dispatcher.send(command) }
 
     fun <R> ask(
         query: Query<R>,

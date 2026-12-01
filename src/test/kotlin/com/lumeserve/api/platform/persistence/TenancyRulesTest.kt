@@ -13,6 +13,7 @@ class TenancyRulesTest(
     private val db: DSLContext,
 ) {
     private val belongingToNoAccount = setOf("platform.shedlock")
+    private val withAccountButNoPolicy = setOf("platform.command_claim")
 
     @Test
     fun `every table with account_id has in_account and never an empty account_id`() {
@@ -23,6 +24,7 @@ class TenancyRulesTest(
                 join pg_namespace n on n.oid = c.relnamespace
                 join pg_attribute a on a.attrelid = c.oid and a.attname = 'account_id'
             where $OURS and c.relkind in ('r', 'p')
+                and n.nspname || '.' || c.relname <> all(?)
                 and (not c.relrowsecurity
                     or not a.attnotnull
                     or not exists (
@@ -33,6 +35,7 @@ class TenancyRulesTest(
                             and pg_get_expr(p.polwithcheck, p.polrelid) = $STANDARD
                     ))
             """,
+            withAccountButNoPolicy.toTypedArray(),
         ).shouldBeEmpty()
     }
 
@@ -112,8 +115,25 @@ class TenancyRulesTest(
         ).shouldBeEmpty()
     }
 
-    private fun names(sql: String): Set<String> =
-        db.fetch(sql.trimIndent()).map { it.get(0, String::class.java) }.toSet()
+    @Test
+    fun `a table with account_id but no policy has none at all, and is only the claims`() {
+        names(
+            """
+            select n.nspname || '.' || c.relname
+            from pg_class c
+                join pg_namespace n on n.oid = c.relnamespace
+            where n.nspname || '.' || c.relname = any(?)
+                and (c.relrowsecurity or exists (select from pg_policy p where p.polrelid = c.oid))
+            """,
+            withAccountButNoPolicy.toTypedArray(),
+        ).shouldBeEmpty()
+    }
+
+    private fun names(
+        sql: String,
+        vararg bindings: Any,
+    ): Set<String> =
+        db.fetch(sql.trimIndent(), *bindings).map { it.get(0, String::class.java) }.toSet()
 
     private companion object {
         const val STANDARD =

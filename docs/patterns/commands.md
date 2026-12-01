@@ -17,21 +17,21 @@ sequenceDiagram
   App->>Ctl: a request that changes something, with its Idempotency-Key
   Ctl->>D: send(command)
   D->>D: check the permission, the product, and that the account is open
-  D->>DB: claim the command id, marked running, in its own transaction
+  D->>DB: claim the command id, marked running, in command_claim, in its own transaction
   alt the id was already claimed
     D-->>App: the stored result, or a 409
   end
   D->>UC: execute(command)
   UC->>UC: calls to outside services, if any, with no transaction
   UC->>S: the one writing call
-  S->>DB: begin, set app.account_id and app.command_id, mark the command written
+  S->>DB: begin, set app.account_id and app.command_id, log the command, mark its claim written
   S->>DB: load, then save where the version matches
   DB->>DB: the trigger copies each changed row into command_change
   S->>DB: publish events into the registry
   S->>DB: commit
   S-->>UC: result
   UC-->>D: result
-  D->>DB: store the result, marked done
+  D->>DB: store the result in the claim, marked done
   D-->>App: the result
 ```
 
@@ -64,15 +64,17 @@ sequenceDiagram
   the commit.
 - A query's service reads in a read-only transaction.
 - As each transaction opens, it sets `app.account_id` to the account the service was given. For a
-  command, it also sets `app.command_id` and marks the command written, in the same transaction. A
-  command that wasn't claimed gets its log entry there, under that account.
+  command's writing transaction in an account, it also sets `app.command_id` and writes the command's
+  log entry, under that account, and marks its claim written if it was claimed, in the same
+  transaction.
 
 ## The command log
 
 | Table | Holds |
 |---|---|
-| `command` | The id, which is the `Idempotency-Key`; the name; the actor (kind, person, device); the account and venue; when it happened (see `offline.md`) and when it was received; the command whose event caused it, if any; a hash of the request; its state; its result |
+| `command` | The log: the id, which is the `Idempotency-Key`; the name; the actor (kind, person, device); the account and venue; when it happened (see `offline.md`) and when it was received; the command whose event caused it, if any |
 | `command_change` | The command's id, the table, the row's id, and the row before and after, as JSON |
+| `command_claim` | Idempotency: the id, the account, a hash of the request, the claim's state and when it was made, and the result. Belongs to no account (see `tenancy.md`), and is cleared within a day |
 
 - A command is claimed if it names its account, and logged whenever it writes to one, whatever
   started it.
@@ -89,17 +91,20 @@ sequenceDiagram
 - A write outside a command fails: the trigger refuses when `app.command_id` isn't set. Migrations run
   as `lume_owner` and aren't logged.
 - The log is kept while the account is open, and deleted with it. Deleting a row for retention also
-  deletes its change rows (see `retention.md`). A command's result is cleared after 24 hours.
+  deletes its change rows (see `retention.md`). A command's claim, with its result, is cleared after
+  24 hours.
 
 ## Idempotency
 
 - Every request that changes something carries an `Idempotency-Key`: a UUIDv7 the client makes when
   the person acts, and reuses on every retry. The generated client does this itself (see `openapi.md`).
   A request without one is refused with a 400, `request.idempotency_key.missing`.
+- A job's command has no key: when the actor is the `SystemActor` and no id is bound, the dispatcher
+  makes a UUIDv7 for it. Any other actor without one is refused as above.
 - A command started by a listener takes its id from the event and the listener, so an event delivered
   twice runs its command once.
 - The request's hash is taken over the command as parsed, written out in a fixed form. The same key
-  with a different request is refused with a 422, `command.id_reused`.
+  with a different request, or in another account, is refused with a 422, `command.id_reused`.
 ```mermaid
 stateDiagram-v2
   [*] --> Running: the dispatcher claims the id
@@ -121,6 +126,8 @@ stateDiagram-v2
   | Running | A 409, `command.in_progress`, with `Retry-After: 1` |
   | Written, with no result: the API stopped in between | A 409, `command.already_done`; the app reloads |
   | Running for over a minute, with nothing written | A new run |
+  | Cleared, and the command is in the log | A 409, `command.already_done` |
+  | Cleared, and the command never wrote | A new run |
 
 - If the use case fails, the claim is removed, so a retry can run.
 

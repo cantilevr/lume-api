@@ -74,12 +74,19 @@ holds every query to it.
   `identity`'s own migration gives it `across_accounts`, `for select using (true)`. Reads see every
   row; writes stay in the account. `platform` never names it: the exception is written where the
   table is.
+- `platform.command_claim` is the one table with `account_id` and no policy. It holds idempotency,
+  not the account's history: a claim, and for a day the result its command answered. It's swept
+  across every account by Clear results, which a policy would forbid. Only the dispatcher's claim
+  reads it, by the command's id, and refuses a claim whose account or hash differs from the
+  command's. `afterMigrate.sql` skips it by name, and `TenancyRulesTest` lists it, so the exception
+  is visible and can't spread.
 - Views are created with `security_invoker`, and functions never use `SECURITY DEFINER`, so neither
   runs past the policies. There are no materialized views: one is filled as its owner, past every
   policy, and holds every account's rows.
 - A test against the migrated database fails when:
   - a table with `account_id` lacks `in_account` for every command, has another policy that isn't
-    `FOR SELECT`, or allows an empty `account_id`;
+    `FOR SELECT`, or allows an empty `account_id`, unless it's on the list of tables with
+    `account_id` and no policy, which holds only `command_claim`, and has none at all;
   - a table without `account_id` is missing from the list of tables that belong to no account, such
     as `person` and `session`;
   - a view lacks `security_invoker`, a materialized view exists, or a function uses

@@ -47,7 +47,7 @@ classDiagram
 |---|---|---|---|
 | Delete dead links | `identity` | Daily | Links used, cancelled or expired over a day ago |
 | Delete ended sessions | `identity` | Daily | Sessions ended over 30 days ago |
-| Clear results | `platform` | Hourly | Command results over 24 hours old, and claims left running over an hour with nothing written, account by account |
+| Clear results | `platform` | Hourly | Claims done or written over 24 hours ago, with their results, and claims left running over an hour, in one statement across every account. It sends no command (see `command/command-log.md`) |
 | Retry events | `platform` | Every minute | Undelivered events that are due |
 | Delete delivered events | `platform` | Daily | Events delivered over 90 days ago |
 | Delete unused files | `account` | Daily | Logos no account points to, for over a day |

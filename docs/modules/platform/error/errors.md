@@ -14,6 +14,7 @@ classDiagram
   class Invalid {
     +List~FieldError~ errors
   }
+  class Malformed
   class NotFound
   class NotAllowed
   class Conflict {
@@ -24,6 +25,7 @@ classDiagram
   }
   Refusal <|-- Refused
   Refusal <|-- Invalid
+  Refusal <|-- Malformed
   Refusal <|-- NotFound
   Refusal <|-- NotAllowed
   Refusal <|-- Conflict
@@ -60,6 +62,7 @@ classDiagram
 |---|---|
 | `Refused` | 422, with its code |
 | `Invalid` | 422, `request.invalid`, with an entry per field |
+| `Malformed` | 400, with its code: a request the machinery can't act on, such as a change without its `Idempotency-Key` |
 | `NotFound` | 404 |
 | `NotAllowed` | 403 |
 | `Conflict` | 409, with `Retry-After` when it carries a retry time |

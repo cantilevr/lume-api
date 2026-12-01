@@ -15,6 +15,7 @@ begin
             join pg_attribute a on a.attrelid = c.oid and a.attname = 'account_id' and not a.attisdropped
         where n.nspname = '${flyway:defaultSchema}'
             and c.relkind in ('r', 'p')
+            and (n.nspname, c.relname) <> ('platform', 'command_claim')
             and not exists (select from pg_policy p where p.polrelid = c.oid and p.polname = 'in_account')
     loop
         execute format('alter table %I.%I enable row level security', '${flyway:defaultSchema}', t.relname);

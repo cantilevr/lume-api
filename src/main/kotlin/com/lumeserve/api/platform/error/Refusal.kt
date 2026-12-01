@@ -16,6 +16,11 @@ class Invalid(
     val errors: List<FieldError>,
 ) : Refusal(ErrorCode(PlatformErrors.REQUEST_INVALID), emptyMap())
 
+class Malformed(
+    code: String,
+    params: Map<String, Any?> = emptyMap(),
+) : Refusal(ErrorCode(code), params)
+
 class NotFound(
     code: String,
     params: Map<String, Any?> = emptyMap(),
