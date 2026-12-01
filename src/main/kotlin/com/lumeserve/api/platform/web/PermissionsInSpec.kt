@@ -1,6 +1,6 @@
 package com.lumeserve.api.platform.web
 
-import com.lumeserve.api.platform.command.Dispatcher
+import com.lumeserve.api.platform.command.UseCaseRoutes
 import io.swagger.v3.oas.models.media.StringSchema
 import io.swagger.v3.oas.models.security.SecurityRequirement
 import io.swagger.v3.oas.models.security.SecurityScheme
@@ -12,11 +12,11 @@ import org.springframework.context.annotation.Configuration
 @Configuration
 class PermissionsInSpec {
     @Bean
-    fun operationPermissions(dispatcher: Dispatcher): OperationCustomizer =
+    fun operationPermissions(routes: UseCaseRoutes): OperationCustomizer =
         OperationCustomizer { operation, handler ->
             handler.getMethodAnnotation(Sends::class.java)?.let { sends ->
                 val permission =
-                    checkNotNull(dispatcher.permissionOf(sends.input.java)) {
+                    checkNotNull(routes.permissionOf(sends.input.java)) {
                         "${handler.method} sends ${sends.input.qualifiedName}, which no use case takes"
                     }
                 operation.addSecurityItem(SecurityRequirement().addList(SESSION, permission.key))
@@ -25,13 +25,13 @@ class PermissionsInSpec {
         }
 
     @Bean
-    fun permissionSchema(dispatcher: Dispatcher): OpenApiCustomizer =
+    fun permissionSchema(routes: UseCaseRoutes): OpenApiCustomizer =
         OpenApiCustomizer { openApi ->
             openApi.components
                 .addSecuritySchemes(SESSION, sessionScheme())
                 .addSchemas(
                     PERMISSION,
-                    StringSchema()._enum(dispatcher.permissions.map { it.key }.sorted()),
+                    StringSchema()._enum(routes.permissions.map { it.key }.sorted()),
                 )
         }
 
