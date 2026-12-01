@@ -8,7 +8,7 @@ What the API measures, and how Grafana Cloud gets it: Alloy reads the API's Prom
 | Address | Port | Reachable from | Shows |
 |---|---|---|---|
 | `/health` | The API's public port, 8080 | Anyone, through the load balancer | `UP` or `DOWN` only. It checks the database, waiting at most the pool's 5-second connection timeout |
-| `/actuator/prometheus`, and Actuator's other endpoints | The management port, 8081 | Inside the cluster only. The load balancer never routes to it | Everything |
+| `/actuator/prometheus` | The management port, 8081 | Inside the cluster only. The load balancer never routes to it | Every metric. Actuator exposes nothing else but health |
 | `/actuator/health/liveness`, `/actuator/health/readiness` | The management port, 8081 | The cluster's probes | Liveness: the app is running. Readiness: it can reach the database and has migrated |
 
 ## Names and tags
@@ -49,8 +49,7 @@ Not measured: business figures, such as sign-ins or accounts created.
 Grafana Cloud's free tier holds 10,000 series. To stay well under it:
 
 - Tags take values only from closed sets: routes, use cases, outcomes, listeners, jobs, services.
-  `MetricTagGuard`, a `MeterFilter` in `platform`, refuses any tag named like an id: ending in `_id`.
-  Which account or command was slow is for traces and logs, which carry the ids.
+  `MetricTagGuard`, a `MeterFilter` in `platform`, refuses any tag named like an id: ending in `_id`, `.id`, `-id` or `Id`. Which account or command was slow is for traces and logs, which carry the ids.
 - No histograms: a timer shows its count, sum and max.
 
 ## What each alert reads

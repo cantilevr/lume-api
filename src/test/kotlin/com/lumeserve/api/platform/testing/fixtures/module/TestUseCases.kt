@@ -23,6 +23,7 @@ import org.springframework.context.annotation.Import
     CountedUseCase::class,
     CountedOutsideUseCase::class,
     ContextSeenUseCase::class,
+    FailingUseCase::class,
     Recorder::class,
 )
 class TestUseCases
@@ -35,6 +36,7 @@ object TestPermissions {
     val WIDGETS_COUNT = Permission(Module.ACCOUNT, "widgets", "count")
     val WIDGETS_COUNT_OUTSIDE = Permission(Module.ACCOUNT, "widgets", "count-outside")
     val WIDGETS_LOOK = Permission(Module.ACCOUNT, "widgets", "look")
+    val WIDGETS_BREAK = Permission(Module.ACCOUNT, "widgets", "break")
 }
 
 data class TestCommand(
@@ -150,4 +152,16 @@ class ContextSeenUseCase : CommandUseCase<ContextSeenCommand, Map<String, String
 
     override fun execute(input: ContextSeenCommand): Map<String, String> =
         MDC.getCopyOfContextMap().orEmpty()
+}
+
+data class FailingQuery(
+    override val account: AccountId,
+) : Query<Unit>,
+    ForAccount
+
+@TestComponent
+class FailingUseCase : QueryUseCase<FailingQuery, Unit> {
+    override val permission = TestPermissions.WIDGETS_BREAK
+
+    override fun execute(input: FailingQuery): Unit = error("the use case broke")
 }

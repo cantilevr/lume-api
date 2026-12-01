@@ -52,7 +52,7 @@ classDiagram
   class TestUseCases {
     <<test sources>>
     TestCommand, TestQuery, TestOutsideCommand, TestProductCommand
-    CountedCommand, CountedOutsideCommand, ContextSeenCommand
+    CountedCommand, CountedOutsideCommand, ContextSeenCommand, FailingQuery
     their use cases, under TestPermissions
   }
   class TestGates {

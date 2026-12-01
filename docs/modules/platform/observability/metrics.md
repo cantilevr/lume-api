@@ -15,16 +15,35 @@ classDiagram
   }
   class Listening
   class OutsideCalls
-  class UseCaseObservations
+  class UseCaseObservations {
+    +around(useCase, account, work) R
+  }
+  class ObservabilityConfig {
+    +useCaseWithoutErrorTag() MeterFilter
+  }
   EventMetrics ..> MeterRegistry : registers lume.event.stuck
   Jobs ..> MeterRegistry : lume.job.run, lume.job.last_success
   Listening ..> MeterRegistry : lume.event.delivery
   OutsideCalls ..> MeterRegistry : lume.outside.call
   UseCaseObservations ..> ObservationRegistry : lume.use_case
+  MetricTagGuard ..> MeterRegistry : filters every meter
+  ObservabilityConfig ..> MeterRegistry : drops error from lume.use_case
 ```
 
-- `MetricTagGuard` fails at startup when any meter declares a tag ending in `_id`, so the mistake
-  never reaches production.
+- `MetricTagGuard` fails at startup when any meter declares a tag named like an id: ending in `_id`,
+  `.id`, `-id` or `Id`, so the mistake never reaches production. A meter made on first use, such as a
+  timer, fails that first use instead, which the tests reach. Should one slip past them, the call that
+  made the meter fails: a use case answers 500 even after its command committed, and its span is never
+  ended, since the metrics handler throws before the tracing handler stops.
+- `UseCaseObservations` tags `lume.use_case` with `outcome`: `done` when the use case returns,
+  `refused` when it throws a `Refusal`, `failed` when it throws anything else. Both throws still mark
+  the span as an error.
+- Micrometer adds an `error` tag, the exception's class name, to every observation's timer.
+  `ObservabilityConfig`'s `useCaseWithoutErrorTag` removes it from `lume.use_case`: `outcome` says
+  the same, and each exception class would add series.
+- `/actuator/prometheus` and the health endpoints are the only Actuator endpoints exposed, on the
+  management port. Readiness checks `readinessState` and `db`; Flyway migrates before the app is
+  ready, and a failed migration stops it.
 - `EventMetrics` counts, per listener, the registry's events that have failed 10 times or more, with
   one query each time Alloy reads the address.
 - `Jobs` keeps each job's last success in memory, in epoch seconds, set to the API's start time when

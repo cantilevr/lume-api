@@ -46,6 +46,7 @@ dependencies {
     implementation(libs.shedlock.provider.jdbc.template)
     implementation(libs.spring.boot.micrometer.tracing.opentelemetry)
     implementation(libs.micrometer.tracing.bridge.otel)
+    implementation(libs.micrometer.registry.prometheus)
     implementation(libs.opentelemetry.exporter.otlp)
     implementation(libs.datasource.micrometer.spring.boot)
     implementation(libs.sentry.spring.boot.starter)
