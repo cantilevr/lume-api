@@ -15,6 +15,7 @@ import java.util.concurrent.atomic.AtomicInteger
 @TestComponent
 class Recorder(
     private val db: DSLContext,
+    private val command: FixtureCommand,
 ) {
     private val runs = ConcurrentHashMap<String, AtomicInteger>()
 
@@ -46,6 +47,7 @@ class Recorder(
         name: String,
         inside: () -> Unit,
     ) {
+        command.logUnlessRunning(account)
         insert(account, name)
         inside()
     }

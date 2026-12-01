@@ -1,0 +1,108 @@
+package com.lumeserve.api.platform.persistence
+
+import com.lumeserve.api.platform.command.CommandId
+import com.lumeserve.api.platform.command.LogEntry
+import com.lumeserve.api.platform.command.RunningCommand
+import com.lumeserve.api.platform.testing.fixtures.CommandRows
+import com.lumeserve.api.platform.testing.fixtures.TestDatabase
+import com.lumeserve.api.platform.testing.fixtures.TestPostgres
+import com.lumeserve.api.platform.testing.fixtures.module.Widgets
+import com.lumeserve.api.shared.AccountId
+import io.kotest.assertions.throwables.shouldThrowAny
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import org.junit.jupiter.api.Test
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.context.annotation.Import
+import tools.jackson.databind.json.JsonMapper
+import java.sql.DriverManager
+import java.time.Clock
+import java.util.UUID
+
+@SpringBootTest
+@Import(TestDatabase::class, CommandRows::class)
+class HistoryTriggerTest(
+    private val widgets: Widgets,
+    private val rows: CommandRows,
+) {
+    private val clock = Clock.systemUTC()
+    private val json = JsonMapper()
+
+    @Test
+    fun `each insert, update and delete is recorded with the command that made it`() {
+        // given
+        val account = anAccount()
+        val adding = CommandId.new(clock)
+        val renaming = CommandId.new(clock)
+        val removing = CommandId.new(clock)
+
+        // when
+        val id = inCommand(adding) { widgets.add(account, "first") }
+        inCommand(renaming) { widgets.rename(account, id, "second") }
+        inCommand(removing) { widgets.remove(account, id) }
+
+        // then
+        val changes = rows.changes(account)
+        changes.map { it.command } shouldBe listOf(adding, renaming, removing)
+        changes.map { it.table }.distinct() shouldBe listOf("test_module.widget")
+        changes.map { it.row }.distinct() shouldBe listOf(id)
+        changes.map { nameIn(it.before) to nameIn(it.after) } shouldBe
+            listOf(null to "first", "first" to "second", "second" to null)
+    }
+
+    @Test
+    fun `a write outside a command fails`() {
+        // given
+        val account = anAccount()
+
+        // when
+        val refused = shouldThrowAny { widgets.addOutsideCommand(account, "outside") }
+
+        // then
+        refused.reason shouldContain "written outside a command"
+        rows.changes(account).shouldBeEmpty()
+    }
+
+    @Test
+    fun `a write as the owner, as a migration makes, passes unrecorded`() {
+        // given
+        val account = anAccount()
+        val id = UUID.randomUUID()
+
+        // when
+        DriverManager
+            .getConnection(TestPostgres.container.jdbcUrl, TestPostgres.OWNER, TestPostgres.OWNER)
+            .use { connection ->
+                connection
+                    .prepareStatement(
+                        "insert into test_module.widget (account_id, id, name) values (?, ?, ?)",
+                    ).use {
+                        it.setObject(1, account.value)
+                        it.setObject(2, id)
+                        it.setString(3, "migrated")
+                        it.executeUpdate()
+                    }
+            }
+
+        // then
+        widgets.nameOf(account, id) shouldBe "migrated"
+        rows.changes(account).shouldBeEmpty()
+    }
+
+    private fun <R> inCommand(
+        id: CommandId,
+        write: () -> R,
+    ): R {
+        val now = clock.instant()
+        val entry = LogEntry(id, "account:widgets:add", "system", null, now, now)
+        return RunningCommand(entry, run = null).around(write)
+    }
+
+    private fun nameIn(row: String?) = row?.let { json.readTree(it).get("name").asString() }
+
+    private fun anAccount() = AccountId(UUID.randomUUID())
+
+    private val Throwable.reason: String
+        get() = generateSequence(this) { it.cause }.last().message.orEmpty()
+}

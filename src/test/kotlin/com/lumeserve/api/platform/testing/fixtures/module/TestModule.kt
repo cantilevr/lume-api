@@ -4,5 +4,5 @@ import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Import
 
 @TestConfiguration(proxyBeanMethods = false)
-@Import(TestModuleMigration::class, Widgets::class, NestedWidgets::class)
+@Import(TestModuleMigration::class, FixtureCommand::class, Widgets::class, NestedWidgets::class)
 class TestModule
