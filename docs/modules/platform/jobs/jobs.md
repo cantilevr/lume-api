@@ -19,9 +19,10 @@ classDiagram
 ```
 
 - A job is a method in a module's `adapter/job/`, with `@Scheduled` and ShedLock's
-  `@SchedulerLock`. Its body is only the work: it sends commands through the dispatcher. The one
-  exception is `platform`'s Delete old commands, the command log's own upkeep (see
-  `command/command-log.md`). The lock's name is the job's name, in its metrics and logs.
+  `@SchedulerLock`. Its body is only the work: a module's job sends commands through the dispatcher;
+  `platform`'s jobs keep its own tables (events, the command log) directly, since they're the
+  machinery commands run on, not an account's data. The lock's name is the job's name, in its metrics
+  and logs.
 - `Jobs` is an aspect around every `@SchedulerLock` method. It binds `CurrentCall` around the body:
   `SystemActor`, no command id, and the clock's now as `occurredAt`. The body's commands are checked
   like anyone's, so System needs each one's permission. It also times the run and keeps its last
