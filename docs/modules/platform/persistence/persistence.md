@@ -9,15 +9,16 @@ erDiagram
     uuid id PK "the Idempotency-Key, or one the dispatcher made"
     uuid account_id
     text name "the use case's permission name"
-    text actor_kind
+    text actor_kind "anonymous, person, admin or system"
     uuid person_id "when a person acted"
     timestamptz occurred_at
     timestamptz received_at
     uuid caused_by "the command whose event started it, or none"
     bytea request_hash "none when not claimed"
+    uuid run "the run that holds it, none when not claimed"
     text state "running, written or done"
-    timestamptz claimed_at
-    jsonb result "cleared after 24 hours"
+    timestamptz claimed_at "the database's time"
+    jsonb result "the answer: a result or a refusal"
   }
   COMMAND_CHANGE {
     uuid id PK
@@ -46,7 +47,7 @@ erDiagram
 
 | Table | Notes |
 |---|---|
-| `command`, `command_change` | Customer tables: the standard policy, by `account_id` |
+| `command`, `command_change` | Customer tables: the standard policy, by `account_id`. `command` is the log: a row per command, claimed or written, deleted whole after 90 days by Delete old commands (see `command/command-log.md`) |
 | `event_publication` | Spring Modulith's registry, in its own shape. No `account_id`; on the list of tables that belong to no account. An event's account is in its header, inside `serialized_event` |
 | `shedlock` | ShedLock's locks for jobs. No `account_id`; on the same list |
 

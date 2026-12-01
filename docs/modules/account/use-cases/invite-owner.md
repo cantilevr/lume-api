@@ -111,7 +111,8 @@ sequenceDiagram
   end
   UC->>St: invite(the account or a new id, the command)
   St->>TM: open the transaction, in that account
-  TM->>DB: set app.account_id and app.command_id, log the command
+  TM->>DB: set app.account_id
+  St->>DB: CommandWrites sets app.command_id, writes the row
   St->>DB: locks.lock(INVITE_EMAIL, email), held until commit
   St->>Id: accountOwnedBy(email), again
   alt it now owns an account this run didn't expect

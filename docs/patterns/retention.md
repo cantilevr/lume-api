@@ -21,9 +21,8 @@ written with that module. The API's own data:
 
 | What | Kept |
 |---|---|
-| The command log | While the account is open |
-| A command's result | 24 hours |
-| A claim left running | Taken over by a retry after 1 minute; deleted after an hour |
+| The command log, with each command's result | 90 days, then deleted whole, account by account |
+| A claim left running | Taken over by a retry after 1 minute; deleted with the log after 90 days |
 | Delivered events | 90 days |
 | Undelivered events | Until delivered |
 | Magic links | A day after being used, cancelled or expired |

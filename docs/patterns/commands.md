@@ -64,8 +64,9 @@ sequenceDiagram
   the commit.
 - A query's service reads in a read-only transaction.
 - As each transaction opens, it sets `app.account_id` to the account the service was given. For a
-  command, it also sets `app.command_id` and marks the command written, in the same transaction. A
-  command that wasn't claimed gets its log entry there, under that account.
+  command's writing transaction, it also sets `app.command_id` and marks the command's row written,
+  in the same transaction. A command that wasn't claimed gets its row there, under that account. A
+  second writing transaction in one command fails.
 
 ## The command log
 
@@ -74,12 +75,12 @@ sequenceDiagram
 | `command` | The id, which is the `Idempotency-Key`; the name; the actor (kind, person, device); the account and venue; when it happened (see `offline.md`) and when it was received; the command whose event caused it, if any; a hash of the request; its state; its result |
 | `command_change` | The command's id, the table, the row's id, and the row before and after, as JSON |
 
-- A command is claimed if it names its account, and logged whenever it writes to one, whatever
-  started it.
-- A command that doesn't name its account isn't claimed, and its `Idempotency-Key` is ignored, so a
-  retry runs it again. It's only made this way when running twice is harmless. The invite is one: it
-  finds or creates its account, and is logged under it when its writing transaction opens; a retry
-  sends a fresh link.
+- A command that names its account is claimed: its row is written before its use case runs, so the
+  log holds it whether or not it writes, whatever started it.
+- A command that doesn't name its account isn't claimed, and its `Idempotency-Key` is ignored: it runs
+  under a fresh id, so a retry runs it again. It's only made this way when running twice is harmless.
+  The invite is one: it finds or creates its account, and is logged under it when its writing
+  transaction opens; a retry sends a fresh link.
 - A command that never writes to an account, such as signing in, leaves no log entry; the identity
   tables keep when it happened.
 - A command is logged under its use case's permission name, such as `identity:invites:issue`. Once
@@ -88,8 +89,8 @@ sequenceDiagram
   Every customer table has a single `id` primary key, a UUIDv7, so a change always names its row.
 - A write outside a command fails: the trigger refuses when `app.command_id` isn't set. Migrations run
   as `lume_owner` and aren't logged.
-- The log is kept while the account is open, and deleted with it. Deleting a row for retention also
-  deletes its change rows (see `retention.md`). A command's result is cleared after 24 hours.
+- A command's row is kept 90 days, then deleted whole, with its result and its change rows, or sooner
+  with its account (see `retention.md`). Deleting a row for retention also deletes its change rows.
 
 ## Idempotency
 
@@ -98,31 +99,39 @@ sequenceDiagram
   A request without one is refused with a 400, `request.idempotency_key.missing`.
 - A command started by a listener takes its id from the event and the listener, so an event delivered
   twice runs its command once.
+- A job's command has no key: when the actor is the `SystemActor` and no id is bound, the dispatcher
+  makes a UUIDv7 for it. Any other actor without one is refused as above.
 - The request's hash is taken over the command as parsed, written out in a fixed form. The same key
-  with a different request is refused with a 422, `command.id_reused`.
+  with a different request, or in another account, is refused with a 422, `command.id_reused`.
 ```mermaid
 stateDiagram-v2
   [*] --> Running: the dispatcher claims the id
   Running --> Written: the writing transaction commits
   Written --> Done: the dispatcher stores the result
-  Running --> [*]: the use case fails, and the claim is removed
+  Running --> Done: the use case refuses, and the refusal is stored
   Running --> Running: a minute passes with nothing written, and a retry runs it again
+  Done --> [*]: 90 days pass
   note right of Running: a retry gets 409 command.in_progress
   note right of Written: a retry gets 409 command.already_done
-  note right of Done: a retry gets the stored result
+  note right of Done: a retry gets the stored answer
 ```
 
 - Before the use case runs, the dispatcher claims the id, committed on its own. A retry gets an
-  answer from the claim:
+  answer from the row:
 
-  | The claim is | The retry gets |
+  | The row is | The retry gets |
   |---|---|
-  | Done | The stored result |
+  | Done | The stored answer: the result, or the refusal |
   | Running | A 409, `command.in_progress`, with `Retry-After: 1` |
   | Written, with no result: the API stopped in between | A 409, `command.already_done`; the app reloads |
-  | Running for over a minute, with nothing written | A new run |
+  | Done, with a result that no longer reads as the use case's result type | A 409, `command.already_done` |
+  | Running for over a minute | A new run, which takes the row over |
+  | In another account, or with another request | A 422, `command.id_reused` |
 
-- If the use case fails, the claim is removed, so a retry can run.
+- A refusal is an answer: it's stored, and a retry gets the same refusal. A use case that crashes
+  leaves the row running, and a retry takes it over after a minute.
+- A row lives 90 days, longer than any offline command waits (see `offline.md`). A retry after
+  that runs the command again.
 
 ## Versions
 

@@ -40,7 +40,9 @@ classDiagram
   Dispatcher ..> PermissionGate : see security
   Dispatcher ..> ProductGate : see security
   Dispatcher ..> ForAccount : reads the account
-  Dispatcher ..> CommandLog : claims
+  Dispatcher ..> CommandLog : claims, finishes
+  Dispatcher ..> CommandJson : hashes, stores and reads answers
+  Dispatcher ..> RunningCommand : binds around the use case
 ```
 
 - A command or query object implements `Command<R>` or `Query<R>`, naming its result's type, and
@@ -57,7 +59,19 @@ classDiagram
   command type with no use case is a bug, answered 500.
 - `permissions` is every use case's permission, and `permissionOf(type)` the permission of the use
   case that takes a type, for the spec (see `web/openapi.md`).
+- After the checks, a command that names its account takes its id from `CurrentCall`. With none, the
+  dispatcher makes a UUIDv7 if the actor is the `SystemActor`, and otherwise refuses with a 400,
+  `request.idempotency_key.missing` (a `Malformed` refusal). A command that doesn't name its account
+  always runs under a fresh id, and isn't claimed.
 - Before claiming, the dispatcher hashes the command as built (its value types applied), written as
   JSON with its fields in alphabetical order, with its name, using SHA-256.
-- A finished command's result is stored as JSON. A retry reads it back as the use case's result type,
-  so a retry's answer can't be told from the first.
+- It answers from the claim (see `command-log.md`): `New` runs the use case; `Running` is a 409
+  `command.in_progress` with `Retry-After: 1`; `Written` a 409 `command.already_done`; `Reused` a 422
+  `command.id_reused`; `Done` the stored answer.
+- It runs the use case inside a `RunningCommand`, so its writing transaction marks the row (see
+  `command-log.md`). When the use case returns, or refuses, it stores the answer with `finish`. When
+  it fails any other way, it leaves the row running, for a retry to take over.
+- An answer is stored as JSON: a result, or a refusal with its code, params and field errors. A retry
+  reads a result back as the use case's result type, so a retry's answer can't be told from the
+  first; a stored refusal is thrown again. A result that no longer reads, after a deploy changed its
+  type, is answered as `command.already_done`.

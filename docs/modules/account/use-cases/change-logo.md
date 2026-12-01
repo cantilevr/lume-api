@@ -87,7 +87,8 @@ sequenceDiagram
   LF-->>UC: the final FileKey
   UC->>St: changeLogo(account, version, the final key)
   St->>TM: open the transaction, in that account
-  TM->>DB: set app.account_id and app.command_id, mark the claim written
+  TM->>DB: set app.account_id
+  St->>DB: CommandWrites sets app.command_id, marks the row written
   St->>Repo: find(account), compare versions
   St->>St: account.changeLogo(key)
   St->>Repo: update(account), raising the version
