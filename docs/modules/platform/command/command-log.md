@@ -119,7 +119,7 @@ classDiagram
   transaction. A read-only transaction, or one
   outside any account, is neither logged nor marked.
 - The row names the actor who caused the command (`causedBy`, else the actor) as `actor_kind`
-  (its `kind`) and `person_id`; `occurred_at` from `CurrentCall`; and
+  (`anonymous`, `person`, `admin` or `system`) and `person_id`; `occurred_at` from `CurrentCall`; and
   `received_at` from the clock. `caused_by` stays empty until events bring the causing command.
 - A command has one writing transaction: a second would write its log row again, and fails.
 - `JooqCommandLog` is reached by `LumeTransactionManager` through an `ObjectProvider`, since jOOQ's

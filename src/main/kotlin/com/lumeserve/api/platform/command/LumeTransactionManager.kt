@@ -1,7 +1,11 @@
 package com.lumeserve.api.platform.command
 
+import com.lumeserve.api.platform.security.Actor
+import com.lumeserve.api.platform.security.AdminActor
+import com.lumeserve.api.platform.security.AnonymousActor
 import com.lumeserve.api.platform.security.CurrentCall
 import com.lumeserve.api.platform.security.PersonActor
+import com.lumeserve.api.platform.security.SystemActor
 import com.lumeserve.api.shared.AccountId
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.jdbc.support.JdbcTransactionManager
@@ -81,13 +85,21 @@ class LumeTransactionManager(
             id = command.id,
             account = account,
             name = command.name,
-            actorKind = actor.kind,
+            actorKind = kindOf(actor),
             person = (actor as? PersonActor)?.person,
             occurredAt = call.occurredAt,
             receivedAt = clock.instant(),
             run = command.run,
         )
     }
+
+    private fun kindOf(actor: Actor): String =
+        when (actor) {
+            AnonymousActor -> "anonymous"
+            is PersonActor -> "person"
+            AdminActor -> "admin"
+            SystemActor -> "system"
+        }
 
     companion object {
         private val opened = ThreadLocal.withInitial { mutableListOf<TransactionAccount>() }
