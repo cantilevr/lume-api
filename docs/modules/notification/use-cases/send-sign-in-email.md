@@ -40,7 +40,7 @@ classDiagram
 ## Refusals
 
 None of its own. A failure fails the delivery, which is retried, 1, 2, 4, 8 minutes apart, then hourly,
-and reported after 10 failures.
+and reported as an error on the 10th failure.
 
 ## The flow
 

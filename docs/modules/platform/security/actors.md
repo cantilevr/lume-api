@@ -33,6 +33,7 @@ classDiagram
     +CommandId? commandId
     +Instant occurredAt
     +Actor? causedBy
+    +CommandId? causedByCommand
   }
   CurrentCall --> Actor
   class CallFilter {
@@ -48,8 +49,11 @@ classDiagram
 - `PersonActor` carries the session that made the request, so signing out ends exactly that one.
   `SessionId` lives here, in `platform.security`, beside the actors, since `platform` depends only on
   `shared`; `identity` uses it from here.
-- For a listener's command, `actor` is the `SystemActor`, which the permission check uses, and
-  `causedBy` is the actor who caused the event, which the log and event headers use.
+- For a listener's command, `actor` is the `SystemActor`, which the permission check uses,
+  `causedBy` is the actor who caused the event, which the log and event headers use, and
+  `causedByCommand` the command that published it, which the log records as `caused_by`.
+- An actor is written into an event's header as JSON with its `kind`: `anonymous`, `person`, `admin`
+  or `system`, as in the command log. Its permissions aren't written.
 - `own` is each kind's own permissions, listed in code. A person's roles add the rest, per account.
   Each list is empty until the modules that bring those use cases fill it.
 - `CurrentCall` is held in a Java `ScopedValue` (Java 25): bound around the work it belongs to,

@@ -36,6 +36,9 @@ erDiagram
     text serialized_event
     timestamptz publication_date
     timestamptz completion_date
+    text status "PUBLISHED, PROCESSING, COMPLETED, FAILED or RESUBMITTED"
+    int completion_attempts "attempts started, 1 when published"
+    timestamptz last_resubmission_date
   }
   SHEDLOCK {
     text name PK
@@ -48,7 +51,7 @@ erDiagram
 | Table | Notes |
 |---|---|
 | `command`, `command_change` | Customer tables: the standard policy, by `account_id`. `command` is the log: a row per command, claimed or written, deleted whole after 90 days by Delete old commands (see `command/command-log.md`) |
-| `event_publication` | Spring Modulith's registry, in its own shape. No `account_id`; on the list of tables that belong to no account. An event's account is in its header, inside `serialized_event` |
+| `event_publication` | Spring Modulith 2's registry, in its own shape: a row per event and listener (see `event/events.md`). No `account_id`; on the list of tables that belong to no account. An event's account is in its header, inside `serialized_event`. Beside Modulith's indexes, one on the listener and the header's `eventId`, by which `Listening` finds a delivery's attempt |
 | `shedlock` | ShedLock's locks for jobs. No `account_id`; on the same list |
 
 - The history trigger's function, and the helpers the policies use, are created by `platform`'s

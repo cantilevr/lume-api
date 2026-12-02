@@ -44,8 +44,11 @@ classDiagram
 - `/actuator/prometheus` and the health endpoints are the only Actuator endpoints exposed, on the
   management port. Readiness checks `readinessState` and `db`; Flyway migrates before the app is
   ready, and a failed migration stops it.
-- `EventMetrics` counts, per listener, the registry's events that have failed 10 times or more, with
-  one query each time Alloy reads the address.
+- `EventMetrics` registers `lume.event.stuck` at startup for every `@Listener` in the context, so a
+  listener with nothing stuck still has its series. Each gauge counts its listener's undelivered
+  events that have failed 10 times or more, with one query each time Alloy reads the address.
+- `Listening` tags `lume.event.delivery` with `outcome`: `handled` when the listener returns,
+  `skipped` when its command is refused (see `event/events.md`), `failed` when it throws.
 - `Jobs` keeps each job's last success in memory, in epoch seconds, set to the API's start time when
   it starts. A restart therefore never looks like a stopped job. It finds the jobs at startup from
   every `@SchedulerLock` method in the context, so a job that hasn't run yet still has its gauge.

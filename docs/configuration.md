@@ -24,6 +24,7 @@ from).
 | `sentry.dsn`, `sentry.environment` | Where errors go, and the environment's name | Terraform's Secret; `production` |
 | `sentry.release` | The image's git commit | `SENTRY_RELEASE`, set in the image |
 | `management.opentelemetry.tracing.export.otlp.endpoint` | Where traces go; unset, they go nowhere | Alloy, in the cluster, from LUME-77 |
+| `lume.events.retry-cron` | Retry events' schedule; unset, every minute. The tests set `-`, which turns it off, and run the job themselves | Not set |
 | `logging.structured.format.console` | `logstash` for JSON lines; unset, Spring's readable text | `logstash`, set in the image |
 
 In the end-to-end tests the files settings point at MinIO, the email at Mailpit, the admin key's hash
