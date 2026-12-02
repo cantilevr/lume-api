@@ -1,6 +1,7 @@
 package com.lumeserve.api.platform.jobs
 
 import com.lumeserve.api.platform.command.Dispatcher
+import com.lumeserve.api.platform.persistence.jooq.tables.references.SHEDLOCK
 import com.lumeserve.api.platform.testing.UseCaseTest
 import com.lumeserve.api.platform.testing.fixtures.module.TestJobs
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
@@ -13,7 +14,6 @@ import org.springframework.aop.framework.Advised
 import org.springframework.context.annotation.Import
 import java.time.Clock
 import java.time.Duration
-import java.time.OffsetDateTime
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -74,13 +74,10 @@ class JobLockTest(
             1
         val (lockedAt, lockUntil) =
             db
-                .fetchSingle(
-                    "select locked_at, lock_until from platform.shedlock where name = ?",
-                    TestJobs.DAILY,
-                ).let {
-                    it.get(0, OffsetDateTime::class.java) to
-                        it.get(1, OffsetDateTime::class.java)
-                }
+                .select(SHEDLOCK.LOCKED_AT, SHEDLOCK.LOCK_UNTIL)
+                .from(SHEDLOCK)
+                .where(SHEDLOCK.NAME.eq(TestJobs.DAILY))
+                .fetchSingle { (lockedAt, lockUntil) -> lockedAt to lockUntil }
         Duration.between(lockedAt, lockUntil) shouldBeGreaterThanOrEqualTo Duration.ofMinutes(1)
     }
 

@@ -2,6 +2,7 @@ package com.lumeserve.api.platform.persistence
 
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import com.lumeserve.api.platform.testing.fixtures.module.Widgets
+import com.lumeserve.api.platform.testing.fixtures.module.jooq.tables.references.WIDGET
 import com.lumeserve.api.shared.AccountId
 import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.matchers.shouldBe
@@ -99,7 +100,7 @@ class RowLevelSecurityTest(
         // when
         val refused =
             shouldThrowAny {
-                db.fetch("select * from test_module.widget")
+                db.selectFrom(WIDGET).fetch()
             }
 
         // then

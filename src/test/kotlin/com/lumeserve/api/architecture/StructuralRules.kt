@@ -7,7 +7,10 @@ import com.lemonappdev.konsist.api.declaration.KoFileDeclaration
 object StructuralRules {
     private const val ROOT = "com.lumeserve.api"
     private val jooqImport =
-        Regex("""^${Regex.escape(ROOT)}\.([a-z-]+)\.internal\.adapter\.persistence\.jooq(\..*)?$""")
+        Regex(
+            """^${Regex.escape(ROOT)}\.(?:([a-z-]+)\.internal\.adapter|(platform))""" +
+                """\.persistence\.jooq(\..*)?$""",
+        )
     private val coreForbidden =
         listOf("org.springframework.web.", "org.springframework.http.", "org.jooq.")
     private val systemClock =
@@ -156,7 +159,8 @@ object StructuralRules {
                     }.map { "${file.path} imports ${it.name}" }
             }
 
-    private fun jooqOwner(import: String): String? = jooqImport.find(import)?.groupValues?.get(1)
+    private fun jooqOwner(import: String): String? =
+        jooqImport.find(import)?.groupValues?.let { it[1].ifEmpty { it[2] } }
 
     private fun moduleOf(file: KoFileDeclaration): String? =
         file.packagee

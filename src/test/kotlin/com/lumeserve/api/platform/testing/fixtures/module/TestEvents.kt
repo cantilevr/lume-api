@@ -14,6 +14,7 @@ import com.lumeserve.api.platform.security.CurrentCall
 import com.lumeserve.api.platform.security.Permission
 import com.lumeserve.api.platform.testing.fixtures.EventBench
 import com.lumeserve.api.platform.testing.fixtures.EventRows
+import com.lumeserve.api.platform.testing.fixtures.module.jooq.tables.references.WIDGET
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Module
 import io.micrometer.tracing.TraceContext
@@ -73,12 +74,12 @@ class WidgetPublisher(
         name: String,
         rollsBack: Boolean,
     ): EventHeader {
-        db.execute(
-            "insert into test_module.widget (account_id, id, name) values (?, ?, ?)",
-            account.value,
-            UUID.randomUUID(),
-            name,
-        )
+        db
+            .insertInto(WIDGET)
+            .set(WIDGET.ACCOUNT_ID, account.value)
+            .set(WIDGET.ID, UUID.randomUUID())
+            .set(WIDGET.NAME, name)
+            .execute()
         val event = WidgetAdded(events.header(), name)
         events.publish(event)
         check(!rollsBack) { "the widget rolls back" }

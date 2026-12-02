@@ -1,11 +1,16 @@
 package com.lumeserve.api.platform.command
 
+import com.lumeserve.api.platform.persistence.jooq.tables.references.COMMAND
 import com.lumeserve.api.shared.AccountId
 import org.jooq.DSLContext
+import org.jooq.Field
+import org.jooq.JSONB
+import org.jooq.impl.DSL
+import org.jooq.impl.DSL.currentInstant
+import org.jooq.types.DayToSecond
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
-import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
 
 @Component
@@ -72,12 +77,13 @@ class JooqCommandLog(
             return
         }
         val marked =
-            db.execute(
-                "update platform.command set state = 'written' " +
-                    "where id = ? and run = ? and state = 'running'",
-                command.id.value,
-                run.value,
-            )
+            db
+                .update(COMMAND)
+                .set(COMMAND.STATE, WRITTEN)
+                .where(COMMAND.ID.eq(command.id.value))
+                .and(COMMAND.RUN.eq(run.value))
+                .and(COMMAND.STATE.eq(RUNNING))
+                .execute()
         check(marked == 1) {
             "${command.id} opened a writing transaction, but its row isn't running under $run: " +
                 "it was taken over, or this is its second writing transaction"
@@ -92,13 +98,13 @@ class JooqCommandLog(
         answer: String,
     ) {
         val stored =
-            db.execute(
-                "update platform.command set state = 'done', result = ?::jsonb " +
-                    "where id = ? and run = ?",
-                answer,
-                id.value,
-                run.value,
-            )
+            db
+                .update(COMMAND)
+                .set(COMMAND.STATE, DONE)
+                .set(COMMAND.RESULT, JSONB.jsonb(answer))
+                .where(COMMAND.ID.eq(id.value))
+                .and(COMMAND.RUN.eq(run.value))
+                .execute()
         check(stored == 1 || !exists(id)) { "$id was taken over from $run" }
     }
 
@@ -107,74 +113,71 @@ class JooqCommandLog(
         @InAccount account: AccountId,
         before: Instant,
     ): Int =
-        db.execute(
-            "delete from platform.command where received_at < ?::timestamptz",
-            before.inPostgres(),
-        )
+        db
+            .deleteFrom(COMMAND)
+            .where(COMMAND.RECEIVED_AT.lt(before.inPostgres()))
+            .execute()
 
     private fun insert(
         account: AccountId,
         entry: LogEntry,
         hash: ByteArray?,
         run: RunId?,
-    ): Int =
-        db.execute(
-            """
-            insert into platform.command
-                (id, account_id, name, actor_kind, person_id, occurred_at, received_at,
-                 caused_by, request_hash, run, state, claimed_at)
-            values (?, ?, ?, ?, ?, ?::timestamptz, ?::timestamptz, ?, ?, ?, ?,
-                    case when ?::uuid is null then null else now() end)
-            on conflict do nothing
-            """.trimIndent(),
-            entry.id.value,
-            account.value,
-            entry.name,
-            entry.actorKind,
-            entry.person?.value,
-            entry.occurredAt.inPostgres(),
-            entry.receivedAt.inPostgres(),
-            entry.causedBy?.value,
-            hash,
-            run?.value,
-            if (run == null) WRITTEN else RUNNING,
-            run?.value,
-        )
+    ): Int {
+        val claimedAt = if (run == null) DSL.castNull(COMMAND.CLAIMED_AT) else currentInstant()
+        return db
+            .insertInto(COMMAND)
+            .set(COMMAND.ID, entry.id.value)
+            .set(COMMAND.ACCOUNT_ID, account.value)
+            .set(COMMAND.NAME, entry.name)
+            .set(COMMAND.ACTOR_KIND, entry.actorKind)
+            .set(COMMAND.PERSON_ID, entry.person?.value)
+            .set(COMMAND.OCCURRED_AT, entry.occurredAt.inPostgres())
+            .set(COMMAND.RECEIVED_AT, entry.receivedAt.inPostgres())
+            .set(COMMAND.CAUSED_BY, entry.causedBy?.value)
+            .set(COMMAND.REQUEST_HASH, hash)
+            .set(COMMAND.RUN, run?.value)
+            .set(COMMAND.STATE, if (run == null) WRITTEN else RUNNING)
+            .set(COMMAND.CLAIMED_AT, claimedAt)
+            .onConflictDoNothing()
+            .execute()
+    }
 
     private fun rowOf(id: CommandId): Row? =
         db
-            .fetchOne(
-                """
-                select request_hash, state, result::text as answer,
-                    claimed_at < now() - interval '1 minute' as stale
-                from platform.command where id = ?
-                """.trimIndent(),
-                id.value,
-            )?.let {
+            .select(
+                COMMAND.REQUEST_HASH,
+                COMMAND.STATE,
+                COMMAND.RESULT,
+                DSL.field(COMMAND.CLAIMED_AT.lt(aMinuteAgo())),
+            ).from(COMMAND)
+            .where(COMMAND.ID.eq(id.value))
+            .fetchOne {
                 Row(
-                    it.get("request_hash", ByteArray::class.java),
-                    it.get("state", String::class.java),
-                    it.get("answer", String::class.java),
-                    it.get("stale", Boolean::class.java) == true,
+                    it.value1(),
+                    checkNotNull(it.value2()),
+                    it.value3()?.data(),
+                    it.value4() == true,
                 )
             }
 
     private fun takeOver(id: CommandId): RunId? {
         val run = RunId.new()
         val changed =
-            db.execute(
-                """
-                update platform.command set run = ?, claimed_at = now()
-                where id = ? and state = 'running' and claimed_at < now() - interval '1 minute'
-                """.trimIndent(),
-                run.value,
-                id.value,
-            )
+            db
+                .update(COMMAND)
+                .set(COMMAND.RUN, run.value)
+                .set(COMMAND.CLAIMED_AT, currentInstant())
+                .where(COMMAND.ID.eq(id.value))
+                .and(COMMAND.STATE.eq(RUNNING))
+                .and(COMMAND.CLAIMED_AT.lt(aMinuteAgo()))
+                .execute()
         return run.takeIf { changed == 1 }
     }
 
-    private fun exists(id: CommandId): Boolean =
-        db.fetchExists(db.selectOne().from("platform.command").where("id = ?", id.value))
+    private fun exists(id: CommandId): Boolean = db.fetchExists(COMMAND, COMMAND.ID.eq(id.value))
+
+    private fun aMinuteAgo(): Field<Instant?> = currentInstant().minus(DayToSecond(0, 0, 1))
 
     private class Row(
         val hash: ByteArray?,
@@ -190,4 +193,4 @@ class JooqCommandLog(
     }
 }
 
-private fun Instant.inPostgres() = truncatedTo(ChronoUnit.MICROS).atOffset(ZoneOffset.UTC)
+private fun Instant.inPostgres(): Instant = truncatedTo(ChronoUnit.MICROS)

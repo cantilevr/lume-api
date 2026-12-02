@@ -3,15 +3,19 @@ package com.lumeserve.api.platform.persistence
 import com.lumeserve.api.platform.command.CommandId
 import com.lumeserve.api.platform.command.LogEntry
 import com.lumeserve.api.platform.command.RunningCommand
+import com.lumeserve.api.platform.persistence.jooq.tables.references.COMMAND_CHANGE
 import com.lumeserve.api.platform.testing.fixtures.CommandRows
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import com.lumeserve.api.platform.testing.fixtures.TestPostgres
 import com.lumeserve.api.platform.testing.fixtures.module.Widgets
+import com.lumeserve.api.platform.testing.fixtures.module.jooq.tables.references.WIDGET
 import com.lumeserve.api.shared.AccountId
 import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import org.jooq.SQLDialect
+import org.jooq.impl.DSL
 import org.junit.jupiter.api.Test
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
@@ -78,13 +82,12 @@ class HistoryTriggerTest(
         // when
         val changing =
             shouldThrowAny {
-                rows.rewriteChanges(
-                    account,
-                    "update platform.command_change set after = null",
-                )
+                rows.rewriteChanges(account) {
+                    update(COMMAND_CHANGE).setNull(COMMAND_CHANGE.AFTER)
+                }
             }
         val deleting =
-            shouldThrowAny { rows.rewriteChanges(account, "delete from platform.command_change") }
+            shouldThrowAny { rows.rewriteChanges(account) { deleteFrom(COMMAND_CHANGE) } }
 
         // then
         changing.reason shouldContain "permission denied"
@@ -116,15 +119,13 @@ class HistoryTriggerTest(
         DriverManager
             .getConnection(TestPostgres.container.jdbcUrl, TestPostgres.OWNER, TestPostgres.OWNER)
             .use { connection ->
-                connection
-                    .prepareStatement(
-                        "insert into test_module.widget (account_id, id, name) values (?, ?, ?)",
-                    ).use {
-                        it.setObject(1, account.value)
-                        it.setObject(2, id)
-                        it.setString(3, "migrated")
-                        it.executeUpdate()
-                    }
+                DSL
+                    .using(connection, SQLDialect.POSTGRES)
+                    .insertInto(WIDGET)
+                    .set(WIDGET.ACCOUNT_ID, account.value)
+                    .set(WIDGET.ID, id)
+                    .set(WIDGET.NAME, "migrated")
+                    .execute()
             }
 
         // then

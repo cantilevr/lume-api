@@ -13,7 +13,7 @@ class TestModuleMigration(
         migrations.migrate(schema)
     }
 
-    private companion object {
+    companion object {
         val schema =
             Schema("test_module", "com/lumeserve/api/platform/testing/fixtures/module/migration")
     }

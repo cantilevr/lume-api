@@ -143,8 +143,8 @@ classDiagram
   customer table must. `Widgets.addOutsideCommand` skips it, for the test that such a write fails.
   `widget_part` belongs to a widget, deleted with it by a cascading foreign key, for the trigger's
   test of cascades; `Widgets.addParts` adds them.
-- `CommandRows.changes` reads an account's `command_change` rows; `rewriteChanges` runs a statement
-  against them as the app, for the test that it can't.
+- `CommandRows.changes` reads an account's `command_change` rows; `rewriteChanges` runs a jOOQ
+  statement against them as the app, for the test that it can't.
 - `TestUseCases` are the use cases the dispatcher's tests send: one in an account, a query, one
   outside any account, and one of a product (`cellar`). They're kept out of `TestModule`, so they
   aren't in the generated `openapi.json`.
@@ -171,7 +171,7 @@ classDiagram
 - `TestModule` is a module that exists only in `platform`'s test sources, in
   `platform.testing.fixtures.module`,
   with its own migration, run into the `test_module` schema by `TestModuleMigration`, through
-  `Migrations` like any module's. The
+  `Migrations` like any module's, and its jOOQ classes in `platform.testing.fixtures.module.jooq`. The
   machinery's tests run against it: the dispatcher, claims and idempotency, the gates, row-level
   security, the command log, event delivery, and jobs. `TestJobs` has `@SchedulerLock` methods with
   no `@Scheduled`, so they run only when a test calls them.

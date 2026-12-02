@@ -38,8 +38,9 @@ The API is one Spring Modulith application, made of modules:
   services, never its use cases. It never calls outside services, since it runs inside the caller's
   transaction.
 - Each module's tables are in its own Postgres schema, named after it. Foreign keys stay inside a
-  schema. jOOQ generates each schema's classes into its own module, and Konsist checks that no module
-  uses another's.
+  schema. jOOQ generates each schema's classes into its own module's `jooq/`, committed with the
+  migrations that make them (see `modules/platform/persistence/persistence.md`), and Konsist checks
+  that no module uses another's, or `platform`'s.
 
 ## Inside a module
 
@@ -64,7 +65,7 @@ The API is one Spring Modulith application, made of modules:
       event/               listeners for other modules' events
       job/                 jobs that run on a schedule
       persistence/         jOOQ, implementing the repositories
-        jooq/              the classes jOOQ generates from the module's schema
+        jooq/              the classes jOOQ generates from the module's schema, committed
         migration/         its Flyway migrations, as resources (afterMigrate.sql is platform's)
       <service>/           one per outside service, such as resend/
 ```
