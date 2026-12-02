@@ -62,5 +62,6 @@ The exact versions are set when the repo is, and kept current by Renovate.
 ## CI
 
 `./gradlew check` runs the format check, detekt, the tests, Konsist and Spring Modulith's
-verification. Commitlint and oasdiff run as the Engineering conventions and the Development lifecycle
+verification. Before it, CI builds the emails and runs `pnpm --dir emails check` (Prettier and `tsc`),
+as `modules/notification/emails.md` says. Commitlint and oasdiff run as the Engineering conventions and the Development lifecycle
 say.

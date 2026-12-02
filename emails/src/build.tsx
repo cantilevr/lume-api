@@ -28,7 +28,13 @@ for (const { kind, copy, email } of emails) {
   for (const language of languages) {
     const base = join(out, `${kind}.${language}`);
     await writeFile(`${base}.html`, await render(email(language)));
-    await writeFile(`${base}.txt`, await render(email(language), { plainText: true }));
+    await writeFile(
+      `${base}.txt`,
+      await render(email(language), {
+        plainText: true,
+        htmlToTextOptions: { selectors: [{ selector: "h1", options: { uppercase: false } }] },
+      }),
+    );
     await writeFile(`${base}.subject`, copy[language].subject);
   }
 }

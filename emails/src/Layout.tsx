@@ -26,14 +26,16 @@ export type Copy = {
   footer: string;
 };
 
-export const link = "{{link}}";
+const link = "{{link}}";
 
 export function Layout({ language, copy }: { language: Language; copy: Copy }) {
+  const lang = language === "pt" ? "pt-PT" : "en-GB";
   return (
-    <Html lang={language === "pt" ? "pt-PT" : "en-GB"}>
+    <Html lang={lang}>
       <Head />
       <Preview>{copy.preview}</Preview>
       <Body
+        lang={lang}
         style={{
           backgroundColor: color.muted,
           fontFamily: font.sans,

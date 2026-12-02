@@ -68,9 +68,13 @@ class MustacheEmailTemplatesTest {
             val en = templates.render(EmailKind.SIGN_IN, Language.EN, values)
 
             // then
-            pt.html shouldContain "lang=\"pt-PT\""
+            Regex("""lang="([^"]*)"""").findAll(pt.html).map { it.groupValues[1] }.toSet() shouldBe
+                setOf("pt-PT")
+            pt.text shouldContain "Entrar no lume"
             pt.text shouldContain "Olá Ana, use este botão para entrar."
-            en.html shouldContain "lang=\"en-GB\""
+            Regex("""lang="([^"]*)"""").findAll(en.html).map { it.groupValues[1] }.toSet() shouldBe
+                setOf("en-GB")
+            en.text shouldContain "Sign in to lume"
             en.text shouldContain "Hi Ana, use this button to sign in."
         }
 
