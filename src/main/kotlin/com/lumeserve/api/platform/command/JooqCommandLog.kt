@@ -11,7 +11,6 @@ import org.jooq.types.DayToSecond
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
-import java.time.temporal.ChronoUnit
 
 @Component
 class JooqCommandLog(
@@ -115,7 +114,7 @@ class JooqCommandLog(
     ): Int =
         db
             .deleteFrom(COMMAND)
-            .where(COMMAND.RECEIVED_AT.lt(before.inPostgres()))
+            .where(COMMAND.RECEIVED_AT.lt(before))
             .execute()
 
     private fun insert(
@@ -132,8 +131,8 @@ class JooqCommandLog(
             .set(COMMAND.NAME, entry.name)
             .set(COMMAND.ACTOR_KIND, entry.actorKind)
             .set(COMMAND.PERSON_ID, entry.person?.value)
-            .set(COMMAND.OCCURRED_AT, entry.occurredAt.inPostgres())
-            .set(COMMAND.RECEIVED_AT, entry.receivedAt.inPostgres())
+            .set(COMMAND.OCCURRED_AT, entry.occurredAt)
+            .set(COMMAND.RECEIVED_AT, entry.receivedAt)
             .set(COMMAND.CAUSED_BY, entry.causedBy?.value)
             .set(COMMAND.REQUEST_HASH, hash)
             .set(COMMAND.RUN, run?.value)
@@ -192,5 +191,3 @@ class JooqCommandLog(
         const val DONE = "done"
     }
 }
-
-private fun Instant.inPostgres(): Instant = truncatedTo(ChronoUnit.MICROS)

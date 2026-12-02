@@ -65,6 +65,18 @@ class CallFilterTest(
     }
 
     @Test
+    fun `a sent moment is kept to the microsecond`() {
+        // given
+        val sent = clock.instant().minus(Duration.ofHours(3)).plusNanos(999)
+
+        // when
+        val call = callSeen(OCCURRED_AT to sent.toString())
+
+        // then
+        call.occurredAt shouldBe sent.truncatedTo(ChronoUnit.MICROS).toString()
+    }
+
+    @Test
     fun `a moment in the future is refused with command occurred_at invalid`() {
         val sent = clock.instant().plus(Duration.ofMinutes(1))
 
