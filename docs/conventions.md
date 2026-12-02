@@ -10,7 +10,7 @@ How the API's code is written, and which tool enforces each rule. What every lum
 | Framework | Spring Boot 4, on Spring Framework 7, with Spring Modulith |
 | Persistence | jOOQ, and Flyway (see `patterns/tenancy.md`) |
 | Build | Gradle 9, Kotlin DSL, one project: the modules are packages, as Spring Modulith wants. Versions in `gradle/libs.versions.toml` |
-| Format | ktlint's official Kotlin style, with a 100-character line, through Spotless |
+| Format | ktlint's official Kotlin style, with a 100-character line, through Spotless. The generated jOOQ classes are left out, as they are from detekt |
 | Lint | detekt, with its defaults and the rules below. The 2.0 pre-release until 2.0 is out: 1.23 can't run on JDK 25 |
 | Structure | Konsist, and Spring Modulith's verification |
 | Image | A multi-stage `Dockerfile` in the repo: Gradle builds the jar on `eclipse-temurin:25-jdk`, and it runs on `eclipse-temurin:25-jre` as a non-root user |
@@ -56,6 +56,7 @@ The exact versions are set when the repo is, and kept current by Renovate.
 | No metric tag ends in `_id` | `patterns/metrics.md` | `MetricTagGuard`, at startup |
 | Every `@Scheduled` method has `@SchedulerLock`, whose name is a plain string | `modules/platform/jobs/jobs.md` | `Jobs`, at startup |
 | The committed `openapi.json` is the one the code generates | `patterns/testing.md` | A test |
+| The committed jOOQ classes are the ones the migrations generate | `modules/platform/persistence/persistence.md` | A test |
 
 ## CI
 

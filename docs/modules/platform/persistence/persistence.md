@@ -121,3 +121,24 @@ classDiagram
   in its `internal/adapter/persistence/migration/`; `Schema.ofModules()` lists only the `Module`
   entries where that directory exists. A module's schema is its entry's name in lower case.
 - Venue and device columns join `command` with the releases that bring venues and devices.
+
+## The jOOQ classes
+
+Every statement against lume's tables goes through the classes jOOQ generates from them. Plain SQL is
+left only where no table of ours is involved: transaction settings (`set_config`,
+`current_setting`), advisory locks, and the catalog queries of the tenancy tests.
+
+| Schema | Classes in |
+|---|---|
+| `platform` | `platform.persistence.jooq` |
+| A module's | `<module>.internal.adapter.persistence.jooq` |
+| `test_module`, in the test sources | `platform.testing.fixtures.module.jooq` |
+
+- The classes are committed, so compiling needs no database, and a schema change shows in its pull
+  request. `JooqClassesTest` migrates every schema with `Migrations`, in the same order as the app,
+  generates its classes with jOOQ's `KotlinGenerator` against the test Postgres, and fails if they
+  differ from the committed ones, a file added or missing included. `./gradlew test -PwriteJooq`
+  writes them over the committed ones.
+- Tables, keys, indexes and records only: no routines, sequences, POJOs or DAOs, and not
+  `flyway_schema_history`. `timestamptz` is `Instant`; a record's `NOT NULL` column is non-null.
+- The generated files aren't formatted or linted: ktlint and detekt leave out `**/jooq/**`.
