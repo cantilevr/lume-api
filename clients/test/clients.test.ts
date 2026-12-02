@@ -46,7 +46,9 @@ describe.each([
 
   it("has a Zod schema for each request body", () => {
     for (const operation of operations.filter((each) => each.requestBody)) {
-      expect(client[`${capitalized(operation.operationId)}Body`]).toHaveProperty("safeParse");
+      expect(
+        (client.schemas as Record<string, unknown>)[`${capitalized(operation.operationId)}Body`],
+      ).toHaveProperty("safeParse");
     }
   });
 
@@ -98,10 +100,10 @@ describe("The admin client's inviteOwner", () => {
     };
 
     it("takes a request the API takes", () => {
-      expect(admin.InviteOwnerBody.safeParse(valid).success).toBe(true);
-      expect(admin.InviteOwnerBody.safeParse({ person: { email: "ana@casa.pt" } }).success).toBe(
-        true,
-      );
+      expect(admin.schemas.InviteOwnerBody.safeParse(valid).success).toBe(true);
+      expect(
+        admin.schemas.InviteOwnerBody.safeParse({ person: { email: "ana@casa.pt" } }).success,
+      ).toBe(true);
     });
 
     it.each([
@@ -119,7 +121,7 @@ describe("The admin client's inviteOwner", () => {
       ["an unknown language", { ...valid, person: { ...valid.person, language: "fr" } }],
       ["an account name over 80 characters", { ...valid, account: { name: "a".repeat(81) } }],
     ])("refuses %s", (_, request) => {
-      expect(admin.InviteOwnerBody.safeParse(request).success).toBe(false);
+      expect(admin.schemas.InviteOwnerBody.safeParse(request).success).toBe(false);
     });
   });
 });

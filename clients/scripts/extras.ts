@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 
 type Operation = {
   operationId: string;
@@ -66,6 +66,4 @@ export type RefusalCode = ${refusalCodes.length ? refusalCodes.map((code) => `'$
 for (const [dir, spec] of Object.entries(clients)) {
   const extras = extrasOf(JSON.parse(readFileSync(spec, "utf8")));
   writeFileSync(`${dir}/src/generated/extras.ts`, render(extras));
-  const zod = `${dir}/src/generated/api.zod.ts`;
-  if (!existsSync(zod)) writeFileSync(zod, "export {}\n");
 }

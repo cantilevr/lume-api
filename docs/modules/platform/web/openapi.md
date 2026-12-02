@@ -86,9 +86,13 @@ Orval's configuration and shared by both packages.
 - `@cantilevr/lume-api-client` is generated in Orval's `react-query` mode, so beside the functions it
   has the hooks, query options and query keys the apps read through (`@tanstack/react-query` is a peer
   dependency). `@cantilevr/lume-api-admin-client` has the functions only, for `lume-cli`.
-- The Zod schemas are Orval's `zod` mode, one per request, named after the operation:
-  `InviteOwnerBody`. A spec with no operations has no requests, and its file is left empty, since
-  Orval otherwise writes every component's schema under the types' names.
+- The Zod schemas are Orval's `zod` mode, exported as one namespace, `schemas`, and named by Orval
+  after the operation and the part of the request: `schemas.InviteOwnerBody`, and, for an operation
+  with them, `schemas.<Operation>Params` for its path and `schemas.<Operation>QueryParams` for its
+  query. They stay in their namespace because Orval's own names clash with the types':
+  `<Operation>Params` is the query's type in the client but the path's schema in the Zod output.
+- The hooks and keys keep Orval's names: `useChangeAccountDetails` is the generated mutation hook,
+  `getGetAccountQueryKey` the key for operation `getAccount`.
 
 | The mutator | Does |
 |---|---|
