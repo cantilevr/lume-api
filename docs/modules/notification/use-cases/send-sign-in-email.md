@@ -6,7 +6,8 @@ When a sign-in or invite link is asked for, it issues the link and emails it to 
 language, greeting them by name, and naming the account for an invite. If the link was cancelled
 meanwhile, because a newer one was asked for, it does nothing: the newer link's email is on its way. If
 Resend fails, the event is delivered again later, and the retry issues the link again, so it sends a
-working one.
+working one. If Resend sent the email but its answer never arrived, the retry sends a second one, and
+only that one's link works (see `domain.md`).
 
 ## Who
 
