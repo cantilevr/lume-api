@@ -113,5 +113,6 @@ classDiagram
   domain's own. Each entity's id is a UUIDv7 made at its creation moment.
 - A person owns at most one account. Nothing in `identity` holds that rule: `account`'s invite
   upholds it, checking `accountOwnedBy` again under its lock on the email.
-- `OWNER` grants every permission, including those added later.
+- `OWNER` grants every permission, including those added later. Which permissions a role may hold at
+  all is `PermissionCatalogue.roles`, which the gate checks first (see `application.md`).
 - `IdentityErrors`, in `domain/error/`, holds the module's codes, with `application.md`'s table.

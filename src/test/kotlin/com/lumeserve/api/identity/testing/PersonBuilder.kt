@@ -1,5 +1,6 @@
 package com.lumeserve.api.identity.testing
 
+import com.lumeserve.api.identity.internal.adapter.persistence.jooq.tables.references.MEMBERSHIP
 import com.lumeserve.api.identity.internal.core.application.port.MembershipRepository
 import com.lumeserve.api.identity.internal.core.application.port.PersonRepository
 import com.lumeserve.api.identity.internal.core.domain.Membership
@@ -13,6 +14,7 @@ import com.lumeserve.api.platform.testing.fixtures.module.FixtureCommand
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Email
 import com.lumeserve.api.shared.Language
+import org.jooq.DSLContext
 import org.springframework.boot.test.context.TestComponent
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
@@ -24,6 +26,7 @@ class PersonBuilder(
     private val memberships: MembershipRepository,
     private val command: FixtureCommand,
     private val clock: Clock,
+    private val db: DSLContext,
 ) {
     @Transactional
     @OutsideAccount
@@ -42,6 +45,28 @@ class PersonBuilder(
         command.logUnlessRunning(account)
         memberships.insert(Membership.owner(account, person.id, now()))
         return TestPerson.of(person)
+    }
+
+    @Transactional
+    fun makeOwner(
+        @InAccount account: AccountId,
+        person: TestPerson,
+    ): Membership {
+        command.logUnlessRunning(account)
+        return Membership.owner(account, person.person.id, now()).also(memberships::insert)
+    }
+
+    @Transactional
+    fun removeMembership(
+        @InAccount account: AccountId,
+        person: TestPerson,
+    ) {
+        command.logUnlessRunning(account)
+        db
+            .deleteFrom(MEMBERSHIP)
+            .where(MEMBERSHIP.ACCOUNT_ID.eq(account.value))
+            .and(MEMBERSHIP.PERSON_ID.eq(person.person.id.value))
+            .execute()
     }
 
     private fun insertPerson(

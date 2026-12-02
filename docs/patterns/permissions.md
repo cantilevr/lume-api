@@ -10,11 +10,15 @@ What a person may do, and how the API checks it.
 - A permission is built from its module: `Permission(Module.CELLAR, "wines", "add")`. Each module
   declares its permissions in one place, such as `CellarPermissions.WINES_ADD`, and use cases refer to
   them by name, never by string.
+- That object implements `DeclaredPermissions` and is a bean, so the gate knows it: its `roles` are the
+  permissions a role may grant, and `anonymous`, `person`, `admin` and `system` those each actor holds
+  of its own. The API refuses to start when a permission is in `roles` and in `person`, `admin` or
+  `system` (see `modules/platform/security/actors.md`).
 - A permission belongs either to the account, such as editing the menu or the account's details, or
   to a venue, such as running the room.
 - A role is a fixed set of permissions, written in code. Customers can't change roles or make their
   own.
-- `OWNER` is the role with every permission, including those added later. What only owners may do is a
+- `OWNER` is the role with every role permission, including those added later. What only owners may do is a
   permission no other role has. An account has one or more owners, never fewer than one. The other
   roles come with the release that adds team members.
 
@@ -51,7 +55,8 @@ Roles are values written in code, not rows. The tables themselves are drawn with
 - The machinery every use case runs in checks the actor's roles before the use case starts, and
   refuses with a 403.
 - Every use case has a named permission, queries included. What a caller with no credentials may do
-  is the Anonymous actor's permissions, listed in one place in code.
+  is the Anonymous actor's permissions, the open permissions, listed in code by each module. A
+  signed-in person holds them too.
 - A rule about whose thing it is, such as staff seeing only their own shifts, lives inside the use
   case, as a rule of the domain.
 - Admin use cases have their own named permissions, like any other. The Admin actor holds exactly

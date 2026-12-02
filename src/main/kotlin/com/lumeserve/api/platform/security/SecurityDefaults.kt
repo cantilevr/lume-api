@@ -18,10 +18,6 @@ import org.springframework.security.web.SecurityFilterChain
 class SecurityDefaults {
     @Bean
     @ConditionalOnMissingBean
-    fun permissionGate(): PermissionGate = DenyingPermissionGate()
-
-    @Bean
-    @ConditionalOnMissingBean
     fun productGate(): ProductGate = NoProductGate()
 
     @Bean

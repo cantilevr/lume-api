@@ -4,7 +4,6 @@
 classDiagram
   class Actor {
     <<sealed interface>>
-    +Set~Permission~ own
   }
   class AnonymousActor {
     <<object>>
@@ -53,9 +52,10 @@ classDiagram
   `causedBy` is the actor who caused the event, which the log and event headers use, and
   `causedByCommand` the command that published it, which the log records as `caused_by`.
 - An actor is written into an event's header as JSON with its `kind`: `anonymous`, `person`, `admin`
-  or `system`, as in the command log. Its permissions aren't written.
-- `own` is each kind's own permissions, listed in code. A person's roles add the rest, per account.
-  Each list is empty until the modules that bring those use cases fill it.
+  or `system`, as in the command log.
+- An actor carries no permissions. What each kind holds of its own is in `PermissionCatalogue` (below),
+  since the modules declare it and `platform` can't depend on them. A person's roles add the rest, per
+  account.
 - `CurrentCall` is held in a Java `ScopedValue` (Java 25): bound around the work it belongs to,
   readable anywhere inside, unchangeable partway, and gone when the work ends, so it can never leak
   into another request.
@@ -99,9 +99,25 @@ classDiagram
     <<interface>>
     +hasProduct(account, product) Boolean
   }
+  class DeclaredPermissions {
+    <<interface>>
+    +Set~Permission~ roles
+    +Set~Permission~ anonymous
+    +Set~Permission~ person
+    +Set~Permission~ admin
+    +Set~Permission~ system
+  }
+  class PermissionCatalogue {
+    <<component>>
+    +Set~Permission~ roles
+    +own(actor) Set~Permission~
+  }
   class Dispatcher
   Dispatcher ..> PermissionGate : implemented by identity
   Dispatcher ..> ProductGate : implemented by account
+  PermissionCatalogue --> "*" DeclaredPermissions : every module's
+  IdentityApiImpl ..|> PermissionGate
+  IdentityApiImpl ..> PermissionCatalogue
 ```
 
 - `Permission` is `<module>:<resource>:<verb>`, its `key`, such as `account:details:change` (see
@@ -111,10 +127,17 @@ classDiagram
 - `granted` answers every permission the actor's role grants in the account, spelled out: `OWNER`'s
   "every permission" becomes the list of every role permission the modules declare. Admin, system and
   person permissions are never in it, since no role holds them.
-- `allows` takes no account for a use case outside any account. `PermissionGate` decides alone,
-  `own` included: the dispatcher doesn't read `own` itself.
+- `allows` takes no account for a use case outside any account. `PermissionGate` decides alone, an
+  actor's own permissions included: the dispatcher doesn't read the catalogue itself.
+- Each module declares its permissions as a `DeclaredPermissions` bean (see `patterns/permissions.md`):
+  those its roles may grant, and those each kind of actor holds of its own. Each set is empty unless
+  the module overrides it.
+- `PermissionCatalogue` collects every module's: `roles` is the union of their role permissions, and
+  `own(actor)` the union of what that actor's kind holds; a person's also holds the anonymous ones, so
+  signing in never loses what an anonymous caller may do. It refuses to start when a role permission is
+  also a person, admin or system permission, since no role ever holds those.
 - A product's use case without an account is refused with `product.off`.
-- Until a module provides the real one, `platform`'s defaults answer: `DenyingPermissionGate` allows
-  nothing and grants nothing, and `NoProductGate` says no account has any product. Each is a bean
-  only when no module declares its own, so the API starts before `identity` and `account` exist.
-  They're declared in `SecurityDefaults`, an auto-configuration, with the fallback chain.
+- `identity` provides `PermissionGate`. Until `account` provides the real `ProductGate`, `platform`'s
+  `NoProductGate` says no account has any product. It's a bean only when no module declares its own,
+  so the API starts before `account` exists. It's declared in `SecurityDefaults`, an
+  auto-configuration, with the fallback chain.

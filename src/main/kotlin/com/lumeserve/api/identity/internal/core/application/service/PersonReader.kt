@@ -3,6 +3,7 @@ package com.lumeserve.api.identity.internal.core.application.service
 import com.lumeserve.api.identity.internal.core.application.port.MembershipRepository
 import com.lumeserve.api.identity.internal.core.application.port.PersonRepository
 import com.lumeserve.api.identity.internal.core.domain.Person
+import com.lumeserve.api.identity.internal.core.domain.Role
 import com.lumeserve.api.platform.command.OutsideAccount
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Email
@@ -24,4 +25,11 @@ class PersonReader(
     @OutsideAccount
     fun accountOwnedBy(email: Email): AccountId? =
         people.findByEmail(email)?.let { memberships.ownedAccountOf(it.id) }
+
+    @Transactional(readOnly = true)
+    @OutsideAccount
+    fun roleIn(
+        person: PersonId,
+        account: AccountId,
+    ): Role? = memberships.find(account, person)?.role
 }

@@ -23,19 +23,6 @@ interface ProductGate {
     ): Boolean
 }
 
-class DenyingPermissionGate : PermissionGate {
-    override fun allows(
-        actor: Actor,
-        account: AccountId?,
-        permission: Permission,
-    ) = false
-
-    override fun granted(
-        actor: Actor,
-        account: AccountId,
-    ): Set<Permission> = emptySet()
-}
-
 class NoProductGate : ProductGate {
     override fun hasProduct(
         account: AccountId,

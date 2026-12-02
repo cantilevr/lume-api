@@ -1,5 +1,6 @@
 package com.lumeserve.api.identity.internal.core.domain
 
+import com.lumeserve.api.platform.security.Permission
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.PersonId
 import com.lumeserve.api.shared.UuidV7
@@ -16,7 +17,12 @@ value class MembershipId(
 }
 
 enum class Role {
-    OWNER,
+    OWNER {
+        override fun grants(permission: Permission) = true
+    },
+    ;
+
+    abstract fun grants(permission: Permission): Boolean
 }
 
 class Membership(
