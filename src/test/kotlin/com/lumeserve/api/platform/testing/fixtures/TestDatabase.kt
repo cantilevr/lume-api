@@ -1,5 +1,6 @@
 package com.lumeserve.api.platform.testing.fixtures
 
+import com.lumeserve.api.notification.testing.FakeEmailSender
 import com.lumeserve.api.platform.testing.fixtures.module.TestModule
 import org.springframework.boot.jdbc.autoconfigure.JdbcConnectionDetails
 import org.springframework.boot.test.context.TestConfiguration
@@ -10,7 +11,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer
 import org.testcontainers.utility.MountableFile
 
 @TestConfiguration(proxyBeanMethods = false)
-@Import(TestModule::class)
+@Import(TestModule::class, FakeEmailSender::class)
 class TestDatabase {
     @Bean
     fun jdbcConnectionDetails(): JdbcConnectionDetails = TestPostgres.app

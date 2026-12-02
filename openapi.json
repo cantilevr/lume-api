@@ -17,7 +17,7 @@
         "type" : "object"
       },
       "Permission" : {
-        "enum" : [ ],
+        "enum" : [ "notification:sign-in-emails:send" ],
         "type" : "string"
       },
       "Problem" : {

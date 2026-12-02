@@ -155,7 +155,6 @@ class IdentityApiTest(
             invited.purpose shouldBe LinkPurpose.INVITE
             invited.account shouldBe account
             invited.header.accountId shouldBe account
-            links.tokenHashOf(invited.link).shouldBeNull()
             api.issueLink(invited.link).shouldNotBeNull().purpose shouldBe LinkPurpose.INVITE
         }
 
@@ -233,8 +232,9 @@ class IdentityApiTest(
         fun `waits for a link being issued, then cancels it`() {
             // given
             val account = anAccount()
-            val email = randomEmail()
-            val link = invite(account, email).link
+            val person = builder.aPerson()
+            val email = person.person.email
+            val link = builder.aRequestedLink(person, LinkPurpose.INVITE)
             val held = CountDownLatch(1)
             val release = CountDownLatch(1)
             val pool = Executors.newFixedThreadPool(2)
@@ -261,7 +261,7 @@ class IdentityApiTest(
         @Test
         fun `issues the link with a new token, storing only its hash`() {
             // given
-            val link = invite(anAccount(), randomEmail()).link
+            val link = anInviteLink()
 
             // when
             val issued = api.issueLink(link).shouldNotBeNull()
@@ -278,7 +278,7 @@ class IdentityApiTest(
         @Test
         fun `issues an unused link again with a new token`() {
             // given
-            val link = invite(anAccount(), randomEmail()).link
+            val link = anInviteLink()
             val first = api.issueLink(link).shouldNotBeNull()
 
             // when
@@ -293,10 +293,8 @@ class IdentityApiTest(
         @Test
         fun `answers none for a cancelled link`() {
             // given
-            val account = anAccount()
-            val email = randomEmail()
-            val cancelled = invite(account, email).link
-            invite(account, email)
+            val cancelled = anInviteLink()
+            builder.cancelLink(cancelled)
 
             // when
             val issued = api.issueLink(cancelled)
@@ -309,7 +307,7 @@ class IdentityApiTest(
         @Test
         fun `answers none for a used link`() {
             // given
-            val link = invite(anAccount(), randomEmail()).link
+            val link = anInviteLink()
             val first = api.issueLink(link).shouldNotBeNull()
             links.markUsed(link, clock.instant())
 
@@ -365,6 +363,9 @@ class IdentityApiTest(
 
     private fun requestedFor(account: AccountId): SignInLinkRequested =
         requested.latestIn(account).shouldNotBeNull()
+
+    private fun anInviteLink(): MagicLinkId =
+        builder.aRequestedLink(builder.aPerson(), LinkPurpose.INVITE)
 
     private fun anAccount() = AccountId(UUID.randomUUID())
 

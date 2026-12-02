@@ -72,6 +72,7 @@ dependencies {
     testImplementation(libs.spring.boot.resttestclient)
     testImplementation(libs.spring.boot.testcontainers)
     testImplementation(libs.testcontainers.postgresql)
+    testImplementation(libs.wiremock.standalone)
     testImplementation(libs.jooq.codegen)
     testImplementation(libs.jooq.meta)
 }

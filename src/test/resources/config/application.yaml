@@ -1,4 +1,9 @@
 lume:
+  email:
+    sender: fake
+    from: lume <no-reply@lumeserve.com>
+  web:
+    sign-in-url: https://app.lumeserve.test/sign-in
   events:
     retry-cron: "-"
   admin:
