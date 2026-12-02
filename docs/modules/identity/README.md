@@ -35,7 +35,7 @@ with the machinery's own codes, listed in `platform`'s errors.
 | Through | Function | Called by |
 |---|---|---|
 | `IdentityApi` | `accountOwnedBy(email)`: the account the email owns, or none | `account`, inviting |
-| `IdentityApi` | `inviteOwner(account, email, name, language)`: the person if new, their `OWNER` membership if missing, a requested invite link, and `SignInLinkRequested` | `account`, inviting, in its transaction |
+| `IdentityApi` | `inviteOwner(account, email, name, language)`: the person if new, with the name (refused as field `person.name`, `identity.person.name.required`, when there's none), their `OWNER` membership if missing, a requested invite link, and `SignInLinkRequested` | `account`, inviting, in its transaction |
 | `IdentityApi` | `accountsOf(person)`: the accounts the person belongs to | `account`, listing my accounts |
 | `IdentityApi` | `ownersOf(account)`: the owners' emails | `account`, listing every account |
 | `IdentityApi` | `person(id)`: `PersonSummary`, with name, email and language | `notification`, addressing the email |

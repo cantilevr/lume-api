@@ -10,7 +10,7 @@ classDiagram
   class IdentityApi {
     <<interface>>
     +accountOwnedBy(email) AccountId?
-    +inviteOwner(account, email, name, language)
+    +inviteOwner(account, email, name?, language)
     +accountsOf(person) List~AccountId~
     +ownersOf(account) List~Email~
     +person(id) PersonSummary
@@ -54,7 +54,7 @@ classDiagram
 `PersonName` and `LinkPurpose` are the front door's copies of the domain's, mapped by
 `IdentityApiImpl` (see `modules.md`). `SignInLinkRequested` is a plain `Event`: it's raised outside any
 account when someone asks for a link, and inside one by an invite, which sets `account`. `IssuedLink`
-doesn't print its token. `MagicLinkId` is the front door's too, printing as `magic-link:<uuid>`.
+doesn't print its token.
 
 ## Services, ports, permissions and the Api's implementation
 
@@ -75,7 +75,7 @@ classDiagram
     -Clock clock
     +requestSignInLink(email) @OutsideAccount
     +changeLanguage(person, language) Person @OutsideAccount
-    +inviteOwner(@InAccount account, email, name, language)
+    +inviteOwner(@InAccount account, email, name?, language)
   }
   class PersonReader {
     <<ReadOnly>>
@@ -117,7 +117,7 @@ classDiagram
   }
   class IdentityApiImpl {
     +accountOwnedBy(email) AccountId?
-    +inviteOwner(account, email, name, language)
+    +inviteOwner(account, email, name?, language)
     +accountsOf(person) List~AccountId~
     +ownersOf(account) List~Email~
     +person(id) PersonSummary
@@ -152,13 +152,18 @@ classDiagram
 - `IdentityPermissions` is in `application/permission/`; `IdentityApiImpl` in `application/api/`.
 - `inviteOwner` takes the person with the email as they are, or creates them with the name and
   language given; adds the `OWNER` membership if they have none in the account; cancels each of
-  their open links; and requests an invite link.
+  their open links; and requests an invite link. Its name may be none, as `account`'s invite allows
+  for a person who exists: for a new person with none, it refuses with `Invalid`, field
+  `person.name`, `identity.person.name.required`, the field named as `account`'s request has it.
+- `inviteOwner` locks the person's links (`select ... for update`) before cancelling them, and
+  `LinkStore.issue` locks its link before issuing it, so an invite and an email being sent wait for
+  each other instead of one losing its version check.
 - `LinkStore.issue` answers `Issued`, the link and its new `Token`, which `IdentityApiImpl` maps to
   `IssuedLink`; or none when the link is cancelled, used or gone.
 - The stores take the moment from the clock truncated to microseconds, as Postgres keeps it, so what
   they answer matches what they stored.
-- An update that loses its version check is a bug, not a refusal: the store fails loudly. For
-  `issue`, the delivery that called it is retried.
+- An update that loses its version check is a bug, not a refusal: the store fails loudly. The locks
+  above keep it from happening.
 
 ## Views
 

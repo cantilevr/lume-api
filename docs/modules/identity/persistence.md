@@ -57,7 +57,7 @@ erDiagram
 - Every update matches the `version`, as for every entity, and raises it. `MagicLinkRepository.update`
   answers whether a row matched; the store decides what a lost check means.
 - `magic_link`'s token hash, `issued_at` and `expires_at` are all set or all empty, a check on the
-  table. An index on `person_id` serves `linksOf`.
+  table. An index on `person_id` serves `lockLinksOf`.
 - `role` keeps the enum's name (`OWNER`); `purpose` keeps `sign-in` or `invite`; `language` its key.
 
 ## The repositories
@@ -81,9 +81,9 @@ classDiagram
   }
   class MagicLinkRepository {
     <<interface>>
-    +find(id) MagicLink?
+    +lock(id) MagicLink?
     +findByTokenHash(hash) MagicLink?
-    +linksOf(person) List~MagicLink~
+    +lockLinksOf(person) List~MagicLink~
     +insert(link)
     +update(link) Boolean
     +deleteDead(now)

@@ -109,7 +109,9 @@ classDiagram
   only the hash is ever stored. Neither prints itself: `Token(***)`, `TokenHash(***)`.
 - A link is open while it's unused and uncancelled. `issue` and `cancel` take only an open link, and
   fail loudly otherwise: a caller decides with `isOpen` first.
-- `MagicLinkId` is the front door's, since other modules pass it back (`issueLink`); `MembershipId` is
-  the domain's own. Each entity's id is a UUIDv7 made at its creation moment.
+- `MagicLinkId` is in `shared`, since other modules pass it back (`issueLink`); `MembershipId` is the
+  domain's own. Each entity's id is a UUIDv7 made at its creation moment.
+- A person owns at most one account. Nothing in `identity` holds that rule: `account`'s invite
+  upholds it, checking `accountOwnedBy` again under its lock on the email.
 - `OWNER` grants every permission, including those added later.
 - `IdentityErrors`, in `domain/error/`, holds the module's codes, with `application.md`'s table.
