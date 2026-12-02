@@ -79,6 +79,17 @@ before sending it and shows the code the API would, worked out as above. The API
 Every generated call goes through one hand-written function, the mutator, kept in `lume-api` beside
 Orval's configuration and shared by both packages.
 
+- Both live in one pnpm workspace, `clients/`: `orval.config.ts` and `scripts/extras.ts` at its root,
+  a directory per package, `api-client/` and `admin-client/`. What's generated goes in each package's
+  `src/generated/`, which isn't committed; `src/index.ts` exports it all. `pnpm --dir clients check`
+  generates, then checks the format and types and runs the tests; CI runs it on every pull request.
+- `@cantilevr/lume-api-client` is generated in Orval's `react-query` mode, so beside the functions it
+  has the hooks, query options and query keys the apps read through (`@tanstack/react-query` is a peer
+  dependency). `@cantilevr/lume-api-admin-client` has the functions only, for `lume-cli`.
+- The Zod schemas are Orval's `zod` mode, one per request, named after the operation:
+  `InviteOwnerBody`. A spec with no operations has no requests, and its file is left empty, since
+  Orval otherwise writes every component's schema under the types' names.
+
 | The mutator | Does |
 |---|---|
 | Credentials | Every request is sent with `credentials: 'include'`, so the session cookie crosses to the API's origin |
@@ -111,9 +122,15 @@ Orval's configuration and shared by both packages.
   }
   ```
 
-- Beside what Orval generates, the client has `Permission`, the type of every permission, and
-  `permissionOf`, each operation's permission by operation id, such as
-  `permissionOf.changeAccountDetails`. A short script run after Orval writes `permissionOf` from the
-  security scopes, since Orval doesn't read them.
+- Beside what Orval generates, the client has `Permission`, the type of every permission (Orval's,
+  from the spec's `Permission` enum), and what `scripts/extras.ts`, run after Orval, writes from the
+  spec, since Orval doesn't read the security scopes and gives each operation's codes only as a type:
+  - `permissionOf`, each operation's permission by operation id, such as
+    `permissionOf.changeAccountDetails`.
+  - `refusalsOf`, each operation's refusal codes by operation id, from its `default` response:
+    `refusalsOf.inviteOwner`.
+  - `refusalCodes`, every code in the spec once, sorted, and its type `RefusalCode`.
+- A test reads each client's exports back against its spec file: a function per operation, a Zod
+  schema per request, `Permission`, `permissionOf`, `refusalsOf` and `refusalCodes`.
 - What the client doesn't do: each app has its own sentence for each code, and shows a failure its
   own way.
