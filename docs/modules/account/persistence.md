@@ -38,11 +38,12 @@ classDiagram
   class AccountRepository {
     <<interface>>
     +find(id) Account?
+    +lock(id) Account?
     +ids() List~AccountId~
     +page(request) Page~Account~
     +count() Long
     +insert(account)
-    +update(account)
+    +update(account, now) Boolean
   }
   class JooqAccountRepository
   JooqAccountRepository ..|> AccountRepository
@@ -50,7 +51,15 @@ classDiagram
 
 - `AccountRepository` is the port, in `application/port/`; `JooqAccountRepository` implements it with
   the classes jOOQ generates from the `account` schema.
-- `find` reads the account and its products. `ids` reads every account's id, ordered by id, for the
+- `find` reads the account and its products. `lock` reads them too, after selecting the account's row
+  `for update`, held until the transaction ends: every writer of an account's products loads it with
+  `lock`, so two of them wait for each other instead of turning the same product on twice. `ids` reads every account's id, ordered by id, for the
   account directory.
-- `insert` writes the account and its product rows, each turned on when the account opened. `update` writes only what changed: the account's
-  row where the version matches, raising it, and the product rows inserted or deleted.
+- `insert` writes the account and its product rows, each turned on when the account opened.
+- `update(account, now)` writes only what changed. The account's row is written only when its name,
+  logo or WhatsApp changed, where the version matches, raising it; it answers false, writing nothing,
+  when the version moved on. Product rows are inserted for the account's `turnedOn`, turned on at
+`now`, and deleted for its `turnedOff`: only what this account turned on or off since it was loaded,
+so a product another writer turned on in between is kept. Turning a
+  product on or off doesn't raise the account's version: it states a fact, and a details change
+  started before it shouldn't be refused as stale.

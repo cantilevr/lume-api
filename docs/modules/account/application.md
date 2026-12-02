@@ -75,11 +75,12 @@ classDiagram
   class AccountRepository {
     <<interface>>
     +find(id) Account?
+    +lock(id) Account?
     +ids() List~AccountId~
     +page(request) Page~Account~
     +count() Long
     +insert(account)
-    +update(account)
+    +update(account, now) Boolean
   }
   class AccountApiImpl {
     +get(accountId) AccountSummary

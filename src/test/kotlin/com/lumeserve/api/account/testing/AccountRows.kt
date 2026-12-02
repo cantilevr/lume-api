@@ -1,6 +1,7 @@
 package com.lumeserve.api.account.testing
 
 import com.lumeserve.api.account.internal.adapter.persistence.jooq.tables.references.ACCOUNT_
+import com.lumeserve.api.account.internal.adapter.persistence.jooq.tables.references.ACCOUNT_PRODUCT
 import com.lumeserve.api.platform.command.EveryAccount
 import com.lumeserve.api.platform.command.InAccount
 import com.lumeserve.api.platform.command.OutsideAccount
@@ -11,6 +12,9 @@ import org.springframework.boot.test.context.TestComponent
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 @TestComponent
 @Suppress("UnusedParameter")
@@ -107,4 +111,50 @@ class AccountRows(
                     and pg_get_constraintdef(c.oid) like '%product%'
                 """.trimIndent(),
             ).get(0, String::class.java)
+
+    @Transactional
+    fun holdingLock(
+        @InAccount account: AccountId,
+        held: CountDownLatch,
+        release: CountDownLatch,
+        holder: AtomicInteger,
+    ) {
+        command.logUnlessRunning(account)
+        db
+            .select(ACCOUNT_.ID)
+            .from(ACCOUNT_)
+            .forUpdate()
+            .fetch()
+        holder.set(db.fetchSingle("select pg_backend_pid()").get(0, Int::class.java))
+        held.countDown()
+        check(release.await(WAIT_SECONDS, TimeUnit.SECONDS)) { "The test never released the lock" }
+    }
+
+    fun waitingBehind(holder: Int): Int =
+        db
+            .fetchSingle(
+                "select count(*) from pg_stat_activity where ? = any(pg_blocking_pids(pid))",
+                holder,
+            ).get(0, Int::class.java)
+
+    @Transactional(readOnly = true)
+    fun turnedOnAt(
+        @InAccount account: AccountId,
+    ): Map<String, Instant> =
+        db
+            .select(ACCOUNT_PRODUCT.PRODUCT, ACCOUNT_PRODUCT.TURNED_ON_AT)
+            .from(ACCOUNT_PRODUCT)
+            .fetchMap({ checkNotNull(it.value1()) }, { checkNotNull(it.value2()) })
+
+    @Transactional(readOnly = true)
+    fun versionOf(
+        @InAccount account: AccountId,
+    ): Long =
+        db.select(ACCOUNT_.VERSION).from(ACCOUNT_).fetchSingle { (version) ->
+            checkNotNull(version)
+        }
+
+    private companion object {
+        const val WAIT_SECONDS = 10L
+    }
 }

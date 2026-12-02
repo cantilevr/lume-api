@@ -25,7 +25,7 @@ runs:
       run: |
         tag=$(gh release view --json tagName -q .tagName 2>/dev/null || true)
         if [ -n "$tag" ]; then
-          gh release download "$tag" --pattern openapi.json --output "$RUNNER_TEMP/latest.json"
+          gh release download "$tag" --pattern 'openapi*.json' --dir "$RUNNER_TEMP/latest"
         fi
         echo "tag=$tag" >> "$GITHUB_OUTPUT"
     - name: Next version
@@ -33,4 +33,6 @@ runs:
       shell: bash
       env:
         TAG: ${{ steps.latest.outputs.tag }}
-      run: scripts/version.sh openapi.json "$TAG" "$RUNNER_TEMP/latest.json" >> "$GITHUB_OUTPUT"
+      run: |
+        scripts/version.sh "$TAG" "$RUNNER_TEMP/latest" openapi.json openapi-admin.json \
+          >> "$GITHUB_OUTPUT"

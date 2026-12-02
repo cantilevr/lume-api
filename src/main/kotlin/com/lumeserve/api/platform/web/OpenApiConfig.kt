@@ -13,7 +13,7 @@ import io.swagger.v3.oas.models.media.Schema
 import io.swagger.v3.oas.models.media.StringSchema
 import io.swagger.v3.oas.models.responses.ApiResponse
 import io.swagger.v3.oas.models.servers.Server
-import org.springdoc.core.customizers.OperationCustomizer
+import org.springdoc.core.customizers.GlobalOperationCustomizer
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 
@@ -31,8 +31,8 @@ class OpenApiConfig {
             )
 
     @Bean
-    fun refusals(): OperationCustomizer =
-        OperationCustomizer { operation, handler ->
+    fun refusals(): GlobalOperationCustomizer =
+        GlobalOperationCustomizer { operation, handler ->
             val declared =
                 handler
                     .getMethodAnnotation(

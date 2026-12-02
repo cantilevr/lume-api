@@ -4,6 +4,7 @@ import com.lumeserve.api.platform.error.PlatformErrors
 import com.lumeserve.api.platform.error.Problems
 import com.lumeserve.api.platform.security.ActorAuthentication
 import com.lumeserve.api.platform.security.AdminActor
+import com.lumeserve.api.platform.security.AdminCalls
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
@@ -33,7 +34,7 @@ class ApiKeyFilter(
     }
 
     companion object {
-        const val HEADER = "X-Api-Key"
+        const val HEADER = AdminCalls.KEY_HEADER
 
         fun refuse(
             request: HttpServletRequest,

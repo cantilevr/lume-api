@@ -19,7 +19,6 @@ class OpenApiTest(
     @LocalServerPort port: Int,
 ) {
     private val http = Http(port)
-    private val committed = File("openapi.json")
     private val json =
         JsonMapper
             .builder()
@@ -28,13 +27,25 @@ class OpenApiTest(
             .build()
 
     @Test
-    fun `the committed openapi json is the one the code generates`() {
+    fun `the committed openapi json is the public group the code generates`() {
+        checkCommitted(SpecGroups.PUBLIC, File("openapi.json"))
+    }
+
+    @Test
+    fun `the committed openapi-admin json is the admin group the code generates`() {
+        checkCommitted(SpecGroups.ADMIN, File("openapi-admin.json"))
+    }
+
+    private fun checkCommitted(
+        group: String,
+        committed: File,
+    ) {
         val generated =
-            json.writeValueAsString(json.readTree(http.get("/v3/api-docs").body())) + "\n"
+            json.writeValueAsString(json.readTree(http.get("/v3/api-docs/$group").body())) + "\n"
 
         if (System.getProperty("lume.openapi.write") == "true") committed.writeText(generated)
 
-        withClue("openapi.json is out of date: run ./gradlew test -PwriteOpenApi") {
+        withClue("${committed.name} is out of date: run ./gradlew test -PwriteOpenApi") {
             committed.takeIf { it.exists() }?.readText() shouldBe generated
         }
     }

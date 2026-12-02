@@ -2,8 +2,17 @@
 
 springdoc generates the spec from the controllers, and the typed clients are generated from the spec.
 
-- The spec is committed as `openapi.json` (see `patterns/testing.md`), and the clients are built from
-  that file. springdoc serves it at `/v3/api-docs` only in the tests; production doesn't serve it.
+- The spec is two springdoc groups (`SpecGroups`), each committed as its own file (see
+  `patterns/testing.md`), and each client is built from its file:
+
+  | Group | Paths | Committed as | Client |
+  |---|---|---|---|
+  | `public` | Everything but `/admin/**` | `openapi.json` | `@cantilevr/lume-api-client` |
+  | `admin` | `/admin/**` | `openapi-admin.json` | `@cantilevr/lume-api-admin-client` |
+
+  springdoc serves them at `/v3/api-docs/public` and `/v3/api-docs/admin` only in the tests;
+  production doesn't serve them. The customisers below are springdoc's global ones, so they run for
+  both groups.
 - Its `info` and `servers` are fixed, `lume API` and `https://api.lumeserve.com`, so the file doesn't
   change with the port a test runs on.
 
@@ -12,7 +21,7 @@ springdoc generates the spec from the controllers, and the typed clients are gen
 | A `Change` field | Optional and nullable: left out, or sent as `null` |
 | A page | `{items, next, total}`, one schema per item type, such as `AccountResponsePage` |
 | A response field that may be empty | Required and nullable: always present, possibly `null` |
-| Admin endpoints | Their own group, generated into the admin client only |
+| Admin endpoints | Their own group and file, generated into the admin client only |
 
 - Each value type has its own schema in the spec, named after its codes' prefix, with its rules; a
   request field built from it refers to it. Each value type's `ValueSchema` is a Spring bean, `shared`'s
@@ -44,9 +53,16 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   `security: [{session: ["account:details:change"]}]`, written by a springdoc customiser from the use
   case. A controller method names the command or query it sends, `@Sends(ChangeAccountDetails.Command::class)`;
   the customiser asks the dispatcher for the permission of the use case that takes it. A test fails
-  on an endpoint without `@Sends`. `session` is the security scheme, the `lume_session` cookie.
+  on an endpoint without `@Sends`. The scheme is `session`, the `lume_session` cookie, or
+  `adminKey`, the `X-Api-Key` header, for a path under `/admin/`. Each spec declares only the schemes
+  its operations use.
   Every permission is also published as one enum schema, `Permission`, which a response's
-  `permissions` refers to: every use case's permission, sorted, empty until the first use case.
+  `permissions` refers to: every use case's permission, sorted, empty until the first use case. Each
+  group has its own: the admin spec's lists the permissions the `AdminActor` holds, the public spec's
+  every other, so an admin-only change leaves `openapi.json` as it was.
+- `AdminCalls`, in `platform/security/`, holds the admin path (`/admin/**`) and header (`X-Api-Key`):
+  the spec's groups and scheme, and `identity`'s admin chain and key filter, all read them there. A
+  path is an admin one when the controller's mapping and the method's, joined, start with `/admin`.
 - Each controller method lists the codes it can refuse with, `@Refuses(NAME_TOO_LONG, NAME_REQUIRED,
   ...)`, matching its use case's file. The codes are `const val` strings (see `error/errors.md`). A
   springdoc customiser gives every operation a `default` response in `application/problem+json`,

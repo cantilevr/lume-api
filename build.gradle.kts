@@ -95,7 +95,7 @@ testing {
                     systemProperty("lume.files.access-key-id", "test")
                     systemProperty("lume.files.secret-access-key", "test")
                     systemProperty("lume.files.public-base-url", "https://files.test")
-                    inputs.files("openapi.json")
+                    inputs.files("openapi.json", "openapi-admin.json")
                     inputs.files(fileTree("src") { include("**/jooq/**") }).withPropertyName("jooq")
                     if (write || writeJooq) outputs.upToDateWhen { false }
                 }

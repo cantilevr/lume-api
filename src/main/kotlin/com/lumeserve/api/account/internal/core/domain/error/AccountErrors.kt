@@ -5,4 +5,6 @@ object AccountErrors {
     const val NAME_TOO_LONG = "account.name.too_long"
     const val NAME_REQUIRED = "account.name.required"
     const val WHATSAPP_INVALID = "account.whatsapp.invalid"
+    const val PRODUCT_UNKNOWN = "account.product.unknown"
+    const val INVITE_IN_PROGRESS = "account.invite.in_progress"
 }

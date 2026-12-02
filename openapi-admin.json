@@ -1,0 +1,216 @@
+{
+  "components" : {
+    "schemas" : {
+      "FieldError" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "field" : {
+            "type" : "string"
+          },
+          "params" : {
+            "type" : "object"
+          }
+        },
+        "required" : [ "code", "field", "params" ],
+        "type" : "object"
+      },
+      "InviteAccount" : {
+        "properties" : {
+          "name" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/account.name"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "products" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "InvitePerson" : {
+        "properties" : {
+          "email" : {
+            "$ref" : "#/components/schemas/email",
+            "type" : "string"
+          },
+          "language" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/language"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "name" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/identity.person.name"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "email" ],
+        "type" : "object"
+      },
+      "InviteRequest" : {
+        "properties" : {
+          "account" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/InviteAccount"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "person" : {
+            "$ref" : "#/components/schemas/InvitePerson"
+          }
+        },
+        "required" : [ "person" ],
+        "type" : "object"
+      },
+      "InvitedResponse" : {
+        "properties" : {
+          "account" : {
+            "type" : "string"
+          },
+          "created" : {
+            "type" : "boolean"
+          },
+          "products" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "account", "created", "products" ],
+        "type" : "object"
+      },
+      "Permission" : {
+        "enum" : [ "account:owners:invite" ],
+        "type" : "string"
+      },
+      "Problem" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "errors" : {
+            "items" : {
+              "$ref" : "#/components/schemas/FieldError"
+            },
+            "type" : "array"
+          },
+          "params" : {
+            "type" : "object"
+          },
+          "status" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "params", "status" ],
+        "type" : "object"
+      },
+      "account.name" : {
+        "maxLength" : 80,
+        "minLength" : 1,
+        "type" : "string"
+      },
+      "email" : {
+        "format" : "email",
+        "maxLength" : 254,
+        "type" : "string"
+      },
+      "identity.person.name" : {
+        "maxLength" : 80,
+        "minLength" : 1,
+        "type" : "string"
+      },
+      "language" : {
+        "enum" : [ "pt", "en" ],
+        "type" : "string"
+      }
+    },
+    "securitySchemes" : {
+      "adminKey" : {
+        "in" : "header",
+        "name" : "X-Api-Key",
+        "type" : "apiKey"
+      }
+    }
+  },
+  "info" : {
+    "title" : "lume API",
+    "version" : "0.0.0"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/admin/invites" : {
+      "post" : {
+        "operationId" : "inviteOwner",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InviteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvitedResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "properties" : {
+                      "code" : {
+                        "enum" : [ "email.required", "email.too_long", "email.invalid", "identity.person.name.too_long", "identity.person.name.required", "language.invalid", "account.name.too_long", "account.name.required", "account.product.unknown", "account.invite.in_progress", "request.malformed", "request.field.malformed", "request.field.unknown", "request.idempotency_key.missing", "request.idempotency_key.invalid", "command.occurred_at.invalid", "auth.required", "access.denied", "product.off", "request.route_unknown", "request.method_not_allowed", "conflict.stale", "command.in_progress", "command.already_done", "request.unsupported_type", "request.invalid", "command.id_reused", "server.error", "server.unavailable" ],
+                        "type" : "string"
+                      }
+                    },
+                    "type" : "object"
+                  } ]
+                }
+              }
+            },
+            "description" : "Refused"
+          }
+        },
+        "security" : [ {
+          "adminKey" : [ "account:owners:invite" ]
+        } ],
+        "tags" : [ "admin-account-controller" ]
+      }
+    }
+  },
+  "servers" : [ {
+    "url" : "https://api.lumeserve.com"
+  } ]
+}

@@ -48,21 +48,24 @@
         "required" : [ "code", "params", "status" ],
         "type" : "object"
       },
+      "account.name" : {
+        "maxLength" : 80,
+        "minLength" : 1,
+        "type" : "string"
+      },
       "email" : {
         "format" : "email",
         "maxLength" : 254,
         "type" : "string"
       },
+      "identity.person.name" : {
+        "maxLength" : 80,
+        "minLength" : 1,
+        "type" : "string"
+      },
       "language" : {
         "enum" : [ "pt", "en" ],
         "type" : "string"
-      }
-    },
-    "securitySchemes" : {
-      "session" : {
-        "in" : "cookie",
-        "name" : "lume_session",
-        "type" : "apiKey"
       }
     }
   },
