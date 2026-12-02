@@ -49,7 +49,9 @@ Use case tests carry the weight. Web tests stay thin.
   `FakeFileStore` keeps files in memory. A test looks up its own recipient or key.
 - `TestClock` replaces the clock. A test that moves it is marked `@Isolated`, so it runs alone.
 - Ids stay random; tests read them from results.
-- A test that expects a listener to act waits for it with Spring Modulith's `Scenario`. No sleeps.
+- A test that expects a listener to act waits for what the listener does to the test's own data,
+  with `eventually` (Awaitility). No sleeps. Not Spring Modulith's `Scenario`: its `publish` skips
+  `EventPublisher`'s header, and waiting for an event by type would match other tests' events.
 
 ## What a use case's tests cover
 
