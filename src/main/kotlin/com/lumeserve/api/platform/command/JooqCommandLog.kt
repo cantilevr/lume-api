@@ -1,5 +1,7 @@
 package com.lumeserve.api.platform.command
 
+import com.lumeserve.api.platform.error.Conflict
+import com.lumeserve.api.platform.error.PlatformErrors
 import com.lumeserve.api.platform.persistence.jooq.tables.references.COMMAND
 import com.lumeserve.api.shared.AccountId
 import org.jooq.DSLContext
@@ -70,8 +72,8 @@ class JooqCommandLog(
         db.execute("select set_config('app.command_id', ?, true)", command.id.value.toString())
         val run = command.run
         if (run == null) {
-            check(insert(account, command.entry, hash = null, run = null) == 1) {
-                "${command.id} wasn't claimed, but its id is already logged"
+            if (insert(account, command.entry, hash = null, run = null) == 0) {
+                throw Conflict(PlatformErrors.COMMAND_ALREADY_DONE)
             }
             return
         }

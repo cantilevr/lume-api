@@ -149,7 +149,8 @@ three steps, each committed on its own:
   2. for a claimed command, it marks its row `written`, where the row is `running` with the command's
      `run`, and fails if no row matches;
   3. for a command that wasn't claimed, it inserts the row, `written`, with no hash and no run. It
-     stays `written`: there's no result to store.
+     stays `written`: there's no result to store. If the id is already there, as when a listener's
+     command is delivered again after it wrote, it refuses with a 409 `command.already_done`.
 - A method that joins an outer transaction isn't new, so it's skipped. A second writing transaction
   in one command (a `REQUIRES_NEW`, or a second service call) finds the row already `written` and
   fails, which enforces one writing transaction per command. A read in a command must be

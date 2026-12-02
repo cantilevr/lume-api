@@ -483,6 +483,42 @@ class CommandLogTest(
     }
 
     @Test
+    fun `a listener's unclaimed command runs under the listener's id`() {
+        // given
+        val account = anAccount()
+        gates.grant(SystemActor, null, TestPermissions.WIDGETS_COUNT_OUTSIDE)
+        val id = CommandId.new(clock)
+
+        // when
+        val counted =
+            CurrentCall(SystemActor, id, clock.instant(), causedBy = aPerson()).around {
+                dispatcher.send(CountedOutsideCommand(aName(), writesIn = account))
+            }
+
+        // then
+        counted.commandIdSeen shouldBe id.value.toString()
+        rows.logged(account, id)?.state shouldBe "written"
+    }
+
+    @Test
+    fun `a listener's unclaimed command that already wrote is refused as already done`() {
+        // given
+        val account = anAccount()
+        gates.grant(SystemActor, null, TestPermissions.WIDGETS_COUNT_OUTSIDE)
+        val id = CommandId.new(clock)
+        val command = CountedOutsideCommand(aName(), writesIn = account)
+        val call = CurrentCall(SystemActor, id, clock.instant(), causedBy = aPerson())
+        call.around { dispatcher.send(command) }
+
+        // when
+        val again = call.around { attempt { dispatcher.send(command) } }
+
+        // then
+        refusalCode(again) shouldBe "command.already_done"
+        recorder.widgets(account, command.name) shouldBe 1
+    }
+
+    @Test
     fun `a command's row is seen only in its own account`() {
         // given
         val (account, person) = anAllowedPerson()
