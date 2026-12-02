@@ -39,7 +39,7 @@ with the machinery's own codes, listed in `platform`'s errors.
 | `IdentityApi` | `accountsOf(person)`: the accounts the person belongs to | `account`, listing my accounts |
 | `IdentityApi` | `ownersOf(account)`: the owners' emails | `account`, listing every account |
 | `IdentityApi` | `person(id)`: `PersonSummary`, with name, email and language | `notification`, addressing the email |
-| `IdentityApi` | `issueLink(link)`: issues the link, or issues it again with a new token if it's unused and uncancelled, and returns `IssuedLink`, its token and expiry; or none if it was cancelled meanwhile | `notification`, sending the email |
+| `IdentityApi` | `issueLink(link)`: issues the link, or issues it again with a new token if it's unused and uncancelled, and returns `IssuedLink`, its token and expiry; or none if it was cancelled or used meanwhile, or no longer exists | `notification`, sending the email |
 | `PermissionGate` | `allows(actor, account, permission)` | The dispatcher |
 | `PermissionGate` | `granted(actor, account)`: every permission the actor's role grants there | `account`, answering an account with its caller's permissions |
 | `SignInLinkRequested` | An event: a link was asked for, with the person, the link, its purpose and, for an invite, the account | `notification` listens |

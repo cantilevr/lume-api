@@ -38,6 +38,7 @@ classDiagram
     +issue(tokenHash, now)
     +use(now)
     +cancel(now)
+    +isOpen Boolean
     +isLive(now) Boolean
     +isDead(now) Boolean
   }
@@ -103,6 +104,12 @@ classDiagram
   update is refused the same way.
 - `touch` records a session as used, and answers true at most once an hour, so it's saved that rarely.
   A session is active until it ends, or until 30 days pass without use.
-- A token is 32 random bytes; only its SHA-256 hash is ever stored.
+- A token is 32 random bytes, written as base64url without padding (43 characters), for the link's
+  fragment and the request that signs in. Its hash is the SHA-256 of the bytes, not of the text, and
+  only the hash is ever stored. Neither prints itself: `Token(***)`, `TokenHash(***)`.
+- A link is open while it's unused and uncancelled. `issue` and `cancel` take only an open link, and
+  fail loudly otherwise: a caller decides with `isOpen` first.
+- `MagicLinkId` is the front door's, since other modules pass it back (`issueLink`); `MembershipId` is
+  the domain's own. Each entity's id is a UUIDv7 made at its creation moment.
 - `OWNER` grants every permission, including those added later.
 - `IdentityErrors`, in `domain/error/`, holds the module's codes, with `application.md`'s table.

@@ -72,7 +72,9 @@ classDiagram
   further in, such as a `REQUIRES_NEW` method's, takes its account from its own method; without one,
   it reads no account, and fails as `tenancy.md` says.
 - A method that would join a transaction already open in a different account fails before it runs,
-  so a call can never act on one account while its signature names another.
+  so a call can never act on one account while its signature names another. So does an `@InAccount`
+  method that would join one outside any account. An `@OutsideAccount` method joins whatever
+  transaction is open: its marker applies only to a transaction it opens itself.
 - The `@InAccount` parameter must be an `AccountId`; any other type fails on the method's first call.
 
 ## A command's row

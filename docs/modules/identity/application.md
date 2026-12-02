@@ -53,7 +53,8 @@ classDiagram
 
 `PersonName` and `LinkPurpose` are the front door's copies of the domain's, mapped by
 `IdentityApiImpl` (see `modules.md`). `SignInLinkRequested` is a plain `Event`: it's raised outside any
-account when someone asks for a link, and inside one by an invite, which sets `account`.
+account when someone asks for a link, and inside one by an invite, which sets `account`. `IssuedLink`
+doesn't print its token. `MagicLinkId` is the front door's too, printing as `magic-link:<uuid>`.
 
 ## Services, ports, permissions and the Api's implementation
 
@@ -87,7 +88,7 @@ classDiagram
   class LinkStore {
     <<Transactional>>
     -Clock clock
-    +issue(link) IssuedLink @OutsideAccount
+    +issue(link) Issued? @OutsideAccount
     +deleteDead() @OutsideAccount
   }
   class SessionStore {
@@ -149,6 +150,15 @@ classDiagram
 - `granted` reads the same role and answers what it grants, out of every role permission the modules
   declare.
 - `IdentityPermissions` is in `application/permission/`; `IdentityApiImpl` in `application/api/`.
+- `inviteOwner` takes the person with the email as they are, or creates them with the name and
+  language given; adds the `OWNER` membership if they have none in the account; cancels each of
+  their open links; and requests an invite link.
+- `LinkStore.issue` answers `Issued`, the link and its new `Token`, which `IdentityApiImpl` maps to
+  `IssuedLink`; or none when the link is cancelled, used or gone.
+- The stores take the moment from the clock truncated to microseconds, as Postgres keeps it, so what
+  they answer matches what they stored.
+- An update that loses its version check is a bug, not a refusal: the store fails loudly. For
+  `issue`, the delivery that called it is retried.
 
 ## Views
 

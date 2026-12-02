@@ -27,5 +27,9 @@ classDiagram
   `identity`'s fixtures don't depend on `account`'s.
 - `TestPerson.actor` is a `PersonActor` with a fresh session id and no session row: use case tests
   never read the session. A test that needs a real one, such as signing out, uses `signedIn`.
+- `IdentityFixtures` imports them with the fixtures `identity`'s own tests use: `InCommand` runs work
+  inside a call, and in an account inside a fixture command, as `account`'s invite would call the
+  front door; `LinkRows` reads a link's stored hash and marks a link used, until signing in does;
+  `RequestedLinks` keeps every `SignInLinkRequested` published.
 - `signedIn(person)` signs in the real way: an issued link, then `SessionStore.signIn`. It sets the
   `lume_session` cookie on the request.
