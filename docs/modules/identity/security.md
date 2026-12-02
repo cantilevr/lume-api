@@ -14,9 +14,12 @@ classDiagram
   class SessionFilter {
     +doFilter(request, response, chain)
   }
+  class StrayApiKeyFilter {
+    +doFilter(request, response, chain)
+  }
   class ApiKeyHash {
     <<configuration>>
-    +ByteArray value
+    +matches(key) Boolean
   }
   class SecurityConfig {
     +chains() SecurityFilterChain
@@ -25,6 +28,7 @@ classDiagram
   SessionFilter ..> SessionReader : the active session
   SessionFilter ..> SessionStore : touch, at most hourly
   SecurityConfig ..> ApiKeyFilter
+  SecurityConfig ..> StrayApiKeyFilter
   SecurityConfig ..> SessionFilter
 ```
 
@@ -32,10 +36,15 @@ classDiagram
 |---|---|---|
 | `X-Api-Key`, on `/admin/...` | `ApiKeyFilter`, comparing its SHA-256 hash with `ApiKeyHash` | `AdminActor` |
 | The `lume_session` cookie, or `Authorization: Bearer` | `SessionFilter`, finding the active session by the token's hash | `PersonActor`, with its person and session |
+| `X-Api-Key`, anywhere else | `StrayApiKeyFilter`, refusing it with a 401, `auth.required` | None |
 | None | | `AnonymousActor` |
 
 - `SecurityConfig` sets two chains: `/admin/...` takes only the key, and everything else takes a session
-  or nothing. It also sets CORS and the security headers:
+  or nothing. On `/admin/...` a missing or wrong key is refused with a 401, `auth.required`, and a
+  session is ignored; anywhere else, a request sending `X-Api-Key` is refused the same way, whatever
+  the key. Both chains are stateless, with no CSRF, login or logout. The filters are built by
+  `SecurityConfig`, not declared as components, so they aren't also servlet filters on every
+  request. It also sets CORS and the security headers:
 
   | CORS | Value |
   |---|---|
@@ -60,4 +69,6 @@ classDiagram
   cookie when it does. The touch writes to `session`, which belongs to no account, so it's not a
   command.
 - `ApiKeyHash` comes from `lume.admin.api-key-hash`: the key's SHA-256, in lowercase hex, from the
-  environment, through `lume-infra`.
+  environment, through `lume-infra`. The API doesn't start when it's missing or isn't 64 lowercase hex
+  characters. A sent key matches when the SHA-256 of its UTF-8 bytes equals it, compared in constant
+  time with `MessageDigest.isEqual`.
