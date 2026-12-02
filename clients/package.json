@@ -1,0 +1,29 @@
+{
+  "name": "lume-api-clients",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "orval && tsx scripts/extras.ts",
+    "check": "pnpm generate && pnpm format:check && pnpm typecheck && pnpm test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "@tanstack/react-query": "5.108.4",
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "orval": "8.51.0",
+    "prettier": "3.10.1",
+    "react": "19.3.1",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2",
+    "zod": "4.6.7"
+  }
+}

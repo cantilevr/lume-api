@@ -1,0 +1,10 @@
+{
+  "name": "@cantilevr/lume-api-client",
+  "version": "0.0.0",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "peerDependencies": {
+    "@tanstack/react-query": "^5.108.4",
+    "zod": "^4.6.7"
+  }
+}
