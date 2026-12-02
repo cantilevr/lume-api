@@ -18,8 +18,8 @@ erDiagram
     bigint version
   }
   MEMBERSHIP {
-    uuid id PK
-    uuid account_id "another module's id, no foreign key"
+    uuid id PK "with account_id"
+    uuid account_id PK "another module's id, no foreign key"
     uuid person_id FK
     text role "OWNER"
     timestamptz created_at
@@ -52,9 +52,13 @@ erDiagram
 | Table | Notes |
 |---|---|
 | `identity.person`, `identity.magic_link`, `identity.session` | Belong to no account: on the list of tables without `account_id`, with no policy |
-| `identity.membership` | Has `account_id`, the standard policy, and `across_accounts` (`for select using (true)`), written in its migration: `identity`'s access-control data, read across accounts, and filtered by `identity`'s own queries. `(account_id, person_id)` is unique |
+| `identity.membership` | Has `account_id`, the standard policy, and `across_accounts` (`for select using (true)`), written in its migration: `identity`'s access-control data, read across accounts, and filtered by `identity`'s own queries. Its primary key is `(account_id, id)` and `(account_id, person_id)` is unique, as `tenancy.md` has every customer table's; an index on `person_id` serves the reads by person across accounts |
 
-- Every update matches the `version`, as for every entity.
+- Every update matches the `version`, as for every entity, and raises it. `MagicLinkRepository.update`
+  answers whether a row matched; the store decides what a lost check means.
+- `magic_link`'s token hash, `issued_at` and `expires_at` are all set or all empty, a check on the
+  table. An index on `person_id` serves `lockLinksOf`.
+- `role` keeps the enum's name (`OWNER`); `purpose` keeps `sign-in` or `invite`; `language` its key.
 
 ## The repositories
 
@@ -77,11 +81,11 @@ classDiagram
   }
   class MagicLinkRepository {
     <<interface>>
-    +find(id) MagicLink?
+    +lock(id) MagicLink?
     +findByTokenHash(hash) MagicLink?
-    +linksOf(person) List~MagicLink~
+    +lockLinksOf(person) List~MagicLink~
     +insert(link)
-    +update(link)
+    +update(link) Boolean
     +deleteDead(now)
   }
   class SessionRepository {

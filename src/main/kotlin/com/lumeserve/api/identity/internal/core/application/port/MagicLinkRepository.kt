@@ -1,0 +1,15 @@
+package com.lumeserve.api.identity.internal.core.application.port
+
+import com.lumeserve.api.identity.internal.core.domain.MagicLink
+import com.lumeserve.api.shared.MagicLinkId
+import com.lumeserve.api.shared.PersonId
+
+interface MagicLinkRepository {
+    fun lock(id: MagicLinkId): MagicLink?
+
+    fun lockLinksOf(person: PersonId): List<MagicLink>
+
+    fun insert(link: MagicLink)
+
+    fun update(link: MagicLink): Boolean
+}

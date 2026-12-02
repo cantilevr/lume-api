@@ -14,18 +14,22 @@ The API is one Spring Modulith application, made of modules:
   product on before its module is built. A test fails if a module has no entry, or a base module's
   entry has no module; a product's entry may have none yet.
 - `shared`: the values the modules share to talk about the business: the ids (`AccountId`,
-  `PersonId`, `VenueId`), `Email`, `Language`, `Module`, `Money`, and the codes they refuse with.
+  `PersonId`, `VenueId`, `MagicLinkId`), `Email`, `Language`, `Module`, `Money`, and the codes they refuse with.
   It depends on nothing.
 - `platform`: the machinery every use case runs in, one sub-package per concern: `command`,
   `security`, `event`, `error`, `web`, `persistence`, `files`, `jobs`, `observability`, and `testing`
   in the test sources. It holds no product's rules, and depends only on `shared`.
 - Modules depend on `shared` and `platform`; `platform` on `shared`; `shared` on nothing. Where
   `platform` needs a module's answer, it declares an interface that module implements.
+- `platform` is an open module for Spring Modulith (`@ApplicationModule(type = OPEN)`, on
+  `PlatformModule`), since every module uses its sub-packages. Its jOOQ classes stay its own, as
+  Konsist checks.
 
 ## Between modules
 
 - A module shows the others two things: its `Api` interface, whose functions return types made for
-  their callers, and its events. Everything else is hidden, and Spring Modulith's test fails if
+  their callers, and its events. The front door is the module's own package; `events/` is a named
+  interface, `@NamedInterface("events")` on a `@PackageInfo` class in it. Everything else is hidden, and Spring Modulith's test fails if
   anything reaches past them.
 - Modules depend on each other one way, with no cycles.
 - A module links to another's data by id only.

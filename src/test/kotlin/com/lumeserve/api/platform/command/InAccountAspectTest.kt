@@ -47,6 +47,32 @@ class InAccountAspectTest(
     }
 
     @Test
+    fun `an outside call joins a transaction in an account`() {
+        // given
+        val mine = anAccount()
+        widgets.add(mine, "mine")
+
+        // when
+        val count = nested.countOutsideInside(mine)
+
+        // then
+        count shouldBe 1
+    }
+
+    @Test
+    fun `a call in an account can't join a transaction outside any`() {
+        // given
+        val mine = anAccount()
+        val id = widgets.add(mine, "mine")
+
+        // when
+        val refused = shouldThrowAny { nested.nameOfInsideOutside(mine, id) }
+
+        // then
+        refused.reason shouldContain "would join a transaction in Outside"
+    }
+
+    @Test
     fun `a new transaction doesn't take the account of the one around it`() {
         // given
         val mine = anAccount()

@@ -1,0 +1,60 @@
+package com.lumeserve.api.identity.testing
+
+import com.lumeserve.api.identity.IdentityApi
+import com.lumeserve.api.identity.internal.adapter.persistence.jooq.tables.references.MAGIC_LINK
+import com.lumeserve.api.platform.command.OutsideAccount
+import com.lumeserve.api.shared.MagicLinkId
+import org.jooq.DSLContext
+import org.springframework.boot.test.context.TestComponent
+import org.springframework.transaction.annotation.Transactional
+import java.time.Instant
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+
+@TestComponent
+class LinkRows(
+    private val db: DSLContext,
+    private val api: IdentityApi,
+) {
+    @Transactional
+    @OutsideAccount
+    fun issuingHeld(
+        link: MagicLinkId,
+        held: CountDownLatch,
+        release: CountDownLatch,
+    ) {
+        checkNotNull(api.issueLink(link))
+        held.countDown()
+        check(release.await(WAIT_SECONDS, TimeUnit.SECONDS)) { "The test never released the issue" }
+    }
+
+    fun waitingOnRowLocks(): Int =
+        db
+            .fetchSingle(
+                "select count(*) from pg_stat_activity " +
+                    "where datname = current_database() and wait_event_type = 'Lock'",
+            ).get(0, Int::class.java)
+
+    fun tokenHashOf(link: MagicLinkId): ByteArray? =
+        db
+            .select(MAGIC_LINK.TOKEN_HASH)
+            .from(MAGIC_LINK)
+            .where(MAGIC_LINK.ID.eq(link.value))
+            .fetchOne { (hash) -> hash }
+
+    fun markUsed(
+        link: MagicLinkId,
+        at: Instant,
+    ) {
+        db
+            .update(MAGIC_LINK)
+            .set(MAGIC_LINK.USED_AT, at)
+            .set(MAGIC_LINK.VERSION, MAGIC_LINK.VERSION.plus(1))
+            .where(MAGIC_LINK.ID.eq(link.value))
+            .execute()
+    }
+
+    private companion object {
+        const val WAIT_SECONDS = 10L
+    }
+}

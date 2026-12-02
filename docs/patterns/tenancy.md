@@ -78,7 +78,8 @@ holds every query to it.
   by nature and only by `identity`, whose queries filter it themselves. Beside `in_account`,
   `identity`'s own migration gives it `across_accounts`, `for select using (true)`. Reads see every
   row; writes stay in the account. `platform` never names it: the exception is written where the
-  table is.
+  table is. For the same reason it has an index on `person_id` alone, the one index that doesn't
+  start with `account_id`: `identity` reads a person's memberships across their accounts.
 - Views are created with `security_invoker`, and functions never use `SECURITY DEFINER`, so neither
   runs past the policies. There are no materialized views: one is filled as its owner, past every
   policy, and holds every account's rows.

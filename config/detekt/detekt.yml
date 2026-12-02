@@ -27,3 +27,7 @@ style:
         value: 'kotlin.io.print'
       - reason: 'Log through LogContext and LogField (docs/patterns/logging.md).'
         value: 'kotlin.io.println'
+
+complexity:
+  LongParameterList:
+    allowedConstructorParameters: 10
