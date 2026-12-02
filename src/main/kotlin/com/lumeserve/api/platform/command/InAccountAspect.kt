@@ -51,10 +51,16 @@ class InAccountAspect {
     ) {
         if (!TransactionSynchronizationManager.isActualTransactionActive()) return
         val open = LumeTransactionManager.openAccount() ?: return
-        check(!joins(method) || account == TransactionAccount.Unmarked || account == open) {
+        check(!joins(method) || account.canJoin(open)) {
             "$method asks for $account but would join a transaction in $open"
         }
     }
+
+    private fun TransactionAccount.canJoin(open: TransactionAccount): Boolean =
+        when (this) {
+            TransactionAccount.Unmarked, TransactionAccount.Outside -> true
+            is TransactionAccount.In -> this == open
+        }
 
     private fun joins(method: Method): Boolean {
         val propagation =
