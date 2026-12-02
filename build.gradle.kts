@@ -71,6 +71,8 @@ dependencies {
     testImplementation(libs.spring.boot.resttestclient)
     testImplementation(libs.spring.boot.testcontainers)
     testImplementation(libs.testcontainers.postgresql)
+    testImplementation(libs.jooq.codegen)
+    testImplementation(libs.jooq.meta)
 }
 
 testing {
@@ -80,7 +82,9 @@ testing {
             targets.configureEach {
                 testTask.configure {
                     val write = providers.gradleProperty("writeOpenApi").isPresent
+                    val writeJooq = providers.gradleProperty("writeJooq").isPresent
                     systemProperty("lume.openapi.write", write)
+                    systemProperty("lume.jooq.write", writeJooq)
                     jvmArgs("-Duser.timezone=Europe/Lisbon")
                     systemProperty("logging.structured.format.console", "logstash")
                     systemProperty("spring.datasource.hikari.minimum-idle", "2")
@@ -90,7 +94,8 @@ testing {
                     systemProperty("lume.files.secret-access-key", "test")
                     systemProperty("lume.files.public-base-url", "https://files.test")
                     inputs.files("openapi.json")
-                    if (write) outputs.upToDateWhen { false }
+                    inputs.files(fileTree("src") { include("**/jooq/**") }).withPropertyName("jooq")
+                    if (write || writeJooq) outputs.upToDateWhen { false }
                 }
             }
         }
@@ -120,6 +125,8 @@ testing {
 
 spotless {
     kotlin {
+        target("src/**/*.kt")
+        targetExclude("**/jooq/**")
         ktlint(libs.versions.ktlint.get())
     }
     kotlinGradle {
@@ -130,6 +137,10 @@ spotless {
 detekt {
     buildUponDefaultConfig = true
     config.setFrom("config/detekt/detekt.yml")
+}
+
+tasks.withType<dev.detekt.gradle.Detekt>().configureEach {
+    exclude("**/jooq/**")
 }
 
 val detektKotlin =
