@@ -9,7 +9,7 @@ What the API's tests are, how they're written, and what holds them.
 | Domain | An entity's or value type's rules | Plain objects, no Spring |
 | Use case | One use case, sent through the dispatcher as a given actor | The real Spring context and Postgres; outside services faked |
 | Web | One endpoint's mapping: path, JSON in and out, status, the problem body | The real Spring context, through HTTP |
-| Adapter | One outside service's adapter, its real requests and answers | A stand-in for the service: WireMock for an HTTP API, MinIO for S3 storage |
+| Adapter | One outside service's adapter, its real requests and answers | A stand-in for the service: WireMock for an HTTP API, S3Mock (`adobe/s3mock`) for S3 storage |
 | Database | The checks in `tenancy.md`: policies, views, functions | The migrated database |
 | Architecture | Konsist's rules, and Spring Modulith's check that modules use each other only through their `Api` and events | The compiled code |
 

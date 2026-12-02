@@ -36,6 +36,7 @@ classDiagram
   }
   class FakeFileStore {
     +files Map~FileKey, StoredFile~
+    +put(key, bytes)
   }
   UseCaseTest ..> TestDatabase
   WebTest ..> TestDatabase
@@ -152,7 +153,12 @@ classDiagram
 - `TestClock` replaces `ClockConfig`'s clock: a `@Primary` `@TestComponent` that `UseCaseTest` and
   `WebTest` import. It stays at the real time the context started, moving only with `advance` or
   `set`. Tests that call `advance` or `set` are `@Isolated`.
-- `FakeFileStore` keeps files in a map; a test finds its own by key.
+- `FakeFileStore` keeps files in a map; a test finds its own by key, and stores one with `put`, at
+  the clock's time. It's a `@Primary` `@TestComponent` that `UseCaseTest` and `WebTest` import, so
+  no test calls R2. Its URLs are made up (`https://uploads.test/<key>`, `https://files.test/<key>`).
+- The test task sets placeholder `lume.files.*` settings, so `R2FileStore` can be made in every
+  context; it calls nothing until used. `R2FileStoreTest`, the adapter's own test, runs against
+  S3Mock in a container, started once per run.
 - `TestModule` is a module that exists only in `platform`'s test sources, in
   `platform.testing.fixtures.module`,
   with its own migration, run into the `test_module` schema by `TestModuleMigration`, through

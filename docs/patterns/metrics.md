@@ -40,7 +40,7 @@ Our own:
 | `lume.event.stuck` | Gauge | `listener` | Events that have failed 10 times or more, counted from the registry |
 | `lume.job.run` | Timer | `job`, `outcome`: done, failed | `Jobs` |
 | `lume.job.last_success` | Gauge | `job` | `Jobs`: when each job last succeeded |
-| `lume.outside.call` | Timer | `service`, `operation`, `outcome` | `OutsideCalls`, beside its line |
+| `lume.outside.call` | Timer | `service`, `operation`, `outcome`: done, failed | `OutsideCalls`, beside its line |
 
 Not measured: business figures, such as sign-ins or accounts created.
 

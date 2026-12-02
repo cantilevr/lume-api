@@ -14,6 +14,7 @@ java-uuid-generator = "5.2.0"
 shedlock = "7.11.0"
 sentry = "8.65.0"
 datasource-micrometer = "2.3.0"
+aws-sdk = "2.59.15"
 
 [libraries]
 spring-boot-starter-webmvc = { module = "org.springframework.boot:spring-boot-starter-webmvc" }
@@ -44,6 +45,8 @@ datasource-micrometer-spring-boot = { module = "net.ttddyy.observation:datasourc
 sentry-bom = { module = "io.sentry:sentry-bom", version.ref = "sentry" }
 sentry-spring-boot-starter = { module = "io.sentry:sentry-spring-boot-4-starter" }
 sentry-logback = { module = "io.sentry:sentry-logback" }
+aws-sdk-bom = { module = "software.amazon.awssdk:bom", version.ref = "aws-sdk" }
+aws-sdk-s3 = { module = "software.amazon.awssdk:s3" }
 spring-modulith-bom = { module = "org.springframework.modulith:spring-modulith-bom", version.ref = "spring-modulith" }
 spring-modulith-starter-test = { module = "org.springframework.modulith:spring-modulith-starter-test" }
 

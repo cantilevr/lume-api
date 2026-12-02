@@ -39,8 +39,8 @@ sequenceDiagram
   deleted by its module's daily job, which lists the module's files and deletes those unreferenced
   for over a day. Replacing or removing a file never deletes it; only the sweep does.
 - The bucket allows uploads from `app.lumeserve.com` through CORS.
-- Whether R2 can enforce the size at upload time is checked when this is built; if not, the
-  command's check catches it.
+- The size isn't enforced at upload time: the presigned URL signs the type, not the size. The
+  command's check catches a file that's too large.
 
 ## Reading
 
