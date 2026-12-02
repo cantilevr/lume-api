@@ -79,7 +79,7 @@ classDiagram
     +page(request) Page~Account~
     +count() Long
     +insert(account)
-    +update(account)
+    +update(account, now) Boolean
   }
   class AccountApiImpl {
     +get(accountId) AccountSummary

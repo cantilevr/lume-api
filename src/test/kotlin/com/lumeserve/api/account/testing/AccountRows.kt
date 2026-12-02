@@ -1,6 +1,7 @@
 package com.lumeserve.api.account.testing
 
 import com.lumeserve.api.account.internal.adapter.persistence.jooq.tables.references.ACCOUNT_
+import com.lumeserve.api.account.internal.adapter.persistence.jooq.tables.references.ACCOUNT_PRODUCT
 import com.lumeserve.api.platform.command.EveryAccount
 import com.lumeserve.api.platform.command.InAccount
 import com.lumeserve.api.platform.command.OutsideAccount
@@ -107,4 +108,21 @@ class AccountRows(
                     and pg_get_constraintdef(c.oid) like '%product%'
                 """.trimIndent(),
             ).get(0, String::class.java)
+
+    @Transactional(readOnly = true)
+    fun turnedOnAt(
+        @InAccount account: AccountId,
+    ): Map<String, Instant> =
+        db
+            .select(ACCOUNT_PRODUCT.PRODUCT, ACCOUNT_PRODUCT.TURNED_ON_AT)
+            .from(ACCOUNT_PRODUCT)
+            .fetchMap({ checkNotNull(it.value1()) }, { checkNotNull(it.value2()) })
+
+    @Transactional(readOnly = true)
+    fun versionOf(
+        @InAccount account: AccountId,
+    ): Long =
+        db.select(ACCOUNT_.VERSION).from(ACCOUNT_).fetchSingle { (version) ->
+            checkNotNull(version)
+        }
 }

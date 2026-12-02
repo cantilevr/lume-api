@@ -54,7 +54,7 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           TITLE: ${{ github.event.pull_request.title }}
         run: |
-          gh release create "v$VERSION" openapi.json \
+          gh release create "v$VERSION" openapi.json openapi-admin.json \
             --target "$SHA" \
             --title "v$VERSION" \
             --notes "#$PR $TITLE ($BUMP: $REASON)"

@@ -56,6 +56,10 @@ classDiagram
 account when someone asks for a link, and inside one by an invite, which sets `account`. `IssuedLink`
 doesn't print its token.
 
+The front door's `PersonName` also carries its codes, `REQUIRED` and `TOO_LONG`, for another module's
+`@Refuses`, and its `ValueSchema`, `identity.person.name`, which `IdentityValueSchemas` declares as a
+bean.
+
 ## Services, ports, permissions and the Api's implementation
 
 ```mermaid

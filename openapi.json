@@ -17,7 +17,7 @@
         "type" : "object"
       },
       "Permission" : {
-        "enum" : [ "notification:sign-in-emails:send" ],
+        "enum" : [ "account:owners:invite", "notification:sign-in-emails:send" ],
         "type" : "string"
       },
       "Problem" : {
@@ -48,21 +48,24 @@
         "required" : [ "code", "params", "status" ],
         "type" : "object"
       },
+      "account.name" : {
+        "maxLength" : 80,
+        "minLength" : 1,
+        "type" : "string"
+      },
       "email" : {
         "format" : "email",
         "maxLength" : 254,
         "type" : "string"
       },
+      "identity.person.name" : {
+        "maxLength" : 80,
+        "minLength" : 1,
+        "type" : "string"
+      },
       "language" : {
         "enum" : [ "pt", "en" ],
         "type" : "string"
-      }
-    },
-    "securitySchemes" : {
-      "session" : {
-        "in" : "cookie",
-        "name" : "lume_session",
-        "type" : "apiKey"
       }
     }
   },

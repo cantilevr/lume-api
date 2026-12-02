@@ -73,16 +73,18 @@ Only the use case's own behaviour:
 
 ## The contract
 
-- The OpenAPI spec is committed as `openapi.json`. A test fails if the generated spec differs, so
-  every change to the contract shows in the pull request. `./gradlew test -PwriteOpenApi` writes the
-  generated spec over it.
+- The OpenAPI spec is committed as two files, `openapi.json` (the public group) and
+  `openapi-admin.json` (the admin group; see `modules/platform/web/openapi.md`). A test fails if
+  either generated spec differs, so every change to the contract shows in the pull request.
+  `./gradlew test -PwriteOpenApi` writes both over them.
 - The jOOQ classes are committed too (see `modules/platform/persistence/persistence.md`). A test
   fails if what the migrations generate differs, so a schema change shows in the pull request as
   both its migration and its classes. `./gradlew test -PwriteJooq` writes the generated classes over
   them.
-- CI compares the spec, using `oasdiff`, with the `openapi.json` on the latest GitHub release, and
-  comments the version merging would release (doc-6, Versions; `scripts/version.sh`). It fails on a
-  breaking change. A deliberate one, such as removing an endpoint no app version calls any more (see
+- CI compares each spec file, using `oasdiff`, with the file of the same name on the latest GitHub
+  release, and comments the version merging would release, the larger of the two bumps (doc-6,
+  Versions; `scripts/version.sh`). A file the latest release doesn't have yet counts as a change.
+  Each release stores both files. It fails on a breaking change. A deliberate one, such as removing an endpoint no app version calls any more (see
   `requests.md`), goes through with the `breaking-change` label on the pull request, and is a major
   version.
 

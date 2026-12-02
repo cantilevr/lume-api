@@ -1,5 +1,7 @@
 package com.lumeserve.api.shared
 
+import com.lumeserve.api.account.internal.core.domain.AccountName
+import com.lumeserve.api.identity.PersonName
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.params.ParameterizedTest
@@ -42,6 +44,8 @@ class ValueCodesTest {
                         "@lume.pt"
                 },
                 ValueType(Language.schema, Language::of, "fr"),
+                ValueType(AccountName.schema, AccountName::of, "") { max -> "a".repeat(max + 1) },
+                ValueType(PersonName.schema, PersonName::of, "") { max -> "a".repeat(max + 1) },
             )
     }
 }

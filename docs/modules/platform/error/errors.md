@@ -74,7 +74,9 @@ classDiagram
   place, `<Module>Errors`, and they start with the module's key. A refusal takes the string, and
   `ErrorCode` is the value class over it, which refuses a key that isn't lowercase dotted segments.
   Each use case's possible codes are listed in its module's doc.
-- `Fields` builds every value type from a request and collects every refusal; `orThrow` throws
+- `Fields` builds every value type from a request and collects every refusal: `field(name, build)`
+  answers the value, or none when `build` threw an `InvalidValue`, which it keeps as that field's
+  `FieldError`. `change` comes with the first `PATCH`. `orThrow` throws
   `Invalid` with all of them.
 - `ProblemHandler` turns a `Refusal` into a problem details response, built by `Problems`: `status`,
   `title`, `code` and `params`, and `errors` when there are fields. `type` is left out, which RFC 9457

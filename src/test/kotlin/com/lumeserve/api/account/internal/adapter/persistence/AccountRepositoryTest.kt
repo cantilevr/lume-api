@@ -1,0 +1,118 @@
+package com.lumeserve.api.account.internal.adapter.persistence
+
+import com.lumeserve.api.account.internal.core.domain.Account
+import com.lumeserve.api.account.internal.core.domain.AccountName
+import com.lumeserve.api.account.internal.core.domain.PhoneNumber
+import com.lumeserve.api.account.testing.AccountBuilder
+import com.lumeserve.api.account.testing.AccountFixtures
+import com.lumeserve.api.account.testing.AccountRows
+import com.lumeserve.api.platform.testing.fixtures.CommandRows
+import com.lumeserve.api.platform.testing.fixtures.TestClock
+import com.lumeserve.api.platform.testing.fixtures.TestDatabase
+import com.lumeserve.api.shared.Module
+import io.kotest.matchers.shouldBe
+import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.Test
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.context.annotation.Import
+import java.time.Clock
+import java.time.Duration
+
+@SpringBootTest
+@Import(TestDatabase::class, TestClock::class, AccountFixtures::class, CommandRows::class)
+class AccountRepositoryTest(
+    private val builder: AccountBuilder,
+    private val rows: AccountRows,
+    private val commands: CommandRows,
+    private val clock: Clock,
+) {
+    @Nested
+    inner class Update {
+        @Test
+        fun `inserts the products turned on, at the time given`() {
+            // given
+            val account = builder.anAccount(products = setOf(Module.CELLAR))
+            val later = account.openedAt + Duration.ofDays(1)
+            account.turnOn(Module.MENU)
+
+            // when
+            val saved = builder.save(account.id, account, later)
+
+            // then
+            saved shouldBe true
+            rows.turnedOnAt(account.id) shouldBe
+                mapOf("cellar" to account.openedAt, "menu" to later)
+        }
+
+        @Test
+        fun `deletes the products no longer on`() {
+            // given
+            val account = builder.anAccount(products = setOf(Module.CELLAR, Module.MENU))
+
+            // when
+            builder.save(account.id, account.with(products = setOf(Module.MENU)), clock.instant())
+
+            // then
+            rows.turnedOnAt(account.id).keys shouldBe setOf("menu")
+        }
+
+        @Test
+        fun `leaves the account's row alone when only products change`() {
+            // given
+            val account = builder.anAccount()
+            val before = commands.changes(account.id).size
+            account.turnOn(Module.CELLAR)
+
+            // when
+            builder.save(account.id, account, clock.instant())
+
+            // then
+            rows.versionOf(account.id) shouldBe account.version
+            commands.changes(account.id).drop(before).map { it.table } shouldBe
+                listOf("account.account_product")
+        }
+
+        @Test
+        fun `writes the account's row when its details change, raising its version`() {
+            // given
+            val account = builder.anAccount()
+
+            // when
+            val saved =
+                builder.save(
+                    account.id,
+                    account.with(whatsapp = PhoneNumber.of("+351912345678")),
+                    clock.instant(),
+                )
+
+            // then
+            saved shouldBe true
+            rows.versionOf(account.id) shouldBe account.version + 1
+        }
+
+        @Test
+        fun `answers false, writing nothing, when the version moved on`() {
+            // given
+            val account = builder.anAccount()
+            builder.save(account.id, account.with(name = AccountName.of("First")), clock.instant())
+
+            // when
+            val saved =
+                builder.save(
+                    account.id,
+                    account.with(name = AccountName.of("Second")),
+                    clock.instant(),
+                )
+
+            // then
+            saved shouldBe false
+            rows.versionOf(account.id) shouldBe account.version + 1
+        }
+    }
+
+    private fun Account.with(
+        name: AccountName = this.name,
+        whatsapp: PhoneNumber? = this.whatsapp,
+        products: Set<Module> = this.products,
+    ) = Account(id, name, logo, whatsapp, products, openedAt, version)
+}

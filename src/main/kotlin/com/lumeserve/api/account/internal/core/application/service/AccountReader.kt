@@ -3,16 +3,20 @@ package com.lumeserve.api.account.internal.core.application.service
 import com.lumeserve.api.account.internal.core.application.port.AccountRepository
 import com.lumeserve.api.account.internal.core.domain.Account
 import com.lumeserve.api.account.internal.core.domain.error.AccountErrors
+import com.lumeserve.api.identity.IdentityApi
 import com.lumeserve.api.platform.command.EveryAccount
 import com.lumeserve.api.platform.command.InAccount
+import com.lumeserve.api.platform.command.OutsideAccount
 import com.lumeserve.api.platform.error.NotFound
 import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.Email
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
 @Service
 class AccountReader(
     private val accounts: AccountRepository,
+    private val identity: IdentityApi,
 ) {
     @Transactional(readOnly = true)
     fun get(
@@ -27,4 +31,8 @@ class AccountReader(
     @Transactional(readOnly = true)
     @EveryAccount
     fun openIds(): List<AccountId> = accounts.ids()
+
+    @Transactional(readOnly = true)
+    @OutsideAccount
+    fun accountOwnedBy(email: Email): AccountId? = identity.accountOwnedBy(email)
 }

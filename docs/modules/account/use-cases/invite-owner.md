@@ -28,8 +28,13 @@ cancels the previous one, which is how an invite is resent.
 | `person.email` | Text | Required; a valid email, trimmed and lowercased |
 | `person.name` | Text | 1 to 80 characters, trimmed. Required when the person is new; ignored when they exist |
 | `person.language` | `pt` or `en` | Optional, Portuguese by default |
+| `account` | Object | Optional: left out, it's no name and no products, as a resend sends |
 | `account.name` | Text | 1 to 80 characters, trimmed. Required when the email owns no account; ignored when it does |
 | `account.products` | A list of product keys | Optional, empty by default. Products already on are left as they are |
+
+A name that's sent is checked by its value type even where it's then ignored, so an existing person's
+name over 80 characters is still refused. A name left out or blank counts as none. A language left
+out is Portuguese; a blank one is refused as `language.invalid`.
 
 It answers 201, with the account's id, `created`, and the products now on.
 
@@ -70,11 +75,12 @@ classDiagram
 | Status | Code | When |
 |---|---|---|
 | 422 | `request.invalid`, field `person.email`: `email.invalid` | Not a valid address |
+| 422 | `request.invalid`, field `person.email`: `email.required` | Blank |
 | 422 | `request.invalid`, field `person.email`: `email.too_long` | Over 254 characters |
 | 422 | `request.invalid`, field `person.name`: `identity.person.name.too_long` | Over 80 characters |
 | 422 | `request.invalid`, field `person.name`: `identity.person.name.required` | The person is new, and no name was sent |
 | 422 | `request.invalid`, field `person.name`: `identity.person.name.required` | The person is new, and the name is blank |
-| 422 | `request.invalid`, field `person.language`: `language.invalid` | Neither `pt` nor `en` |
+| 422 | `request.invalid`, field `person.language`: `language.invalid` | Neither `pt` nor `en`, blank included |
 | 422 | `request.invalid`, field `account.name`: `account.name.too_long` | Over 80 characters |
 | 422 | `request.invalid`, field `account.name`: `account.name.required` | The email owns no account, and no name was sent |
 | 422 | `request.invalid`, field `account.name`: `account.name.required` | The email owns no account, and the name is blank |
@@ -122,7 +128,7 @@ sequenceDiagram
     St->>St: Account.open(id, name, now)
   end
   St->>St: account.turnOn(each product)
-  St->>Repo: insert or update the account
+  St->>Repo: insert the account, or update(account, now) when a product was turned on
   Repo->>DB: the account and its product rows, and the trigger records them
   St->>Id: inviteOwner(account, email, ownerName, language), joining the transaction
   Id->>DB: the person if new, their OWNER membership if missing, a requested invite link, and SignInLinkRequested

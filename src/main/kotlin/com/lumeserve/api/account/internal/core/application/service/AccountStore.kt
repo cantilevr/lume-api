@@ -1,0 +1,80 @@
+package com.lumeserve.api.account.internal.core.application.service
+
+import com.lumeserve.api.account.internal.core.application.command.InviteOwner
+import com.lumeserve.api.account.internal.core.application.port.AccountRepository
+import com.lumeserve.api.account.internal.core.domain.Account
+import com.lumeserve.api.account.internal.core.domain.AccountName
+import com.lumeserve.api.account.internal.core.domain.error.AccountErrors
+import com.lumeserve.api.identity.IdentityApi
+import com.lumeserve.api.platform.command.InAccount
+import com.lumeserve.api.platform.command.LockSpace
+import com.lumeserve.api.platform.command.TransactionLocks
+import com.lumeserve.api.platform.error.Conflict
+import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.Email
+import com.lumeserve.api.shared.Module
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import java.time.Clock
+import java.time.Instant
+
+@Service
+class AccountStore(
+    private val accounts: AccountRepository,
+    private val identity: IdentityApi,
+    private val locks: TransactionLocks,
+    private val clock: Clock,
+) {
+    @Transactional
+    fun invite(
+        @InAccount id: AccountId,
+        command: InviteOwner.Command,
+        expectsNew: Boolean,
+    ): InviteOwner.Invited {
+        val now = clock.instant()
+        lockEmail(command.email)
+        refuseUnlessStillAsExpected(id, command.email, expectsNew)
+        val account =
+            if (expectsNew) {
+                open(id, checkNotNull(command.accountName), command.products, now)
+            } else {
+                turnOn(id, command.products, now)
+            }
+        identity.inviteOwner(id, command.email, command.ownerName, command.language)
+        return InviteOwner.Invited(id, expectsNew, account.products)
+    }
+
+    private fun lockEmail(email: Email) = locks.lock(LockSpace.INVITE_EMAIL, email.value)
+
+    private fun refuseUnlessStillAsExpected(
+        id: AccountId,
+        email: Email,
+        expectsNew: Boolean,
+    ) {
+        val owned = identity.accountOwnedBy(email)
+        val expected = if (expectsNew) null else id
+        if (owned != expected) throw Conflict(AccountErrors.INVITE_IN_PROGRESS)
+    }
+
+    private fun open(
+        id: AccountId,
+        name: AccountName,
+        products: Set<Module>,
+        now: Instant,
+    ): Account =
+        Account.open(id, name, now).also { account ->
+            products.forEach(account::turnOn)
+            accounts.insert(account)
+        }
+
+    private fun turnOn(
+        id: AccountId,
+        products: Set<Module>,
+        now: Instant,
+    ): Account {
+        val account = checkNotNull(accounts.find(id)) { "$id is owned, so it exists" }
+        val changed = products.map(account::turnOn).any { it }
+        if (changed) check(accounts.update(account, now)) { "$id changed while turning on" }
+        return account
+    }
+}

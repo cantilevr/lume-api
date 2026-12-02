@@ -12,6 +12,7 @@ import com.lumeserve.api.shared.Module
 import org.springframework.boot.test.context.TestComponent
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
+import java.time.Instant
 import java.util.UUID
 
 @TestComponent
@@ -35,5 +36,15 @@ class AccountBuilder(
         products.forEach(account::turnOn)
         accounts.insert(account)
         return account
+    }
+
+    @Transactional
+    fun save(
+        @InAccount id: AccountId,
+        account: Account,
+        now: Instant,
+    ): Boolean {
+        command.logUnlessRunning(id)
+        return accounts.update(account, now)
     }
 }
