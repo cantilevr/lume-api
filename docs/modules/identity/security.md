@@ -2,7 +2,7 @@
 
 Spring Security's filters, in `adapter/security/`: the only code that reads credentials. They turn them
 into the actor, set in the security context as `platform`'s `ActorAuthentication`, and `platform`'s
-`CallFilter` then binds `CurrentCall`. `SecurityConfig`'s chains replace `platform`'s fallback chain.
+`CallFilter` then binds `CurrentCall`. `SecurityConfig`'s chains are the API's only ones.
 Spring Security's own anonymous authentication may stay on: `CallFilter` reads it as `AnonymousActor`.
 Any other `Authentication` is answered 500.
 
@@ -22,7 +22,8 @@ classDiagram
     +matches(key) Boolean
   }
   class SecurityConfig {
-    +chains() SecurityFilterChain
+    +adminChain(http, hash) SecurityFilterChain
+    +everythingElseChain(http) SecurityFilterChain
   }
   ApiKeyFilter ..> ApiKeyHash
   SessionFilter ..> SessionReader : the active session

@@ -25,35 +25,53 @@ class AdminKeyTest(
             val key = AdminKey.VALUE
 
             // when
-            val call =
-                client
-                    .get()
-                    .uri(AdminCallController.PATH)
-                    .header(AdminKey.HEADER, key)
-                    .exchange()
+            val response = call(AdminCallController.PATH, key)
+
+            // then
+            val seen =
+                response
                     .expectStatus()
                     .isOk
                     .expectBody<CallSeen>()
                     .returnResult()
                     .responseBody
-
-            // then
-            call?.actor shouldBe AdminActor.toString()
+            seen?.actor shouldBe AdminActor.toString()
         }
 
         @Test
         fun `a wrong key is refused with auth required`() {
-            refused(AdminCallController.PATH, "not-the-admin-key")
+            // given
+            val key = "not-the-admin-key"
+
+            // when
+            val response = call(AdminCallController.PATH, key)
+
+            // then
+            response.refused(AdminCallController.PATH)
         }
 
         @Test
         fun `the key's hash is not the key, and is refused with auth required`() {
-            refused(AdminCallController.PATH, HASH)
+            // given
+            val key = AdminKey.HASH
+
+            // when
+            val response = call(AdminCallController.PATH, key)
+
+            // then
+            response.refused(AdminCallController.PATH)
         }
 
         @Test
         fun `no key is refused with auth required`() {
-            refused(AdminCallController.PATH, key = null)
+            // given
+            val key = null
+
+            // when
+            val response = call(AdminCallController.PATH, key)
+
+            // then
+            response.refused(AdminCallController.PATH)
         }
     }
 
@@ -61,25 +79,41 @@ class AdminKeyTest(
     inner class `Outside admin` {
         @Test
         fun `the admin key is refused with auth required`() {
-            refused(OUTSIDE, AdminKey.VALUE)
+            // given
+            val key = AdminKey.VALUE
+
+            // when
+            val response = call(OUTSIDE, key)
+
+            // then
+            response.refused(OUTSIDE)
         }
 
         @Test
         fun `a wrong key is refused with auth required`() {
-            refused(OUTSIDE, "not-the-admin-key")
+            // given
+            val key = "not-the-admin-key"
+
+            // when
+            val response = call(OUTSIDE, key)
+
+            // then
+            response.refused(OUTSIDE)
         }
     }
 
-    private fun refused(
+    private fun call(
         path: String,
         key: String?,
-    ) {
+    ): RestTestClient.ResponseSpec =
         client
             .get()
             .uri(path)
             .headers { headers -> key?.let { headers.set(AdminKey.HEADER, it) } }
             .exchange()
-            .expectStatus()
+
+    private fun RestTestClient.ResponseSpec.refused(path: String) {
+        expectStatus()
             .isUnauthorized
             .expectHeader()
             .contentType("application/problem+json")
@@ -94,6 +128,5 @@ class AdminKeyTest(
 
     private companion object {
         const val OUTSIDE = "/fixture/call"
-        const val HASH = "3cfd82b572d4a0782a4cd5ddca2cd035107762a3859fdf82e66125e14a01f628"
     }
 }

@@ -43,6 +43,6 @@ classDiagram
   only what the modules declare.
 - `signedIn(person)` signs in the real way: an issued link, then `SessionStore.signIn`. It sets the
   `lume_session` cookie on the request.
-- `AdminKey` holds the fixed test admin key, `lume-test-admin-key`, whose hash the test configuration
-  sets as `lume.admin.api-key-hash`, and its header. `AdminCallController` answers the call it sees
+- `AdminKey` holds the fixed test admin key, `lume-test-admin-key`, its header, and its hash, which
+  the test configuration sets as `lume.admin.api-key-hash`. `AdminCallController` answers the call it sees
   at `/admin/fixture/call`, for the admin chain's tests.
