@@ -4,3 +4,5 @@ build/
 .idea/
 *.iml
 .DS_Store
+/emails/node_modules/
+/src/main/resources/com/lumeserve/api/notification/internal/adapter/templates/

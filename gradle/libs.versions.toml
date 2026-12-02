@@ -49,6 +49,7 @@ sentry-spring-boot-starter = { module = "io.sentry:sentry-spring-boot-4-starter"
 sentry-logback = { module = "io.sentry:sentry-logback" }
 aws-sdk-bom = { module = "software.amazon.awssdk:bom", version.ref = "aws-sdk" }
 aws-sdk-s3 = { module = "software.amazon.awssdk:s3" }
+jmustache = { module = "com.samskivert:jmustache" }
 spring-modulith-bom = { module = "org.springframework.modulith:spring-modulith-bom", version.ref = "spring-modulith" }
 spring-modulith-starter-jdbc = { module = "org.springframework.modulith:spring-modulith-starter-jdbc" }
 spring-modulith-starter-test = { module = "org.springframework.modulith:spring-modulith-starter-test" }

@@ -86,6 +86,7 @@ Only the use case's own behaviour:
 
 ## Running
 
-- `./gradlew check` runs everything, locally and in CI. It needs Docker.
+- `./gradlew check` runs everything, locally and in CI. It needs Docker, and the emails built first
+  (`pnpm --dir emails install`, then `pnpm --dir emails build`; see `modules/notification/emails.md`).
 - Every pull request runs it on GitHub Actions, and merging needs every check green.
 - No retries. A flaky test is a bug, fixed or removed the same day.

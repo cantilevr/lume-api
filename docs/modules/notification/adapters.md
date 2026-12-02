@@ -27,7 +27,7 @@ classDiagram
 | `SignInLinkListener` | `adapter/event/` | Through `Listening`, sends `SendSignInEmail` with the event's link, person, purpose and account |
 | `ResendEmailSender` | `adapter/resend/` | Calls Resend's API with the email and its idempotency key. A failure throws, so the delivery is retried |
 | `SmtpEmailSender` | `adapter/smtp/` | Sends the same email over SMTP, for the end-to-end tests' Mailpit. A failure throws, as Resend's does |
-| `MustacheEmailTemplates` | `adapter/templates/` | Fills the built templates from `notification`'s resources with Mustache |
+| `MustacheEmailTemplates` | `adapter/templates/` | Fills the built templates from `notification`'s resources with Mustache, escaping values in the HTML only |
 
 ## Settings
 
