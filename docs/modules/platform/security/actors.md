@@ -75,9 +75,8 @@ classDiagram
   filter's failures don't reach it. A missing key is refused later,
   by the dispatcher, when a command that names its account has none and its actor isn't the
   `SystemActor`; for System, a job's command, the dispatcher makes one.
-- Until `identity` declares its chains, `platform`'s fallback chain lets every request through with
-  no actor: no CSRF, sessions, login or headers. It's a bean only while no module declares a
-  `SecurityFilterChain`. Spring Boot's generated user is turned off.
+- `identity` declares the security chains (see `modules/identity/security.md`). Spring Boot's
+  generated user is turned off.
 
 ## Permissions and the gates
 
@@ -140,4 +139,4 @@ classDiagram
 - `identity` provides `PermissionGate`. Until `account` provides the real `ProductGate`, `platform`'s
   `NoProductGate` says no account has any product. It's a bean only when no module declares its own,
   so the API starts before `account` exists. It's declared in `SecurityDefaults`, an
-  auto-configuration, with the fallback chain.
+  auto-configuration.

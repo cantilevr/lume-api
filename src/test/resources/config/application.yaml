@@ -1,6 +1,8 @@
 lume:
   events:
     retry-cron: "-"
+  admin:
+    api-key-hash: 3cfd82b572d4a0782a4cd5ddca2cd035107762a3859fdf82e66125e14a01f628
 
 spring:
   modulith:
