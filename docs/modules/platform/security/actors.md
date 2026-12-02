@@ -52,7 +52,7 @@ classDiagram
   `causedBy` is the actor who caused the event, which the log and event headers use, and
   `causedByCommand` the command that published it, which the log records as `caused_by`.
 - An actor is written into an event's header as JSON with its `kind`: `anonymous`, `person`, `admin`
-  or `system`, as in the command log. Its permissions aren't written.
+  or `system`, as in the command log.
 - An actor carries no permissions. What each kind holds of its own is in `PermissionCatalogue` (below),
   since the modules declare it and `platform` can't depend on them. A person's roles add the rest, per
   account.
@@ -116,7 +116,8 @@ classDiagram
   Dispatcher ..> PermissionGate : implemented by identity
   Dispatcher ..> ProductGate : implemented by account
   PermissionCatalogue --> "*" DeclaredPermissions : every module's
-  PermissionGate ..> PermissionCatalogue : identity's reads it
+  IdentityApiImpl ..|> PermissionGate
+  IdentityApiImpl ..> PermissionCatalogue
 ```
 
 - `Permission` is `<module>:<resource>:<verb>`, its `key`, such as `account:details:change` (see
@@ -132,7 +133,8 @@ classDiagram
   those its roles may grant, and those each kind of actor holds of its own. Each set is empty unless
   the module overrides it.
 - `PermissionCatalogue` collects every module's: `roles` is the union of their role permissions, and
-  `own(actor)` the union of what that actor's kind holds. It refuses to start when a role permission is
+  `own(actor)` the union of what that actor's kind holds; a person's also holds the anonymous ones, so
+  signing in never loses what an anonymous caller may do. It refuses to start when a role permission is
   also a person, admin or system permission, since no role ever holds those.
 - A product's use case without an account is refused with `product.off`.
 - `identity` provides `PermissionGate`. Until `account` provides the real `ProductGate`, `platform`'s

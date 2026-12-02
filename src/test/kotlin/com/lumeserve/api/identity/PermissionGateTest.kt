@@ -8,6 +8,7 @@ import com.lumeserve.api.platform.security.Actor
 import com.lumeserve.api.platform.security.AdminActor
 import com.lumeserve.api.platform.security.AnonymousActor
 import com.lumeserve.api.platform.security.Permission
+import com.lumeserve.api.platform.security.PermissionCatalogue
 import com.lumeserve.api.platform.security.PermissionGate
 import com.lumeserve.api.platform.security.SystemActor
 import com.lumeserve.api.platform.testing.UseCaseTest
@@ -17,7 +18,9 @@ import com.lumeserve.api.platform.testing.fixtures.module.TestPermissions
 import com.lumeserve.api.platform.testing.fixtures.refusalCode
 import com.lumeserve.api.shared.AccountId
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
+import io.kotest.matchers.collections.shouldNotContainAnyOf
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Nested
@@ -31,41 +34,41 @@ class PermissionGateTest(
     dispatcher: Dispatcher,
     clock: Clock,
     private val gate: PermissionGate,
+    private val catalogue: PermissionCatalogue,
     private val builder: PersonBuilder,
 ) : UseCaseTest(dispatcher, clock) {
     private val roles =
         setOf(TestPermissions.WIDGETS_ADD, TestPermissions.WIDGETS_READ, TestPermissions.WINES_ADD)
-    private val othersOwn =
-        setOf(
-            TestPermissions.WIDGETS_LOOK,
-            TestPermissions.WIDGETS_COUNT_ALL,
-            TestPermissions.WIDGETS_BREAK,
-        )
+    private val adminAndSystem =
+        setOf(TestPermissions.WIDGETS_COUNT_ALL, TestPermissions.WIDGETS_BREAK)
 
-    @Test
-    fun `is identity's, and lets an owner's command through the dispatcher`() {
-        // given
-        val account = anAccount()
-        val owner = builder.anOwner(account)
+    @Nested
+    inner class ThroughTheDispatcher {
+        @Test
+        fun `is identity's, and lets an owner's command through`() {
+            // given
+            val account = anAccount()
+            val owner = builder.anOwner(account)
 
-        // when
-        val call = send(TestCommand(account), by = owner.actor)
+            // when
+            val call = send(TestCommand(account), by = owner.actor)
 
-        // then
-        gate.shouldBeInstanceOf<IdentityApi>()
-        call.actor shouldBe owner.actor
-    }
+            // then
+            gate.shouldBeInstanceOf<IdentityApi>()
+            call.actor shouldBe owner.actor
+        }
 
-    @Test
-    fun `refuses a person's command in an account they're not a member of`() {
-        // given
-        val stranger = builder.aPerson()
+        @Test
+        fun `refuses a person's command in an account they're not a member of`() {
+            // given
+            val stranger = builder.aPerson()
 
-        // when
-        val refused = attempt { send(TestCommand(anAccount()), by = stranger.actor) }
+            // when
+            val refused = attempt { send(TestCommand(anAccount()), by = stranger.actor) }
 
-        // then
-        refusalCode(refused) shouldBe "access.denied"
+            // then
+            refusalCode(refused) shouldBe "access.denied"
+        }
     }
 
     @Nested
@@ -92,6 +95,22 @@ class PermissionGateTest(
             // then
             outside shouldBe listOf(true, true, true, true)
             inAccount shouldBe listOf(true, true, true, true)
+        }
+
+        @Test
+        fun `allows a person what anonymous callers may do, member or not`() {
+            // given
+            val account = anAccount()
+            val owner = builder.anOwner(account)
+            val stranger = builder.aPerson()
+
+            // when
+            val asOwner = gate.allows(owner.actor, account, TestPermissions.WIDGETS_LOOK)
+            val asStranger = gate.allows(stranger.actor, account, TestPermissions.WIDGETS_LOOK)
+            val outside = gate.allows(stranger.actor, null, TestPermissions.WIDGETS_LOOK)
+
+            // then
+            listOf(asOwner, asStranger, outside) shouldBe listOf(true, true, true)
         }
 
         @Test
@@ -137,13 +156,13 @@ class PermissionGateTest(
         }
 
         @Test
-        fun `never allows an owner an anonymous, admin or system permission`() {
+        fun `never allows an owner an admin or system permission`() {
             // given
             val account = anAccount()
             val owner = builder.anOwner(account)
 
             // when
-            val allowed = othersOwn.filter { gate.allows(owner.actor, account, it) }
+            val allowed = adminAndSystem.filter { gate.allows(owner.actor, account, it) }
 
             // then
             allowed.shouldBeEmpty()
@@ -180,7 +199,7 @@ class PermissionGateTest(
         }
 
         @Test
-        fun `reads the role on every check`() {
+        fun `sees a membership added after a refusal on the next check`() {
             // given
             val account = anAccount()
             val person = builder.aPerson()
@@ -193,6 +212,22 @@ class PermissionGateTest(
             // then
             before shouldBe false
             after shouldBe true
+        }
+
+        @Test
+        fun `sees a membership removed after an allowed check on the next check`() {
+            // given
+            val account = anAccount()
+            val owner = builder.anOwner(account)
+            val before = gate.allows(owner.actor, account, TestPermissions.WIDGETS_ADD)
+
+            // when
+            builder.removeMembership(account, owner)
+            val after = gate.allows(owner.actor, account, TestPermissions.WIDGETS_ADD)
+
+            // then
+            before shouldBe true
+            after shouldBe false
         }
     }
 
@@ -208,7 +243,11 @@ class PermissionGateTest(
             val granted = gate.granted(owner.actor, account)
 
             // then
-            granted shouldContainExactlyInAnyOrder roles
+            granted shouldBe catalogue.roles
+            granted shouldContainAll roles
+            granted shouldNotContainAnyOf
+                adminAndSystem + TestPermissions.WIDGETS_LOOK +
+                TestPermissions.WIDGETS_COUNT_OUTSIDE
         }
 
         @Test

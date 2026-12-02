@@ -6,7 +6,8 @@ classDiagram
     <<test fixture>>
     +aPerson(email, name, language) TestPerson @OutsideAccount
     +anOwner(@InAccount account) TestPerson
-    +makeOwner(@InAccount account, person TestPerson)
+    +makeOwner(@InAccount account, person TestPerson) Membership
+    +removeMembership(@InAccount account, person TestPerson)
   }
   class TestPerson {
     +Person person
@@ -25,6 +26,8 @@ classDiagram
 
 - `aPerson()` takes every argument with a default: a random email and name, `pt`.
 - `makeOwner(account, person)` adds an `OWNER` membership in the account to a person who exists.
+  `removeMembership(account, person)` deletes it again, as removing a member will, for the test that
+  the gate reads the role on every check.
 - `anOwner(account)` makes a person and their `OWNER` membership. It takes an `AccountId`, so
   `identity`'s fixtures don't depend on `account`'s.
 - `TestPerson.actor` is a `PersonActor` with a fresh session id and no session row: use case tests

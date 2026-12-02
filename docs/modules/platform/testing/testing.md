@@ -1,8 +1,9 @@
 # Test fixtures
 
 `platform`'s part of the test fixtures: the machinery's. Each module's builders and fakes live in
-that module's own: `anAccount()` in `account`; `aPerson()`, `anOwner(account)` and `signedIn(person)`
-in `identity`; `FakeEmailSender` in `notification`.
+that module's own: `anAccount()` in `account`; `aPerson()`, `anOwner(account)`,
+`makeOwner(account, person)`, `removeMembership(account, person)` and `signedIn(person)` in
+`identity`; `FakeEmailSender` in `notification`.
 
 ```mermaid
 classDiagram
@@ -149,8 +150,8 @@ classDiagram
   outside any account, and one of a product (`cellar`). They're kept out of `TestModule`, so they
   aren't in the generated `openapi.json`.
 - `TestGates` replaces both gates where a test imports it, as a `@Primary` bean over `identity`'s gate.
-  It allows what a test grants, per actor and
-  account, and has on what a test turns on, so parallel tests don't meet.
+  It allows what a test grants, per actor and account, and has on what a test turns on, so parallel
+  tests don't meet.
 - `CallController` answers with the current call, for the tests of `CallFilter`.
 - `WebTest` starts the context with its HTTP layer, for the endpoint tests, through `RestTestClient`.
   Each test takes the client in its constructor and passes it on: `class HealthTest(client:

@@ -1,6 +1,7 @@
 package com.lumeserve.api.platform.security
 
 import com.lumeserve.api.shared.Module
+import com.lumeserve.api.shared.PersonId
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
@@ -9,7 +10,8 @@ import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.MethodSource
+import org.junit.jupiter.params.provider.EnumSource
+import java.util.UUID
 
 class PermissionCatalogueTest {
     private val wines = Permission(Module.CELLAR, "wines", "add")
@@ -44,10 +46,10 @@ class PermissionCatalogueTest {
         }
 
         @ParameterizedTest(name = "{0}")
-        @MethodSource("com.lumeserve.api.platform.security.PermissionCatalogueTest#heldByAnActor")
-        fun `refuses a role permission that an actor holds`(holder: String) {
+        @EnumSource(Holder::class)
+        fun `refuses a role permission that a person, admin or system holds`(holder: Holder) {
             // given
-            val both = declaredHeldBy(holder, wines)
+            val both = holder.declaring(wines)
 
             // when
             val refused = shouldThrow<IllegalStateException> { PermissionCatalogue(listOf(both)) }
@@ -62,16 +64,29 @@ class PermissionCatalogueTest {
         @Test
         fun `answers each actor's own permissions, from every module`() {
             // given
+            val person = PersonActor(PersonId(UUID.randomUUID()), SessionId(UUID.randomUUID()))
             val account =
                 declared(anonymous = setOf(look), person = setOf(mine), admin = setOf(list))
             val identity = declared(system = setOf(sweep))
             val catalogue = PermissionCatalogue(listOf(account, identity))
 
             // when
-            val own = Actors.all().associateWith { catalogue.own(it) }
+            val own =
+                listOf(
+                    AnonymousActor,
+                    person,
+                    AdminActor,
+                    SystemActor,
+                ).associateWith(catalogue::own)
 
             // then
-            own.values.toList() shouldBe listOf(setOf(look), setOf(mine), setOf(list), setOf(sweep))
+            own shouldBe
+                mapOf(
+                    AnonymousActor to setOf(look),
+                    person to setOf(mine, look),
+                    AdminActor to setOf(list),
+                    SystemActor to setOf(sweep),
+                )
         }
 
         @Test
@@ -87,33 +102,26 @@ class PermissionCatalogueTest {
         }
     }
 
-    private fun declaredHeldBy(
-        holder: String,
-        permission: Permission,
-    ): DeclaredPermissions =
-        when (holder) {
-            "person" -> declared(roles = setOf(permission), person = setOf(permission))
-            "admin" -> declared(roles = setOf(permission), admin = setOf(permission))
-            else -> declared(roles = setOf(permission), system = setOf(permission))
-        }
-
-    private fun declared(
-        roles: Set<Permission> = emptySet(),
-        anonymous: Set<Permission> = emptySet(),
-        person: Set<Permission> = emptySet(),
-        admin: Set<Permission> = emptySet(),
-        system: Set<Permission> = emptySet(),
-    ): DeclaredPermissions =
-        object : DeclaredPermissions {
-            override val roles = roles
-            override val anonymous = anonymous
-            override val person = person
-            override val admin = admin
-            override val system = system
-        }
-
-    companion object {
-        @JvmStatic
-        fun heldByAnActor() = listOf("person", "admin", "system")
+    enum class Holder(
+        val declaring: (Permission) -> DeclaredPermissions,
+    ) {
+        PERSON({ declared(roles = setOf(it), person = setOf(it)) }),
+        ADMIN({ declared(roles = setOf(it), admin = setOf(it)) }),
+        SYSTEM({ declared(roles = setOf(it), system = setOf(it)) }),
     }
 }
+
+private fun declared(
+    roles: Set<Permission> = emptySet(),
+    anonymous: Set<Permission> = emptySet(),
+    person: Set<Permission> = emptySet(),
+    admin: Set<Permission> = emptySet(),
+    system: Set<Permission> = emptySet(),
+): DeclaredPermissions =
+    object : DeclaredPermissions {
+        override val roles = roles
+        override val anonymous = anonymous
+        override val person = person
+        override val admin = admin
+        override val system = system
+    }

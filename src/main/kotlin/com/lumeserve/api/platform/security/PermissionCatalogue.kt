@@ -15,15 +15,13 @@ class PermissionCatalogue(
 
     init {
         val heldByBoth = roles.intersect(person + admin + system).map { it.key }.sorted()
-        check(
-            heldByBoth.isEmpty(),
-        ) { "No role holds a person, admin or system permission: $heldByBoth" }
+        check(heldByBoth.isEmpty()) { "Also held by a person, admin or system: $heldByBoth" }
     }
 
     fun own(actor: Actor): Set<Permission> =
         when (actor) {
             AnonymousActor -> anonymous
-            is PersonActor -> person
+            is PersonActor -> person + anonymous
             AdminActor -> admin
             SystemActor -> system
         }

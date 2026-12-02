@@ -149,7 +149,8 @@ classDiagram
 
 - `inviteOwner` and `accountOwnedBy`, when called from `account`'s invite, join its transaction; their
   markers apply only when they open one themselves.
-- `allows` grants a permission the actor's kind holds of its own, as `PermissionCatalogue.own` answers.
+- `allows` grants a permission the actor's kind holds of its own, as `PermissionCatalogue.own` answers:
+  for a person, their own and the anonymous ones, in any account or outside one.
   For a `PersonActor` in an account, it also reads their membership's role there with `roleIn`, on
   every check, and grants a role permission (`PermissionCatalogue.roles`) that the role grants. A
   permission no module declares is never granted.

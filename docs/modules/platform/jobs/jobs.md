@@ -50,7 +50,7 @@ classDiagram
   microseconds (see `patterns/time.md`). Tests replace it with `TestClock`.
 - Until `account` provides it, `platform`'s `NoAccountDirectory` answers no open accounts, a bean only
   when no module declares its own. It's declared in `JobsDefaults`, an auto-configuration, as
-  `SecurityDefaults` declares the gates.
+  `SecurityDefaults` declares `NoProductGate`.
 
 | Job | Lives in | Runs | Does |
 |---|---|---|---|
