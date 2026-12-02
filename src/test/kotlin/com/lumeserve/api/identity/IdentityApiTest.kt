@@ -30,7 +30,6 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import java.security.MessageDigest
 import java.time.Duration
-import java.time.temporal.ChronoUnit
 import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
@@ -270,7 +269,7 @@ class IdentityApiTest(
             // then
             issued.link shouldBe link
             issued.token shouldMatch Regex("[A-Za-z0-9_-]{43}")
-            issued.issuedAt shouldBe clock.now().truncatedTo(ChronoUnit.MICROS)
+            issued.issuedAt shouldBe clock.now()
             issued.expiresAt shouldBe issued.issuedAt + Duration.ofDays(7)
             links.tokenHashOf(link).shouldNotBeNull().toList() shouldContainExactly
                 sha256(issued.token).toList()

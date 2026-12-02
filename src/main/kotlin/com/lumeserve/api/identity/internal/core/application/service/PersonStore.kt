@@ -23,7 +23,6 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
 import java.time.Instant
-import java.time.temporal.ChronoUnit
 import com.lumeserve.api.identity.LinkPurpose as RequestedPurpose
 
 @Service
@@ -41,7 +40,7 @@ class PersonStore(
         name: PersonName?,
         language: Language,
     ) {
-        val now = clock.instant().truncatedTo(ChronoUnit.MICROS)
+        val now = clock.instant()
         val person = personWith(email, name, language, now)
         ensureOwner(account, person, now)
         cancelOpenLinks(person, now)

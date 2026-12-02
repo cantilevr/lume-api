@@ -16,7 +16,6 @@ import com.lumeserve.api.shared.Language
 import org.springframework.boot.test.context.TestComponent
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
-import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 @TestComponent
@@ -51,7 +50,7 @@ class PersonBuilder(
         language: Language,
     ): Person = Person.create(name, email, language, now()).also(people::insert)
 
-    private fun now() = clock.instant().truncatedTo(ChronoUnit.MICROS)
+    private fun now() = clock.instant()
 
     companion object {
         fun randomEmail(): Email = Email.of("${UUID.randomUUID()}@people.test")

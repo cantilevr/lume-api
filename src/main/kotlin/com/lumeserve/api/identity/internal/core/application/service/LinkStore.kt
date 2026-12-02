@@ -8,7 +8,6 @@ import com.lumeserve.api.shared.MagicLinkId
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
-import java.time.temporal.ChronoUnit
 
 @Service
 class LinkStore(
@@ -20,7 +19,7 @@ class LinkStore(
     fun issue(id: MagicLinkId): Issued? {
         val link = links.lock(id)?.takeIf { it.isOpen } ?: return null
         val token = Token.generate()
-        link.issue(token.hash(), clock.instant().truncatedTo(ChronoUnit.MICROS))
+        link.issue(token.hash(), clock.instant())
         check(links.update(link)) { "$id changed while it was being issued" }
         return Issued(link, token)
     }

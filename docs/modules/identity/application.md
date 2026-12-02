@@ -160,8 +160,6 @@ classDiagram
   each other instead of one losing its version check.
 - `LinkStore.issue` answers `Issued`, the link and its new `Token`, which `IdentityApiImpl` maps to
   `IssuedLink`; or none when the link is cancelled, used or gone.
-- The stores take the moment from the clock truncated to microseconds, as Postgres keeps it, so what
-  they answer matches what they stored.
 - An update that loses its version check is a bug, not a refusal: the store fails loudly. The locks
   above keep it from happening.
 
