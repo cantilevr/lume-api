@@ -1,0 +1,27 @@
+name: emails
+description: Builds the emails into notification's templates (docs/modules/notification/emails.md)
+inputs:
+  packages-token:
+    description: A token that reads @cantilevr/lume-tokens
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v6
+      with:
+        package_json_file: emails/package.json
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: emails/package.json
+        cache: pnpm
+        cache-dependency-path: emails/pnpm-lock.yaml
+        registry-url: https://npm.pkg.github.com
+        scope: "@cantilevr"
+    - shell: bash
+      working-directory: emails
+      env:
+        NODE_AUTH_TOKEN: ${{ inputs.packages-token }}
+      run: pnpm install --frozen-lockfile
+    - shell: bash
+      working-directory: emails
+      run: pnpm build
