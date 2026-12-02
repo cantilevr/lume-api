@@ -90,7 +90,8 @@ classDiagram
 - After the checks, a command that names its account takes its id from `CurrentCall`. With none,
   `CommandClaims` makes a UUIDv7 if the actor is the `SystemActor`, and otherwise refuses with a 400,
   `request.idempotency_key.missing` (a `Malformed` refusal). A command that doesn't name its account
-  always runs under a fresh id, and isn't claimed. The dispatcher binds `CurrentCall` again with
+  isn't claimed. It runs under `CurrentCall`'s id when a listener sent it (the call has `causedBy`),
+  and otherwise under a fresh id, so a request's `Idempotency-Key` is ignored. The dispatcher binds `CurrentCall` again with
   the id it chose, around the use case, so the command's events name it in their header.
 - Before claiming, `CommandClaims` hashes the command as built (its value types applied), written as
   JSON with its fields in alphabetical order, with its name, using SHA-256.

@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 @TestComponent
 class LinkRows(
@@ -22,17 +23,19 @@ class LinkRows(
         link: MagicLinkId,
         held: CountDownLatch,
         release: CountDownLatch,
+        holder: AtomicInteger,
     ) {
         checkNotNull(api.issueLink(link))
+        holder.set(db.fetchSingle("select pg_backend_pid()").get(0, Int::class.java))
         held.countDown()
         check(release.await(WAIT_SECONDS, TimeUnit.SECONDS)) { "The test never released the issue" }
     }
 
-    fun waitingOnRowLocks(): Int =
+    fun waitingBehind(holder: Int): Int =
         db
             .fetchSingle(
-                "select count(*) from pg_stat_activity " +
-                    "where datname = current_database() and wait_event_type = 'Lock'",
+                "select count(*) from pg_stat_activity where ? = any(pg_blocking_pids(pid))",
+                holder,
             ).get(0, Int::class.java)
 
     fun tokenHashOf(link: MagicLinkId): ByteArray? =

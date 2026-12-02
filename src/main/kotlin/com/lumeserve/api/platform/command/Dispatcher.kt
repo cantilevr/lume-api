@@ -44,7 +44,13 @@ class Dispatcher(
     }
 
     private fun unclaimed(route: Route): RunningCommand =
-        RunningCommand(LogEntry.of(CommandId.new(clock), route.name, clock), run = null)
+        RunningCommand(LogEntry.of(unclaimedId(), route.name, clock), run = null)
+
+    private fun unclaimedId(): CommandId {
+        val call = CurrentCall.get()
+        val sentByListener = call.causedBy != null
+        return call.commandId?.takeIf { sentByListener } ?: CommandId.new(clock)
+    }
 
     private fun <R> runAs(
         running: RunningCommand,

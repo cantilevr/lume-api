@@ -15,6 +15,7 @@ shedlock = "7.11.0"
 sentry = "8.65.0"
 datasource-micrometer = "2.3.0"
 aws-sdk = "2.59.15"
+wiremock = "3.13.2"
 
 [libraries]
 spring-boot-starter-webmvc = { module = "org.springframework.boot:spring-boot-starter-webmvc" }
@@ -50,6 +51,7 @@ sentry-logback = { module = "io.sentry:sentry-logback" }
 aws-sdk-bom = { module = "software.amazon.awssdk:bom", version.ref = "aws-sdk" }
 aws-sdk-s3 = { module = "software.amazon.awssdk:s3" }
 jmustache = { module = "com.samskivert:jmustache" }
+wiremock-standalone = { module = "org.wiremock:wiremock-standalone", version.ref = "wiremock" }
 spring-modulith-bom = { module = "org.springframework.modulith:spring-modulith-bom", version.ref = "spring-modulith" }
 spring-modulith-starter-jdbc = { module = "org.springframework.modulith:spring-modulith-starter-jdbc" }
 spring-modulith-starter-test = { module = "org.springframework.modulith:spring-modulith-starter-test" }

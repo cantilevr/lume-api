@@ -8,6 +8,8 @@ classDiagram
     +anOwner(@InAccount account) TestPerson
     +makeOwner(@InAccount account, person TestPerson) Membership
     +removeMembership(@InAccount account, person TestPerson)
+    +aRequestedLink(person TestPerson, purpose) MagicLinkId @OutsideAccount
+    +cancelLink(link MagicLinkId) @OutsideAccount
   }
   class TestPerson {
     +Person person
@@ -20,6 +22,7 @@ classDiagram
   PersonBuilder ..> Membership : owner
   PersonBuilder ..> PersonRepository : insert
   PersonBuilder ..> MembershipRepository : insert
+  PersonBuilder ..> MagicLinkRepository : insert, cancel
   SignedIn ..> MagicLinkRepository : inserts an issued link
   SignedIn ..> SessionStore : signIn, for the session's token
 ```
@@ -28,6 +31,9 @@ classDiagram
 - `makeOwner(account, person)` adds an `OWNER` membership in the account to a person who exists.
   `removeMembership(account, person)` deletes it again, as removing a member will, for the test that
   the gate reads the role on every check.
+- `aRequestedLink(person, purpose)` makes a requested link, a sign-in one by default, and publishes
+  nothing, so `notification`'s listener never issues it behind the test's back; `cancelLink(link)`
+  cancels it, as asking for a newer one would. Tests of issuing a link use these, not an invite.
 - `anOwner(account)` makes a person and their `OWNER` membership. It takes an `AccountId`, so
   `identity`'s fixtures don't depend on `account`'s.
 - `TestPerson.actor` is a `PersonActor` with a fresh session id and no session row: use case tests
@@ -36,7 +42,7 @@ classDiagram
   inside a call, and in an account inside a fixture command, as `account`'s invite would call the
   front door; `LinkRows` reads a link's stored hash, marks a link used until signing in does, holds
   an issue's transaction open for the test of an invite waiting on it, and counts the sessions
-  waiting on a row lock; `RequestedLinks` keeps every `SignInLinkRequested` whose transaction
+  waiting behind it; `RequestedLinks` keeps every `SignInLinkRequested` whose transaction
   committed.
 - `DeclaredTestPermissions` declares the test module's permissions (`TestPermissions`): three for roles
   and one for each kind of actor. The gate's tests import it beside `IdentityFixtures`; other tests see

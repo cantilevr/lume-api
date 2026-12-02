@@ -37,8 +37,8 @@ How modules react to each other: what an event holds, and how it's published, de
   | `traceparent` | The listener's span continues the publishing request's trace (see `tracing.md`) |
 
   An `AccountEvent` checks when it's made that its header has an account and a command, and fails
-  loudly if not. A listener's command for a plain `Event` has no account, so it is neither claimed nor
-  logged.
+  loudly if not. A listener's command for a plain `Event` has no account, so it isn't claimed; it
+  still runs under the id made from the event and the listener.
 
 - Events carry ids only, never secrets or personal data. A listener that needs a name or an email
   reads it through the owning module's `Api`, and so always gets the current value.
@@ -82,7 +82,8 @@ sequenceDiagram
 - After the commit, each listener runs on its own thread. A listener is an adapter in
   `adapter/event/`: a method with `@Listener("<module>:<what it does>")` that sends a command through
   the `Dispatcher`. Its name never changes, since the events waiting for it are stored under it. That command's id comes from the event and the listener,
-  so an event delivered twice runs it once. A listener's failure never touches the change that caused
+  so an event delivered twice runs it once: a claimed command through its claim, and one outside any
+  account through its log row, which a second writing run finds already there. A listener's failure never touches the change that caused
   it.
 - A failed delivery is retried after 1 minute, then 2, 4, 8 and so on, capped at once an hour, until
   it succeeds. The 10th failure is reported as an error. A delivery cut off partway, as when a pod

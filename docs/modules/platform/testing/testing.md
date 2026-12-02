@@ -2,8 +2,8 @@
 
 `platform`'s part of the test fixtures: the machinery's. Each module's builders and fakes live in
 that module's own: `anAccount()` in `account`; `aPerson()`, `anOwner(account)`,
-`makeOwner(account, person)`, `removeMembership(account, person)` and `signedIn(person)` in
-`identity`; `FakeEmailSender` in `notification`.
+`makeOwner(account, person)`, `removeMembership(account, person)`, `aRequestedLink(person)`,
+`cancelLink(link)` and `signedIn(person)` in `identity`; `FakeEmailSender` in `notification`.
 
 ```mermaid
 classDiagram
@@ -110,6 +110,9 @@ classDiagram
   `lume_owner`. Not `@ServiceConnection`: that connects as the container's own user, a superuser,
   which skips every policy. Migrations run on each Spring context's start, and only the first
   changes anything.
+- `TestDatabase` also imports `notification`'s `FakeEmailSender`, since every Spring test imports
+  it: the test configuration sets `lume.email.sender` to `fake`, so no context has a real sender,
+  and the listener that emails a requested link always finds the fake.
 - Each Spring context keeps its own connection pools, and the container allows 100 connections, so
   tests keep at most 2 idle connections per pool (`spring.datasource.hikari.minimum-idle`, set on the
   test task), and a new test class reuses an existing context's imports where it can, such as `WebFixtures`.

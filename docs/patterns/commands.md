@@ -79,6 +79,8 @@ sequenceDiagram
   log holds it whether or not it writes, whatever started it.
 - A command that doesn't name its account isn't claimed, and its `Idempotency-Key` is ignored: it runs
   under a fresh id, so a retry runs it again. It's only made this way when running twice is harmless.
+  A listener's such command runs under the id made from its event instead, so a redelivery that
+  reaches a writing transaction again is refused as `command.already_done` (see `events.md`).
   The invite is one: it finds or creates its account, and is logged under it when its writing
   transaction opens; a retry sends a fresh link.
 - A command that never writes to an account, such as signing in, leaves no log entry; the identity

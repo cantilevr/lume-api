@@ -97,6 +97,7 @@ data class CountedCommand(
 data class CountedOutsideCommand(
     val name: String,
     val writesIn: AccountId? = null,
+    val writesTwice: Boolean = false,
 ) : Command<Counted>
 
 data class Counted(
@@ -137,6 +138,9 @@ class CountedOutsideUseCase(
     override fun execute(input: CountedOutsideCommand): Counted {
         val runs = recorder.run(input.name)
         val seen = input.writesIn?.let { recorder.write(it, input.name, Recorder.Ending.COMMITS) }
+        if (input.writesTwice) {
+            recorder.write(checkNotNull(input.writesIn), input.name, Recorder.Ending.COMMITS)
+        }
         return Counted(runs, seen)
     }
 }
