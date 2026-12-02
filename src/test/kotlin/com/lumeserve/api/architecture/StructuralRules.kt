@@ -23,6 +23,7 @@ object StructuralRules {
                 """\bDate\(\s*\)""",
             ).joinToString("|"),
         )
+    private val readOnly = Regex("""readOnly\s*=\s*true""")
     private val mappings =
         setOf(
             "RequestMapping",
@@ -149,6 +150,18 @@ object StructuralRules {
                 .map { "${it.path}: ${it.name} is @Transactional as a whole" }
         return methods + classes
     }
+
+    fun everyAccountTransactionsThatCouldWriteOrNameAnAccount(scope: KoScope): List<String> =
+        scope
+            .functions(includeNested = true, includeLocal = false)
+            .filter { it.hasAnnotationWithName("EveryAccount") }
+            .filter { function ->
+                val transactional = function.annotations.firstOrNull { it.name == "Transactional" }
+                transactional == null ||
+                    !readOnly.containsMatchIn(transactional.text) ||
+                    function.hasAnnotationWithName("OutsideAccount") ||
+                    function.parameters.any { it.hasAnnotationWithName("InAccount") }
+            }.map { "${it.path}: ${it.name}" }
 
     fun transactionTemplatesOutsidePlatform(scope: KoScope): List<String> =
         scope.files

@@ -22,7 +22,10 @@ begin
     changed := coalesce(after, before);
     insert into platform.command_change (account_id, command_id, table_name, row_id, before, after)
     values (
-        coalesce((changed ->> 'account_id')::uuid, platform.current_account()),
+        case
+            when changed ? 'account_id' then (changed ->> 'account_id')::uuid
+            else platform.current_account()
+        end,
         command_id::uuid,
         tg_table_schema || '.' || tg_table_name,
         (changed ->> 'id')::uuid,

@@ -16,8 +16,8 @@ erDiagram
     bigint version
   }
   ACCOUNT_PRODUCT {
+    uuid account_id PK, FK
     uuid id PK
-    uuid account_id FK
     text product "a product module's key"
     timestamptz turned_on_at
   }

@@ -53,6 +53,10 @@ class StructuralRulesTest {
                     StructuralRules::transactionsWithoutOneAccount,
                 ),
                 Rule(
+                    "an @EveryAccount transaction is read-only, with no @InAccount or @OutsideAccount",
+                    StructuralRules::everyAccountTransactionsThatCouldWriteOrNameAnAccount,
+                ),
+                Rule(
                     "transactions are opened by @Transactional, never TransactionTemplate",
                     StructuralRules::transactionTemplatesOutsidePlatform,
                 ),

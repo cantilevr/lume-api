@@ -79,11 +79,11 @@ classDiagram
   it reads no account, and fails as `tenancy.md` says.
 - A method that would join a transaction already open in a different account fails before it runs,
   so a call can never act on one account while its signature names another. So does an `@InAccount`
-  method that would join one outside any account. An `@OutsideAccount` method joins whatever
-  transaction is open: its marker applies only to a transaction it opens itself. An `@EveryAccount`
-  method joins only a transaction across every account, and nothing else joins one, so a call can't
-  read every account without knowing it, or read one account's rows through a transaction that
-  would see every account.
+  method that would join one outside any account. An `@OutsideAccount` method, or one with no
+  marker, joins whatever transaction is open but one across every account: its marker applies only to
+  a transaction it opens itself. An `@EveryAccount` method joins only a transaction across every
+  account, and nothing else joins one, so a call can't read every account without knowing it, or
+  pick up `app.admin` from a transaction it joined.
 - The `@InAccount` parameter must be an `AccountId`; any other type fails on the method's first call.
 
 ## A command's row

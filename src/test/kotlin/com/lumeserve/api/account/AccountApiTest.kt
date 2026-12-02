@@ -1,13 +1,17 @@
 package com.lumeserve.api.account
 
 import com.lumeserve.api.account.internal.core.application.api.AccountApiImpl
+import com.lumeserve.api.account.internal.core.application.permission.AccountPermissions
 import com.lumeserve.api.account.internal.core.domain.PhoneNumber
 import com.lumeserve.api.account.testing.AccountBuilder
 import com.lumeserve.api.account.testing.AccountFixtures
 import com.lumeserve.api.platform.error.NotFound
 import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.platform.jobs.AccountDirectory
+import com.lumeserve.api.platform.security.AdminActor
+import com.lumeserve.api.platform.security.PermissionCatalogue
 import com.lumeserve.api.platform.security.ProductGate
+import com.lumeserve.api.platform.security.SystemActor
 import com.lumeserve.api.platform.testing.fixtures.FakeFileStore
 import com.lumeserve.api.platform.testing.fixtures.TestClock
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
@@ -30,6 +34,7 @@ class AccountApiTest(
     private val productGate: ProductGate,
     private val directory: AccountDirectory,
     private val builder: AccountBuilder,
+    private val catalogue: PermissionCatalogue,
 ) {
     @Nested
     inner class Get {
@@ -114,9 +119,20 @@ class AccountApiTest(
     }
 
     @Nested
+    inner class Permissions {
+        @Test
+        fun `the gate knows account's permissions`() {
+            // then
+            catalogue.roles shouldContainAll AccountPermissions.roles
+            catalogue.own(AdminActor) shouldContainAll AccountPermissions.admin
+            catalogue.own(SystemActor) shouldContainAll AccountPermissions.system
+        }
+    }
+
+    @Nested
     inner class OpenAccounts {
         @Test
-        fun `lists every account`() {
+        fun `lists every account, ordered by id`() {
             // given
             val first = builder.anAccount()
             val second = builder.anAccount()
@@ -126,6 +142,7 @@ class AccountApiTest(
 
             // then
             open shouldContainAll listOf(first.id, second.id)
+            open.map { it.value } shouldBe open.map { it.value }.sorted()
         }
 
         @Test

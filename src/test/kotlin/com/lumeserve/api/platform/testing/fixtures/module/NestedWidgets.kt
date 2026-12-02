@@ -58,6 +58,14 @@ class NestedWidgets(
 
     @Transactional(readOnly = true)
     @EveryAccount
+    fun countOutsideInsideEvery(): Int = widgets.countOutside()
+
+    @Transactional(readOnly = true)
+    @EveryAccount
+    fun adminSettingInsideEvery(): String? = widgets.adminSetting()
+
+    @Transactional(readOnly = true)
+    @EveryAccount
     fun nameOfInsideEvery(
         account: AccountId,
         id: UUID,

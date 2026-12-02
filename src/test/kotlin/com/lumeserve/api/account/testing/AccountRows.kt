@@ -9,6 +9,7 @@ import com.lumeserve.api.shared.AccountId
 import org.jooq.DSLContext
 import org.springframework.boot.test.context.TestComponent
 import org.springframework.transaction.annotation.Transactional
+import java.time.Instant
 import java.util.UUID
 
 @TestComponent
@@ -41,6 +42,43 @@ class AccountRows(
             .update(ACCOUNT_)
             .set(ACCOUNT_.NAME, name)
             .where(ACCOUNT_.ID.eq(target.value))
+            .execute()
+    }
+
+    @Transactional
+    fun insertIn(
+        @InAccount account: AccountId,
+        other: AccountId,
+    ): Int {
+        command.logUnlessRunning(account)
+        return db
+            .insertInto(ACCOUNT_)
+            .set(ACCOUNT_.ID, other.value)
+            .set(ACCOUNT_.NAME, "Other")
+            .set(ACCOUNT_.OPENED_AT, Instant.now())
+            .set(ACCOUNT_.VERSION, 0)
+            .execute()
+    }
+
+    @Transactional
+    fun deleteIn(
+        @InAccount account: AccountId,
+        target: AccountId,
+    ): Int {
+        command.logUnlessRunning(account)
+        return db.deleteFrom(ACCOUNT_).where(ACCOUNT_.ID.eq(target.value)).execute()
+    }
+
+    @Transactional
+    fun moveIn(
+        @InAccount account: AccountId,
+        to: AccountId,
+    ): Int {
+        command.logUnlessRunning(account)
+        return db
+            .update(ACCOUNT_)
+            .set(ACCOUNT_.ID, to.value)
+            .where(ACCOUNT_.ID.eq(account.value))
             .execute()
     }
 

@@ -130,6 +130,17 @@ class Widgets(
 
     @Transactional(readOnly = true)
     @EveryAccount
-    fun adminSetting(): String? =
-        db.fetchValue(DSL.field("current_setting('app.admin', true)", String::class.java))
+    fun adminSetting(): String? = setting("app.admin")
+
+    @Transactional(readOnly = true)
+    @EveryAccount
+    fun accountSettingEvery(): String? = setting("app.account_id")
+
+    @Transactional(readOnly = true)
+    fun adminSettingIn(
+        @InAccount account: AccountId,
+    ): String? = setting("app.admin")
+
+    private fun setting(name: String): String? =
+        db.fetchValue(DSL.field("current_setting({0}, true)", String::class.java, DSL.inline(name)))
 }

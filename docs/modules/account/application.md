@@ -68,7 +68,7 @@ classDiagram
   class LogoFiles {
     +prepareUpload(account, contentType, size) Upload
     +accept(account, pendingKey) FileKey
-    +publicUrl(key) URL
+    +publicUrl(key) URI
     +unused(account, current) List~FileKey~
     +delete(keys)
   }

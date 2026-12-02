@@ -59,8 +59,11 @@ class InAccountAspect {
 
     private fun TransactionAccount.canJoin(open: TransactionAccount): Boolean =
         when (this) {
-            TransactionAccount.Unmarked, TransactionAccount.Outside -> true
             TransactionAccount.Every, is TransactionAccount.In -> this == open
+
+            TransactionAccount.Unmarked,
+            TransactionAccount.Outside,
+            -> open != TransactionAccount.Every
         }
 
     private fun joins(method: Method): Boolean {
