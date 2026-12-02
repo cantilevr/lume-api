@@ -43,7 +43,7 @@ The exact versions are set when the repo is, and kept current by Renovate.
 |---|---|---|
 | A module is reached only through its `Api` and its events | `patterns/modules.md` | Spring Modulith's verification |
 | Modules depend on each other one way, with no cycles | `patterns/modules.md` | Spring Modulith's verification |
-| No module uses another's jOOQ classes | `patterns/modules.md` | Konsist |
+| No module uses another's jOOQ classes, or `platform`'s | `patterns/modules.md` | Konsist |
 | The domain imports nothing from `application/` or `adapter/`; the core imports neither Spring web nor jOOQ; only adapters import the adapter libraries | `patterns/modules.md` | Konsist |
 | A front door's copy of a value type refuses the same values as the domain's | `patterns/modules.md` | A test |
 | Every module has an entry in `Module`, and every base module's entry a module; a product's entry may have none yet | `patterns/modules.md` | A test |

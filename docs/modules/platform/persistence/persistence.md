@@ -142,3 +142,4 @@ left only where no table of ours is involved: transaction settings (`set_config`
 - Tables, keys, indexes and records only: no routines, sequences, POJOs or DAOs, and not
   `flyway_schema_history`. `timestamptz` is `Instant`; a record's `NOT NULL` column is non-null.
 - The generated files aren't formatted or linted: ktlint and detekt leave out `**/jooq/**`.
+- Only `platform` uses `platform`'s classes, as only a module uses its own; Konsist checks both.

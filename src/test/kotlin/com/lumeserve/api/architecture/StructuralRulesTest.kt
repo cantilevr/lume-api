@@ -24,7 +24,10 @@ class StructuralRulesTest {
         @JvmStatic
         fun rules(): List<Rule> =
             listOf(
-                Rule("no module uses another's jOOQ classes", StructuralRules::otherModulesJooq),
+                Rule(
+                    "no module uses another's jOOQ classes, or platform's",
+                    StructuralRules::otherModulesJooq,
+                ),
                 Rule(
                     "the domain imports nothing from application or adapter",
                     StructuralRules::domainImportsApplicationOrAdapter,
