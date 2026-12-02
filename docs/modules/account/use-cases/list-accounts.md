@@ -59,9 +59,9 @@ sequenceDiagram
   D->>G: allows(AdminActor, no account, account:accounts:list)
   G-->>D: yes
   D->>UC: execute(query), never claimed
-  UC->>Rd: page(after, limit, count), outside any account
-  Rd->>TM: open a read-only transaction
-  TM->>DB: set app.admin, so the account table shows every row
+  UC->>Rd: page(after, limit, count), across every account
+  Rd->>TM: open a read-only transaction, @EveryAccount
+  TM->>DB: set app.account_id to outside, and app.admin, so the account table shows every row
   Rd->>Repo: page by name after the cursor, and the total if asked
   Repo->>DB: where (name, id) after the cursor, limit plus one
   loop each account on the page

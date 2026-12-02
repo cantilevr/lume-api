@@ -36,4 +36,9 @@ classDiagram
 Each change answers whether anything changed, so the service saves only when it did.
 
 - `PhoneNumber.of` removes spaces, so the spec's pattern allows them, then accepts only international
-  form: `+351 912 345 678` is kept as `+351912345678`.
+  form, E.164's: a `+`, a first digit from 1 to 9, and 8 to 15 digits in all. `+351 912 345 678` is
+  kept as `+351912345678`. Its `toString()` prints `PhoneNumber(***)`.
+- `AccountName.of` trims, then refuses blank with `account.name.required` and over 80 characters
+  with `account.name.too_long`.
+- Only products can be on: `turnOn` refuses a module that isn't one, as a bug, since the web turns an
+  unknown key into `account.product.unknown` before it gets there.

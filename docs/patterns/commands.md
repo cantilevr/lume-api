@@ -86,7 +86,8 @@ sequenceDiagram
 - A command is logged under its use case's permission name, such as `identity:invites:issue`. Once
   commands are logged under a name, the name is permanent.
 - `command_change` is written by the history trigger, on every customer table but `command` and
-  `command_change` themselves, attached by `platform`'s `afterMigrate.sql` (see `tenancy.md`).
+  `command_change` themselves, attached by `platform`'s `afterMigrate.sql`, and to
+  `account.account` by its own migration (see `tenancy.md`).
   Every customer table has a single `id` primary key, a UUIDv7, so a change always names its row.
 - A write outside a command fails: the trigger refuses when `app.command_id` isn't set. Migrations run
   as `lume_owner` and aren't logged: the trigger records and checks only writes in a session that

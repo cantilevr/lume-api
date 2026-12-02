@@ -56,9 +56,11 @@ classDiagram
   class AccountReader {
     <<ReadOnly>>
     +get(@InAccount id) Account
+    +find(@InAccount id) Account?
+    +openIds() List~AccountId~ @EveryAccount
     +accountOwnedBy(email) AccountId? @OutsideAccount
     +idsOf(person) List~AccountId~ @OutsideAccount
-    +page(request) Page~AdminAccountView~ @OutsideAccount
+    +page(request) Page~AdminAccountView~ @EveryAccount
   }
   class AccountAccess {
     +permissionsOf(actor, account) Set~Permission~
@@ -73,6 +75,7 @@ classDiagram
   class AccountRepository {
     <<interface>>
     +find(id) Account?
+    +ids() List~AccountId~
     +page(request) Page~Account~
     +count() Long
     +insert(account)
@@ -98,11 +101,20 @@ classDiagram
   AccountApiImpl ..|> AccountDirectory
 ```
 
-- `accountOwnedBy`, `idsOf` and `page` are marked `@OutsideAccount`; `page` runs with `app.admin`.
+- `accountOwnedBy` and `idsOf` are marked `@OutsideAccount`. `openIds` and `page` read the account
+  table across every account, so they're marked `@EveryAccount`, which sets `app.admin` (see
+  `patterns/tenancy.md`).
+- `get` refuses a missing account with `account.account.not_found`; `find` answers none.
+- `AccountPermissions` is an `object`, made a bean by `AccountPermissionsConfig` beside it. The
+  admin holds `OWNERS_INVITE`, `PRODUCTS_TURN_ON`, `PRODUCTS_TURN_OFF` and `ACCOUNTS_LIST`; every
+  person `ACCOUNTS_LIST_MINE`; the system `LOGOS_SWEEP`; the rest are role permissions.
 - `AccountAccess.permissionsOf` asks `PermissionGate.granted`, then drops each permission whose module
   is a product the account doesn't have on, so what it answers is what the actor can do there now.
 - `AccountApiImpl.hasProduct` reads the account in its own read-only transaction on every request that
-  needs the product check. That cost is accepted; there's no cache.
+  needs the product check. That cost is accepted; there's no cache. An account that doesn't exist has
+  no product.
+- `AccountApiImpl.openAccounts` answers every account through `openIds`, ordered by id. Closing comes
+  with its release, and leaves closed accounts out.
 
 ## Error codes
 

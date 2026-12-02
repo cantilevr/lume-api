@@ -48,9 +48,7 @@ classDiagram
   little drift between the pods skips its runs.
 - `ClockConfig` is the one place the real clock is made: the system clock in UTC, ticking in whole
   microseconds (see `patterns/time.md`). Tests replace it with `TestClock`.
-- Until `account` provides it, `platform`'s `NoAccountDirectory` answers no open accounts, a bean only
-  when no module declares its own. It's declared in `JobsDefaults`, an auto-configuration, as
-  `SecurityDefaults` declares `NoProductGate`.
+- `account` provides `AccountDirectory`.
 
 | Job | Lives in | Runs | Does |
 |---|---|---|---|
