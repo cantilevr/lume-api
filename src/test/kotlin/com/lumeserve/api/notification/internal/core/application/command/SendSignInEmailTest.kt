@@ -61,7 +61,7 @@ class SendSignInEmailTest(
         email.subject shouldBe "O seu link para entrar no lume"
         email.text shouldContain "Olá ${person.person.name.value}"
         email.link shouldBe link
-        tokenIn(email).hashMatches(link)
+        tokenIn(email).also { email.linksTo(it) }.hashMatches(link)
     }
 
     @Test
@@ -159,6 +159,10 @@ class SendSignInEmailTest(
         val prefix = "https://app.lumeserve.test/sign-in#token="
         email.text shouldContain prefix
         return email.text.substringAfter(prefix).takeWhile { it.isLetterOrDigit() || it in "-_" }
+    }
+
+    private fun OutgoingEmail.linksTo(token: String) {
+        html shouldContain "https://app.lumeserve.test/sign-in#token&#x3D;$token"
     }
 
     private fun String.hashMatches(link: MagicLinkId) {

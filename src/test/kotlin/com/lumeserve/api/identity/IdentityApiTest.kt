@@ -35,6 +35,7 @@ import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import com.lumeserve.api.identity.internal.core.domain.PersonName as DomainName
 
 @SpringBootTest
@@ -238,13 +239,13 @@ class IdentityApiTest(
             val held = CountDownLatch(1)
             val release = CountDownLatch(1)
             val pool = Executors.newFixedThreadPool(2)
-            val issuing = pool.submit { links.issuingHeld(link, held, release) }
+            val holder = AtomicInteger()
+            val issuing = pool.submit { links.issuingHeld(link, held, release, holder) }
             held.await(WAIT_SECONDS, TimeUnit.SECONDS) shouldBe true
-            val waitingBefore = links.waitingOnRowLocks()
 
             // when
             val inviting = pool.submit<SignInLinkRequested> { invite(account, email) }
-            eventually { links.waitingOnRowLocks() shouldBe waitingBefore + 1 }
+            eventually { links.waitingBehind(holder.get()) shouldBe 1 }
             release.countDown()
             issuing.get()
             val latest = inviting.get(WAIT_SECONDS, TimeUnit.SECONDS)

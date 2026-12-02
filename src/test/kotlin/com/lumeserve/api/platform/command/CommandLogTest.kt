@@ -23,6 +23,7 @@ import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 import org.springframework.context.annotation.Import
@@ -515,6 +516,24 @@ class CommandLogTest(
 
         // then
         refusalCode(again) shouldBe "command.already_done"
+        recorder.widgets(account, command.name) shouldBe 1
+    }
+
+    @Test
+    fun `a listener's unclaimed command that opens a second writing transaction fails loudly`() {
+        // given
+        val account = anAccount()
+        gates.grant(SystemActor, null, TestPermissions.WIDGETS_COUNT_OUTSIDE)
+        val command = CountedOutsideCommand(aName(), writesIn = account, writesTwice = true)
+        val call =
+            CurrentCall(SystemActor, CommandId.new(clock), clock.instant(), causedBy = aPerson())
+
+        // when
+        val failure =
+            shouldThrow<IllegalStateException> { call.around { dispatcher.send(command) } }
+
+        // then
+        failure.message shouldContain "opened a second writing transaction"
         recorder.widgets(account, command.name) shouldBe 1
     }
 

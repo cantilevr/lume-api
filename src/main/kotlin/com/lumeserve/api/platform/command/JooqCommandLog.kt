@@ -72,6 +72,9 @@ class JooqCommandLog(
         db.execute("select set_config('app.command_id', ?, true)", command.id.value.toString())
         val run = command.run
         if (run == null) {
+            check(command.firstWrite()) {
+                "${command.id} opened a second writing transaction"
+            }
             if (insert(account, command.entry, hash = null, run = null) == 0) {
                 throw Conflict(PlatformErrors.COMMAND_ALREADY_DONE)
             }

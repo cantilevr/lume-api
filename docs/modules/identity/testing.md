@@ -42,7 +42,7 @@ classDiagram
   inside a call, and in an account inside a fixture command, as `account`'s invite would call the
   front door; `LinkRows` reads a link's stored hash, marks a link used until signing in does, holds
   an issue's transaction open for the test of an invite waiting on it, and counts the sessions
-  waiting on a row lock; `RequestedLinks` keeps every `SignInLinkRequested` whose transaction
+  waiting behind it; `RequestedLinks` keeps every `SignInLinkRequested` whose transaction
   committed.
 - `DeclaredTestPermissions` declares the test module's permissions (`TestPermissions`): three for roles
   and one for each kind of actor. The gate's tests import it beside `IdentityFixtures`; other tests see
