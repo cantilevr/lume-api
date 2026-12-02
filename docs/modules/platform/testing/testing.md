@@ -47,7 +47,6 @@ classDiagram
   class TestModule {
     <<test sources>>
     widget and widget_part tables, with account_id
-    TestEvent, TestListener
     TestJobs
     Recorder, Locking, FixtureCommand
   }
@@ -56,6 +55,12 @@ classDiagram
     TestCommand, TestQuery, TestOutsideCommand, TestProductCommand
     CountedCommand, CountedOutsideCommand, ContextSeenCommand, FailingQuery
     their use cases, under TestPermissions
+  }
+  class TestEvents {
+    <<test sources>>
+    WidgetAdded, WidgetPublisher, WidgetListener
+    PublishWidgetCommand, HearWidgetCommand, their use cases
+    Hearings, EventRows, EventBench
   }
   class TestGates {
     +grant(actor, account, permission)
@@ -170,3 +175,14 @@ classDiagram
   machinery's tests run against it: the dispatcher, claims and idempotency, the gates, row-level
   security, the command log, event delivery, and jobs. `TestJobs` has `@SchedulerLock` methods with
   no `@Scheduled`, so they run only when a test calls them.
+- `TestEvents` holds an event and its listener. `PublishWidgetCommand` writes a widget and publishes
+  `WidgetAdded` in its transaction, rolling back after publishing when asked. `WidgetListener`, named
+  `test:hear-widget`, sends `HearWidgetCommand`, which `Hearings` records with the call and span it
+  ran in; `Hearings` can make the listener fail the next few times, or its command refuse.
+  `EventRows` reads a delivery's row in the registry by its event, and fails or completes it at a
+  given attempt or moment. `EventBench` hands a test all four. The events tests import them,
+  with `TestGates`, `CommandRows` and `Spans`, as `EventTests`, and so share one context.
+- Every test context runs the jobs' schedules, so the tests turn off Retry events' every-minute
+  schedule and slow Modulith's staleness check to daily (`src/test/resources/config/application.yaml`):
+  it still runs once as each context starts. A test runs a job itself, on its target, past the
+  lock: two runs in one test would otherwise fall inside the lock's minimum.

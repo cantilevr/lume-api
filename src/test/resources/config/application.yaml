@@ -1,0 +1,9 @@
+lume:
+  events:
+    retry-cron: "-"
+
+spring:
+  modulith:
+    events:
+      staleness:
+        check-interval: 1d

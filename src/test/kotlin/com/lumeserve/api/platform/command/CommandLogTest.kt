@@ -98,6 +98,7 @@ class CommandLogTest(
                 receivedAt = clock.instant().truncatedTo(ChronoUnit.MICROS),
                 state = "done",
                 claimed = true,
+                causedBy = null,
             )
     }
 

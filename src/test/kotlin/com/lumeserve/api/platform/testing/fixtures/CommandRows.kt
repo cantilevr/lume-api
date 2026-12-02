@@ -36,7 +36,7 @@ class CommandRows(
         db
             .fetchOne(
                 "select name, actor_kind, person_id, occurred_at, received_at, state, " +
-                    "request_hash is not null as claimed from platform.command where id = ?",
+                    "request_hash is not null as claimed, caused_by from platform.command where id = ?",
                 id.value,
             )?.let(::loggedOf)
 
@@ -119,6 +119,7 @@ class CommandRows(
             row.get("received_at", OffsetDateTime::class.java).toInstant(),
             row.get("state", String::class.java),
             row.get("claimed", Boolean::class.java),
+            row.get("caused_by", UUID::class.java),
         )
 
     data class Logged(
@@ -129,6 +130,7 @@ class CommandRows(
         val receivedAt: Instant,
         val state: String,
         val claimed: Boolean,
+        val causedBy: UUID?,
     )
 
     data class Change(

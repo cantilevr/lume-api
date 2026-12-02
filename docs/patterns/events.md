@@ -14,14 +14,14 @@ How modules react to each other: what an event holds, and how it's published, de
 
 - An event is a class in its module's `events/`, named in the past tense: `ProductTurnedOn`.
 - An event that happens in an account is an `AccountEvent`; one outside any account, such as
-  `SignInLinkRequested`, is an `Event`. `AccountEvent` extends `Event`. Every event holds a header,
-  followed by its own ids:
+  `SignInLinkRequested`, is an `Event`. `AccountEvent` is an abstract class implementing `Event`.
+  Every event holds a header, followed by its own ids:
 
   ```kotlin
   data class ProductTurnedOn(
       override val header: EventHeader,
       val product: Product,
-  ) : AccountEvent
+  ) : AccountEvent(header)
   ```
 
   There is one header type, `EventHeader`:
@@ -75,16 +75,18 @@ sequenceDiagram
     loop after 1, 2, 4, 8 minutes, then hourly, until it succeeds
       Reg-)L: the event again
     end
-    Note over Reg: after 10 failures, reported as an error
+    Note over Reg: the 10th failure is reported as an error
   end
 ```
 
-- After the commit, each listener runs on its own. A listener is an adapter in `adapter/event/` that
-  sends a command through the `Dispatcher`. That command's id comes from the event and the listener,
+- After the commit, each listener runs on its own thread. A listener is an adapter in
+  `adapter/event/`: a method with `@Listener("<module>:<what it does>")` that sends a command through
+  the `Dispatcher`. Its name never changes, since the events waiting for it are stored under it. That command's id comes from the event and the listener,
   so an event delivered twice runs it once. A listener's failure never touches the change that caused
   it.
 - A failed delivery is retried after 1 minute, then 2, 4, 8 and so on, capped at once an hour, until
-  it succeeds. After 10 failures it's reported as an error. Each delivery is retried on its own, so a
+  it succeeds. The 10th failure is reported as an error. A delivery cut off partway, as when a pod
+  stops, counts as failed after 5 minutes. Each delivery is retried on its own, so a
   stuck one holds nothing else back.
 - Listeners never rely on the order events arrive in. A listener that needs the current state reads
   it through the owning module's `Api`.
