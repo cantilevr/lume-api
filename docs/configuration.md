@@ -18,7 +18,7 @@ from).
 | `lume.web.allowed-origin` | The one origin CORS lets send the session cookie | `https://app.lumeserve.com` |
 | `lume.web.cookie-domain` | The session cookie's domain; unset, the cookie is host-only | `.lumeserve.com` |
 | `lume.files.bucket` | The public files bucket | `lume-files` |
-| `lume.files.endpoint` | R2's S3 address, `https://<account id>.r2.cloudflarestorage.com` | Terraform's output |
+| `lume.files.endpoint` | R2's S3 address, `https://<account id>.eu.r2.cloudflarestorage.com`, the bucket being in the EU jurisdiction | Terraform's output |
 | `lume.files.access-key-id`, `lume.files.secret-access-key` | The bucket's R2 keys | Terraform's Secret |
 | `lume.files.public-base-url` | Where public files are read | `https://files.lumeserve.com` |
 | `sentry.dsn`, `sentry.environment` | Where errors go, and the environment's name | Terraform's Secret; `production` |

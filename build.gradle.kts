@@ -25,6 +25,11 @@ dependencyManagement {
                 .toString(),
         )
         mavenBom(
+            libs.aws.sdk.bom
+                .get()
+                .toString(),
+        )
+        mavenBom(
             libs.sentry.bom
                 .get()
                 .toString(),
@@ -51,6 +56,9 @@ dependencies {
     implementation(libs.datasource.micrometer.spring.boot)
     implementation(libs.sentry.spring.boot.starter)
     implementation(libs.sentry.logback)
+    implementation(libs.aws.sdk.s3) {
+        exclude(group = "software.amazon.awssdk", module = "netty-nio-client")
+    }
     implementation(libs.flyway.core)
     implementation(libs.flyway.database.postgresql)
     runtimeOnly(libs.postgresql)
@@ -75,6 +83,11 @@ testing {
                     jvmArgs("-Duser.timezone=Europe/Lisbon")
                     systemProperty("logging.structured.format.console", "logstash")
                     systemProperty("spring.datasource.hikari.minimum-idle", "2")
+                    systemProperty("lume.files.bucket", "lume-files")
+                    systemProperty("lume.files.endpoint", "http://localhost:9000")
+                    systemProperty("lume.files.access-key-id", "test")
+                    systemProperty("lume.files.secret-access-key", "test")
+                    systemProperty("lume.files.public-base-url", "https://files.test")
                     inputs.files("openapi.json")
                     if (write) outputs.upToDateWhen { false }
                 }

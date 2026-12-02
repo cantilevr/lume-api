@@ -31,7 +31,9 @@ sequenceDiagram
 - The module sets each kind's rules: its types and its largest size.
 - A file enters lume only when a command accepts it. The command reads the file's size and first
   bytes, refuses it with a field error (such as `account.logo.wrong_type`) if they don't match the
-  rules, and copies it to its final key. The type the app declared is never trusted.
+  rules, and copies it to its final key, with the type it really is. The type the app declared is
+  never trusted. The copy is of the version it checked: a file replaced since is refused as not
+  uploaded, since the presigned URL can be used again until it expires.
 - A pending key belongs to its account: `pending/accounts/<accountId>/<uuid>`. A command refuses a
   key from another account's prefix as not uploaded.
 - Anything under `pending/` isn't lume's data yet. R2 deletes it after a day, by a lifecycle rule.
@@ -39,8 +41,8 @@ sequenceDiagram
   deleted by its module's daily job, which lists the module's files and deletes those unreferenced
   for over a day. Replacing or removing a file never deletes it; only the sweep does.
 - The bucket allows uploads from `app.lumeserve.com` through CORS.
-- Whether R2 can enforce the size at upload time is checked when this is built; if not, the
-  command's check catches it.
+- The size isn't enforced at upload time: the presigned URL signs the type, not the size. The
+  command's check catches a file that's too large.
 
 ## Reading
 

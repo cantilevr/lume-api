@@ -61,7 +61,7 @@ The machinery writes these lines. A use case adds its own only for something non
 | One per request, when it ends | `RequestBoundary`, in `platform` | `method`; `route`, the path's template, such as `/accounts/{accountId}/logo`, left out when no route matched; `status`; `code`, when refused, and `server.error` for a 500; `duration_ms` |
 | One per event a listener handles | `Listening` | `event`, such as `SignInLinkRequested`; `outcome`: handled, skipped (product off) or failed; `attempt`; `duration_ms` |
 | One per job run, INFO when done and ERROR when it fails | `Jobs` | `outcome`; `count`, the items it handled, when the job returns it; `duration_ms` |
-| One per call to an outside service | That service's adapter, such as `resend/` | `service`; `operation`; `status`; `duration_ms`; `external_id`, the service's own id when it returns one |
+| One per call to an outside service | That service's adapter, such as `resend/` | `service`; `operation`; `outcome`: done or failed; `status`, when the service answered; `duration_ms`; `external_id`, the service's own id when it returns one |
 
 Not logged: health checks and metrics collection; each query or SQL statement; a separate line per
 command, since the request's line and the command log cover it.

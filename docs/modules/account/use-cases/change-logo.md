@@ -50,6 +50,7 @@ classDiagram
 |---|---|---|
 | 422 | `request.invalid`, field `key`: `account.logo.not_uploaded` | Nothing at that key |
 | 422 | `request.invalid`, field `key`: `account.logo.not_uploaded` | The key isn't under this account's pending prefix |
+| 422 | `request.invalid`, field `key`: `account.logo.not_uploaded` | The file was replaced or deleted while it was checked |
 | 422 | `request.invalid`, field `key`: `account.logo.wrong_type` | The file isn't really a PNG, JPEG or WebP, whatever was declared |
 | 422 | `request.invalid`, field `key`: `account.logo.too_large` | Over 2 MB |
 | 409 | `conflict.stale` | The account changed since that version |
@@ -83,7 +84,7 @@ sequenceDiagram
   LF->>FS: describe(pendingKey)
   FS-->>LF: its size and first bytes, or nothing
   LF->>LF: the logo's FileRules check the real type and size
-  LF->>FS: copy to its final key
+  LF->>FS: copy that version to its final key, as its real type
   LF-->>UC: the final FileKey
   UC->>St: changeLogo(account, version, the final key)
   St->>TM: open the transaction, in that account
