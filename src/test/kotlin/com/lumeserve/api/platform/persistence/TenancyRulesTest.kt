@@ -16,6 +16,7 @@ class TenancyRulesTest(
         setOf(
             "platform.shedlock",
             "platform.event_publication",
+            "account.account",
             "identity.person",
             "identity.magic_link",
         )
@@ -70,6 +71,10 @@ class TenancyRulesTest(
                 join pg_class c on c.oid = p.polrelid
                 join pg_namespace n on n.oid = c.relnamespace
             where $OURS and p.polname <> 'in_account' and p.polpermissive and p.polcmd <> 'r'
+                and exists (
+                    select from pg_attribute a
+                    where a.attrelid = c.oid and a.attname = 'account_id' and not a.attisdropped
+                )
             """,
         ).shouldBeEmpty()
     }

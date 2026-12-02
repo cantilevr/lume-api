@@ -5,3 +5,6 @@ annotation class InAccount
 
 @Target(AnnotationTarget.FUNCTION)
 annotation class OutsideAccount
+
+@Target(AnnotationTarget.FUNCTION)
+annotation class EveryAccount

@@ -49,12 +49,16 @@ classDiagram
   class OutsideAccount {
     <<annotation>>
   }
+  class EveryAccount {
+    <<annotation>>
+  }
   class InAccountAspect
   class LumeTransactionManager {
     +prepareTransactionalConnection(connection, definition)
   }
   InAccountAspect ..> InAccount : reads the annotated argument
   InAccountAspect ..> OutsideAccount : opens the transaction outside any account
+  InAccountAspect ..> EveryAccount : opens it across every account
   InAccountAspect ..> LumeTransactionManager : hands it the account
   CommandWrites ..> RunningCommand
   CommandWrites ..> CommandLog : marks written
@@ -64,8 +68,10 @@ classDiagram
 
 - A `@Transactional` service method takes its account as a parameter marked `@InAccount`.
   `InAccountAspect` runs just before the transaction opens and hands that account to the transaction
-  manager, which sets `app.account_id` and nothing else. A test fails on a `@Transactional` method
-  without exactly one `@InAccount` parameter, unless it's marked `@OutsideAccount`, and on a class
+  manager, which sets `app.account_id` and nothing else. An `@EveryAccount` method's transaction is
+  outside any account and also sets `app.admin`, which only the `account` table reads (see
+  `patterns/tenancy.md`). A test fails on a `@Transactional` method without exactly one
+  `@InAccount` parameter, unless it's marked `@OutsideAccount` or `@EveryAccount`, and on a class
   that is `@Transactional` as a whole. Transactions are only ever opened by `@Transactional`: a test
   fails on `TransactionTemplate` outside `platform`.
 - The account handed over serves the one transaction that method opens. A transaction opened
@@ -73,8 +79,11 @@ classDiagram
   it reads no account, and fails as `tenancy.md` says.
 - A method that would join a transaction already open in a different account fails before it runs,
   so a call can never act on one account while its signature names another. So does an `@InAccount`
-  method that would join one outside any account. An `@OutsideAccount` method joins whatever
-  transaction is open: its marker applies only to a transaction it opens itself.
+  method that would join one outside any account. An `@OutsideAccount` method, or one with no
+  marker, joins whatever transaction is open but one across every account: its marker applies only to
+  a transaction it opens itself. An `@EveryAccount` method joins only a transaction across every
+  account, and nothing else joins one, so a call can't read every account without knowing it, or
+  pick up `app.admin` from a transaction it joined.
 - The `@InAccount` parameter must be an `AccountId`; any other type fails on the method's first call.
 
 ## A command's row

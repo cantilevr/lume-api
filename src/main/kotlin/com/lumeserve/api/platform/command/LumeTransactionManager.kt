@@ -28,7 +28,8 @@ class LumeTransactionManager(
     ) {
         super.prepareTransactionalConnection(con, definition)
         val account = handedOver()
-        account.setting?.let { setAccount(con, it) }
+        account.setting?.let { set(con, "app.account_id", it) }
+        if (account.admin) set(con, "app.admin", "on")
         opened.get().add(account)
     }
 
@@ -47,12 +48,14 @@ class LumeTransactionManager(
             TransactionAccount.Unmarked
         }
 
-    private fun setAccount(
+    private fun set(
         con: Connection,
-        setting: String,
+        name: String,
+        value: String,
     ) {
-        con.prepareStatement("select set_config('app.account_id', ?, true)").use {
-            it.setString(1, setting)
+        con.prepareStatement("select set_config(?, ?, true)").use {
+            it.setString(1, name)
+            it.setString(2, value)
             it.execute()
         }
     }

@@ -1,0 +1,165 @@
+package com.lumeserve.api.account.internal.adapter.persistence
+
+import com.lumeserve.api.account.testing.AccountBuilder
+import com.lumeserve.api.account.testing.AccountFixtures
+import com.lumeserve.api.account.testing.AccountRows
+import com.lumeserve.api.platform.testing.fixtures.CommandRows
+import com.lumeserve.api.platform.testing.fixtures.TestClock
+import com.lumeserve.api.platform.testing.fixtures.TestDatabase
+import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.Module
+import io.kotest.assertions.throwables.shouldThrowAny
+import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.Test
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.context.annotation.Import
+import java.util.UUID
+
+@SpringBootTest
+@Import(TestDatabase::class, TestClock::class, AccountFixtures::class, CommandRows::class)
+class AccountTablesTest(
+    private val builder: AccountBuilder,
+    private val rows: AccountRows,
+    private val commands: CommandRows,
+) {
+    @Nested
+    inner class Policies {
+        @Test
+        fun `a transaction in an account sees only that account's row`() {
+            // given
+            val mine = builder.anAccount()
+            builder.anAccount()
+
+            // when
+            val seen = rows.idsIn(mine.id)
+
+            // then
+            seen shouldContainExactly listOf(mine.id.value)
+        }
+
+        @Test
+        fun `reading outside any account fails`() {
+            // given
+            builder.anAccount()
+
+            // when
+            val refused = shouldThrowAny { rows.countOutside() }
+
+            // then
+            refused.reason shouldContain "read outside any account"
+        }
+
+        @Test
+        fun `a transaction across every account sees every row`() {
+            // given
+            val first = builder.anAccount()
+            val second = builder.anAccount()
+
+            // when
+            val seen = rows.idsEvery()
+
+            // then
+            seen shouldContainAll listOf(first.id.value, second.id.value)
+        }
+
+        @Test
+        fun `a transaction across every account can't write`() {
+            // given
+            val account = builder.anAccount()
+
+            // when
+            val refused = shouldThrowAny { rows.renameEvery(account.id, "Renamed") }
+
+            // then
+            refused.reason shouldContain "outside any account"
+        }
+
+        @Test
+        fun `a transaction in an account can't insert another account's row`() {
+            // given
+            val mine = builder.anAccount()
+
+            // when
+            val refused = shouldThrowAny { rows.insertIn(mine.id, AccountId(UUID.randomUUID())) }
+
+            // then
+            refused.reason shouldContain "row-level security"
+        }
+
+        @Test
+        fun `a transaction in an account can't delete another account's row`() {
+            // given
+            val mine = builder.anAccount()
+            val theirs = builder.anAccount()
+
+            // when
+            val deleted = rows.deleteIn(mine.id, theirs.id)
+
+            // then
+            deleted shouldBe 0
+            rows.idsIn(theirs.id) shouldContainExactly listOf(theirs.id.value)
+        }
+
+        @Test
+        fun `a transaction in an account can't move its row to another account`() {
+            // given
+            val mine = builder.anAccount()
+
+            // when
+            val refused = shouldThrowAny { rows.moveIn(mine.id, AccountId(UUID.randomUUID())) }
+
+            // then
+            refused.reason shouldContain "row-level security"
+        }
+
+        @Test
+        fun `a transaction in an account can't change another account's row`() {
+            // given
+            val mine = builder.anAccount()
+            val theirs = builder.anAccount()
+
+            // when
+            val changed = rows.renameIn(mine.id, theirs.id, "Renamed")
+
+            // then
+            changed shouldBe 0
+        }
+    }
+
+    @Nested
+    inner class History {
+        @Test
+        fun `records the account's row and its products' rows under the account`() {
+            // when
+            val account = builder.anAccount(products = setOf(Module.CELLAR))
+
+            // then
+            commands.changes(account.id).map { it.table } shouldContainExactly
+                listOf("account.account", "account.account_product")
+            commands.changes(account.id).first().row shouldBe account.id.value
+        }
+    }
+
+    @Nested
+    inner class Products {
+        @Test
+        fun `the check constraint lists exactly the products in Module`() {
+            // when
+            val definition = rows.productConstraint()
+
+            // then
+            Regex("""'([a-z-]+)'""").findAll(definition).map { it.groupValues[1] }.toSet() shouldBe
+                Module.entries
+                    .filter { it.isProduct }
+                    .map { it.key }
+                    .toSet()
+        }
+    }
+
+    private val Throwable.reason: String
+        get() = generateSequence(this) { it.cause }.last().message.orEmpty()
+}

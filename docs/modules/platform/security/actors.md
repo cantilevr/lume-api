@@ -136,7 +136,4 @@ classDiagram
   signing in never loses what an anonymous caller may do. It refuses to start when a role permission is
   also a person, admin or system permission, since no role ever holds those.
 - A product's use case without an account is refused with `product.off`.
-- `identity` provides `PermissionGate`. Until `account` provides the real `ProductGate`, `platform`'s
-  `NoProductGate` says no account has any product. It's a bean only when no module declares its own,
-  so the API starts before `account` exists. It's declared in `SecurityDefaults`, an
-  auto-configuration.
+- `identity` provides `PermissionGate`, and `account` provides `ProductGate`.

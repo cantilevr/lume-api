@@ -49,7 +49,8 @@ The exact versions are set when the repo is, and kept current by Renovate.
 | Every module has an entry in `Module`, and every base module's entry a module; a product's entry may have none yet | `patterns/modules.md` | A test |
 | Every use case declares its `permission` | `patterns/permissions.md` | The compiler |
 | Every endpoint names the command or query it sends, `@Sends` | `modules/platform/web/openapi.md` | Konsist |
-| A `@Transactional` method has exactly one `@InAccount` parameter, unless it's `@OutsideAccount`; no class is `@Transactional` as a whole | `modules/platform/command/command-log.md` | Konsist |
+| A `@Transactional` method has exactly one `@InAccount` parameter, unless it's `@OutsideAccount` or `@EveryAccount`; no class is `@Transactional` as a whole | `modules/platform/command/command-log.md` | Konsist |
+| An `@EveryAccount` method is `@Transactional(readOnly = true)`, with no `@InAccount` parameter and no `@OutsideAccount` | `patterns/tenancy.md` | Konsist |
 | No `TransactionTemplate` outside `platform` | `modules/platform/command/command-log.md` | Konsist |
 | No two `LockSpace` entries share a number | `modules/platform/command/command-log.md` | A test |
 | An id's `toString()` prints its kind and its UUID | `patterns/logging.md` | Konsist |

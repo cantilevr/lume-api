@@ -60,8 +60,8 @@ erDiagram
 ## The history trigger
 
 - `platform.record_change()` runs `after insert or update or delete`, for each row, on every customer
-  table but `command` and `command_change`; `afterMigrate.sql` attaches it (see
-  `patterns/tenancy.md`).
+  table but `command` and `command_change`; `afterMigrate.sql` attaches it to every table with
+  `account_id`, and `account`'s migration to `account.account` (see `patterns/tenancy.md`).
 - It goes by `session_user`, the role that logged in, not `current_user`: Postgres runs a foreign
   key's cascade as the table's owner, and a cascade is part of the statement that caused it.
 - A write in a session that didn't log in as `lume_app`, such as a migration as `lume_owner`,
@@ -74,7 +74,7 @@ erDiagram
   | Column | Holds |
   |---|---|
   | `id` | `uuidv7()` |
-  | `account_id` | The row's own |
+  | `account_id` | The row's own; for a table without the column, `current_account()` |
   | `command_id` | `app.command_id` |
   | `table_name` | Schema and table, as `identity.person` |
   | `row_id` | The row's `id`; a table without one fails |

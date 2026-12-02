@@ -49,8 +49,12 @@ class StructuralRulesTest {
                     StructuralRules::endpointsNotNamingWhatTheySend,
                 ),
                 Rule(
-                    "a transaction has exactly one @InAccount parameter, unless @OutsideAccount",
+                    "a transaction has exactly one @InAccount parameter, unless @OutsideAccount or @EveryAccount",
                     StructuralRules::transactionsWithoutOneAccount,
+                ),
+                Rule(
+                    "an @EveryAccount transaction is read-only, with no @InAccount or @OutsideAccount",
+                    StructuralRules::everyAccountTransactionsThatCouldWriteOrNameAnAccount,
                 ),
                 Rule(
                     "transactions are opened by @Transactional, never TransactionTemplate",

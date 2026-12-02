@@ -7,6 +7,7 @@ import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.PersonId
 import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.springframework.boot.test.context.SpringBootTest
@@ -106,6 +107,72 @@ class InAccountAspectTest(
 
         // then
         refused.reason shouldContain "isn't a non-null AccountId"
+    }
+
+    @Test
+    fun `a call across every account is outside any account, with the admin setting`() {
+        // when
+        val admin = widgets.adminSetting()
+        val account = widgets.accountSettingEvery()
+
+        // then
+        admin shouldBe "on"
+        account shouldBe "outside"
+    }
+
+    @Test
+    fun `the admin setting ends with its transaction`() {
+        // given
+        val mine = anAccount()
+
+        // when
+        val after = (1..5).map { widgets.adminSetting().let { widgets.adminSettingIn(mine) } }
+
+        // then
+        after.forEach { it shouldNotBe "on" }
+    }
+
+    @Test
+    fun `a call across every account joins a transaction across every account`() {
+        // when
+        val setting = nested.adminSettingInsideEvery()
+
+        // then
+        setting shouldBe "on"
+    }
+
+    @Test
+    fun `an outside call can't join a transaction across every account`() {
+        // when
+        val refused = shouldThrowAny { nested.countOutsideInsideEvery() }
+
+        // then
+        refused.reason shouldContain "asks for Outside but would join a transaction in Every"
+    }
+
+    @Test
+    fun `a call across every account can't join a transaction in an account`() {
+        // given
+        val mine = anAccount()
+
+        // when
+        val refused = shouldThrowAny { nested.adminSettingInside(mine) }
+
+        // then
+        refused.reason shouldContain "asks for Every but would join a transaction in"
+    }
+
+    @Test
+    fun `a call in an account can't join a transaction across every account`() {
+        // given
+        val mine = anAccount()
+        val id = widgets.add(mine, "mine")
+
+        // when
+        val refused = shouldThrowAny { nested.nameOfInsideEvery(mine, id) }
+
+        // then
+        refused.reason shouldContain "would join a transaction in Every"
     }
 
     private fun anAccount() = AccountId(UUID.randomUUID())
