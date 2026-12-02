@@ -157,8 +157,9 @@ classDiagram
 - `attempt`, a top-level function, runs a block and returns its result or its refusal. `refusalCode` reads the refusal's
   code, for `then` checks.
 - `TestClock` replaces `ClockConfig`'s clock: a `@Primary` `@TestComponent` that `UseCaseTest` and
-  `WebTest` import. It stays at the real time the context started, moving only with `advance` or
-  `set`. Tests that call `advance` or `set` are `@Isolated`.
+  `WebTest` import. It stays at the real time the context started, on a whole microsecond as the
+  real clock ticks, moving only with `advance` or `set`, which also keeps to the microsecond. Tests
+  that call `advance` or `set` are `@Isolated`.
 - `FakeFileStore` keeps files in a map; a test finds its own by key, and stores one with `put`, at
   the clock's time. Like R2, each `put` or `copy` is a new version, with a fresh ETag and the clock's
   time, and `copy` refuses a version that's no longer there; `typeOf` is the type a copy stored.
