@@ -37,7 +37,7 @@ class EventsTest(
     private val account = gates.anAccountWithListeners(person)
 
     @Test
-    fun `a listener gets an event after its publisher commits, as System, caused by it`() {
+    fun `a listener gets an event after its publisher commits, sees its writes, as System`() {
         // given
         val name = aWidgetName()
         val command = CommandId.new(clock)
@@ -47,10 +47,9 @@ class EventsTest(
 
         // then
         eventually { bench.hearings.heard[name].shouldNotBeNull() }
-        val call =
-            bench.hearings.heard
-                .getValue(name)
-                .call
+        val hearing = bench.hearings.heard.getValue(name)
+        hearing.widgetsSeen shouldBe 1
+        val call = hearing.call
         call.actor shouldBe SystemActor
         call.causedBy shouldBe person
         call.causedByCommand shouldBe command

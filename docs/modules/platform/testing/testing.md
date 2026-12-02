@@ -183,6 +183,6 @@ classDiagram
   given attempt or moment. `EventBench` hands a test all four. The events tests import them,
   with `TestGates`, `CommandRows` and `Spans`, as `EventTests`, and so share one context.
 - Every test context runs the jobs' schedules, so the tests turn off Retry events' every-minute
-  schedule and slow Modulith's staleness check (`src/test/resources/config/application.yaml`), so
-  neither acts on another test's deliveries. A test runs a job itself, on its target, past the
+  schedule and slow Modulith's staleness check to daily (`src/test/resources/config/application.yaml`):
+  it still runs once as each context starts. A test runs a job itself, on its target, past the
   lock: two runs in one test would otherwise fall inside the lock's minimum.

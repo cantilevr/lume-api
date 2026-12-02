@@ -102,12 +102,18 @@ class PublishWidgetUseCase(
 class HearWidgetUseCase(
     private val hearings: Hearings,
     private val tracer: Tracer,
+    private val recorder: Recorder,
 ) : CommandUseCase<HearWidgetCommand, Unit> {
     override val permission = EventPermissions.WIDGETS_HEAR
 
     override fun execute(input: HearWidgetCommand) {
         hearings.ran(input.name)
-        hearings.heard[input.name] = Hearing(CurrentCall.get(), tracer.currentSpan()?.context())
+        hearings.heard[input.name] =
+            Hearing(
+                CurrentCall.get(),
+                tracer.currentSpan()?.context(),
+                recorder.widgets(input.account, input.name),
+            )
         hearings.refusing[input.name]?.let { throw Refused(it) }
     }
 }
@@ -159,4 +165,5 @@ class Hearings {
 data class Hearing(
     val call: CurrentCall,
     val span: TraceContext?,
+    val widgetsSeen: Int,
 )

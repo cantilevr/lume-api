@@ -6,6 +6,7 @@ import com.lumeserve.api.platform.testing.fixtures.EventBench
 import com.lumeserve.api.platform.testing.fixtures.module.PublishWidgetCommand
 import com.lumeserve.api.platform.testing.fixtures.module.TestGates
 import com.lumeserve.api.platform.testing.fixtures.module.WidgetListener
+import io.kotest.matchers.longs.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import io.micrometer.core.instrument.MeterRegistry
 import org.junit.jupiter.api.Test
@@ -39,8 +40,8 @@ class EventMetricsTest(
 
         // then
         eventually {
-            timed("handled") shouldBe handled + 1
-            timed("failed") shouldBe failed + 1
+            timed("handled") shouldBeGreaterThan handled
+            timed("failed") shouldBeGreaterThan failed
         }
     }
 

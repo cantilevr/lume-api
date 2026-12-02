@@ -51,6 +51,29 @@ class EventRetryTest(
     }
 
     @Test
+    fun `after a second failure the job waits 2 minutes`() {
+        // given
+        val name = aWidgetName()
+        val header = failedOnce(name, times = 2)
+        clock.advance(Duration.ofMinutes(1))
+        retry.run()
+        eventually { bench.hearings.deliveriesOf(name) shouldBe 2 }
+        eventually { bench.statusOf(header) shouldBe "FAILED" }
+
+        // when
+        clock.advance(Duration.ofMinutes(1))
+        retry.run()
+        val afterOneMinute = bench.statusOf(header)
+        clock.advance(Duration.ofMinutes(1))
+        retry.run()
+
+        // then
+        afterOneMinute shouldBe "FAILED"
+        eventually { bench.statusOf(header) shouldBe "COMPLETED" }
+        bench.hearings.deliveriesOf(name) shouldBe 3
+    }
+
+    @Test
     fun `each retry waits twice as long as the one before, up to an hour`() {
         // when
         val waits = (1..8).map { EventRetryJob.waitAfter(failures = it).toMinutes() }
