@@ -90,9 +90,10 @@ Only the use case's own behaviour:
 
 ## Running
 
-- `./gradlew check` runs everything, locally and in CI. It needs Docker, and the emails built first
-  (`pnpm --dir emails install`, then `pnpm --dir emails build`; see `modules/notification/emails.md`).
-- The clients are checked apart: `pnpm --dir clients install`, then `pnpm --dir clients check`
-  (see `modules/platform/web/openapi.md`, "The clients").
-- Every pull request runs it on GitHub Actions, and merging needs every check green.
+- `./gradlew check` runs the API's tests, locally and in CI. It needs Docker, and the emails built
+  first (`pnpm --dir emails install`, then `pnpm --dir emails build`; see
+  `modules/notification/emails.md`).
+- `pnpm --dir clients check` runs the clients' (after `pnpm --dir clients install`; see
+  `modules/platform/web/openapi.md`, "The clients").
+- Every pull request runs both on GitHub Actions, and merging needs every check green.
 - No retries. A flaky test is a bug, fixed or removed the same day.
