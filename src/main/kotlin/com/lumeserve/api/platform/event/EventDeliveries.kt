@@ -11,7 +11,6 @@ import org.jooq.impl.DSL.`when`
 import org.jooq.impl.SQLDataType
 import org.springframework.stereotype.Component
 import java.time.Instant
-import java.time.temporal.ChronoUnit
 
 @Component
 class EventDeliveries(
@@ -45,7 +44,7 @@ class EventDeliveries(
         db
             .deleteFrom(EVENT_PUBLICATION)
             .where(EVENT_PUBLICATION.STATUS.eq(COMPLETED))
-            .and(EVENT_PUBLICATION.COMPLETION_DATE.lt(before.truncatedTo(ChronoUnit.MICROS)))
+            .and(EVENT_PUBLICATION.COMPLETION_DATE.lt(before))
             .execute()
 
     private fun attempts(): Field<Int?> = coalesce(EVENT_PUBLICATION.COMPLETION_ATTEMPTS, inline(1))

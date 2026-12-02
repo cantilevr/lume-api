@@ -46,7 +46,8 @@ classDiagram
   pod firing on the same schedule skips the run even when the first finishes at once. A job can set
   its own times on `@SchedulerLock`; one that runs every minute sets a shorter `lockAtLeastFor`, or a
   little drift between the pods skips its runs.
-- `ClockConfig` is the one place the real clock is made; tests replace it with `TestClock`.
+- `ClockConfig` is the one place the real clock is made: the system clock in UTC, ticking in whole
+  microseconds (see `patterns/time.md`). Tests replace it with `TestClock`.
 - Until `account` provides it, `platform`'s `NoAccountDirectory` answers no open accounts, a bean only
   when no module declares its own. It's declared in `JobsDefaults`, an auto-configuration, as
   `SecurityDefaults` declares the gates.

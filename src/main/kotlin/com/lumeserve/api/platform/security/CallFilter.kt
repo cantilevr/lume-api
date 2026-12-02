@@ -20,6 +20,7 @@ import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.time.format.DateTimeParseException
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 @Component
@@ -93,7 +94,7 @@ class CallFilter(
     ): Instant? {
         val instant =
             try {
-                Instant.parse(sent)
+                Instant.parse(sent).truncatedTo(ChronoUnit.MICROS)
             } catch (_: DateTimeParseException) {
                 return null
             }

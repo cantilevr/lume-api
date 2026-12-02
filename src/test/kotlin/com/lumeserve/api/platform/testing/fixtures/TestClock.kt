@@ -7,11 +7,12 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.time.temporal.ChronoUnit
 
 @TestComponent
 @Primary
 class TestClock(
-    @Volatile private var now: Instant = Clock.systemUTC().instant(),
+    @Volatile private var now: Instant = Clock.systemUTC().instant().truncatedTo(ChronoUnit.MICROS),
 ) : Clock() {
     override fun instant(): Instant = now
 
@@ -26,7 +27,7 @@ class TestClock(
     }
 
     fun set(to: Instant) {
-        now = to
+        now = to.truncatedTo(ChronoUnit.MICROS)
     }
 
     private class InZone(

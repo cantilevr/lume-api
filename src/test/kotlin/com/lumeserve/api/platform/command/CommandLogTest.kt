@@ -28,7 +28,6 @@ import org.junit.jupiter.api.Test
 import org.springframework.context.annotation.Import
 import java.time.Clock
 import java.time.Duration
-import java.time.temporal.ChronoUnit
 import java.util.UUID
 import java.util.concurrent.Callable
 import java.util.concurrent.CountDownLatch
@@ -82,7 +81,7 @@ class CommandLogTest(
         // given
         val (account, person) = anAllowedPerson()
         val id = CommandId.new(clock)
-        val occurredAt = clock.instant().minus(Duration.ofHours(2)).truncatedTo(ChronoUnit.MICROS)
+        val occurredAt = clock.instant().minus(Duration.ofHours(2))
 
         // when
         val counted = send(CountedCommand(account, aName()), by = person, occurredAt, id)
@@ -95,7 +94,7 @@ class CommandLogTest(
                 actorKind = "person",
                 person = person.person.value,
                 occurredAt = occurredAt,
-                receivedAt = clock.instant().truncatedTo(ChronoUnit.MICROS),
+                receivedAt = clock.instant(),
                 state = "done",
                 claimed = true,
                 causedBy = null,
