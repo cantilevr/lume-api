@@ -7,6 +7,8 @@ import java.time.Instant
 interface AccountRepository {
     fun find(id: AccountId): Account?
 
+    fun lock(id: AccountId): Account?
+
     fun ids(): List<AccountId>
 
     fun insert(account: Account)

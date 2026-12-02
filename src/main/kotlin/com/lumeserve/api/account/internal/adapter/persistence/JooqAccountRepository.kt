@@ -26,6 +26,14 @@ class JooqAccountRepository(
             .fetchOne()
             ?.let { accountOf(it) }
 
+    override fun lock(id: AccountId): Account? =
+        db
+            .selectFrom(ACCOUNT_)
+            .where(ACCOUNT_.ID.eq(id.value))
+            .forUpdate()
+            .fetchOne()
+            ?.let { accountOf(it) }
+
     override fun ids(): List<AccountId> =
         db
             .select(ACCOUNT_.ID)
@@ -52,8 +60,8 @@ class JooqAccountRepository(
     ): Boolean {
         val stored = checkNotNull(find(account.id)) { "${account.id} doesn't exist" }
         if (rowChanged(stored, account) && !updateRow(account)) return false
-        insertProducts(account.id, account.products - stored.products, now)
-        deleteProducts(account.id, stored.products - account.products)
+        insertProducts(account.id, account.turnedOn, now)
+        deleteProducts(account.id, account.turnedOff)
         return true
     }
 

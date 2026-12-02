@@ -32,6 +32,10 @@ cancels the previous one, which is how an invite is resent.
 | `account.name` | Text | 1 to 80 characters, trimmed. Required when the email owns no account; ignored when it does |
 | `account.products` | A list of product keys | Optional, empty by default. Products already on are left as they are |
 
+A new email with neither name is refused with `account.name.required` first, and with
+`identity.person.name.required` only on the next try: `identity` decides the second inside the
+transaction. Only the admin client sees this, so it's accepted rather than collected into one answer.
+
 A name that's sent is checked by its value type even where it's then ignored, so an existing person's
 name over 80 characters is still refused. A name left out or blank counts as none. A language left
 out is Portuguese; a blank one is refused as `language.invalid`.
@@ -124,8 +128,10 @@ sequenceDiagram
   alt it now owns an account this run didn't expect
     St-->>Ctl: Conflict, account.invite.in_progress, and the transaction rolls back
   end
-  opt the account is new
+  alt the account is new
     St->>St: Account.open(id, name, now)
+  else it exists
+    St->>Repo: lock(id): select the account's row for update, held until commit
   end
   St->>St: account.turnOn(each product)
   St->>Repo: insert the account, or update(account, now) when a product was turned on

@@ -14,9 +14,14 @@ class Account(
     val openedAt: Instant,
     val version: Long,
 ) {
+    private val loaded = products.toSet()
     private val productsOn = products.toMutableSet()
 
     val products: Set<Module> get() = productsOn.toSet()
+
+    val turnedOn: Set<Module> get() = productsOn - loaded
+
+    val turnedOff: Set<Module> get() = loaded - productsOn
 
     init {
         require(productsOn.all { it.isProduct }) { "Only products can be on: $productsOn" }
@@ -26,6 +31,8 @@ class Account(
         require(product.isProduct) { "$product isn't a product" }
         return productsOn.add(product)
     }
+
+    fun turnOff(product: Module): Boolean = productsOn.remove(product)
 
     companion object {
         fun open(

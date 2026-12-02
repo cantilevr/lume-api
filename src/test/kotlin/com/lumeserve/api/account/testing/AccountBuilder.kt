@@ -38,6 +38,11 @@ class AccountBuilder(
         return account
     }
 
+    @Transactional(readOnly = true)
+    fun load(
+        @InAccount id: AccountId,
+    ): Account = checkNotNull(accounts.find(id))
+
     @Transactional
     fun save(
         @InAccount id: AccountId,

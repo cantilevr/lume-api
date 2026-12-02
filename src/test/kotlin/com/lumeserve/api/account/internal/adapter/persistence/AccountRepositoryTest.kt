@@ -31,7 +31,7 @@ class AccountRepositoryTest(
         @Test
         fun `inserts the products turned on, at the time given`() {
             // given
-            val account = builder.anAccount(products = setOf(Module.CELLAR))
+            val account = builder.load(builder.anAccount(products = setOf(Module.CELLAR)).id)
             val later = account.openedAt + Duration.ofDays(1)
             account.turnOn(Module.MENU)
 
@@ -47,13 +47,32 @@ class AccountRepositoryTest(
         @Test
         fun `deletes the products no longer on`() {
             // given
-            val account = builder.anAccount(products = setOf(Module.CELLAR, Module.MENU))
+            val opened = builder.anAccount(products = setOf(Module.CELLAR, Module.MENU))
+            val account = builder.load(opened.id)
+            account.turnOff(Module.CELLAR)
 
             // when
-            builder.save(account.id, account.with(products = setOf(Module.MENU)), clock.instant())
+            builder.save(account.id, account, clock.instant())
 
             // then
             rows.turnedOnAt(account.id).keys shouldBe setOf("menu")
+        }
+
+        @Test
+        fun `keeps a product another writer turned on since this account was loaded`() {
+            // given
+            val account = builder.anAccount(products = setOf(Module.CELLAR))
+            val loaded = builder.load(account.id)
+            val other = builder.load(account.id)
+            other.turnOn(Module.STOCK)
+            builder.save(account.id, other, clock.instant())
+
+            // when
+            loaded.turnOn(Module.MENU)
+            builder.save(account.id, loaded, clock.instant())
+
+            // then
+            rows.turnedOnAt(account.id).keys shouldBe setOf("cellar", "menu", "stock")
         }
 
         @Test
@@ -113,6 +132,5 @@ class AccountRepositoryTest(
     private fun Account.with(
         name: AccountName = this.name,
         whatsapp: PhoneNumber? = this.whatsapp,
-        products: Set<Module> = this.products,
     ) = Account(id, name, logo, whatsapp, products, openedAt, version)
 }

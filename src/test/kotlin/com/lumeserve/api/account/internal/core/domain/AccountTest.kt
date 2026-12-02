@@ -65,6 +65,58 @@ class AccountTest {
         }
     }
 
+    @Nested
+    inner class TurnOff {
+        @Test
+        fun `turns a product off, answering whether anything changed`() {
+            // given
+            val account = anAccount(products = setOf(Module.CELLAR))
+
+            // when
+            val first = account.turnOff(Module.CELLAR)
+            val again = account.turnOff(Module.CELLAR)
+
+            // then
+            first shouldBe true
+            again shouldBe false
+            account.products.shouldBeEmpty()
+        }
+    }
+
+    @Nested
+    inner class Changes {
+        @Test
+        fun `names the products turned on and off since it was loaded`() {
+            // given
+            val account = anAccount(products = setOf(Module.CELLAR, Module.MENU))
+
+            // when
+            account.turnOn(Module.STOCK)
+            account.turnOff(Module.MENU)
+
+            // then
+            account.turnedOn shouldBe setOf(Module.STOCK)
+            account.turnedOff shouldBe setOf(Module.MENU)
+        }
+
+        @Test
+        fun `names none when a product is turned off and on again`() {
+            // given
+            val account = anAccount(products = setOf(Module.CELLAR))
+
+            // when
+            account.turnOff(Module.CELLAR)
+            account.turnOn(Module.CELLAR)
+
+            // then
+            account.turnedOn.shouldBeEmpty()
+            account.turnedOff.shouldBeEmpty()
+        }
+    }
+
+    private fun anAccount(products: Set<Module>) =
+        Account(AccountId(UUID.randomUUID()), AccountName.of("Tasca"), null, null, products, now, 0)
+
     private fun anAccount() =
         Account.open(AccountId(UUID.randomUUID()), AccountName.of("Tasca"), now)
 }

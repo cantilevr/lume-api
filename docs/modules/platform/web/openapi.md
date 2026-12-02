@@ -57,7 +57,12 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   `adminKey`, the `X-Api-Key` header, for a path under `/admin/`. Each spec declares only the schemes
   its operations use.
   Every permission is also published as one enum schema, `Permission`, which a response's
-  `permissions` refers to: every use case's permission, sorted, empty until the first use case.
+  `permissions` refers to: every use case's permission, sorted, empty until the first use case. Each
+  group has its own: the admin spec's lists the permissions the `AdminActor` holds, the public spec's
+  every other, so an admin-only change leaves `openapi.json` as it was.
+- `AdminCalls`, in `platform/security/`, holds the admin path (`/admin/**`) and header (`X-Api-Key`):
+  the spec's groups and scheme, and `identity`'s admin chain and key filter, all read them there. A
+  path is an admin one when the controller's mapping and the method's, joined, start with `/admin`.
 - Each controller method lists the codes it can refuse with, `@Refuses(NAME_TOO_LONG, NAME_REQUIRED,
   ...)`, matching its use case's file. The codes are `const val` strings (see `error/errors.md`). A
   springdoc customiser gives every operation a `default` response in `application/problem+json`,

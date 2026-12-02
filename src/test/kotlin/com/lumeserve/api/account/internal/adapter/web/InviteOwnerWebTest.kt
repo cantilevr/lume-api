@@ -178,6 +178,24 @@ class InviteOwnerWebTest(
         }
 
         @Test
+        fun `a null product key is malformed, naming its index`() {
+            // when
+            val response = invite(newOwner(randomEmail(), products = """["menu", null]"""))
+
+            // then
+            response
+                .expectStatus()
+                .isBadRequest
+                .expectBody()
+                .jsonPath("$.code")
+                .isEqualTo("request.malformed")
+                .jsonPath("$.errors[0].field")
+                .isEqualTo("account.products[1]")
+                .jsonPath("$.errors[0].code")
+                .isEqualTo("request.field.malformed")
+        }
+
+        @Test
         fun `a request without its person is malformed`() {
             // when
             val response = invite("""{"account": {"name": "Casa"}}""")

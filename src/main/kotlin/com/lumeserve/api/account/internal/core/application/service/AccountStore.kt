@@ -72,7 +72,7 @@ class AccountStore(
         products: Set<Module>,
         now: Instant,
     ): Account {
-        val account = checkNotNull(accounts.find(id)) { "$id is owned, so it exists" }
+        val account = checkNotNull(accounts.lock(id)) { "$id is owned, so it exists" }
         val changed = products.map(account::turnOn).any { it }
         if (changed) check(accounts.update(account, now)) { "$id changed while turning on" }
         return account

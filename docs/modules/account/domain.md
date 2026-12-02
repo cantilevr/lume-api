@@ -18,6 +18,8 @@ classDiagram
     +removeLogo() Boolean
     +turnOn(product) Boolean
     +turnOff(product) Boolean
+    +turnedOn Set~Module~
+    +turnedOff Set~Module~
   }
   class AccountName {
     <<value class>>
@@ -44,4 +46,6 @@ Each change answers whether anything changed, so the service saves only when it 
   unknown key into `account.product.unknown` before it gets there, with `Products.of(key)`: the
   product with that key, or `InvalidValue(account.product.unknown)` with `product`, the key sent, for
   a key that's no module's or a base module's.
+- `turnedOn` and `turnedOff` are the products turned on and off since the account was loaded, which
+  the repository writes. A product turned off and on again is in neither.
 - `AccountName.schema` is its `ValueSchema`, `account.name`: 1 to 80 characters.

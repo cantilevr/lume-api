@@ -6,10 +6,10 @@
 # Prints "version=<x.y.z>", "bump=<first|major|minor|patch>" and "reason=<text>".
 set -euo pipefail
 
-latest=${1-}
-base_dir=${2-}
-shift 2 || true
-(( $# > 0 )) || { echo "no spec given" >&2; exit 1; }
+(( $# >= 3 )) || { echo "usage: version.sh <latest tag> <latest specs dir> <spec>..." >&2; exit 1; }
+latest=$1
+base_dir=$2
+shift 2
 
 if [[ -z $latest ]]; then
   printf 'version=0.1.0\nbump=first\nreason=no earlier release\n'

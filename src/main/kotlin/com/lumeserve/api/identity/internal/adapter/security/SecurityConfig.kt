@@ -1,5 +1,6 @@
 package com.lumeserve.api.identity.internal.adapter.security
 
+import com.lumeserve.api.platform.security.AdminCalls
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -21,7 +22,7 @@ class SecurityConfig(
         http: HttpSecurity,
         hash: ApiKeyHash,
     ): SecurityFilterChain =
-        stateless(http.securityMatcher("/admin/**"))
+        stateless(http.securityMatcher(AdminCalls.PATHS))
             .addFilterBefore(ApiKeyFilter(hash, json), AuthorizationFilter::class.java)
             .build()
 

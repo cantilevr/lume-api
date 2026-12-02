@@ -75,6 +75,7 @@ classDiagram
   class AccountRepository {
     <<interface>>
     +find(id) Account?
+    +lock(id) Account?
     +ids() List~AccountId~
     +page(request) Page~Account~
     +count() Long

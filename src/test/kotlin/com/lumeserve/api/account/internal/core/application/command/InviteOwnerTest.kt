@@ -4,6 +4,7 @@ import com.lumeserve.api.account.AccountApi
 import com.lumeserve.api.account.internal.core.application.service.AccountStore
 import com.lumeserve.api.account.internal.core.domain.AccountName
 import com.lumeserve.api.account.testing.AccountFixtures
+import com.lumeserve.api.account.testing.AccountRows
 import com.lumeserve.api.identity.IdentityApi
 import com.lumeserve.api.identity.PersonName
 import com.lumeserve.api.identity.testing.IdentityFixtures
@@ -37,9 +38,14 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.context.annotation.Import
 import java.time.Clock
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import com.lumeserve.api.identity.internal.core.domain.PersonName as DomainName
 
 @Import(IdentityFixtures::class, AccountFixtures::class, CommandRows::class)
+@Suppress("LongParameterList")
 class InviteOwnerTest(
     dispatcher: Dispatcher,
     private val clock: Clock,
@@ -51,6 +57,7 @@ class InviteOwnerTest(
     private val commands: CommandRows,
     private val store: AccountStore,
     private val calls: InCommand,
+    private val rows: AccountRows,
 ) : UseCaseTest(dispatcher, clock) {
     @Nested
     inner class `A new email` {
@@ -229,6 +236,33 @@ class InviteOwnerTest(
     @Nested
     inner class `Two invites for one email` {
         @Test
+        fun `a resend waits for a writer holding the account, then turns its product on`() {
+            // given
+            val email = randomEmail()
+            val account = invite(email, products = setOf(Module.CELLAR)).account
+            val held = CountDownLatch(1)
+            val release = CountDownLatch(1)
+            val holder = AtomicInteger()
+            val threads = Executors.newVirtualThreadPerTaskExecutor()
+            val holding = threads.submit { rows.holdingLock(account, held, release, holder) }
+            held.await(WAIT_SECONDS, TimeUnit.SECONDS) shouldBe true
+
+            // when
+            val resend =
+                threads.submit<InviteOwner.Invited> {
+                    invite(email, accountName = null, products = setOf(Module.MENU))
+                }
+            eventually { rows.waitingBehind(holder.get()) shouldBe 1 }
+            release.countDown()
+
+            // then
+            holding.get(WAIT_SECONDS, TimeUnit.SECONDS)
+            resend.get(WAIT_SECONDS, TimeUnit.SECONDS).products shouldBe
+                setOf(Module.CELLAR, Module.MENU)
+            threads.close()
+        }
+
+        @Test
         fun `the one that expected a new account is refused once the other opened it`() {
             // given
             val email = randomEmail()
@@ -267,4 +301,8 @@ class InviteOwnerTest(
     ) = InviteOwner.Command(email, ownerName, language, accountName, products)
 
     private fun requestedIn(account: AccountId) = requested.latestIn(account).shouldNotBeNull()
+
+    private companion object {
+        const val WAIT_SECONDS = 10L
+    }
 }

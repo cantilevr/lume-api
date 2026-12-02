@@ -93,7 +93,7 @@
         "type" : "object"
       },
       "Permission" : {
-        "enum" : [ "account:owners:invite", "notification:sign-in-emails:send" ],
+        "enum" : [ "account:owners:invite" ],
         "type" : "string"
       },
       "Problem" : {
