@@ -31,7 +31,8 @@ and built into templates the API fills.
 ## Their text
 
 Both share one layout: lume, the heading, the text, the button, the link written out for when the
-button doesn't work, a safety line, and a footer. The system font, and `lume-tokens`' colours.
+button doesn't work, a safety line, and a footer. `lume-tokens`' `font.sans` and colours; email
+clients don't load Geist, so they show the system font it falls back to.
 
 | Part | Sign-in, English | Sign-in, Portuguese |
 |---|---|---|
