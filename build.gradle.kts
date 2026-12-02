@@ -59,6 +59,7 @@ dependencies {
     implementation(libs.aws.sdk.s3) {
         exclude(group = "software.amazon.awssdk", module = "netty-nio-client")
     }
+    implementation(libs.spring.modulith.starter.jdbc)
     implementation(libs.flyway.core)
     implementation(libs.flyway.database.postgresql)
     runtimeOnly(libs.postgresql)

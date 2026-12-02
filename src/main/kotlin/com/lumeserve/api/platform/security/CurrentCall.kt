@@ -8,6 +8,7 @@ data class CurrentCall(
     val commandId: CommandId?,
     val occurredAt: Instant,
     val causedBy: Actor? = null,
+    val causedByCommand: CommandId? = null,
 ) {
     fun <R> around(work: () -> R): R = ScopedValue.where(bound, this).call<R, Throwable>(work)
 

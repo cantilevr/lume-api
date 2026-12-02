@@ -122,8 +122,8 @@ class JooqCommandLog(
             """
             insert into platform.command
                 (id, account_id, name, actor_kind, person_id, occurred_at, received_at,
-                 request_hash, run, state, claimed_at)
-            values (?, ?, ?, ?, ?, ?::timestamptz, ?::timestamptz, ?, ?, ?,
+                 caused_by, request_hash, run, state, claimed_at)
+            values (?, ?, ?, ?, ?, ?::timestamptz, ?::timestamptz, ?, ?, ?, ?,
                     case when ?::uuid is null then null else now() end)
             on conflict do nothing
             """.trimIndent(),
@@ -134,6 +134,7 @@ class JooqCommandLog(
             entry.person?.value,
             entry.occurredAt.inPostgres(),
             entry.receivedAt.inPostgres(),
+            entry.causedBy?.value,
             hash,
             run?.value,
             if (run == null) WRITTEN else RUNNING,

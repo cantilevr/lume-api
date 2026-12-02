@@ -9,6 +9,19 @@ spring:
       connection-init-sql: set time zone 'UTC'
   jooq:
     sql-dialect: postgres
+  modulith:
+    events:
+      jdbc:
+        schema: platform
+        schema-initialization:
+          enabled: false
+      completion-mode: update
+      republish-outstanding-events-on-restart: false
+      staleness:
+        published: 5m
+        processing: 5m
+        resubmitted: 5m
+        check-interval: 1m
 
 springdoc:
   api-docs:

@@ -60,6 +60,7 @@ data class LogEntry(
     val person: PersonId?,
     val occurredAt: Instant,
     val receivedAt: Instant,
+    val causedBy: CommandId? = null,
 ) {
     companion object {
         fun of(
@@ -76,6 +77,7 @@ data class LogEntry(
                 person = (actor as? PersonActor)?.person,
                 occurredAt = call.occurredAt,
                 receivedAt = clock.instant(),
+                causedBy = call.causedByCommand,
             )
         }
 
