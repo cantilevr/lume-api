@@ -4,6 +4,7 @@ import com.lumeserve.api.shared.AccountId
 
 sealed interface TransactionAccount {
     val setting: String?
+    val admin: Boolean get() = false
 
     data class In(
         val account: AccountId,
@@ -13,6 +14,11 @@ sealed interface TransactionAccount {
 
     data object Outside : TransactionAccount {
         override val setting: String = "outside"
+    }
+
+    data object Every : TransactionAccount {
+        override val setting: String = "outside"
+        override val admin: Boolean = true
     }
 
     data object Unmarked : TransactionAccount {

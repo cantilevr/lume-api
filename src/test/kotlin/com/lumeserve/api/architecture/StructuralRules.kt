@@ -136,8 +136,10 @@ object StructuralRules {
             scope
                 .functions(includeNested = true, includeLocal = false)
                 .filter { it.hasAnnotationWithName("Transactional") }
-                .filterNot { it.hasAnnotationWithName("OutsideAccount") }
-                .filter { function ->
+                .filterNot {
+                    it.hasAnnotationWithName("OutsideAccount") ||
+                        it.hasAnnotationWithName("EveryAccount")
+                }.filter { function ->
                     function.parameters.count { it.hasAnnotationWithName("InAccount") } != 1
                 }.map { "${it.path}: ${it.name}" }
         val classes =

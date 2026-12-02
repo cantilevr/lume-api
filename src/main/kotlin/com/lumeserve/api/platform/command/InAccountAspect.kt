@@ -40,6 +40,7 @@ class InAccountAspect {
         val index = inAccountIndex(method)
         return when {
             method.isAnnotationPresent(OutsideAccount::class.java) -> TransactionAccount.Outside
+            method.isAnnotationPresent(EveryAccount::class.java) -> TransactionAccount.Every
             index != null -> TransactionAccount.In(accountId(args[index]))
             else -> TransactionAccount.Unmarked
         }
@@ -59,7 +60,7 @@ class InAccountAspect {
     private fun TransactionAccount.canJoin(open: TransactionAccount): Boolean =
         when (this) {
             TransactionAccount.Unmarked, TransactionAccount.Outside -> true
-            is TransactionAccount.In -> this == open
+            TransactionAccount.Every, is TransactionAccount.In -> this == open
         }
 
     private fun joins(method: Method): Boolean {

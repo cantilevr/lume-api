@@ -108,6 +108,40 @@ class InAccountAspectTest(
         refused.reason shouldContain "isn't a non-null AccountId"
     }
 
+    @Test
+    fun `a call across every account sets the admin setting`() {
+        // when
+        val setting = widgets.adminSetting()
+
+        // then
+        setting shouldBe "on"
+    }
+
+    @Test
+    fun `a call across every account can't join a transaction in an account`() {
+        // given
+        val mine = anAccount()
+
+        // when
+        val refused = shouldThrowAny { nested.adminSettingInside(mine) }
+
+        // then
+        refused.reason shouldContain "asks for Every but would join a transaction in"
+    }
+
+    @Test
+    fun `a call in an account can't join a transaction across every account`() {
+        // given
+        val mine = anAccount()
+        val id = widgets.add(mine, "mine")
+
+        // when
+        val refused = shouldThrowAny { nested.nameOfInsideEvery(mine, id) }
+
+        // then
+        refused.reason shouldContain "would join a transaction in Every"
+    }
+
     private fun anAccount() = AccountId(UUID.randomUUID())
 
     private val Throwable.reason: String

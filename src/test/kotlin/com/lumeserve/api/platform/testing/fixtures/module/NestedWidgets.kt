@@ -1,5 +1,6 @@
 package com.lumeserve.api.platform.testing.fixtures.module
 
+import com.lumeserve.api.platform.command.EveryAccount
 import com.lumeserve.api.platform.command.InAccount
 import com.lumeserve.api.platform.command.OutsideAccount
 import com.lumeserve.api.platform.testing.fixtures.module.jooq.tables.references.WIDGET
@@ -49,4 +50,16 @@ class NestedWidgets(
     fun countAsPerson(
         @InAccount person: PersonId,
     ): Int = db.fetchCount(WIDGET)
+
+    @Transactional(readOnly = true)
+    fun adminSettingInside(
+        @InAccount outer: AccountId,
+    ): String? = widgets.adminSetting()
+
+    @Transactional(readOnly = true)
+    @EveryAccount
+    fun nameOfInsideEvery(
+        account: AccountId,
+        id: UUID,
+    ): String? = widgets.nameOf(account, id)
 }

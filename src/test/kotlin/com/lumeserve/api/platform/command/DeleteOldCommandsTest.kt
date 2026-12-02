@@ -14,6 +14,7 @@ import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.springframework.boot.test.context.TestComponent
 import org.springframework.context.annotation.Import
+import org.springframework.context.annotation.Primary
 import java.time.Clock
 import java.time.Duration
 import java.util.UUID
@@ -65,6 +66,7 @@ class DeleteOldCommandsTest(
     private fun anAccount() = AccountId(UUID.randomUUID())
 
     @TestComponent
+    @Primary
     class ListedAccounts : AccountDirectory {
         @Volatile
         var listed: List<AccountId> = emptyList()

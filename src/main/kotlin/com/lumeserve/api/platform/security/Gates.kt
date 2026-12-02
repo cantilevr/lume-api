@@ -22,10 +22,3 @@ interface ProductGate {
         product: Module,
     ): Boolean
 }
-
-class NoProductGate : ProductGate {
-    override fun hasProduct(
-        account: AccountId,
-        product: Module,
-    ) = false
-}

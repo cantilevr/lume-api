@@ -49,7 +49,7 @@ class StructuralRulesTest {
                     StructuralRules::endpointsNotNamingWhatTheySend,
                 ),
                 Rule(
-                    "a transaction has exactly one @InAccount parameter, unless @OutsideAccount",
+                    "a transaction has exactly one @InAccount parameter, unless @OutsideAccount or @EveryAccount",
                     StructuralRules::transactionsWithoutOneAccount,
                 ),
                 Rule(
