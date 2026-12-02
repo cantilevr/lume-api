@@ -44,6 +44,15 @@ class PersonBuilder(
         return TestPerson.of(person)
     }
 
+    @Transactional
+    fun makeOwner(
+        @InAccount account: AccountId,
+        person: TestPerson,
+    ) {
+        command.logUnlessRunning(account)
+        memberships.insert(Membership.owner(account, person.person.id, now()))
+    }
+
     private fun insertPerson(
         email: Email,
         name: PersonName,

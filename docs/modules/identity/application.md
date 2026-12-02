@@ -115,6 +115,9 @@ classDiagram
   class SessionRepository {
     <<interface>>
   }
+  class PermissionCatalogue {
+    <<platform>>
+  }
   class IdentityApiImpl {
     +accountOwnedBy(email) AccountId?
     +inviteOwner(account, email, name?, language)
@@ -139,16 +142,20 @@ classDiagram
   IdentityApiImpl --> PersonStore
   IdentityApiImpl --> PersonReader
   IdentityApiImpl --> LinkStore
+  IdentityApiImpl --> PermissionCatalogue
   IdentityApiImpl ..|> IdentityApi
   IdentityApiImpl ..|> PermissionGate
 ```
 
 - `inviteOwner` and `accountOwnedBy`, when called from `account`'s invite, join its transaction; their
   markers apply only when they open one themselves.
-- `allows` grants a permission the actor's own list holds. For a `PersonActor` in an account, it also
-  reads their membership's role there, on every check, and grants what the role grants.
-- `granted` reads the same role and answers what it grants, out of every role permission the modules
-  declare.
+- `allows` grants a permission the actor's kind holds of its own, as `PermissionCatalogue.own` answers.
+  For a `PersonActor` in an account, it also reads their membership's role there with `roleIn`, on
+  every check, and grants a role permission (`PermissionCatalogue.roles`) that the role grants. A
+  permission no module declares is never granted.
+- `granted` reads the same role and answers the role permissions it grants: every one, for `OWNER`.
+  It's empty for an actor that isn't a person, and for a person with no membership in the account.
+- `roleIn` answers the person's role in the account, or none when they have no membership there.
 - `IdentityPermissions` is in `application/permission/`; `IdentityApiImpl` in `application/api/`.
 - `inviteOwner` takes the person with the email as they are, or creates them with the name and
   language given; adds the `OWNER` membership if they have none in the account; cancels each of

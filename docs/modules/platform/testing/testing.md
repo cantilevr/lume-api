@@ -148,7 +148,8 @@ classDiagram
 - `TestUseCases` are the use cases the dispatcher's tests send: one in an account, a query, one
   outside any account, and one of a product (`cellar`). They're kept out of `TestModule`, so they
   aren't in the generated `openapi.json`.
-- `TestGates` replaces both gates where a test imports it. It allows what a test grants, per actor and
+- `TestGates` replaces both gates where a test imports it, as a `@Primary` bean over `identity`'s gate.
+  It allows what a test grants, per actor and
   account, and has on what a test turns on, so parallel tests don't meet.
 - `CallController` answers with the current call, for the tests of `CallFilter`.
 - `WebTest` starts the context with its HTTP layer, for the endpoint tests, through `RestTestClient`.

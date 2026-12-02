@@ -7,9 +7,11 @@ import com.lumeserve.api.platform.security.ProductGate
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Module
 import org.springframework.boot.test.context.TestComponent
+import org.springframework.context.annotation.Primary
 import java.util.concurrent.ConcurrentHashMap
 
 @TestComponent
+@Primary
 class TestGates :
     PermissionGate,
     ProductGate {

@@ -6,6 +6,7 @@ classDiagram
     <<test fixture>>
     +aPerson(email, name, language) TestPerson @OutsideAccount
     +anOwner(@InAccount account) TestPerson
+    +makeOwner(@InAccount account, person TestPerson)
   }
   class TestPerson {
     +Person person
@@ -23,6 +24,7 @@ classDiagram
 ```
 
 - `aPerson()` takes every argument with a default: a random email and name, `pt`.
+- `makeOwner(account, person)` adds an `OWNER` membership in the account to a person who exists.
 - `anOwner(account)` makes a person and their `OWNER` membership. It takes an `AccountId`, so
   `identity`'s fixtures don't depend on `account`'s.
 - `TestPerson.actor` is a `PersonActor` with a fresh session id and no session row: use case tests
@@ -33,5 +35,8 @@ classDiagram
   an issue's transaction open for the test of an invite waiting on it, and counts the sessions
   waiting on a row lock; `RequestedLinks` keeps every `SignInLinkRequested` whose transaction
   committed.
+- `DeclaredTestPermissions` declares the test module's permissions (`TestPermissions`): three for roles
+  and one for each kind of actor. The gate's tests import it beside `IdentityFixtures`; other tests see
+  only what the modules declare.
 - `signedIn(person)` signs in the real way: an issued link, then `SessionStore.signIn`. It sets the
   `lume_session` cookie on the request.

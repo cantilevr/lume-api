@@ -8,6 +8,12 @@ import com.lumeserve.api.identity.internal.core.application.service.LinkStore
 import com.lumeserve.api.identity.internal.core.application.service.PersonReader
 import com.lumeserve.api.identity.internal.core.application.service.PersonStore
 import com.lumeserve.api.identity.internal.core.domain.LinkPurpose
+import com.lumeserve.api.identity.internal.core.domain.Role
+import com.lumeserve.api.platform.security.Actor
+import com.lumeserve.api.platform.security.Permission
+import com.lumeserve.api.platform.security.PermissionCatalogue
+import com.lumeserve.api.platform.security.PermissionGate
+import com.lumeserve.api.platform.security.PersonActor
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Email
 import com.lumeserve.api.shared.Language
@@ -22,7 +28,9 @@ class IdentityApiImpl(
     private val store: PersonStore,
     private val reader: PersonReader,
     private val linkStore: LinkStore,
-) : IdentityApi {
+    private val catalogue: PermissionCatalogue,
+) : IdentityApi,
+    PermissionGate {
     override fun accountOwnedBy(email: Email): AccountId? = reader.accountOwnedBy(email)
 
     override fun inviteOwner(
@@ -47,6 +55,28 @@ class IdentityApiImpl(
                 checkNotNull(issued.link.expiresAt),
             )
         }
+
+    override fun allows(
+        actor: Actor,
+        account: AccountId?,
+        permission: Permission,
+    ): Boolean =
+        permission in catalogue.own(actor) ||
+            (permission in catalogue.roles && roleOf(actor, account)?.grants(permission) == true)
+
+    override fun granted(
+        actor: Actor,
+        account: AccountId,
+    ): Set<Permission> =
+        roleOf(actor, account)
+            ?.let { role -> catalogue.roles.filter(role::grants).toSet() }
+            .orEmpty()
+
+    private fun roleOf(
+        actor: Actor,
+        account: AccountId?,
+    ): Role? =
+        if (actor is PersonActor && account != null) reader.roleIn(actor.person, account) else null
 
     private fun frontPurpose(purpose: LinkPurpose): FrontPurpose =
         when (purpose) {

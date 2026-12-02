@@ -10,11 +10,15 @@ What a person may do, and how the API checks it.
 - A permission is built from its module: `Permission(Module.CELLAR, "wines", "add")`. Each module
   declares its permissions in one place, such as `CellarPermissions.WINES_ADD`, and use cases refer to
   them by name, never by string.
+- That object implements `DeclaredPermissions` and is a bean, so the gate knows it: its `roles` are the
+  permissions a role may grant, and `anonymous`, `person`, `admin` and `system` those each actor holds
+  of its own. A permission is in `roles` or in an actor's set; the API refuses to start when one is in
+  `roles` and in `person`, `admin` or `system` (see `modules/platform/security/actors.md`).
 - A permission belongs either to the account, such as editing the menu or the account's details, or
   to a venue, such as running the room.
 - A role is a fixed set of permissions, written in code. Customers can't change roles or make their
   own.
-- `OWNER` is the role with every permission, including those added later. What only owners may do is a
+- `OWNER` is the role with every role permission, including those added later. What only owners may do is a
   permission no other role has. An account has one or more owners, never fewer than one. The other
   roles come with the release that adds team members.
 
