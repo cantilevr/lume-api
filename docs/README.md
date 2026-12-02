@@ -7,7 +7,7 @@ What concerns only the API. What concerns more than one repo is in `lume-backlog
 | [Conventions](conventions.md) | How the API's code is written, and which tool enforces each rule |
 | [Configuration](configuration.md) | Every setting the API reads from its environment |
 | Patterns, under `patterns/` | The patterns every module follows, one file each |
-| Domain model | The conceptual ERD: every module's entities and how they link |
+| [Domain model](domain-model.md) | The conceptual ERD: every module's entities and how they link |
 | [Modules](modules/README.md), one directory each | How the modules connect; then, per module, its README (what it offers and needs, and its use cases), one file per layer (domain, application, web, persistence with its tables, jobs), and one file per use case with its complete flow, kept matching the code |
 
 ## Patterns
@@ -33,5 +33,3 @@ What concerns only the API. What concerns more than one repo is in `lume-backlog
 | [Tracing](patterns/tracing.md) | Spans, the trace id clients see, and traces that continue through events |
 | [Metrics](patterns/metrics.md) | The health and metrics addresses, names and tags, what is measured, series, and what each alert reads |
 | [Testing](patterns/testing.md) | Kinds of tests, how a test is written, the database, fakes, what a use case's tests cover, the contract, running |
-
-The other docs are not written yet.
