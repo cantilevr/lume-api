@@ -1,6 +1,7 @@
 package com.lumeserve.api.platform.testing.fixtures.module
 
 import com.lumeserve.api.platform.command.InAccount
+import com.lumeserve.api.platform.testing.fixtures.module.jooq.tables.references.WIDGET
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.PersonId
 import org.jooq.DSLContext
@@ -29,10 +30,10 @@ class NestedWidgets(
     @Transactional(readOnly = true)
     fun countInMaybeAccount(
         @InAccount account: AccountId?,
-    ): Int = db.fetchSingle("select count(*) from test_module.widget").get(0, Int::class.java)
+    ): Int = db.fetchCount(WIDGET)
 
     @Transactional(readOnly = true)
     fun countAsPerson(
         @InAccount person: PersonId,
-    ): Int = db.fetchSingle("select count(*) from test_module.widget").get(0, Int::class.java)
+    ): Int = db.fetchCount(WIDGET)
 }

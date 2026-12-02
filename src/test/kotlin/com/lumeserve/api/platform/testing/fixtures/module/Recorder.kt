@@ -3,6 +3,7 @@ package com.lumeserve.api.platform.testing.fixtures.module
 import com.lumeserve.api.platform.command.InAccount
 import com.lumeserve.api.platform.error.Refused
 import com.lumeserve.api.platform.error.TryLater
+import com.lumeserve.api.platform.testing.fixtures.module.jooq.tables.references.WIDGET
 import com.lumeserve.api.shared.AccountId
 import org.jooq.DSLContext
 import org.springframework.boot.test.context.TestComponent
@@ -57,18 +58,18 @@ class Recorder(
     fun widgets(
         @InAccount account: AccountId,
         name: String,
-    ): Int = db.fetchCount(db.selectOne().from("test_module.widget").where("name = ?", name))
+    ): Int = db.fetchCount(WIDGET, WIDGET.NAME.eq(name))
 
     private fun insert(
         account: AccountId,
         name: String,
     ) {
-        db.execute(
-            "insert into test_module.widget (account_id, id, name) values (?, ?, ?)",
-            account.value,
-            UUID.randomUUID(),
-            name,
-        )
+        db
+            .insertInto(WIDGET)
+            .set(WIDGET.ACCOUNT_ID, account.value)
+            .set(WIDGET.ID, UUID.randomUUID())
+            .set(WIDGET.NAME, name)
+            .execute()
     }
 
     enum class Ending { COMMITS, REFUSES, TRIES_LATER, FAILS }
