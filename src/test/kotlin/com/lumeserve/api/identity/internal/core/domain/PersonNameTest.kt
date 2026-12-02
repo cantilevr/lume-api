@@ -43,7 +43,10 @@ class PersonNameTest {
             tooLong.code shouldBe "identity.person.name.too_long"
             tooLong.params shouldBe mapOf("max" to 80)
         }
+    }
 
+    @Nested
+    inner class ToString {
         @Test
         fun `doesn't print the name`() {
             // when

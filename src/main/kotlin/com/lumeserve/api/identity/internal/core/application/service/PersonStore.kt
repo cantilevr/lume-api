@@ -1,6 +1,5 @@
 package com.lumeserve.api.identity.internal.core.application.service
 
-import com.lumeserve.api.identity.MagicLinkId
 import com.lumeserve.api.identity.events.SignInLinkRequested
 import com.lumeserve.api.identity.internal.core.application.port.MagicLinkRepository
 import com.lumeserve.api.identity.internal.core.application.port.MembershipRepository
@@ -10,11 +9,16 @@ import com.lumeserve.api.identity.internal.core.domain.MagicLink
 import com.lumeserve.api.identity.internal.core.domain.Membership
 import com.lumeserve.api.identity.internal.core.domain.Person
 import com.lumeserve.api.identity.internal.core.domain.PersonName
+import com.lumeserve.api.identity.internal.core.domain.error.IdentityErrors
 import com.lumeserve.api.platform.command.InAccount
+import com.lumeserve.api.platform.error.ErrorCode
+import com.lumeserve.api.platform.error.FieldError
+import com.lumeserve.api.platform.error.Invalid
 import com.lumeserve.api.platform.event.EventPublisher
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Email
 import com.lumeserve.api.shared.Language
+import com.lumeserve.api.shared.MagicLinkId
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
@@ -34,7 +38,7 @@ class PersonStore(
     fun inviteOwner(
         @InAccount account: AccountId,
         email: Email,
-        name: PersonName,
+        name: PersonName?,
         language: Language,
     ) {
         val now = clock.instant().truncatedTo(ChronoUnit.MICROS)
@@ -47,12 +51,15 @@ class PersonStore(
 
     private fun personWith(
         email: Email,
-        name: PersonName,
+        name: PersonName?,
         language: Language,
         now: Instant,
     ): Person =
         people.findByEmail(email)
-            ?: Person.create(name, email, language, now).also(people::insert)
+            ?: Person.create(name ?: refuseNoName(), email, language, now).also(people::insert)
+
+    private fun refuseNoName(): Nothing =
+        throw Invalid(listOf(FieldError(NAME_FIELD, ErrorCode(IdentityErrors.NAME_REQUIRED))))
 
     private fun ensureOwner(
         account: AccountId,
@@ -68,7 +75,7 @@ class PersonStore(
         person: Person,
         now: Instant,
     ) {
-        links.linksOf(person.id).filter { it.isOpen }.forEach { link ->
+        links.lockLinksOf(person.id).filter { it.isOpen }.forEach { link ->
             link.cancel(now)
             check(links.update(link)) { "${link.id} changed while it was being cancelled" }
         }
@@ -87,5 +94,9 @@ class PersonStore(
         account: AccountId?,
     ) {
         events.publish(SignInLinkRequested(events.header(), person.id, link, purpose, account))
+    }
+
+    private companion object {
+        const val NAME_FIELD = "person.name"
     }
 }

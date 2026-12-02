@@ -74,8 +74,12 @@ class MagicLinkTest {
             val link = aLink(LinkPurpose.SIGN_IN)
             link.cancel(now)
 
+            // when
+            val refused =
+                shouldThrow<IllegalStateException> { link.issue(Token.generate().hash(), now) }
+
             // then
-            shouldThrow<IllegalStateException> { link.issue(Token.generate().hash(), now) }
+            refused.message shouldBe "${link.id} is used or cancelled, so it can't be issued"
         }
     }
 
@@ -92,6 +96,19 @@ class MagicLinkTest {
             // then
             link.isOpen.shouldBeFalse()
             link.cancelledAt shouldBe now
+        }
+
+        @Test
+        fun `can't cancel a closed link`() {
+            // given
+            val link = aLink(LinkPurpose.INVITE)
+            link.cancel(now)
+
+            // when
+            val refused = shouldThrow<IllegalStateException> { link.cancel(now) }
+
+            // then
+            refused.message shouldBe "${link.id} is already used or cancelled"
         }
     }
 

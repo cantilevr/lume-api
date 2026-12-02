@@ -1,5 +1,6 @@
 package com.lumeserve.api.identity
 
+import com.lumeserve.api.shared.MagicLinkId
 import java.time.Instant
 
 data class IssuedLink(

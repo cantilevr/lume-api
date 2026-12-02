@@ -7,12 +7,16 @@ import com.lumeserve.api.identity.testing.LinkRows
 import com.lumeserve.api.identity.testing.PersonBuilder
 import com.lumeserve.api.identity.testing.PersonBuilder.Companion.randomEmail
 import com.lumeserve.api.identity.testing.RequestedLinks
+import com.lumeserve.api.platform.error.Invalid
+import com.lumeserve.api.platform.event.eventually
 import com.lumeserve.api.platform.testing.fixtures.FakeFileStore
 import com.lumeserve.api.platform.testing.fixtures.TestClock
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Email
 import com.lumeserve.api.shared.Language
+import com.lumeserve.api.shared.MagicLinkId
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
@@ -29,6 +33,9 @@ import java.time.Duration
 import java.time.temporal.ChronoUnit
 import java.util.Base64
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import com.lumeserve.api.identity.internal.core.domain.PersonName as DomainName
 
 @SpringBootTest
@@ -186,6 +193,67 @@ class IdentityApiTest(
 
             // then
             api.accountOwnedBy(email).shouldBeNull()
+            requested.latestIn(account).shouldBeNull()
+        }
+
+        @Test
+        fun `refuses a new person with no name, as a field error`() {
+            // given
+            val account = anAccount()
+            val email = randomEmail()
+
+            // when
+            val refused =
+                shouldThrow<Invalid> {
+                    calls.inAccount(account) { api.inviteOwner(account, email, null, Language.PT) }
+                }
+
+            // then
+            refused.errors.map { it.field to it.code.key } shouldContainExactly
+                listOf("person.name" to "identity.person.name.required")
+            api.accountOwnedBy(email).shouldBeNull()
+        }
+
+        @Test
+        fun `takes no name for a person who already exists`() {
+            // given
+            val account = anAccount()
+            val existing = builder.aPerson()
+
+            // when
+            calls.inAccount(account) {
+                api.inviteOwner(account, existing.person.email, null, Language.EN)
+            }
+
+            // then
+            api.accountOwnedBy(existing.person.email) shouldBe account
+            api.person(existing.person.id).name.value shouldBe existing.person.name.value
+        }
+
+        @Test
+        fun `waits for a link being issued, then cancels it`() {
+            // given
+            val account = anAccount()
+            val email = randomEmail()
+            val link = invite(account, email).link
+            val held = CountDownLatch(1)
+            val release = CountDownLatch(1)
+            val pool = Executors.newFixedThreadPool(2)
+            val issuing = pool.submit { links.issuingHeld(link, held, release) }
+            held.await(WAIT_SECONDS, TimeUnit.SECONDS) shouldBe true
+            val waitingBefore = links.waitingOnRowLocks()
+
+            // when
+            val inviting = pool.submit<SignInLinkRequested> { invite(account, email) }
+            eventually { links.waitingOnRowLocks() shouldBe waitingBefore + 1 }
+            release.countDown()
+            issuing.get()
+            val latest = inviting.get(WAIT_SECONDS, TimeUnit.SECONDS)
+            pool.close()
+
+            // then
+            api.issueLink(link).shouldBeNull()
+            api.issueLink(latest.link).shouldNotBeNull()
         }
     }
 
@@ -291,16 +359,19 @@ class IdentityApiTest(
         email: Email,
         name: String = "Ana Sousa",
         language: Language = Language.PT,
-    ): SignInLinkRequested =
-        calls.inAccount(account) {
-            api.inviteOwner(account, email, PersonName.of(name), language)
-            requestedFor(account)
-        }
+    ): SignInLinkRequested {
+        calls.inAccount(account) { api.inviteOwner(account, email, PersonName.of(name), language) }
+        return requestedFor(account)
+    }
 
     private fun requestedFor(account: AccountId): SignInLinkRequested =
         requested.latestIn(account).shouldNotBeNull()
 
     private fun anAccount() = AccountId(UUID.randomUUID())
+
+    private companion object {
+        const val WAIT_SECONDS = 10L
+    }
 
     private fun sha256(token: String): ByteArray =
         MessageDigest.getInstance("SHA-256").digest(Base64.getUrlDecoder().decode(token))

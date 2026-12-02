@@ -1,10 +1,10 @@
 package com.lumeserve.api.identity.internal.core.application.service
 
-import com.lumeserve.api.identity.MagicLinkId
 import com.lumeserve.api.identity.internal.core.application.port.MagicLinkRepository
 import com.lumeserve.api.identity.internal.core.domain.MagicLink
 import com.lumeserve.api.identity.internal.core.domain.Token
 import com.lumeserve.api.platform.command.OutsideAccount
+import com.lumeserve.api.shared.MagicLinkId
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
@@ -18,7 +18,7 @@ class LinkStore(
     @Transactional
     @OutsideAccount
     fun issue(id: MagicLinkId): Issued? {
-        val link = links.find(id)?.takeIf { it.isOpen } ?: return null
+        val link = links.lock(id)?.takeIf { it.isOpen } ?: return null
         val token = Token.generate()
         link.issue(token.hash(), clock.instant().truncatedTo(ChronoUnit.MICROS))
         check(links.update(link)) { "$id changed while it was being issued" }

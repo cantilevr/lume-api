@@ -1,6 +1,6 @@
 package com.lumeserve.api.identity.internal.core.domain
 
-import com.lumeserve.api.identity.MagicLinkId
+import com.lumeserve.api.shared.MagicLinkId
 import com.lumeserve.api.shared.PersonId
 import java.time.Clock
 import java.time.Duration

@@ -52,13 +52,18 @@ class TokenTest {
         }
     }
 
-    @Test
-    fun `doesn't print the token or its hash`() {
-        // given
-        val token = Token.generate()
+    @Nested
+    inner class ToString {
+        @Test
+        fun `doesn't print the token or its hash`() {
+            // given
+            val token = Token.generate()
 
-        // then
-        token.toString() shouldBe "Token(***)"
-        token.hash().toString() shouldBe "TokenHash(***)"
+            // when
+            val printed = listOf(token.toString(), token.hash().toString())
+
+            // then
+            printed shouldBe listOf("Token(***)", "TokenHash(***)")
+        }
     }
 }

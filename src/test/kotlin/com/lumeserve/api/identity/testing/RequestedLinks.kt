@@ -3,14 +3,14 @@ package com.lumeserve.api.identity.testing
 import com.lumeserve.api.identity.events.SignInLinkRequested
 import com.lumeserve.api.shared.AccountId
 import org.springframework.boot.test.context.TestComponent
-import org.springframework.context.event.EventListener
+import org.springframework.transaction.event.TransactionalEventListener
 import java.util.concurrent.CopyOnWriteArrayList
 
 @TestComponent
 class RequestedLinks {
     private val published = CopyOnWriteArrayList<SignInLinkRequested>()
 
-    @EventListener
+    @TransactionalEventListener
     fun on(event: SignInLinkRequested) {
         published += event
     }

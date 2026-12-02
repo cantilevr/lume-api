@@ -1,12 +1,12 @@
 package com.lumeserve.api.identity.internal.adapter.persistence
 
-import com.lumeserve.api.identity.MagicLinkId
 import com.lumeserve.api.identity.internal.adapter.persistence.jooq.tables.records.MagicLinkRecord
 import com.lumeserve.api.identity.internal.adapter.persistence.jooq.tables.references.MAGIC_LINK
 import com.lumeserve.api.identity.internal.core.application.port.MagicLinkRepository
 import com.lumeserve.api.identity.internal.core.domain.LinkPurpose
 import com.lumeserve.api.identity.internal.core.domain.MagicLink
 import com.lumeserve.api.identity.internal.core.domain.TokenHash
+import com.lumeserve.api.shared.MagicLinkId
 import com.lumeserve.api.shared.PersonId
 import org.jooq.DSLContext
 import org.springframework.stereotype.Repository
@@ -15,14 +15,19 @@ import org.springframework.stereotype.Repository
 class JooqMagicLinkRepository(
     private val db: DSLContext,
 ) : MagicLinkRepository {
-    override fun find(id: MagicLinkId): MagicLink? =
-        db.selectFrom(MAGIC_LINK).where(MAGIC_LINK.ID.eq(id.value)).fetchOne(::linkOf)
+    override fun lock(id: MagicLinkId): MagicLink? =
+        db
+            .selectFrom(MAGIC_LINK)
+            .where(MAGIC_LINK.ID.eq(id.value))
+            .forUpdate()
+            .fetchOne(::linkOf)
 
-    override fun linksOf(person: PersonId): List<MagicLink> =
+    override fun lockLinksOf(person: PersonId): List<MagicLink> =
         db
             .selectFrom(MAGIC_LINK)
             .where(MAGIC_LINK.PERSON_ID.eq(person.value))
             .orderBy(MAGIC_LINK.ID)
+            .forUpdate()
             .fetch(::linkOf)
 
     override fun insert(link: MagicLink) {

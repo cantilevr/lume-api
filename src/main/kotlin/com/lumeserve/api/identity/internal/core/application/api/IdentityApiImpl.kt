@@ -2,7 +2,6 @@ package com.lumeserve.api.identity.internal.core.application.api
 
 import com.lumeserve.api.identity.IdentityApi
 import com.lumeserve.api.identity.IssuedLink
-import com.lumeserve.api.identity.MagicLinkId
 import com.lumeserve.api.identity.PersonName
 import com.lumeserve.api.identity.PersonSummary
 import com.lumeserve.api.identity.internal.core.application.service.LinkStore
@@ -12,6 +11,7 @@ import com.lumeserve.api.identity.internal.core.domain.LinkPurpose
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Email
 import com.lumeserve.api.shared.Language
+import com.lumeserve.api.shared.MagicLinkId
 import com.lumeserve.api.shared.PersonId
 import org.springframework.stereotype.Component
 import com.lumeserve.api.identity.LinkPurpose as FrontPurpose
@@ -28,9 +28,9 @@ class IdentityApiImpl(
     override fun inviteOwner(
         account: AccountId,
         email: Email,
-        name: PersonName,
+        name: PersonName?,
         language: Language,
-    ) = store.inviteOwner(account, email, DomainName.of(name.value), language)
+    ) = store.inviteOwner(account, email, name?.let { DomainName.of(it.value) }, language)
 
     override fun person(id: PersonId): PersonSummary =
         reader.get(id).let {

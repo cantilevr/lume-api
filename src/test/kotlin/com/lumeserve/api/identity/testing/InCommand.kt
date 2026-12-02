@@ -24,6 +24,4 @@ class InCommand(
             command.logUnlessRunning(account)
             work()
         }
-
-    fun <R> outside(work: () -> R): R = CurrentCall(SystemActor, null, clock.instant()).around(work)
 }
