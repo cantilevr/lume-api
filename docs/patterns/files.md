@@ -31,7 +31,9 @@ sequenceDiagram
 - The module sets each kind's rules: its types and its largest size.
 - A file enters lume only when a command accepts it. The command reads the file's size and first
   bytes, refuses it with a field error (such as `account.logo.wrong_type`) if they don't match the
-  rules, and copies it to its final key. The type the app declared is never trusted.
+  rules, and copies it to its final key, with the type it really is. The type the app declared is
+  never trusted. The copy is of the version it checked: a file replaced since is refused as not
+  uploaded, since the presigned URL can be used again until it expires.
 - A pending key belongs to its account: `pending/accounts/<accountId>/<uuid>`. A command refuses a
   key from another account's prefix as not uploaded.
 - Anything under `pending/` isn't lume's data yet. R2 deletes it after a day, by a lifecycle rule.

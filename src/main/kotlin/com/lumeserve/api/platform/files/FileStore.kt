@@ -13,9 +13,10 @@ interface FileStore {
     fun describe(key: FileKey): StoredFile?
 
     fun copy(
-        from: FileKey,
+        file: StoredFile,
         to: FileKey,
-    )
+        type: FileType,
+    ): Boolean
 
     fun delete(key: FileKey)
 

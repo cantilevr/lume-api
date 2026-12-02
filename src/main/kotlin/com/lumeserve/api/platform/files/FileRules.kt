@@ -8,12 +8,21 @@ class FileRules(
     private val wrongType: String,
     private val tooLarge: String,
 ) {
-    fun check(file: StoredFile): FileType {
-        val type = FileType.detect(file.firstBytes)?.takeIf { it in types }
-        if (type == null) {
+    fun checkDeclared(
+        contentType: String,
+        size: Long,
+    ): FileType = checked(FileType.ofMediaType(contentType), size)
+
+    fun check(file: StoredFile): FileType = checked(FileType.detect(file.firstBytes), file.size)
+
+    private fun checked(
+        type: FileType?,
+        size: Long,
+    ): FileType {
+        if (type == null || type !in types) {
             throw InvalidValue(wrongType, mapOf("allowed" to types.map { it.mediaType }))
         }
-        if (file.size > maxSize) throw InvalidValue(tooLarge, mapOf("max" to maxSize))
+        if (size > maxSize) throw InvalidValue(tooLarge, mapOf("max" to maxSize))
         return type
     }
 }

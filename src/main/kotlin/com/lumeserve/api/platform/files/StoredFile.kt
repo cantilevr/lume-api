@@ -6,6 +6,7 @@ class StoredFile(
     val key: FileKey,
     val size: Long,
     val firstBytes: ByteArray,
+    val etag: String,
 )
 
 data class StoredFileInfo(

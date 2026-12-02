@@ -64,8 +64,46 @@ class FileRulesTest {
         refusal.params shouldBe mapOf("max" to 2_097_152L)
     }
 
+    @Test
+    fun `a declared type and size within the rules are accepted as that type`() {
+        // when
+        val type = logo.checkDeclared("image/webp", 2_097_152)
+
+        // then
+        type shouldBe FileType.WEBP
+    }
+
+    @Test
+    fun `a declared type outside the rules is refused with the allowed types`() {
+        // when
+        val refusal = shouldThrow<InvalidValue> { logo.checkDeclared("application/pdf", 1_000) }
+
+        // then
+        refusal.code shouldBe "account.logo.wrong_type"
+        refusal.params shouldBe mapOf("allowed" to listOf("image/png", "image/jpeg", "image/webp"))
+    }
+
+    @Test
+    fun `a declared type no file type has is refused as the wrong type`() {
+        // when
+        val refusal = shouldThrow<InvalidValue> { logo.checkDeclared("image/gif", 1_000) }
+
+        // then
+        refusal.code shouldBe "account.logo.wrong_type"
+    }
+
+    @Test
+    fun `a declared size over the largest is refused with the largest size`() {
+        // when
+        val refusal = shouldThrow<InvalidValue> { logo.checkDeclared("image/png", 2_097_153) }
+
+        // then
+        refusal.code shouldBe "account.logo.too_large"
+        refusal.params shouldBe mapOf("max" to 2_097_152L)
+    }
+
     private fun stored(
         firstBytes: ByteArray,
         size: Long,
-    ) = StoredFile(FileKey("pending/accounts/a/b"), size, firstBytes)
+    ) = StoredFile(FileKey("pending/accounts/a/b"), size, firstBytes, "etag")
 }

@@ -20,7 +20,11 @@ class OutsideCalls(
             .tag("outcome", call.outcome.key)
             .register(meters)
             .record(call.duration)
-        val line = if (call.outcome == Outcome.DONE) log.atInfo() else log.atWarn()
+        val line =
+            when (call.outcome) {
+                Outcome.DONE -> log.atInfo()
+                Outcome.FAILED -> log.atWarn()
+            }
         line
             .addKeyValue("service", call.service)
             .addKeyValue("operation", call.operation)

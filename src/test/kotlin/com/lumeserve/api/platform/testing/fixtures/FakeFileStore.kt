@@ -11,6 +11,7 @@ import java.net.URI
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 @TestComponent
@@ -27,8 +28,10 @@ class FakeFileStore(
         key: FileKey,
         bytes: ByteArray,
     ) {
-        stored[key] = Stored(bytes, clock.instant())
+        stored[key] = Stored(bytes, null, clock.instant(), UUID.randomUUID().toString())
     }
+
+    fun typeOf(key: FileKey): FileType? = stored[key]?.type
 
     override fun signUpload(
         key: FileKey,
@@ -39,10 +42,13 @@ class FakeFileStore(
     override fun describe(key: FileKey): StoredFile? = stored[key]?.described(key)
 
     override fun copy(
-        from: FileKey,
+        file: StoredFile,
         to: FileKey,
-    ) {
-        stored[to] = checkNotNull(stored[from]) { "Nothing stored at $from" }
+        type: FileType,
+    ): Boolean {
+        val source = stored[file.key]?.takeIf { it.etag == file.etag } ?: return false
+        stored[to] = Stored(source.bytes, type, clock.instant(), UUID.randomUUID().toString())
+        return true
     }
 
     override fun delete(key: FileKey) {
@@ -63,13 +69,16 @@ class FakeFileStore(
 
     private class Stored(
         val bytes: ByteArray,
+        val type: FileType?,
         val modifiedAt: Instant,
+        val etag: String,
     ) {
         fun described(key: FileKey) =
             StoredFile(
                 key,
                 bytes.size.toLong(),
                 bytes.copyOf(minOf(bytes.size, FileType.SIGNATURE_LENGTH)),
+                etag,
             )
     }
 

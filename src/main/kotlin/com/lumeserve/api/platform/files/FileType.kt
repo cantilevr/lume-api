@@ -23,6 +23,9 @@ enum class FileType(
 
         fun detect(firstBytes: ByteArray): FileType? =
             entries.firstOrNull { it.matches(firstBytes) }
+
+        fun ofMediaType(mediaType: String): FileType? =
+            entries.firstOrNull { it.mediaType == mediaType.trim().lowercase() }
     }
 }
 

@@ -18,17 +18,29 @@ class FileKeysTest {
 
     @Test
     fun `a pending key is under the account's pending prefix, with a random UUID`() {
-        FileKeys.pending(account).value shouldMatch "pending/accounts/${account.value}/$uuid"
+        // when
+        val key = FileKeys.pending(account)
+
+        // then
+        key.value shouldMatch "pending/accounts/${account.value}/$uuid"
     }
 
     @Test
     fun `a final key is under the account's module, with a random UUID and the type's extension`() {
-        FileKeys.final(account, Module.ACCOUNT, FileType.JPEG).value shouldMatch
-            "accounts/${account.value}/account/$uuid\\.jpg"
+        // when
+        val key = FileKeys.final(account, Module.ACCOUNT, FileType.JPEG)
+
+        // then
+        key.value shouldMatch "accounts/${account.value}/account/$uuid\\.jpg"
     }
 
     @Test
     fun `no two keys are the same`() {
-        FileKeys.pending(account) shouldNotBe FileKeys.pending(account)
+        // when
+        val first = FileKeys.pending(account)
+        val second = FileKeys.pending(account)
+
+        // then
+        first shouldNotBe second
     }
 }
