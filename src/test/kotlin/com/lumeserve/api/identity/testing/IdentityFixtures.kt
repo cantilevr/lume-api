@@ -1,0 +1,8 @@
+package com.lumeserve.api.identity.testing
+
+import org.springframework.boot.test.context.TestConfiguration
+import org.springframework.context.annotation.Import
+
+@TestConfiguration(proxyBeanMethods = false)
+@Import(PersonBuilder::class, InCommand::class, LinkRows::class, RequestedLinks::class)
+class IdentityFixtures

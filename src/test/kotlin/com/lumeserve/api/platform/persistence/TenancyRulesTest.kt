@@ -12,7 +12,13 @@ import org.springframework.context.annotation.Import
 class TenancyRulesTest(
     private val db: DSLContext,
 ) {
-    private val belongingToNoAccount = setOf("platform.shedlock", "platform.event_publication")
+    private val belongingToNoAccount =
+        setOf(
+            "platform.shedlock",
+            "platform.event_publication",
+            "identity.person",
+            "identity.magic_link",
+        )
 
     @Test
     fun `every table with account_id has in_account and never an empty account_id`() {
