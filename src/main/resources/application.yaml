@@ -9,6 +9,11 @@ spring:
       connection-init-sql: set time zone 'UTC'
   jooq:
     sql-dialect: postgres
+  mail:
+    properties:
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
   modulith:
     events:
       jdbc:
