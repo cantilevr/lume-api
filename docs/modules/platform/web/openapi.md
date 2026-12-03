@@ -182,8 +182,10 @@ change it. A client already published at the merge's version is skipped, so a re
 that failed halfway publishes only what's missing.
 
 - `scripts/clients.sh` picks the clients, and `.github/actions/clients` runs it. It reads each
-  client's versions from GitHub Packages: a 404 means none yet, and any other failure fails the job
-  rather than publishing. A latest version without its tag, or a release without its spec file,
+  client's versions from GitHub Packages with `PACKAGES_READ_TOKEN`, a classic token with
+  `read:packages`, since GitHub promises that endpoint only to one; the workflow's own token reads
+  the releases and publishes. A 404 means none yet, and any other failure fails the job rather than
+  publishing. A latest version without its tag, or a release without its spec file,
   fails the job too.
 - `release.yml` publishes each chosen client even when another fails, then fails if any did.
 - `version.yml`'s comment on the pull request names the clients merging would publish.

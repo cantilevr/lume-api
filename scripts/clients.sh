@@ -4,13 +4,15 @@
 # Each client is compared with its own latest version on GitHub Packages: published when it has none,
 # when its spec changed since that version's release, or when its code changed since that version's
 # tag; skipped when the next version is already published. Run from the repo's root, with the tags
-# fetched, oasdiff installed and gh signed in.
+# fetched, oasdiff installed, gh signed in, and PACKAGES_TOKEN set to a token that reads the org's
+# packages.
 # Prints "clients=<the client directories to publish>".
 set -euo pipefail
 
 (( $# == 2 )) || { echo "usage: clients.sh <owner> <next version>" >&2; exit 1; }
 owner=$1
 next=$2
+: "${PACKAGES_TOKEN:?PACKAGES_TOKEN must be set}"
 
 spec_of() {
   case $1 in
@@ -28,7 +30,7 @@ versions_of() {
   local name errors versions
   name=$(jq -r .name "clients/$1/package.json")
   errors=$(mktemp)
-  if versions=$(gh api --paginate "orgs/$owner/packages/npm/${name#*/}/versions" -q '.[].name' 2>"$errors"); then
+  if versions=$(GH_TOKEN=$PACKAGES_TOKEN gh api --paginate "orgs/$owner/packages/npm/${name#*/}/versions" -q '.[].name' 2>"$errors"); then
     echo "$versions"
     return 0
   fi

@@ -70,6 +70,7 @@ jobs:
         uses: ./.github/actions/clients
         with:
           version: ${{ needs.release.outputs.version }}
+          packages-token: ${{ secrets.PACKAGES_READ_TOKEN }}
       - if: steps.which.outputs.clients != ''
         uses: pnpm/action-setup@v6
         with:

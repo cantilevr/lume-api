@@ -4,7 +4,6 @@ on:
     types: [opened, synchronize, reopened, labeled, unlabeled]
 permissions:
   contents: read
-  packages: read
   pull-requests: write
 jobs:
   version:
@@ -20,6 +19,7 @@ jobs:
         uses: ./.github/actions/clients
         with:
           version: ${{ steps.next.outputs.version }}
+          packages-token: ${{ secrets.PACKAGES_READ_TOKEN }}
       - name: Comment
         env:
           GH_TOKEN: ${{ github.token }}
