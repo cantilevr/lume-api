@@ -65,11 +65,12 @@ sequenceDiagram
   UC->>St: requestSignInLink(email)
   St->>TM: open the transaction, outside any account
   St->>L: lock(SIGN_IN_EMAIL, email), held until commit
-  St->>Repo: findByEmail(email)
+  St->>Repo: lockByEmail(email), select ... for update
   alt no such person
     St-->>Ctl: Invalid, field email: identity.email.unknown
   end
   St->>Repo: lockLinksOf(person), select ... for update
+  St->>St: now, read once the locks are held
   St->>St: the latest sign-in link, and the open ones
   alt the latest sign-in link was created under a minute ago
     St-->>Ctl: TryLater, identity.link.too_soon, with the seconds left

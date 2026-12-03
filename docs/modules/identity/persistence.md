@@ -68,6 +68,7 @@ classDiagram
     <<interface>>
     +find(id) Person?
     +findByEmail(email) Person?
+    +lockByEmail(email) Person?
     +insert(person)
     +update(person)
   }

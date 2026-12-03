@@ -2,9 +2,9 @@ package com.lumeserve.api.identity.internal.adapter.web
 
 import com.lumeserve.api.identity.testing.IdentityFixtures
 import com.lumeserve.api.identity.testing.PersonBuilder
+import com.lumeserve.api.identity.testing.PersonBuilder.Companion.randomEmail
 import com.lumeserve.api.platform.testing.WebTest
-import io.kotest.matchers.ints.shouldBeInRange
-import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.springframework.context.annotation.Import
 import org.springframework.http.HttpHeaders
@@ -47,6 +47,24 @@ class RequestSignInLinkWebTest(
     }
 
     @Test
+    fun `answers 422 for an email no person has, naming the field`() {
+        // when
+        val response = request("""{"email": "${randomEmail().value}"}""")
+
+        // then
+        response
+            .expectStatus()
+            .isEqualTo(422)
+            .expectBody()
+            .jsonPath("$.code")
+            .isEqualTo("request.invalid")
+            .jsonPath("$.errors[0].field")
+            .isEqualTo("email")
+            .jsonPath("$.errors[0].code")
+            .isEqualTo("identity.email.unknown")
+    }
+
+    @Test
     fun `answers 429 with Retry-After when asked again within the minute`() {
         // given
         val body = """{"email": "${people.aPerson().person.email.value}"}"""
@@ -64,8 +82,7 @@ class RequestSignInLinkWebTest(
                 .jsonPath("$.code")
                 .isEqualTo("identity.link.too_soon")
                 .returnResult()
-        val seconds = result.responseHeaders.getFirst(HttpHeaders.RETRY_AFTER).shouldNotBeNull()
-        seconds.toInt() shouldBeInRange 1..60
+        result.responseHeaders.getFirst(HttpHeaders.RETRY_AFTER) shouldBe "60"
     }
 
     private fun request(body: String): RestTestClient.ResponseSpec =

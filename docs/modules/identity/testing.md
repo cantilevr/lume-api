@@ -41,9 +41,11 @@ classDiagram
 - `IdentityFixtures` imports them with the fixtures `identity`'s own tests use: `InCommand` runs work
   inside a call, and in an account inside a fixture command, as `account`'s invite would call the
   front door; `LinkRows` reads a link's stored hash, marks a link used until signing in does, holds
-  an issue's transaction open for the test of an invite waiting on it, and counts the sessions
-  waiting behind it; `RequestedLinks` keeps every `SignInLinkRequested` whose transaction
-  committed, and answers the latest in an account (`latestIn`) or for a person (`latestFor`).
+  an issue's transaction open for the test of an invite waiting on it, holds a sign-in request's
+  transaction open (`requestingHeld`) for the tests of an invite or a second request waiting on it,
+  and counts the sessions waiting behind it; `RequestedLinks` keeps every `SignInLinkRequested` whose
+  transaction committed, and answers the latest in an account (`latestIn`) or for a person
+  (`latestFor`), or all of a person's (`allFor`).
 - `DeclaredTestPermissions` declares the test module's permissions (`TestPermissions`): three for roles
   and one for each kind of actor. The gate's tests import it beside `IdentityFixtures`; other tests see
   only what the modules declare.

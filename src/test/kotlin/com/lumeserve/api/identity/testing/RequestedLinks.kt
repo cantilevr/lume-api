@@ -27,4 +27,7 @@ class RequestedLinks {
             it.person ==
                 person
         }
+
+    fun allFor(person: PersonId): List<SignInLinkRequested> =
+        published.filter { it.person == person }
 }

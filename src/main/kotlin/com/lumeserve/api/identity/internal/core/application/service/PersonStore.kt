@@ -42,10 +42,10 @@ class PersonStore(
     @Transactional
     @OutsideAccount
     fun requestSignInLink(email: Email) {
-        val now = clock.instant()
         locks.lock(LockSpace.SIGN_IN_EMAIL, email.value)
-        val person = people.findByEmail(email) ?: refuseUnknown()
+        val person = people.lockByEmail(email) ?: refuseUnknown()
         val held = links.lockLinksOf(person.id)
+        val now = clock.instant()
         refuseTooSoon(held, now)
         cancelOpen(held, now)
         val link = requestLink(person, LinkPurpose.SIGN_IN, now)
@@ -66,12 +66,10 @@ class PersonStore(
             throw TryLater(
                 IdentityErrors.LINK_TOO_SOON,
                 left,
-                mapOf("retryAfter" to secondsOf(left)),
+                mapOf("retryAfter" to TryLater.wholeSeconds(left)),
             )
         }
     }
-
-    private fun secondsOf(duration: Duration): Long = (duration.toMillis() + MILLIS - 1) / MILLIS
 
     @Transactional
     fun inviteOwner(
@@ -80,22 +78,22 @@ class PersonStore(
         name: PersonName?,
         language: Language,
     ) {
+        val existing = people.lockByEmail(email)
+        val held = existing?.let { links.lockLinksOf(it.id) }.orEmpty()
         val now = clock.instant()
-        val person = personWith(email, name, language, now)
+        val person = existing ?: newPerson(email, name, language, now)
         ensureOwner(account, person, now)
-        cancelOpenLinks(person, now)
+        cancelOpen(held, now)
         val link = requestLink(person, LinkPurpose.INVITE, now)
         publishRequested(person, link, RequestedPurpose.INVITE, account)
     }
 
-    private fun personWith(
+    private fun newPerson(
         email: Email,
         name: PersonName?,
         language: Language,
         now: Instant,
-    ): Person =
-        people.findByEmail(email)
-            ?: Person.create(name ?: refuseNoName(), email, language, now).also(people::insert)
+    ): Person = Person.create(name ?: refuseNoName(), email, language, now).also(people::insert)
 
     private fun refuseNoName(): Nothing =
         throw Invalid(listOf(FieldError(NAME_FIELD, ErrorCode(IdentityErrors.NAME_REQUIRED))))
@@ -109,11 +107,6 @@ class PersonStore(
             memberships.insert(Membership.owner(account, person.id, now))
         }
     }
-
-    private fun cancelOpenLinks(
-        person: Person,
-        now: Instant,
-    ) = cancelOpen(links.lockLinksOf(person.id), now)
 
     private fun cancelOpen(
         held: List<MagicLink>,
@@ -143,7 +136,6 @@ class PersonStore(
     private companion object {
         const val NAME_FIELD = "person.name"
         const val EMAIL_FIELD = "email"
-        const val MILLIS = 1000L
         val SIGN_IN_INTERVAL: Duration = Duration.ofMinutes(1)
     }
 }

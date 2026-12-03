@@ -3,6 +3,7 @@ package com.lumeserve.api.identity.internal.core.application.command
 import com.lumeserve.api.identity.IdentityApi
 import com.lumeserve.api.identity.LinkPurpose
 import com.lumeserve.api.identity.testing.IdentityFixtures
+import com.lumeserve.api.identity.testing.LinkRows
 import com.lumeserve.api.identity.testing.PersonBuilder
 import com.lumeserve.api.identity.testing.PersonBuilder.Companion.randomEmail
 import com.lumeserve.api.identity.testing.RequestedLinks
@@ -30,6 +31,11 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.parallel.Isolated
 import org.springframework.context.annotation.Import
 import java.time.Duration
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 @Import(IdentityFixtures::class)
 class RequestSignInLinkTest(
@@ -39,6 +45,7 @@ class RequestSignInLinkTest(
     private val people: PersonBuilder,
     private val requested: RequestedLinks,
     private val emails: FakeEmailSender,
+    private val links: LinkRows,
 ) : UseCaseTest(dispatcher, clock) {
     @Nested
     inner class `A known email` {
@@ -68,6 +75,20 @@ class RequestSignInLinkTest(
 
             // then
             identity.issueLink(invite).shouldBeNull()
+        }
+
+        @Test
+        fun `isn't held back by an invite link asked for this minute`() {
+            // given
+            val person = people.aPerson()
+            people.aRequestedLink(person, LinkPurpose.INVITE)
+
+            // when
+            request(person)
+
+            // then
+            requested.latestFor(person.person.id).shouldNotBeNull().purpose shouldBe
+                LinkPurpose.SIGN_IN
         }
     }
 
@@ -100,6 +121,32 @@ class RequestSignInLinkTest(
             // then
             refusal.code shouldBe ErrorCode("identity.link.too_soon")
             requestedLink(person) shouldBe first
+        }
+
+        @Test
+        fun `as too soon when it waited for a request for the same email`() {
+            // given
+            val person = people.aPerson()
+            val held = CountDownLatch(1)
+            val release = CountDownLatch(1)
+            val pool = Executors.newFixedThreadPool(2)
+            val holder = AtomicInteger()
+            val first =
+                pool.submit { links.requestingHeld(person.person.email, held, release, holder) }
+            held.await(WAIT_SECONDS, TimeUnit.SECONDS) shouldBe true
+
+            // when
+            val second = pool.submit { request(person) }
+            eventually { links.waitingBehind(holder.get()) shouldBe 1 }
+            release.countDown()
+            first.get()
+            val failure =
+                shouldThrow<ExecutionException> { second.get(WAIT_SECONDS, TimeUnit.SECONDS) }
+            pool.close()
+
+            // then
+            (failure.cause as TryLater).code shouldBe ErrorCode("identity.link.too_soon")
+            requested.allFor(person.person.id) shouldHaveSize 1
         }
     }
 
@@ -145,4 +192,8 @@ class RequestSignInLinkTest(
 
     private fun requestedLink(person: TestPerson): MagicLinkId =
         requested.latestFor(person.person.id).shouldNotBeNull().link
+
+    private companion object {
+        const val WAIT_SECONDS = 10L
+    }
 }

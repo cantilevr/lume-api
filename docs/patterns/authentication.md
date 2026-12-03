@@ -93,7 +93,7 @@ sequenceDiagram
   else a sign-in link was asked for in the last minute
     Id-->>BO: 429, with Retry-After
   end
-  Id->>Id: cancel the live link, create a requested one, publish SignInLinkRequested with its id
+  Id->>Id: cancel every open link, an invite's too, create a requested one, publish SignInLinkRequested with its id
   Id-->>BO: 202, accepted
   Id-)Ntf: SignInLinkRequested, after the commit
   Ntf->>Id: IdentityApi.issueLink(link)
