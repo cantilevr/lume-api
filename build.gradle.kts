@@ -47,6 +47,7 @@ dependencies {
     implementation(libs.spring.boot.starter.jooq)
     implementation(libs.spring.boot.starter.aspectj)
     implementation(libs.spring.boot.starter.security)
+    implementation(libs.spring.boot.starter.mail)
     implementation(libs.shedlock.spring)
     implementation(libs.shedlock.provider.jdbc.template)
     implementation(libs.spring.boot.micrometer.tracing.opentelemetry)
