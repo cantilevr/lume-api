@@ -3,6 +3,8 @@ package com.lumeserve.api.identity.testing
 import com.lumeserve.api.identity.IdentityApi
 import com.lumeserve.api.identity.internal.adapter.persistence.jooq.tables.references.MAGIC_LINK
 import com.lumeserve.api.identity.internal.core.application.service.PersonStore
+import com.lumeserve.api.identity.internal.core.application.service.SessionStore
+import com.lumeserve.api.identity.internal.core.domain.Token
 import com.lumeserve.api.platform.command.OutsideAccount
 import com.lumeserve.api.platform.security.AnonymousActor
 import com.lumeserve.api.platform.security.CurrentCall
@@ -22,6 +24,7 @@ class LinkRows(
     private val db: DSLContext,
     private val api: IdentityApi,
     private val store: PersonStore,
+    private val sessions: SessionStore,
     private val clock: Clock,
 ) {
     @Transactional
@@ -52,6 +55,20 @@ class LinkRows(
         holder.set(db.fetchSingle("select pg_backend_pid()").get(0, Int::class.java))
         held.countDown()
         check(release.await(WAIT_SECONDS, TimeUnit.SECONDS)) { "The test never released the issue" }
+    }
+
+    @Transactional
+    @OutsideAccount
+    fun signingInHeld(
+        token: Token,
+        held: CountDownLatch,
+        release: CountDownLatch,
+        holder: AtomicInteger,
+    ) {
+        sessions.signIn(token, "lume-test")
+        holder.set(db.fetchSingle("select pg_backend_pid()").get(0, Int::class.java))
+        held.countDown()
+        check(release.await(WAIT_SECONDS, TimeUnit.SECONDS)) { "The test never released the sign-in" }
     }
 
     fun waitingBehind(holder: Int): Int =

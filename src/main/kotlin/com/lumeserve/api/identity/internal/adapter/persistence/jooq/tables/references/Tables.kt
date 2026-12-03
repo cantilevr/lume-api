@@ -21,3 +21,8 @@ val MEMBERSHIP: com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.t
  * The table <code>identity.person</code>.
  */
 val PERSON: com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Person = com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Person.PERSON
+
+/**
+ * The table <code>identity.session</code>.
+ */
+val SESSION: com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Session = com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Session.SESSION

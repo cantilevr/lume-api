@@ -2,6 +2,8 @@ package com.lumeserve.api.platform.command
 
 import com.lumeserve.api.platform.error.NotAllowed
 import com.lumeserve.api.platform.error.PlatformErrors
+import com.lumeserve.api.platform.error.Unauthenticated
+import com.lumeserve.api.platform.security.AnonymousActor
 import com.lumeserve.api.platform.security.CurrentCall
 import com.lumeserve.api.platform.security.Permission
 import com.lumeserve.api.platform.security.PermissionGate
@@ -20,6 +22,7 @@ class Admission(
         val actor = CurrentCall.get().actor
         val account = (input as? ForAccount)?.account
         if (!permissionGate.allows(actor, account, permission)) {
+            if (actor == AnonymousActor) throw Unauthenticated(PlatformErrors.AUTH_REQUIRED)
             throw NotAllowed(PlatformErrors.ACCESS_DENIED)
         }
         if (permission.module.isProduct &&

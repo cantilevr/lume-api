@@ -40,11 +40,17 @@ open class Identity : SchemaImpl(DSL.name("identity"), com.lumeserve.api.identit
      */
     val PERSON: com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Person get() = com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Person.PERSON
 
+    /**
+     * The table <code>identity.session</code>.
+     */
+    val SESSION: com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Session get() = com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Session.SESSION
+
     override fun getCatalog(): Catalog = com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.DefaultCatalog.DEFAULT_CATALOG
 
     override fun getTables(): List<Table<*>> = listOf(
         com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.MagicLink.MAGIC_LINK,
         com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Membership.MEMBERSHIP,
-        com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Person.PERSON
+        com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Person.PERSON,
+        com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Session.SESSION
     )
 }

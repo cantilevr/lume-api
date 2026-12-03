@@ -1,5 +1,7 @@
 package com.lumeserve.api.platform.command
 
+import com.lumeserve.api.platform.error.Unauthenticated
+import com.lumeserve.api.platform.security.AnonymousActor
 import com.lumeserve.api.platform.security.PersonActor
 import com.lumeserve.api.platform.security.SessionId
 import com.lumeserve.api.platform.testing.UseCaseTest
@@ -15,6 +17,7 @@ import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Module
 import com.lumeserve.api.shared.PersonId
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 import org.springframework.context.annotation.Import
 import java.time.Clock
@@ -52,6 +55,19 @@ class DispatcherTest(
 
         // then
         refusalCode(result) shouldBe "access.denied"
+    }
+
+    @Test
+    fun `a command is refused as needing credentials when the anonymous actor doesn't hold its permission`() {
+        // given
+        val account = anAccount()
+
+        // when
+        val result = attempt { send(TestCommand(account), by = AnonymousActor) }
+
+        // then
+        result.exceptionOrNull().shouldBeInstanceOf<Unauthenticated>()
+        refusalCode(result) shouldBe "auth.required"
     }
 
     @Test

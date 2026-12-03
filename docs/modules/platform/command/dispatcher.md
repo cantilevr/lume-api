@@ -79,7 +79,8 @@ classDiagram
   `ResolvableType`, together with its result type. It refuses to start if a use case's type can't be
   resolved, or if a type has two use cases.
 - Before running a use case, `Admission` reads `CurrentCall`'s actor and asks `PermissionGate`,
-  for the command's account if it's `ForAccount` or for none, refusing with a 403 `access.denied`; then,
+  for the command's account if it's `ForAccount` or for none, refusing with a 403 `access.denied`, or a
+  401 `auth.required` when the actor is the `AnonymousActor`, who sent no credentials; then,
   when the permission's module is a product, `ProductGate`, refusing with a 403 `product.off`. A
   command type with no use case is a bug, answered 500.
 - `UseCaseRoutes`' `permissions` is every use case's permission, and `permissionOf(type)` the permission of the use

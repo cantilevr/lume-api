@@ -167,6 +167,22 @@ open class Person(
 
     val membership: com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Membership.MembershipPath
         get(): com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Membership.MembershipPath = membership()
+
+    private lateinit var _session: com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Session.SessionPath
+
+    /**
+     * Get the implicit to-many join path to the <code>identity.session</code>
+     * table
+     */
+    fun session(): com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Session.SessionPath {
+        if (!this::_session.isInitialized)
+            _session = com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Session.SessionPath(this, null, com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.keys.SESSION__SESSION_PERSON_ID_FKEY.inverseKey)
+
+        return _session;
+    }
+
+    val session: com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Session.SessionPath
+        get(): com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Session.SessionPath = session()
     override fun getChecks(): List<Check<com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.records.PersonRecord>> = listOf(
         Internal.createCheck(this, DSL.name("person_language_check"), "((language = ANY (ARRAY['pt'::text, 'en'::text])))", true),
         Internal.createCheck(this, DSL.name("person_name_check"), "(((char_length(name) >= 1) AND (char_length(name) <= 80)))", true)

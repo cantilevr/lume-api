@@ -1,5 +1,7 @@
 package com.lumeserve.api.identity.internal.adapter.security
 
+import com.lumeserve.api.identity.internal.core.application.service.SessionReader
+import com.lumeserve.api.identity.internal.core.application.service.SessionStore
 import com.lumeserve.api.platform.security.AdminCalls
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
@@ -10,9 +12,10 @@ import org.springframework.security.config.http.SessionCreationPolicy
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.access.intercept.AuthorizationFilter
 import tools.jackson.databind.json.JsonMapper
+import java.time.Clock
 
 @Configuration
-@EnableConfigurationProperties(ApiKeyHash::class)
+@EnableConfigurationProperties(ApiKeyHash::class, SessionCookie::class)
 class SecurityConfig(
     private val json: JsonMapper,
 ) {
@@ -28,10 +31,19 @@ class SecurityConfig(
 
     @Bean
     @Order(EVERYTHING_ELSE)
-    fun everythingElseChain(http: HttpSecurity): SecurityFilterChain =
+    fun everythingElseChain(
+        http: HttpSecurity,
+        reader: SessionReader,
+        store: SessionStore,
+        cookie: SessionCookie,
+        clock: Clock,
+    ): SecurityFilterChain =
         stateless(http)
             .addFilterBefore(StrayApiKeyFilter(json), AuthorizationFilter::class.java)
-            .build()
+            .addFilterAfter(
+                SessionFilter(reader, store, cookie, clock, json),
+                StrayApiKeyFilter::class.java,
+            ).build()
 
     private fun stateless(http: HttpSecurity): HttpSecurity =
         http

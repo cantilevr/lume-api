@@ -15,6 +15,7 @@ classDiagram
     +List~FieldError~ errors
   }
   class Malformed
+  class Unauthenticated
   class NotFound
   class NotAllowed
   class Conflict
@@ -24,6 +25,7 @@ classDiagram
   Refusal <|-- Refused
   Refusal <|-- Invalid
   Refusal <|-- Malformed
+  Refusal <|-- Unauthenticated
   Refusal <|-- NotFound
   Refusal <|-- NotAllowed
   Refusal <|-- Conflict
@@ -61,6 +63,7 @@ classDiagram
 | `Refused` | 422, with its code |
 | `Invalid` | 422, `request.invalid`, with an entry per field |
 | `Malformed` | 400, with its code: a request the machinery can't act on, such as a change without its `Idempotency-Key` |
+| `Unauthenticated` | 401, with its code: credentials the use case itself finds don't work, such as a sign-in link's token |
 | `NotFound` | 404 |
 | `NotAllowed` | 403 |
 | `Conflict` | 409 |
