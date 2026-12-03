@@ -1,0 +1,19 @@
+package com.lumeserve.api.identity.internal.core.application.permission
+
+import com.lumeserve.api.platform.security.DeclaredPermissions
+import com.lumeserve.api.platform.security.Permission
+import com.lumeserve.api.shared.Module
+
+object IdentityPermissions : DeclaredPermissions {
+    val SIGN_IN_LINKS_REQUEST = Permission(Module.IDENTITY, "sign-in-links", "request")
+    val SESSIONS_OPEN = Permission(Module.IDENTITY, "sessions", "open")
+    val SESSIONS_END = Permission(Module.IDENTITY, "sessions", "end")
+    val ME_VIEW = Permission(Module.IDENTITY, "me", "view")
+    val ME_CHANGE_LANGUAGE = Permission(Module.IDENTITY, "me", "change-language")
+    val LINKS_DELETE_DEAD = Permission(Module.IDENTITY, "links", "delete-dead")
+    val SESSIONS_DELETE_ENDED = Permission(Module.IDENTITY, "sessions", "delete-ended")
+
+    override val anonymous = setOf(SIGN_IN_LINKS_REQUEST, SESSIONS_OPEN)
+    override val person = setOf(SESSIONS_END, ME_VIEW, ME_CHANGE_LANGUAGE)
+    override val system = setOf(LINKS_DELETE_DEAD, SESSIONS_DELETE_ENDED)
+}

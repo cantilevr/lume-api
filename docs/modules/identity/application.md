@@ -167,6 +167,9 @@ classDiagram
   their open links; and requests an invite link. Its name may be none, as `account`'s invite allows
   for a person who exists: for a new person with none, it refuses with `Invalid`, field
   `person.name`, `identity.person.name.required`, the field named as `account`'s request has it.
+- `requestSignInLink` locks the email (`SIGN_IN_EMAIL`), then the person's links, as `inviteOwner`
+  does, so the two wait for each other. It cancels each open link, and counts only sign-in links
+  toward its one a minute.
 - `inviteOwner` locks the person's links (`select ... for update`) before cancelling them, and
   `LinkStore.issue` locks its link before issuing it, so an invite and an email being sent wait for
   each other instead of one losing its version check.
