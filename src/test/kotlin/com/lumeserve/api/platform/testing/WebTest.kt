@@ -12,6 +12,6 @@ import org.springframework.test.web.servlet.client.RestTestClient
 @SpringBootTest(webEnvironment = RANDOM_PORT)
 @AutoConfigureRestTestClient
 @Import(TestDatabase::class, TestClock::class, FakeFileStore::class)
-class WebTest(
+open class WebTest(
     protected val client: RestTestClient,
 )

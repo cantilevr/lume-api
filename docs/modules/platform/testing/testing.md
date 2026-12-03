@@ -19,11 +19,12 @@ classDiagram
   }
   TestDatabase ..> TestPostgres
   class UseCaseTest {
+    <<open>>
     +send(command, by Actor, occurredAt, commandId) R
     +ask(query, by Actor) R
   }
   class WebTest {
-    <<abstract>>
+    <<open>>
     #client RestTestClient
   }
   class Attempt {
@@ -100,6 +101,8 @@ classDiagram
 
 - `WebTest` is in `platform.testing`; `TestDatabase` and the other fixtures in
   `platform.testing.fixtures`.
+- `UseCaseTest` and `WebTest` are declared `open`, since detekt's analysis doesn't load the Spring
+  compiler plugin that opens them, and would otherwise see every test that extends them as broken.
 - A fixture that is a bean is a `@TestComponent`, never a `@Component`, `@Service` or bare
   `@RestController`: Spring Boot's tests leave it out of component scanning, so it exists only where a
   test imports it. A fixture controller scanned into every test would put its routes in the

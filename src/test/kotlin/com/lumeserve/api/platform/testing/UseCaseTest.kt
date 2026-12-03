@@ -17,7 +17,7 @@ import java.time.Instant
 
 @SpringBootTest
 @Import(TestDatabase::class, TestClock::class, FakeFileStore::class, TestUseCases::class)
-class UseCaseTest(
+open class UseCaseTest(
     protected val dispatcher: Dispatcher,
     private val clock: Clock,
 ) {
