@@ -8,8 +8,6 @@ enum class Language {
     val key: String = name.lowercase()
 
     companion object {
-        val schema = ValueSchema("language", values = entries.map { it.key })
-
         fun of(raw: String?): Language =
             when {
                 raw.isNullOrBlank() -> {

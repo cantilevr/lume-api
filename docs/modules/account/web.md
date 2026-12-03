@@ -97,8 +97,9 @@ classDiagram
 `RemoveLogo` takes its version from the query string, so it has no request type.
 
 - A request field built from a value type refers to its schema in the spec (`@field:Schema(ref = ...)`),
-  so the generated client checks it as the API does. `AccountValueSchemas` declares `AccountName`'s
-  and `Products`' schemas as beans.
+  so the generated client checks it as the API does. `AccountValueSchemas` declares the module's
+  schemas as beans, from the domain's rules: `account.name` from `AccountName.MAX`, and
+  `account.product` from `Products.keys`.
 - `account.products[i]` is built with `Products.of`, which refuses a key that isn't a product's with
   `account.product.invalid`, naming it as `product`. Each item refers to `account.product`, so the
   client has the products' keys as a type.

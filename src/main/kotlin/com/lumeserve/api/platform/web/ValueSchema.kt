@@ -1,4 +1,4 @@
-package com.lumeserve.api.shared
+package com.lumeserve.api.platform.web
 
 data class ValueSchema(
     val name: String,

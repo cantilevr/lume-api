@@ -49,6 +49,4 @@ Each change answers whether anything changed, so the service saves only when it 
   or a base module's.
 - `turnedOn` and `turnedOff` are the products turned on and off since the account was loaded, which
   the repository writes. A product turned off and on again is in neither.
-- `AccountName.schema` is its `ValueSchema`, `account.name`: 1 to 80 characters.
-- `Products.schema` is the product's `ValueSchema`, `account.product`: an enum of every product's
-  key, in `Module`'s order.
+- `Products.keys` is every product's key, in `Module`'s order.

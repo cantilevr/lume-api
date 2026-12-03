@@ -15,6 +15,7 @@ classDiagram
   class Email {
     <<value class>>
     +String value
+    +MAX$ 254
     +of(raw)$ Email
   }
   class Language {
@@ -24,16 +25,6 @@ classDiagram
     +String key
     +of(raw)$ Language
   }
-  class ValueSchema {
-    +String name
-    +Int? minLength
-    +Int? maxLength
-    +String? format
-    +String? pattern
-    +List~String~? values
-  }
-  Email --> ValueSchema : schema
-  Language --> ValueSchema : schema
   class Module {
     <<enum>>
     ACCOUNT
@@ -57,10 +48,9 @@ classDiagram
   `email.invalid`. Its `toString()` prints `Email(***)`.
 - `Language.of` takes `pt` or `en`. It refuses null or blank with `language.required`, and anything
   else with `language.invalid`. In JSON a language is its key.
-- Each value type's companion holds its `ValueSchema`, the rules `of` checks: `email` has
-  `maxLength: 254` and `format: email`, `language` has `values: [pt, en]`. `platform` writes each one
-  into the spec (see `platform/web/openapi.md`). Their codes are `const val`s in `SharedErrors`, and a
-  test checks each matches the name openapi.md's table gives the rule.
+- A value type holds only its own rules, such as `Email.MAX`; the web describes them for the spec
+  (see `platform/web/openapi.md`). Their codes are `const val`s in `SharedErrors`, and a test checks
+  each matches the name openapi.md's table gives the rule.
 - A value type refuses by throwing `InvalidValue(code, params)`, since `shared` can't use `platform`'s
   refusals. `ProblemHandler` answers it as a 422 with its code, like `Refused` (see
   `platform/error/errors.md`).

@@ -30,9 +30,9 @@ class ProductsTest {
     }
 
     @Test
-    fun `its schema lists every product's key, in Module's order, and no other module's`() {
+    fun `lists every product's key, in Module's order, and no other module's`() {
         // then
-        Products.schema.values.orEmpty() shouldContainExactly
+        Products.keys shouldContainExactly
             Module.entries.filter { it.isProduct }.map { it.key }
     }
 }

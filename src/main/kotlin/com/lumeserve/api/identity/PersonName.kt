@@ -2,7 +2,6 @@ package com.lumeserve.api.identity
 
 import com.lumeserve.api.identity.internal.core.domain.error.IdentityErrors
 import com.lumeserve.api.shared.InvalidValue
-import com.lumeserve.api.shared.ValueSchema
 
 @JvmInline
 value class PersonName private constructor(
@@ -14,8 +13,6 @@ value class PersonName private constructor(
         const val MAX = 80
         const val REQUIRED = IdentityErrors.NAME_REQUIRED
         const val TOO_LONG = IdentityErrors.NAME_TOO_LONG
-
-        val schema = ValueSchema("identity.person.name", minLength = 1, maxLength = MAX)
 
         fun of(raw: String?): PersonName {
             val value = raw.orEmpty().trim()

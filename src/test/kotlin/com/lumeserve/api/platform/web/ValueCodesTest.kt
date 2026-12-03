@@ -1,8 +1,13 @@
-package com.lumeserve.api.shared
+package com.lumeserve.api.platform.web
 
+import com.lumeserve.api.account.internal.adapter.web.AccountValueSchemas
 import com.lumeserve.api.account.internal.core.domain.AccountName
 import com.lumeserve.api.account.internal.core.domain.Products
 import com.lumeserve.api.identity.PersonName
+import com.lumeserve.api.identity.internal.adapter.web.IdentityValueSchemas
+import com.lumeserve.api.shared.Email
+import com.lumeserve.api.shared.InvalidValue
+import com.lumeserve.api.shared.Language
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.params.ParameterizedTest
@@ -38,16 +43,24 @@ class ValueCodesTest {
 
     companion object {
         @JvmStatic
-        fun values(): List<ValueType> =
-            listOf(
-                ValueType(Email.schema, Email::of, "not-an-address") { max ->
+        fun values(): List<ValueType> {
+            val shared = ValueSchemas()
+            val account = AccountValueSchemas()
+            val identity = IdentityValueSchemas()
+            return listOf(
+                ValueType(shared.emailSchema(), Email::of, "not-an-address") { max ->
                     "a".repeat(max) +
                         "@lume.pt"
                 },
-                ValueType(Language.schema, Language::of, "fr"),
-                ValueType(AccountName.schema, AccountName::of, "") { max -> "a".repeat(max + 1) },
-                ValueType(PersonName.schema, PersonName::of, "") { max -> "a".repeat(max + 1) },
-                ValueType(Products.schema, Products::of, "billing"),
+                ValueType(shared.languageSchema(), Language::of, "fr"),
+                ValueType(account.accountNameSchema(), AccountName::of, "") { max ->
+                    "a".repeat(max + 1)
+                },
+                ValueType(identity.personNameSchema(), PersonName::of, "") { max ->
+                    "a".repeat(max + 1)
+                },
+                ValueType(account.productSchema(), Products::of, "billing"),
             )
+        }
     }
 }
