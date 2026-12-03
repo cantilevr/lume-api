@@ -40,4 +40,9 @@ class TryLater(
     code: String,
     val retryAfter: Duration,
     params: Map<String, Any?> = emptyMap(),
-) : Refusal(ErrorCode(code), params)
+) : Refusal(ErrorCode(code), params) {
+    companion object {
+        fun wholeSeconds(duration: Duration): Long =
+            duration.seconds + if (duration.nano > 0) 1 else 0
+    }
+}

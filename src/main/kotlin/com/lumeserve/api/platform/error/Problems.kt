@@ -16,7 +16,6 @@ import java.time.Duration
 typealias Problem = ResponseEntity<ProblemDetail>
 
 object Problems {
-    private const val MILLIS = 1000L
     private const val SERVER_ERRORS = 500
 
     fun of(
@@ -33,7 +32,12 @@ object Problems {
         return ResponseEntity
             .status(status)
             .headers { headers ->
-                retryAfter?.let { headers.set(HttpHeaders.RETRY_AFTER, secondsOf(it)) }
+                retryAfter?.let {
+                    headers.set(
+                        HttpHeaders.RETRY_AFTER,
+                        TryLater.wholeSeconds(it).toString(),
+                    )
+                }
             }.body(body)
     }
 
@@ -73,7 +77,4 @@ object Problems {
 
     private fun entryOf(error: FieldError): Map<String, Any?> =
         mapOf("field" to error.field, "code" to error.code.key, "params" to error.params)
-
-    private fun secondsOf(duration: Duration): String =
-        ((duration.toMillis() + MILLIS - 1) / MILLIS).toString()
 }
