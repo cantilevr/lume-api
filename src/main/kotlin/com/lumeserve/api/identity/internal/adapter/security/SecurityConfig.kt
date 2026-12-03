@@ -15,8 +15,8 @@ import org.springframework.security.config.annotation.web.configurers.HeadersCon
 import org.springframework.security.config.http.SessionCreationPolicy
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.access.intercept.AuthorizationFilter
+import org.springframework.security.web.header.HeaderWriter
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy
-import org.springframework.security.web.header.writers.StaticHeadersWriter
 import org.springframework.web.cors.CorsConfiguration
 import org.springframework.web.cors.CorsConfigurationSource
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource
@@ -74,7 +74,14 @@ class SecurityConfig(
             .frameOptions { it.deny() }
             .referrerPolicy { it.policy(ReferrerPolicy.NO_REFERRER) }
             .contentSecurityPolicy { it.policyDirectives(CONTENT_SECURITY_POLICY) }
-            .addHeaderWriter(StaticHeadersWriter(HttpHeaders.CACHE_CONTROL, "no-store"))
+            .addHeaderWriter(
+                HeaderWriter {
+                    _,
+                    response,
+                    ->
+                    response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store")
+                },
+            )
     }
 
     private fun cors(): CorsConfigurationSource {

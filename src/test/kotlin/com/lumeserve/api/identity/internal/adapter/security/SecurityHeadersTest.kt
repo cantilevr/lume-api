@@ -8,12 +8,21 @@ import com.lumeserve.api.identity.testing.SessionBuilder
 import com.lumeserve.api.platform.testing.WebTest
 import com.lumeserve.api.platform.testing.fixtures.CallController
 import org.junit.jupiter.api.Test
+import org.springframework.boot.test.context.TestComponent
 import org.springframework.context.annotation.Import
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
+import org.springframework.http.ResponseEntity
 import org.springframework.test.web.servlet.client.RestTestClient
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.RestController
 
-@Import(IdentityFixtures::class, CallController::class, AdminCallController::class)
+@Import(
+    IdentityFixtures::class,
+    CallController::class,
+    AdminCallController::class,
+    CachedController::class,
+)
 class SecurityHeadersTest(
     client: RestTestClient,
 ) : WebTest(client) {
@@ -49,6 +58,16 @@ class SecurityHeadersTest(
 
         // then
         response.expectStatus().isNotFound
+        response.carriesTheSecurityHeaders()
+    }
+
+    @Test
+    fun `no-store replaces a controller's own Cache-Control`() {
+        // when
+        val response = client.get().uri(CachedController.PATH).exchange()
+
+        // then
+        response.expectStatus().isOk
         response.carriesTheSecurityHeaders()
     }
 
@@ -100,5 +119,17 @@ class SecurityHeadersTest(
 
     private companion object {
         const val PATH = "/fixture/call"
+    }
+}
+
+@RestController
+@TestComponent
+class CachedController {
+    @GetMapping(PATH)
+    fun cached(): ResponseEntity<String> =
+        ResponseEntity.ok().header(HttpHeaders.CACHE_CONTROL, "max-age=3600").body("cached")
+
+    companion object {
+        const val PATH = "/fixture/cached"
     }
 }

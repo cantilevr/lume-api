@@ -83,7 +83,8 @@ classDiagram
   | `Referrer-Policy` | `no-referrer` |
   | `Content-Security-Policy` | `default-src 'none'; frame-ancestors 'none'` |
 
-  These are the only ones: Spring's other defaults are off. HSTS is sent by Cloudflare, for the
+  These are the only ones: Spring's other defaults are off. `Cache-Control` replaces whatever a
+  controller sets, so no answer is ever kept by a browser or a cache. HSTS is sent by Cloudflare, for the
   domain.
 - Credentials that don't work are refused with a 401, `auth.required`, never treated as anonymous.
 - `SessionFilter` runs after `StrayApiKeyFilter`. It takes the `lume_session` cookie, or else
@@ -95,8 +96,9 @@ classDiagram
   the cookie, it sets the cookie again for 30 days; a Bearer request gets no cookie. The touch writes
   to `session`, which belongs to no account, so it's not a command. `SessionCookie`, from
   `lume.web.cookie-domain`, writes and reads the cookie for the filter and the controller.
-- `AllowedOrigin` comes from `lume.web.allowed-origin`, Console's origin. The API doesn't start when
-  it's missing or blank.
+- `AllowedOrigin` comes from `lume.web.allowed-origin`, Console's origin. The API doesn't start
+  unless it's one origin: `http` or `https`, a lowercase host and an optional port, with no path, so
+  not `*`, a bare host or a list.
 - `ApiKeyHash` comes from `lume.admin.api-key-hash`: the key's SHA-256, in lowercase hex, from the
   environment, through `lume-infra`. The API doesn't start when it's missing or isn't 64 lowercase hex
   characters. A sent key matches when the SHA-256 of its UTF-8 bytes equals it, compared in constant

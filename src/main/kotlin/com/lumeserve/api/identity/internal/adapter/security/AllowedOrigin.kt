@@ -9,9 +9,13 @@ class AllowedOrigin(
     val value: String
 
     init {
-        require(!allowedOrigin.isNullOrBlank()) {
-            "lume.web.allowed-origin must be Console's origin, such as https://app.lumeserve.com"
+        require(allowedOrigin != null && ORIGIN.matches(allowedOrigin)) {
+            "lume.web.allowed-origin must be Console's one origin, such as https://app.lumeserve.com"
         }
         value = allowedOrigin
+    }
+
+    private companion object {
+        val ORIGIN = Regex("""https?://[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?""")
     }
 }
