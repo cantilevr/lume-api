@@ -134,7 +134,7 @@
             "description" : "Refused"
           }
         },
-        "security" : [ {
+        "security" : [ { }, {
           "session" : [ "identity:sign-in-links:request" ]
         } ],
         "tags" : [ "identity-controller" ]
