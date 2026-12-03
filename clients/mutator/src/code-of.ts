@@ -1,4 +1,4 @@
-type Issue = {
+export type Issue = {
   code: string;
   path: readonly PropertyKey[];
   input?: unknown;

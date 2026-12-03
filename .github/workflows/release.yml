@@ -58,6 +58,45 @@ jobs:
             --target "$SHA" \
             --title "v$VERSION" \
             --notes "#$PR $TITLE ($BUMP: $REASON)"
+  clients:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          fetch-depth: 0
+      - id: which
+        uses: ./.github/actions/clients
+        with:
+          version: ${{ needs.release.outputs.version }}
+          packages-token: ${{ secrets.PACKAGES_READ_TOKEN }}
+      - if: steps.which.outputs.clients != ''
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: clients/package.json
+      - if: steps.which.outputs.clients != ''
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: clients/package.json
+          cache: pnpm
+          cache-dependency-path: clients/pnpm-lock.yaml
+          registry-url: https://npm.pkg.github.com
+          scope: "@cantilevr"
+      - name: Publish
+        if: steps.which.outputs.clients != ''
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.release.outputs.version }}
+          CLIENTS: ${{ steps.which.outputs.clients }}
+        run: |
+          pnpm --dir clients install --frozen-lockfile
+          pnpm --dir clients build
+          failed=0
+          for client in $CLIENTS; do
+            (cd "clients/$client" && npm pkg set version="$VERSION" && pnpm publish --no-git-checks) || failed=1
+          done
+          exit "$failed"
   record:
     needs: release
     runs-on: ubuntu-latest

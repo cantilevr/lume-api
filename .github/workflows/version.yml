@@ -11,8 +11,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - id: next
         uses: ./.github/actions/version
+      - id: clients
+        uses: ./.github/actions/clients
+        with:
+          version: ${{ steps.next.outputs.version }}
+          packages-token: ${{ secrets.PACKAGES_READ_TOKEN }}
       - name: Comment
         env:
           GH_TOKEN: ${{ github.token }}
@@ -20,11 +27,18 @@ jobs:
           VERSION: ${{ steps.next.outputs.version }}
           BUMP: ${{ steps.next.outputs.bump }}
           REASON: ${{ steps.next.outputs.reason }}
+          CLIENTS: ${{ steps.clients.outputs.clients }}
           LABELLED: ${{ contains(github.event.pull_request.labels.*.name, 'breaking-change') }}
         run: |
           marker='<!-- lume-version -->'
           body="$marker
           Merging this releases **lume-api v$VERSION** ($BUMP: $REASON)."
+          if [ -n "$CLIENTS" ]; then
+            names=$(for client in $CLIENTS; do printf '`%s`\n' "$(jq -r .name "clients/$client/package.json")"; done | paste -sd '|' - | sed 's/|/ and /')
+            body="$body It publishes $names at v$VERSION."
+          else
+            body="$body It publishes no client."
+          fi
           if [ "$BUMP" = major ] && [ "$LABELLED" != true ]; then
             body="$body
 

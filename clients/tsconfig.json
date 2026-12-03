@@ -17,6 +17,7 @@
     "scripts",
     "test",
     "orval.config.ts",
+    "tsdown.config.ts",
     "api-client/src",
     "admin-client/src",
     "mutator/src"

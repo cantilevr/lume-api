@@ -1,13 +1,33 @@
 {
   "name": "@cantilevr/lume-api-client",
   "version": "0.0.0",
+  "description": "The typed client for lume's API",
   "type": "module",
-  "exports": "./src/index.ts",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cantilevr/lume-api.git",
+    "directory": "clients/api-client"
+  },
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "dependencies": {
+    "uuid": "14.0.3"
+  },
   "peerDependencies": {
     "@tanstack/react-query": "^5.108.4",
     "zod": "^4.6.7"
   },
-  "dependencies": {
+  "devDependencies": {
     "@cantilevr/lume-api-mutator": "workspace:*"
   }
 }
