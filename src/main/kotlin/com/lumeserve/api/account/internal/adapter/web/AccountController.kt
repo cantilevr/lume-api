@@ -1,0 +1,55 @@
+package com.lumeserve.api.account.internal.adapter.web
+
+import com.lumeserve.api.account.internal.core.application.query.GetAccount
+import com.lumeserve.api.account.internal.core.application.query.ListMyAccounts
+import com.lumeserve.api.account.internal.core.domain.error.AccountErrors
+import com.lumeserve.api.platform.command.Dispatcher
+import com.lumeserve.api.platform.error.PlatformErrors
+import com.lumeserve.api.platform.web.PageRequest
+import com.lumeserve.api.platform.web.PageResponse
+import com.lumeserve.api.platform.web.Refuses
+import com.lumeserve.api.platform.web.Sends
+import com.lumeserve.api.shared.AccountId
+import io.swagger.v3.oas.annotations.Parameter
+import io.swagger.v3.oas.annotations.media.Schema
+import org.springframework.http.MediaType
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.bind.annotation.RestController
+import java.util.UUID
+
+@RestController
+class AccountController(
+    private val dispatcher: Dispatcher,
+) {
+    @GetMapping("/accounts", produces = [MediaType.APPLICATION_JSON_VALUE])
+    @Sends(ListMyAccounts.Query::class)
+    @Refuses(PlatformErrors.PAGING_LIMIT_INVALID, PlatformErrors.PAGING_CURSOR_INVALID)
+    fun listMine(
+        @RequestParam(required = false) after: String?,
+        @Parameter(
+            schema =
+                Schema(
+                    type = "integer",
+                    format = "int32",
+                    minimum = PageRequest.MIN_LIMIT.toString(),
+                    maximum = PageRequest.MAX_LIMIT.toString(),
+                    defaultValue = PageRequest.DEFAULT_LIMIT.toString(),
+                ),
+        )
+        @RequestParam(required = false)
+        limit: Int?,
+    ): PageResponse<AccountResponse> =
+        PageResponse.of(
+            dispatcher.ask(ListMyAccounts.Query(PageRequest.of(after, limit))),
+            AccountResponse::of,
+        )
+
+    @GetMapping("/accounts/{accountId}", produces = [MediaType.APPLICATION_JSON_VALUE])
+    @Sends(GetAccount.Query::class)
+    @Refuses(AccountErrors.ACCOUNT_NOT_FOUND)
+    fun get(
+        @PathVariable accountId: UUID,
+    ): AccountResponse = AccountResponse.of(dispatcher.ask(GetAccount.Query(AccountId(accountId))))
+}

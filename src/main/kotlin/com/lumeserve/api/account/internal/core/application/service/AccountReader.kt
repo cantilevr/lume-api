@@ -10,6 +10,7 @@ import com.lumeserve.api.platform.command.OutsideAccount
 import com.lumeserve.api.platform.error.NotFound
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Email
+import com.lumeserve.api.shared.PersonId
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -35,4 +36,8 @@ class AccountReader(
     @Transactional(readOnly = true)
     @OutsideAccount
     fun accountOwnedBy(email: Email): AccountId? = identity.accountOwnedBy(email)
+
+    @Transactional(readOnly = true)
+    @OutsideAccount
+    fun idsOf(person: PersonId): List<AccountId> = identity.accountsOf(person)
 }

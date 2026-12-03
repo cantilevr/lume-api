@@ -17,7 +17,8 @@ the products that are on (see `AccountAccess` in `application.md`).
 
 ## The query
 
-`GetAccount.Query : Query<AccountView>, ForAccount`.
+`GetAccount.Query : Query<AccountView>, ForAccount`. The permissions are the caller's, `CurrentCall`'s
+actor.
 
 ```mermaid
 classDiagram

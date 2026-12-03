@@ -108,7 +108,8 @@ classDiagram
 
 ## The machinery's own codes
 
-Declared in `PlatformErrors`, with no prefix. Every endpoint can answer with them.
+Declared in `PlatformErrors`, with no prefix. Every endpoint can answer with them, but the paging
+codes, which only a paged endpoint answers.
 
 | Status | Code | When |
 |---|---|---|
@@ -128,6 +129,8 @@ Declared in `PlatformErrors`, with no prefix. Every endpoint can answer with the
 | 422 | `request.invalid` | Field errors |
 | In `errors` | `request.field.malformed` | A field of the wrong type, or missing, in a 400 |
 | In `errors` | `request.field.unknown` | A field the API doesn't know, in a 422 |
+| In `errors` | `paging.limit.invalid` | A paged endpoint's `limit` outside 1 to 200, with `min` and `max`, in a 422 |
+| In `errors` | `paging.cursor.invalid` | A paged endpoint's `after` that's damaged, or from another sort or other filters, in a 422 |
 | 422 | `command.id_reused` | The same key with a different request |
 | 500 | `server.error` | Anything unexpected, logged, with no detail sent |
 

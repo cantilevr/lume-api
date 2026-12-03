@@ -16,6 +16,8 @@ interface IdentityApi {
         language: Language,
     )
 
+    fun accountsOf(person: PersonId): List<AccountId>
+
     fun person(id: PersonId): PersonSummary
 
     fun issueLink(link: MagicLinkId): IssuedLink?

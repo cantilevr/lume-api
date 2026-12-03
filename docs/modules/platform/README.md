@@ -13,7 +13,7 @@ implements. Drawn as Foundation builds it.
 | `error` | [Errors](error/errors.md) | Refusals, error codes, `Fields`, problem details |
 | `web` | [JSON](web/json.md) | How requests and responses are read and written |
 | `web` | [The OpenAPI spec](web/openapi.md) | How the spec is generated, and each endpoint's refusal codes |
-| `web` | [Paging](web/paging.md) | `PageRequest`, `Cursor`, `Page` |
+| `web` | [Paging](web/paging.md) | `PageRequest`, `Cursor`, `Page`, `PageResponse`, `PageSchemas` |
 | `web` | [Changes](web/changes.md) | `Change`, for partial updates |
 | `persistence` | [Persistence](persistence/persistence.md) | The command log, event registry and job lock tables |
 | `files` | [Files](files/files.md) | `FileStore`, `FileKey`, file types, rules and keys |

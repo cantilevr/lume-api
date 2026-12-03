@@ -19,8 +19,8 @@ springdoc generates the spec from the controllers, and the typed clients are gen
 | Shape | In the spec |
 |---|---|
 | A `Change` field | Optional, with its value's schema; nullable only when it can be cleared (`Change<String?>`), since the generated clients would otherwise accept a `null` the API refuses |
-| A page | `{items, next, total}`, one schema per item type, such as `AccountResponsePage` |
-| A response field that may be empty | Required and nullable: always present, possibly `null` |
+| A page | `{items, next, total}`, one schema per item type, such as `AccountResponsePage`, named by `PageSchemas` (see `paging.md`) |
+| A response field that may be empty | Required and nullable: always present, possibly `null`. Kotlin's `?` makes it nullable; `@field:Schema(requiredMode = REQUIRED)` makes it required |
 | Admin endpoints | Their own group and file, generated into the admin client only |
 
 - Each value type has its own schema in the spec, named after its codes' prefix, with its rules; a

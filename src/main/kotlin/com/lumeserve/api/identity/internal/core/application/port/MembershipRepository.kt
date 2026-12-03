@@ -12,5 +12,7 @@ interface MembershipRepository {
 
     fun ownedAccountOf(person: PersonId): AccountId?
 
+    fun accountsOf(person: PersonId): List<AccountId>
+
     fun insert(membership: Membership)
 }
