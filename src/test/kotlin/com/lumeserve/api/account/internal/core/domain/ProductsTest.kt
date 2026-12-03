@@ -3,6 +3,7 @@ package com.lumeserve.api.account.internal.core.domain
 import com.lumeserve.api.shared.InvalidValue
 import com.lumeserve.api.shared.Module
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
@@ -23,8 +24,15 @@ class ProductsTest {
         val notProduct = shouldThrow<InvalidValue> { Products.of("identity") }
 
         // then
-        unknown.code shouldBe "account.product.unknown"
+        unknown.code shouldBe "account.product.invalid"
         unknown.params shouldBe mapOf("product" to "billing")
-        notProduct.code shouldBe "account.product.unknown"
+        notProduct.code shouldBe "account.product.invalid"
+    }
+
+    @Test
+    fun `lists every product's key, in Module's order, and no other module's`() {
+        // then
+        Products.keys shouldContainExactly
+            Module.entries.filter { it.isProduct }.map { it.key }
     }
 }

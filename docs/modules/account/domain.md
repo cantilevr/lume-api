@@ -43,9 +43,10 @@ Each change answers whether anything changed, so the service saves only when it 
 - `AccountName.of` trims, then refuses blank with `account.name.required` and over 80 characters
   with `account.name.too_long`.
 - Only products can be on: `turnOn` refuses a module that isn't one, as a bug, since the web turns an
-  unknown key into `account.product.unknown` before it gets there, with `Products.of(key)`: the
-  product with that key, or `InvalidValue(account.product.unknown)` with `product`, the key sent, for
-  a key that's no module's or a base module's.
+  unknown key into `account.product.invalid` before it gets there, with `Products.of(key)`: the
+  product with that key, `InvalidValue(account.product.required)` for a blank key, or
+  `InvalidValue(account.product.invalid)` with `product`, the key sent, for a key that's no module's
+  or a base module's.
 - `turnedOn` and `turnedOff` are the products turned on and off since the account was loaded, which
   the repository writes. A product turned off and on again is in neither.
-- `AccountName.schema` is its `ValueSchema`, `account.name`: 1 to 80 characters.
+- `Products.keys` is every product's key, in `Module`'s order.

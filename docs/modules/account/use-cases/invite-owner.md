@@ -88,7 +88,8 @@ classDiagram
 | 422 | `request.invalid`, field `account.name`: `account.name.too_long` | Over 80 characters |
 | 422 | `request.invalid`, field `account.name`: `account.name.required` | The email owns no account, and no name was sent |
 | 422 | `request.invalid`, field `account.name`: `account.name.required` | The email owns no account, and the name is blank |
-| 422 | `request.invalid`, field `account.products[i]`: `account.product.unknown` | Not a product's key |
+| 422 | `request.invalid`, field `account.products[i]`: `account.product.required` | Blank |
+| 422 | `request.invalid`, field `account.products[i]`: `account.product.invalid` | Not a product's key |
 | 409 | `account.invite.in_progress` | Another invite for the same email created its account while this one waited. The client retries, and the retry resends the link |
 
 ## The flow

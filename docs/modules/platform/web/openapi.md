@@ -24,10 +24,11 @@ springdoc generates the spec from the controllers, and the typed clients are gen
 | Admin endpoints | Their own group and file, generated into the admin client only |
 
 - Each value type has its own schema in the spec, named after its codes' prefix, with its rules; a
-  request field built from it refers to it. Each value type's `ValueSchema` is a Spring bean, `shared`'s
-  declared by `platform` and each module's by that module, and a springdoc customiser writes every
-  one into the spec, so a rule is written once, in the domain. springdoc keeps these schemas even
-  before an endpoint refers to them:
+  request field built from it refers to it. A `ValueSchema`, in `platform/web`, describes a value
+  type for the spec: each is a Spring bean, built in the web layer from the domain's own rules (such
+  as `AccountName.MAX`), `shared`'s declared by `platform` and each module's by that module's
+  `*ValueSchemas`, and a springdoc customiser writes every one into the spec. The domain knows nothing
+  of the spec. springdoc keeps these schemas even before an endpoint refers to them:
 
   | Value type | Schema | Rules |
   |---|---|---|
@@ -35,6 +36,7 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   | `PersonName` | `identity.person.name` | `minLength: 1`, `maxLength: 80` |
   | `Email` | `email` | `format: email`, `maxLength: 254` |
   | `Language` | `language` | `enum: [pt, en]` |
+  | `Products`, a product's key | `account.product` | `enum`: every product's key, in `Module`'s order |
   | `PhoneNumber`, as an account's WhatsApp contact | `account.whatsapp` | `pattern`: international form, as `PhoneNumber` defines it, spaces allowed |
 
 - A value type's codes follow from its schema's name and the rule broken, so a client knows the code

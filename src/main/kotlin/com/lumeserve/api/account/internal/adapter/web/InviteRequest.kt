@@ -1,5 +1,6 @@
 package com.lumeserve.api.account.internal.adapter.web
 
+import io.swagger.v3.oas.annotations.media.ArraySchema
 import io.swagger.v3.oas.annotations.media.Schema
 
 data class InviteRequest(
@@ -19,6 +20,7 @@ data class InvitePerson(
 data class InviteAccount(
     @field:Schema(ref = "#/components/schemas/account.name")
     val name: String? = null,
+    @field:ArraySchema(schema = Schema(ref = "#/components/schemas/account.product"))
     val products: List<String>? = null,
 )
 

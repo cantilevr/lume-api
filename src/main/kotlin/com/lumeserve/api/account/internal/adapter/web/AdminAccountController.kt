@@ -36,7 +36,8 @@ class AdminAccountController(
         SharedErrors.LANGUAGE_INVALID,
         AccountErrors.NAME_TOO_LONG,
         AccountErrors.NAME_REQUIRED,
-        AccountErrors.PRODUCT_UNKNOWN,
+        AccountErrors.PRODUCT_REQUIRED,
+        AccountErrors.PRODUCT_INVALID,
         AccountErrors.INVITE_IN_PROGRESS,
     )
     fun inviteOwner(

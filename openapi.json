@@ -53,6 +53,10 @@
         "minLength" : 1,
         "type" : "string"
       },
+      "account.product" : {
+        "enum" : [ "team", "menu", "cellar", "floor", "reservations", "orders", "kitchen", "payments", "invoicing", "stock", "crm", "delivery", "analytics", "restaurant-apps" ],
+        "type" : "string"
+      },
       "email" : {
         "format" : "email",
         "maxLength" : 254,

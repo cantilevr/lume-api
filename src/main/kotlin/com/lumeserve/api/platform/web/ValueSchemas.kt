@@ -2,7 +2,6 @@ package com.lumeserve.api.platform.web
 
 import com.lumeserve.api.shared.Email
 import com.lumeserve.api.shared.Language
-import com.lumeserve.api.shared.ValueSchema
 import io.swagger.v3.oas.models.media.StringSchema
 import org.springdoc.core.customizers.GlobalOpenApiCustomizer
 import org.springframework.context.annotation.Bean
@@ -11,10 +10,17 @@ import org.springframework.context.annotation.Configuration
 @Configuration
 class ValueSchemas {
     @Bean
-    fun emailSchema(): ValueSchema = Email.schema
+    fun emailSchema(): ValueSchema = ValueSchema("email", maxLength = Email.MAX, format = "email")
 
     @Bean
-    fun languageSchema(): ValueSchema = Language.schema
+    fun languageSchema(): ValueSchema =
+        ValueSchema(
+            "language",
+            values =
+                Language.entries.map {
+                    it.key
+                },
+        )
 
     @Bean
     fun writeValueSchemas(schemas: List<ValueSchema>): GlobalOpenApiCustomizer =
