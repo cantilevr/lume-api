@@ -74,7 +74,7 @@ stateDiagram-v2
 - Asking for a link with an unknown email is refused as a field error on the email,
   `identity.email.unknown`.
 - An email can ask for a sign-in link at most once a minute, measured from its latest sign-in link's
-  creation, under a lock on the email so simultaneous requests queue. Asking again sooner answers 429,
+  creation, under a lock on the person with the email so simultaneous requests queue. Asking again sooner answers 429,
   `identity.link.too_soon`, with `Retry-After`. Invite links don't count.
 
 ```mermaid
@@ -87,13 +87,13 @@ sequenceDiagram
   participant R as Resend
   Owner->>BO: types their email
   BO->>Id: asks for a link
-  Id->>Id: lock the email
+  Id->>Id: lock the person with the email
   alt no person has the email
     Id-->>BO: 422, identity.email.unknown on the email field
   else a sign-in link was asked for in the last minute
     Id-->>BO: 429, with Retry-After
   end
-  Id->>Id: cancel the live link, create a requested one, publish SignInLinkRequested with its id
+  Id->>Id: cancel every open link, an invite's too, create a requested one, publish SignInLinkRequested with its id
   Id-->>BO: 202, accepted
   Id-)Ntf: SignInLinkRequested, after the commit
   Ntf->>Id: IdentityApi.issueLink(link)

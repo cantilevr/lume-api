@@ -63,7 +63,7 @@ describe.each([
       Object.fromEntries(
         operations.map((operation) => [
           operation.operationId,
-          Object.values(operation.security[0]!)[0]![0],
+          operation.security.flatMap((requirement) => Object.values(requirement).flat())[0],
         ]),
       ),
     );

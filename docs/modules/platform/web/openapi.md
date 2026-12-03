@@ -57,7 +57,9 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   the customiser asks the dispatcher for the permission of the use case that takes it. A test fails
   on an endpoint without `@Sends`. The scheme is `session`, the `lume_session` cookie, or
   `adminKey`, the `X-Api-Key` header, for a path under `/admin/`. Each spec declares only the schemes
-  its operations use.
+  its operations use. An operation whose permission the `AnonymousActor` holds needs no credentials,
+  so an empty requirement comes before its scheme's: `security: [{}, {session: ["identity:sign-in-links:request"]}]`.
+  It carries no scope, so each operation still names exactly one permission.
   Every permission is also published as one enum schema, `Permission`, which a response's
   `permissions` refers to: every use case's permission, sorted, empty until the first use case. Each
   group has its own: the admin spec's lists the permissions the `AdminActor` holds, the public spec's

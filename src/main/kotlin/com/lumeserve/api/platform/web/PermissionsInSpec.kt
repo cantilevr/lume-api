@@ -2,6 +2,8 @@ package com.lumeserve.api.platform.web
 
 import com.lumeserve.api.platform.command.UseCaseRoutes
 import com.lumeserve.api.platform.security.AdminCalls
+import com.lumeserve.api.platform.security.AnonymousActor
+import com.lumeserve.api.platform.security.PermissionCatalogue
 import io.swagger.v3.oas.models.OpenAPI
 import io.swagger.v3.oas.models.security.SecurityRequirement
 import io.swagger.v3.oas.models.security.SecurityScheme
@@ -17,13 +19,19 @@ import java.lang.reflect.AnnotatedElement
 @Configuration
 class PermissionsInSpec {
     @Bean
-    fun operationPermissions(routes: UseCaseRoutes): GlobalOperationCustomizer =
+    fun operationPermissions(
+        routes: UseCaseRoutes,
+        catalogue: PermissionCatalogue,
+    ): GlobalOperationCustomizer =
         GlobalOperationCustomizer { operation, handler ->
             handler.getMethodAnnotation(Sends::class.java)?.let { sends ->
                 val permission =
                     checkNotNull(routes.permissionOf(sends.input.java)) {
                         "${handler.method} sends ${sends.input.qualifiedName}, which no use case takes"
                     }
+                if (permission in catalogue.own(AnonymousActor)) {
+                    operation.addSecurityItem(SecurityRequirement())
+                }
                 operation.addSecurityItem(
                     SecurityRequirement().addList(schemeOf(handler), permission.key),
                 )

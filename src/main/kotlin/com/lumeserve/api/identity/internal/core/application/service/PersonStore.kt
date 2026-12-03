@@ -11,9 +11,11 @@ import com.lumeserve.api.identity.internal.core.domain.Person
 import com.lumeserve.api.identity.internal.core.domain.PersonName
 import com.lumeserve.api.identity.internal.core.domain.error.IdentityErrors
 import com.lumeserve.api.platform.command.InAccount
+import com.lumeserve.api.platform.command.OutsideAccount
 import com.lumeserve.api.platform.error.ErrorCode
 import com.lumeserve.api.platform.error.FieldError
 import com.lumeserve.api.platform.error.Invalid
+import com.lumeserve.api.platform.error.TryLater
 import com.lumeserve.api.platform.event.EventPublisher
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Email
@@ -22,6 +24,7 @@ import com.lumeserve.api.shared.MagicLinkId
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import com.lumeserve.api.identity.LinkPurpose as RequestedPurpose
 
@@ -34,28 +37,59 @@ class PersonStore(
     private val clock: Clock,
 ) {
     @Transactional
+    @OutsideAccount
+    fun requestSignInLink(email: Email) {
+        val person = people.lockByEmail(email) ?: refuseUnknown()
+        val held = links.lockLinksOf(person.id)
+        val now = clock.instant()
+        refuseTooSoon(held, now)
+        cancelOpen(held, now)
+        val link = requestLink(person, LinkPurpose.SIGN_IN, now)
+        publishRequested(person, link, RequestedPurpose.SIGN_IN, account = null)
+    }
+
+    private fun refuseUnknown(): Nothing =
+        throw Invalid(listOf(FieldError(EMAIL_FIELD, ErrorCode(IdentityErrors.EMAIL_UNKNOWN))))
+
+    private fun refuseTooSoon(
+        held: List<MagicLink>,
+        now: Instant,
+    ) {
+        val latest = held.filter { it.purpose == LinkPurpose.SIGN_IN }.maxOfOrNull { it.createdAt }
+        val allowedAt = latest?.plus(SIGN_IN_INTERVAL) ?: return
+        if (allowedAt.isAfter(now)) {
+            val left = Duration.between(now, allowedAt)
+            throw TryLater(
+                IdentityErrors.LINK_TOO_SOON,
+                left,
+                mapOf("retryAfter" to TryLater.wholeSeconds(left)),
+            )
+        }
+    }
+
+    @Transactional
     fun inviteOwner(
         @InAccount account: AccountId,
         email: Email,
         name: PersonName?,
         language: Language,
     ) {
+        val existing = people.lockByEmail(email)
+        val held = existing?.let { links.lockLinksOf(it.id) }.orEmpty()
         val now = clock.instant()
-        val person = personWith(email, name, language, now)
+        val person = existing ?: newPerson(email, name, language, now)
         ensureOwner(account, person, now)
-        cancelOpenLinks(person, now)
+        cancelOpen(held, now)
         val link = requestLink(person, LinkPurpose.INVITE, now)
         publishRequested(person, link, RequestedPurpose.INVITE, account)
     }
 
-    private fun personWith(
+    private fun newPerson(
         email: Email,
         name: PersonName?,
         language: Language,
         now: Instant,
-    ): Person =
-        people.findByEmail(email)
-            ?: Person.create(name ?: refuseNoName(), email, language, now).also(people::insert)
+    ): Person = Person.create(name ?: refuseNoName(), email, language, now).also(people::insert)
 
     private fun refuseNoName(): Nothing =
         throw Invalid(listOf(FieldError(NAME_FIELD, ErrorCode(IdentityErrors.NAME_REQUIRED))))
@@ -70,11 +104,11 @@ class PersonStore(
         }
     }
 
-    private fun cancelOpenLinks(
-        person: Person,
+    private fun cancelOpen(
+        held: List<MagicLink>,
         now: Instant,
     ) {
-        links.lockLinksOf(person.id).filter { it.isOpen }.forEach { link ->
+        held.filter { it.isOpen }.forEach { link ->
             link.cancel(now)
             check(links.update(link)) { "${link.id} changed while it was being cancelled" }
         }
@@ -97,5 +131,7 @@ class PersonStore(
 
     private companion object {
         const val NAME_FIELD = "person.name"
+        const val EMAIL_FIELD = "email"
+        val SIGN_IN_INTERVAL: Duration = Duration.ofMinutes(1)
     }
 }

@@ -21,6 +21,13 @@ class JooqPersonRepository(
     override fun findByEmail(email: Email): Person? =
         db.selectFrom(PERSON).where(PERSON.EMAIL.eq(email.value)).fetchOne(::personOf)
 
+    override fun lockByEmail(email: Email): Person? =
+        db
+            .selectFrom(PERSON)
+            .where(PERSON.EMAIL.eq(email.value))
+            .forUpdate()
+            .fetchOne(::personOf)
+
     override fun insert(person: Person) {
         db
             .insertInto(PERSON)

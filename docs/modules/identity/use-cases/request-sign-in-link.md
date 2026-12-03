@@ -2,9 +2,11 @@
 
 ## What it does
 
-Someone asks to sign in by email. If a person has that email, their live link is cancelled and a new
-sign-in link is requested: `SignInLinkRequested` is published, and `notification` issues it and sends
-it. An unknown email is refused. An email can ask at most once a minute.
+Someone asks to sign in by email. If a person has that email, each of their open links, an invite's
+too, is cancelled and a new sign-in link is requested: `SignInLinkRequested` is published, and
+`notification` issues it and sends it. Cancelling every open link, not only a live one, keeps one
+requested but never issued, or expired, from being issued later beside the new one. An unknown email is
+refused. An email can ask for a sign-in link at most once a minute; invite links don't count.
 
 ## Who
 
@@ -52,7 +54,6 @@ sequenceDiagram
   participant UC as RequestSignInLink
   participant St as PersonStore
   participant TM as LumeTransactionManager
-  participant L as TransactionLocks
   participant Repo as Repositories
   participant E as EventPublisher
   C->>Ctl: POST /identity/sign-in-links
@@ -62,18 +63,18 @@ sequenceDiagram
   D->>UC: execute(command), not claimed
   UC->>St: requestSignInLink(email)
   St->>TM: open the transaction, outside any account
-  St->>L: lock(SIGN_IN_EMAIL, email), held until commit
-  St->>Repo: findByEmail(email)
+  St->>Repo: lockByEmail(email), select ... for update, held until commit
   alt no such person
     St-->>Ctl: Invalid, field email: identity.email.unknown
   end
-  St->>Repo: linksOf(person)
-  St->>St: the latest sign-in link, and the live one
+  St->>Repo: lockLinksOf(person), select ... for update
+  St->>St: now, read once the locks are held
+  St->>St: the latest sign-in link, and the open ones
   alt the latest sign-in link was created under a minute ago
     St-->>Ctl: TryLater, identity.link.too_soon, with the seconds left
   end
-  St->>St: cancel the live link, if any, and MagicLink.request(person, SIGN_IN, now)
-  St->>Repo: update the cancelled link, insert the new one
+  St->>St: cancel each open link, and MagicLink.request(person, SIGN_IN, now)
+  St->>Repo: update the cancelled links, insert the new one
   St->>E: publish SignInLinkRequested(person, link, SIGN_IN, no account)
   St->>TM: commit
   UC-->>D: done

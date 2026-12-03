@@ -2,11 +2,16 @@ package com.lumeserve.api.identity.testing
 
 import com.lumeserve.api.identity.IdentityApi
 import com.lumeserve.api.identity.internal.adapter.persistence.jooq.tables.references.MAGIC_LINK
+import com.lumeserve.api.identity.internal.core.application.service.PersonStore
 import com.lumeserve.api.platform.command.OutsideAccount
+import com.lumeserve.api.platform.security.AnonymousActor
+import com.lumeserve.api.platform.security.CurrentCall
+import com.lumeserve.api.shared.Email
 import com.lumeserve.api.shared.MagicLinkId
 import org.jooq.DSLContext
 import org.springframework.boot.test.context.TestComponent
 import org.springframework.transaction.annotation.Transactional
+import java.time.Clock
 import java.time.Instant
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -16,7 +21,25 @@ import java.util.concurrent.atomic.AtomicInteger
 class LinkRows(
     private val db: DSLContext,
     private val api: IdentityApi,
+    private val store: PersonStore,
+    private val clock: Clock,
 ) {
+    @Transactional
+    @OutsideAccount
+    fun requestingHeld(
+        email: Email,
+        held: CountDownLatch,
+        release: CountDownLatch,
+        holder: AtomicInteger,
+    ) {
+        CurrentCall(AnonymousActor, null, clock.instant()).around { store.requestSignInLink(email) }
+        holder.set(db.fetchSingle("select pg_backend_pid()").get(0, Int::class.java))
+        held.countDown()
+        check(
+            release.await(WAIT_SECONDS, TimeUnit.SECONDS),
+        ) { "The test never released the request" }
+    }
+
     @Transactional
     @OutsideAccount
     fun issuingHeld(

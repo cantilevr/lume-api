@@ -9,5 +9,7 @@ interface PersonRepository {
 
     fun findByEmail(email: Email): Person?
 
+    fun lockByEmail(email: Email): Person?
+
     fun insert(person: Person)
 }

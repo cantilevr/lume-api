@@ -255,6 +255,37 @@ class IdentityApiTest(
             api.issueLink(link).shouldBeNull()
             api.issueLink(latest.link).shouldNotBeNull()
         }
+
+        @Test
+        fun `waits for a sign-in link being asked for, then cancels it`() {
+            // given
+            val account = anAccount()
+            val person = builder.aPerson()
+            val email = person.person.email
+            val held = CountDownLatch(1)
+            val release = CountDownLatch(1)
+            val pool = Executors.newFixedThreadPool(2)
+            val holder = AtomicInteger()
+            val requesting = pool.submit { links.requestingHeld(email, held, release, holder) }
+            held.await(WAIT_SECONDS, TimeUnit.SECONDS) shouldBe true
+
+            // when
+            val inviting = pool.submit<SignInLinkRequested> { invite(account, email) }
+            eventually { links.waitingBehind(holder.get()) shouldBe 1 }
+            release.countDown()
+            requesting.get()
+            val latest = inviting.get(WAIT_SECONDS, TimeUnit.SECONDS)
+            pool.close()
+
+            // then
+            val signIn =
+                requested.allFor(person.person.id).first {
+                    it.purpose ==
+                        LinkPurpose.SIGN_IN
+                }
+            api.issueLink(signIn.link).shouldBeNull()
+            api.issueLink(latest.link).shouldNotBeNull()
+        }
     }
 
     @Nested

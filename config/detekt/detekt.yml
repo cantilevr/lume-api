@@ -31,3 +31,7 @@ style:
 complexity:
   LongParameterList:
     allowedConstructorParameters: 10
+  TooManyFunctions:
+    allowedFunctionsPerFile: 20
+    allowedFunctionsPerClass: 20
+    allowedFunctionsPerObject: 20
