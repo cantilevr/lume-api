@@ -3,7 +3,8 @@
 ## What it does
 
 The signed-in person sets their language, Portuguese or English. The emails the API sends them follow
-it from then on. It carries no version: it states a fact.
+it from then on. It carries no version: it states a fact, so it locks the person's row, and of two changes at once the
+last one wins.
 
 ## Who
 
@@ -56,8 +57,8 @@ sequenceDiagram
   D->>D: allows PersonActor identity:me:change-language
   D->>UC: execute(command), not claimed
   UC->>St: changeLanguage(person, language)
-  St->>Repo: find(person)
-  St->>St: person.changeLanguage(language)
+  St->>Repo: lock(person)
+  St->>St: person.changeLanguage(language.or(current))
   opt it changed
     St->>Repo: update(person)
   end

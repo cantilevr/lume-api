@@ -78,7 +78,7 @@ classDiagram
     <<Transactional>>
     -Clock clock
     +requestSignInLink(email) @OutsideAccount
-    +changeLanguage(person, language) Person @OutsideAccount
+    +changeLanguage(person, Change~Language~) Person @OutsideAccount
     +inviteOwner(@InAccount account, email, name?, language)
   }
   class PersonReader {
@@ -171,6 +171,10 @@ classDiagram
   `select ... for update` never sees a link the other inserted, and a person may have none. Each reads
   the clock once its locks are held. `requestSignInLink` cancels each open link, and counts only
   sign-in links toward its one a minute.
+- `changeLanguage` locks the person's row (`PersonRepository.lock`), resolves the change against
+  their language, and updates the row only when it changed. Two changes at once wait for each other,
+  and the last one wins, since the command states a fact and carries no version (see Versions in
+  `commands.md`).
 - `inviteOwner` locks the person's links (`select ... for update`) before cancelling them, and
   `LinkStore.issue` locks its link before issuing it, so an invite and an email being sent wait for
   each other instead of one losing its version check.

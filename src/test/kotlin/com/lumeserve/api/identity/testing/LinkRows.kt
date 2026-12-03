@@ -9,8 +9,11 @@ import com.lumeserve.api.platform.command.OutsideAccount
 import com.lumeserve.api.platform.security.AnonymousActor
 import com.lumeserve.api.platform.security.CurrentCall
 import com.lumeserve.api.platform.security.SessionId
+import com.lumeserve.api.platform.web.Change
 import com.lumeserve.api.shared.Email
+import com.lumeserve.api.shared.Language
 import com.lumeserve.api.shared.MagicLinkId
+import com.lumeserve.api.shared.PersonId
 import org.jooq.DSLContext
 import org.springframework.boot.test.context.TestComponent
 import org.springframework.transaction.annotation.Transactional
@@ -91,6 +94,16 @@ class LinkRows(
         release: CountDownLatch,
         holder: AtomicInteger,
     ) = holding(held, release, holder) { check(sessions.touch(session)) { "$session wasn't due" } }
+
+    @Transactional
+    @OutsideAccount
+    fun changingLanguageHeld(
+        person: PersonId,
+        language: Language,
+        held: CountDownLatch,
+        release: CountDownLatch,
+        holder: AtomicInteger,
+    ) = holding(held, release, holder) { store.changeLanguage(person, Change.Set(language)) }
 
     private fun holding(
         held: CountDownLatch,

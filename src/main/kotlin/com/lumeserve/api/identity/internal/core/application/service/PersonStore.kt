@@ -17,10 +17,13 @@ import com.lumeserve.api.platform.error.FieldError
 import com.lumeserve.api.platform.error.Invalid
 import com.lumeserve.api.platform.error.TryLater
 import com.lumeserve.api.platform.event.EventPublisher
+import com.lumeserve.api.platform.web.Change
+import com.lumeserve.api.platform.web.or
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Email
 import com.lumeserve.api.shared.Language
 import com.lumeserve.api.shared.MagicLinkId
+import com.lumeserve.api.shared.PersonId
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
@@ -65,6 +68,19 @@ class PersonStore(
                 mapOf("retryAfter" to TryLater.wholeSeconds(left)),
             )
         }
+    }
+
+    @Transactional
+    @OutsideAccount
+    fun changeLanguage(
+        id: PersonId,
+        language: Change<Language>,
+    ): Person {
+        val person = checkNotNull(people.lock(id)) { "$id doesn't exist" }
+        if (person.changeLanguage(language.or(person.language))) {
+            check(people.update(person)) { "$id changed while its language was being changed" }
+        }
+        return person
     }
 
     @Transactional

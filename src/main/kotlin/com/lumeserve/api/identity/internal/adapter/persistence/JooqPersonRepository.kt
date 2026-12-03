@@ -21,6 +21,13 @@ class JooqPersonRepository(
     override fun findByEmail(email: Email): Person? =
         db.selectFrom(PERSON).where(PERSON.EMAIL.eq(email.value)).fetchOne(::personOf)
 
+    override fun lock(id: PersonId): Person? =
+        db
+            .selectFrom(PERSON)
+            .where(PERSON.ID.eq(id.value))
+            .forUpdate()
+            .fetchOne(::personOf)
+
     override fun lockByEmail(email: Email): Person? =
         db
             .selectFrom(PERSON)
@@ -39,6 +46,15 @@ class JooqPersonRepository(
             .set(PERSON.VERSION, person.version)
             .execute()
     }
+
+    override fun update(person: Person): Boolean =
+        db
+            .update(PERSON)
+            .set(PERSON.LANGUAGE, person.language.key)
+            .set(PERSON.VERSION, person.version + 1)
+            .where(PERSON.ID.eq(person.id.value))
+            .and(PERSON.VERSION.eq(person.version))
+            .execute() == 1
 
     private fun personOf(row: PersonRecord) =
         Person(

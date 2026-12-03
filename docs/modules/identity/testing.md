@@ -66,7 +66,8 @@ classDiagram
   `sessionOf(token)` reads the session back.
 - `LinkRows.signingInHeld` holds a sign-in's transaction open, for the test of two simultaneous
   sign-ins with one token; `signingOutHeld` and `touchingHeld` hold a sign-out's or a touch's, for
-  the tests of a touch and a sign-out, or two touches, waiting on each other.
+  the tests of a touch and a sign-out, or two touches, waiting on each other; `changingLanguageHeld`
+  holds a language change's, for the test of two changes waiting on each other.
 - `AdminKey` holds the fixed test admin key, `lume-test-admin-key`, its header, and its hash, which
   the test configuration sets as `lume.admin.api-key-hash`. `AdminCallController` answers the call it sees
   at `/admin/fixture/call`, for the admin chain's tests.

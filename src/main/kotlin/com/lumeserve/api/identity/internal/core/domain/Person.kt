@@ -11,10 +11,19 @@ class Person(
     val id: PersonId,
     val name: PersonName,
     val email: Email,
-    val language: Language,
+    language: Language,
     val createdAt: Instant,
     val version: Long,
 ) {
+    var language = language
+        private set
+
+    fun changeLanguage(language: Language): Boolean {
+        if (language == this.language) return false
+        this.language = language
+        return true
+    }
+
     companion object {
         fun create(
             name: PersonName,

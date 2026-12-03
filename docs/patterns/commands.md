@@ -150,6 +150,11 @@ stateDiagram-v2
 - A command that replaces what the person saw carries the `version` it was based on, as a field of
   its command object. A command that states a fact, such as turning a product on, doesn't.
 - A version that moved on is refused with a 409, `conflict.stale`.
+- A command that states a fact, and reads a row before writing it, locks that row
+  (`select ... for update`), so two at once wait for each other and the last one wins: there is
+  nothing stale for the person to resolve, so a 409 would be a false refusal.
+- Every update still checks the version, whatever the command. One that loses it after a lock is a
+  bug, and fails loudly.
 
 ## Undo
 

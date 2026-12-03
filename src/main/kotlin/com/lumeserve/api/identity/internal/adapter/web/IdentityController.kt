@@ -1,9 +1,11 @@
 package com.lumeserve.api.identity.internal.adapter.web
 
 import com.lumeserve.api.identity.internal.adapter.security.SessionCookie
+import com.lumeserve.api.identity.internal.core.application.command.ChangeMyLanguage
 import com.lumeserve.api.identity.internal.core.application.command.RequestSignInLink
 import com.lumeserve.api.identity.internal.core.application.command.SignIn
 import com.lumeserve.api.identity.internal.core.application.command.SignOut
+import com.lumeserve.api.identity.internal.core.application.query.GetMe
 import com.lumeserve.api.identity.internal.core.domain.Token
 import com.lumeserve.api.identity.internal.core.domain.error.IdentityErrors
 import com.lumeserve.api.platform.command.Dispatcher
@@ -15,12 +17,17 @@ import com.lumeserve.api.platform.security.PersonActor
 import com.lumeserve.api.platform.web.Refuses
 import com.lumeserve.api.platform.web.Sends
 import com.lumeserve.api.shared.Email
+import com.lumeserve.api.shared.Language
+import com.lumeserve.api.shared.PersonId
 import com.lumeserve.api.shared.SharedErrors
 import io.swagger.v3.oas.annotations.Parameter
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
+import org.springframework.http.MediaType
 import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestHeader
@@ -77,4 +84,27 @@ class IdentityController(
         dispatcher.send(SignOut.Command(session))
         response.setHeader(HttpHeaders.SET_COOKIE, cookie.cleared())
     }
+
+    @GetMapping("/identity/me", produces = [MediaType.APPLICATION_JSON_VALUE])
+    @Sends(GetMe.Query::class)
+    fun getMe(): MeResponse = MeResponse.of(dispatcher.ask(GetMe.Query(signedInPerson())))
+
+    @PatchMapping("/identity/me", produces = [MediaType.APPLICATION_JSON_VALUE])
+    @Sends(ChangeMyLanguage.Command::class)
+    @Refuses(SharedErrors.LANGUAGE_REQUIRED, SharedErrors.LANGUAGE_INVALID)
+    fun changeMe(
+        @RequestBody request: ChangeMeRequest,
+    ): MeResponse {
+        val person = signedInPerson()
+        val fields = Fields()
+        val language = fields.change("language", request.language) { Language.of(it) }
+        fields.orThrow()
+        return MeResponse.of(
+            dispatcher.send(ChangeMyLanguage.Command(person, checkNotNull(language))),
+        )
+    }
+
+    private fun signedInPerson(): PersonId =
+        (CurrentCall.get().actor as? PersonActor)?.person
+            ?: throw Unauthenticated(PlatformErrors.AUTH_REQUIRED)
 }
