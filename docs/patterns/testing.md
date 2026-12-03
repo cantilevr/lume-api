@@ -83,8 +83,9 @@ Only the use case's own behaviour:
   them.
 - CI compares each spec file, using `oasdiff`, with the file of the same name on the latest GitHub
   release, and comments the version merging would release, the larger of the two bumps (doc-6,
-  Versions; `scripts/version.sh`). A file the latest release doesn't have yet counts as a change.
-  Each release stores both files. It fails on a breaking change. A deliberate one, such as removing an endpoint no app version calls any more (see
+  Versions; `scripts/version.sh`), and which clients it would publish (see
+  `modules/platform/web/openapi.md`, "Publishing"). A file the latest release doesn't have yet counts
+  as a change. Each release stores both files. It fails on a breaking change. A deliberate one, such as removing an endpoint no app version calls any more (see
   `requests.md`), goes through with the `breaking-change` label on the pull request, and is a major
   version.
 
@@ -93,7 +94,8 @@ Only the use case's own behaviour:
 - `./gradlew check` runs the API's tests, locally and in CI. It needs Docker, and the emails built
   first (`pnpm --dir emails install`, then `pnpm --dir emails build`; see
   `modules/notification/emails.md`).
-- `pnpm --dir clients check` runs the clients' (after `pnpm --dir clients install`; see
-  `modules/platform/web/openapi.md`, "The clients").
+- `pnpm --dir clients check` builds the clients and runs theirs (after `pnpm --dir clients install`;
+  see `modules/platform/web/openapi.md`, "The clients"). CI then packs each client, as publishing
+  would, without publishing it.
 - Every pull request runs both on GitHub Actions, and merging needs every check green.
 - No retries. A flaky test is a bug, fixed or removed the same day.

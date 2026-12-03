@@ -82,8 +82,10 @@ beside Orval's configuration and shared by both packages.
 - Both live in one pnpm workspace, `clients/`: `orval.config.ts` and `scripts/extras.ts` at its root,
   a directory per package, `api-client/` and `admin-client/`, and the mutator's, `mutator/`. What's generated goes in each package's
   `src/generated/`, which isn't committed; `src/index.ts` exports it all, with the mutator's
-  `configure`, `LumeApiError`, `isRefusal` and `codeOf`. `pnpm --dir clients check`
-  generates, then checks the format and types and runs the tests; CI runs it on every pull request.
+  `configure`, `LumeApiError`, `isRefusal` and `codeOf`. `pnpm --dir clients build` generates,
+  then bundles each package with tsdown into its `dist/` (`index.js` and `index.d.ts`), with the
+  mutator inlined, so the mutator is never published. `pnpm --dir clients check` builds, then checks
+  the format and types and runs the tests; CI runs it on every pull request.
 - `@cantilevr/lume-api-client` is generated in Orval's `react-query` mode, so beside the functions it
   has the hooks, query options and query keys the apps read through (`@tanstack/react-query` is a peer
   dependency). `@cantilevr/lume-api-admin-client` has the functions only, for `lume-cli`.
@@ -161,3 +163,27 @@ beside Orval's configuration and shared by both packages.
   The mutator's tests run it against a stubbed `fetch`, with fake timers.
 - What the client doesn't do: each app has its own sentence for each code, and shows a failure its
   own way.
+
+### Publishing
+
+Each client is published to GitHub Packages (`npm.pkg.github.com`) when a pull request merges into
+the integration branch, by `release.yml`, at lume-api's version for that merge (doc-6, Versions). A
+merge publishes a client when:
+
+| When | Why |
+|---|---|
+| GitHub Packages has no version of it yet | Its first version, whatever the bump: lume-api's version at that merge, not 0.1.0 |
+| Its spec file changed since the latest release, as oasdiff sees it | `openapi.json` for `@cantilevr/lume-api-client`, `openapi-admin.json` for `@cantilevr/lume-api-admin-client`. An admin-only change leaves the api client as it was |
+| Its code changed since the latest release's tag | Its own `package.json` or `src/`, or what both are built from: the mutator, `scripts/extras.ts`, the Orval or tsdown config, `clients/package.json` or the lockfile. A change only to the tests doesn't count. So a mutator fix ships at the patch version, with no change to the spec |
+
+Otherwise the merge publishes neither, so a client's versions skip the API's versions that didn't
+change it.
+
+- `scripts/version.sh` reports which spec files changed (`changed=`), and `scripts/clients.sh` picks
+  the clients from that, the clients already published and `git diff` against the latest tag.
+  `.github/actions/clients` asks GitHub Packages which clients exist and runs it.
+- `version.yml`'s comment on the pull request names the clients merging would publish.
+- Each package publishes `dist/` only. Its dependency is `uuid`, which the mutator uses; `zod`, and
+  for the api client `@tanstack/react-query`, are peers. The mutator is a dev dependency, bundled in.
+- An app installs a new client version in its own pull request (doc-7). Reading from GitHub Packages
+  needs a token with `read:packages`.

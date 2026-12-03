@@ -7,6 +7,10 @@ outputs:
     value: ${{ steps.next.outputs.bump }}
   reason:
     value: ${{ steps.next.outputs.reason }}
+  changed:
+    value: ${{ steps.next.outputs.changed }}
+  latest:
+    value: ${{ steps.latest.outputs.tag }}
 runs:
   using: composite
   steps:

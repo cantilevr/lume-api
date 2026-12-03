@@ -1,0 +1,38 @@
+name: clients
+description: The clients merging this commit publishes (scripts/clients.sh)
+inputs:
+  latest:
+    description: The latest release's tag, empty when there is none
+    required: true
+  changed:
+    description: The spec files that changed since it
+    required: true
+outputs:
+  clients:
+    value: ${{ steps.clients.outputs.clients }}
+runs:
+  using: composite
+  steps:
+    - name: Published clients
+      id: published
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        OWNER: ${{ github.repository_owner }}
+      run: |
+        published=()
+        for client in api-client admin-client; do
+          name=$(jq -r .name "clients/$client/package.json")
+          if gh api "orgs/$OWNER/packages/npm/${name#*/}" --silent 2>/dev/null; then
+            published+=("$client")
+          fi
+        done
+        echo "clients=${published[*]}" >> "$GITHUB_OUTPUT"
+    - name: Clients to publish
+      id: clients
+      shell: bash
+      env:
+        LATEST: ${{ inputs.latest }}
+        CHANGED: ${{ inputs.changed }}
+        PUBLISHED: ${{ steps.published.outputs.clients }}
+      run: scripts/clients.sh "$LATEST" "$CHANGED" "$PUBLISHED" >> "$GITHUB_OUTPUT"

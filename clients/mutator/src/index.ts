@@ -12,4 +12,4 @@ export {
   type ClientCode,
   type FieldRefusal,
 } from "./error.ts";
-export { codeLookup } from "./code-of.ts";
+export { codeLookup, type Issue } from "./code-of.ts";

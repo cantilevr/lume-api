@@ -48,3 +48,8 @@ jobs:
           cache-dependency-path: clients/pnpm-lock.yaml
       - run: pnpm --dir clients install --frozen-lockfile
       - run: pnpm --dir clients check
+      - name: Pack
+        run: |
+          for client in api-client admin-client; do
+            (cd "clients/$client" && pnpm pack --dry-run)
+          done

@@ -4,11 +4,12 @@
   "type": "module",
   "scripts": {
     "generate": "orval && tsx scripts/extras.ts",
-    "check": "pnpm generate && pnpm format:check && pnpm typecheck && pnpm test",
+    "check": "pnpm build && pnpm format:check && pnpm typecheck && pnpm test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build": "pnpm generate && tsdown"
   },
   "packageManager": "pnpm@12.23.0",
   "engines": {
@@ -21,6 +22,7 @@
     "orval": "8.51.0",
     "prettier": "3.10.1",
     "react": "19.3.1",
+    "tsdown": "0.23.7",
     "tsx": "4.23.15",
     "typescript": "6.0.3",
     "uuid": "14.0.3",
