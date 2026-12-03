@@ -12,7 +12,7 @@ membership is an owner's; other roles, and roles per venue, come with the releas
 | [Security](security.md) | The filters that turn credentials into the actor |
 | [Persistence](persistence.md) | The tables and the repositories |
 | [Jobs](jobs.md) | The daily link and session sweeps |
-| [Test fixtures](testing.md) | `aPerson()`, `anOwner(account)`, `makeOwner(account, person)`, `removeMembership(account, person)`, `signedIn(person)` |
+| [Test fixtures](testing.md) | `aPerson()`, `anOwner(account)`, `makeOwner(account, person)`, `removeMembership(account, person)`, `signedIn(person)`, `signIn(person)`, `aLiveLink(person)` |
 | `use-cases/` | One file per use case: its command or query, permission, refusals and flow |
 
 ## Use cases

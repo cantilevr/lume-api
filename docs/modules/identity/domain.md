@@ -51,7 +51,9 @@ classDiagram
     +Instant lastUsedAt
     +Instant? endedAt
     +Long version
+    +Instant expiresAt
     +open(person, tokenHash, userAgent, now)$ Session
+    +isTouchDue(now) Boolean
     +touch(now) Boolean
     +end(now)
     +isActive(now) Boolean
@@ -60,6 +62,7 @@ classDiagram
     <<value class>>
     +String value
     +generate()$ Token
+    +parse(raw)$ Token?
     +hash() TokenHash
   }
   class TokenHash {
@@ -99,14 +102,19 @@ classDiagram
   lifetimes: 15 minutes to sign in, 7 days for an invite. It's live while issued, unused,
   uncancelled and unexpired; dead once used, cancelled or expired, or requested and never issued for
   over a day.
-- `use` refuses a link that isn't live with `identity.link.invalid`, then marks it used. Saved with the
+- `use` refuses a link that isn't live with `Unauthenticated`, `identity.link.invalid`, then marks it used. Saved with the
   version check, so of two simultaneous sign-ins with one token only one succeeds; the other's stale
   update is refused the same way.
-- `touch` records a session as used, and answers true at most once an hour, so it's saved that rarely.
-  A session is active until it ends, or until 30 days pass without use.
+- `touch` records a session as used, and answers true at most once an hour, so it's saved that rarely;
+  `isTouchDue` says whether it would, without changing it. A session is active until it ends, or until
+  30 days pass without use: `expiresAt` is 30 days after its last recorded use. `end` takes only a
+  session that hasn't ended, and fails loudly otherwise.
+- A session keeps the user agent it was opened with, cut to 512 characters; a request with none
+  keeps an empty one.
 - A token is 32 random bytes, written as base64url without padding (43 characters), for the link's
   fragment and the request that signs in. Its hash is the SHA-256 of the bytes, not of the text, and
-  only the hash is ever stored. Neither prints itself: `Token(***)`, `TokenHash(***)`.
+  only the hash is ever stored. Neither prints itself: `Token(***)`, `TokenHash(***)`. `parse` answers
+  a token only for text of that form, 43 base64url characters, and none otherwise.
 - A link is open while it's unused and uncancelled. `issue` and `cancel` take only an open link, and
   fail loudly otherwise: a caller decides with `isOpen` first.
 - `MagicLinkId` is in `shared`, since other modules pass it back (`issueLink`); `MembershipId` is the

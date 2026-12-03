@@ -32,7 +32,9 @@ classDiagram
 
 ## Refusals
 
-None of its own. A request with an ended session is refused by the filter, with a 401.
+None of its own. A request with an ended session is refused by the filter, and one with no
+credentials by the controller and the dispatcher, each with a 401, `auth.required`. Signing out a
+session that has already ended, by a request racing another sign-out, changes nothing.
 
 ## The flow
 
@@ -50,7 +52,9 @@ sequenceDiagram
   D->>D: allows PersonActor identity:sessions:end
   D->>UC: execute(command), not claimed
   UC->>St: signOut(session)
-  St->>Repo: session.end(now), then update
+  St->>Repo: lock(session)
+  St->>St: session.end(now), unless it has ended
+  St->>Repo: update(session)
   UC-->>D: done
   D-->>Ctl: done
   Ctl-->>C: 204, the cookie cleared

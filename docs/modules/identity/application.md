@@ -98,9 +98,9 @@ classDiagram
   class SessionStore {
     <<Transactional>>
     -Clock clock
-    +signIn(token, userAgent) Token @OutsideAccount
+    +signIn(token, userAgent) Opened @OutsideAccount
     +signOut(session) @OutsideAccount
-    +touch(session) @OutsideAccount
+    +touch(session) Boolean @OutsideAccount
     +deleteEnded() @OutsideAccount
   }
   class SessionReader {
@@ -176,6 +176,15 @@ classDiagram
   each other instead of one losing its version check.
 - `LinkStore.issue` answers `Issued`, the link and its new `Token`, which `IdentityApiImpl` maps to
   `IssuedLink`; or none when the link is cancelled, used or gone.
+- `SessionStore.signIn` finds the link by the token's hash, `use`s it and saves it with the version
+  check, without a lock: of two simultaneous sign-ins with one token, the second's update waits for
+  the first's row and then matches nothing, and is refused as `identity.link.invalid`, like a used
+  link. It answers `Opened`, the session's new `Token` and when it expires.
+- `signOut` and `touch` lock the session row (`SessionRepository.lock`) and decide again under it, so
+  two requests crossing the hour together, or a touch and a sign-out, wait for each other: the second
+  touch finds it's no longer due, and a touch never writes back a session that was ended meanwhile.
+  `signOut` ends a session that hasn't ended, and does nothing to one that has. `touch` answers
+  whether it recorded the use.
 - An update that loses its version check is a bug, not a refusal: the store fails loudly. The locks
   above keep it from happening.
 

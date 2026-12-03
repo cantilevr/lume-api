@@ -28,6 +28,7 @@ classDiagram
   ApiKeyFilter ..> ApiKeyHash
   SessionFilter ..> SessionReader : the active session
   SessionFilter ..> SessionStore : touch, at most hourly
+  SessionFilter ..> SessionCookie : reads, refreshes
   SecurityConfig ..> ApiKeyFilter
   SecurityConfig ..> StrayApiKeyFilter
   SecurityConfig ..> SessionFilter
@@ -66,9 +67,13 @@ classDiagram
 
   HSTS is sent by Cloudflare, for the domain.
 - Credentials that don't work are refused with a 401, `auth.required`, never treated as anonymous.
-- `SessionFilter` touches the session through `SessionStore` at most once an hour, and refreshes the
-  cookie when it does. The touch writes to `session`, which belongs to no account, so it's not a
-  command.
+- `SessionFilter` runs after `StrayApiKeyFilter`. It takes the `lume_session` cookie, or else
+  `Authorization: Bearer`; a value that isn't a token's form, or whose session isn't active, is
+  refused with a 401, `auth.required`. When the session's touch is due (`isTouchDue`), it touches it
+  through `SessionStore`, at most once an hour, and when that recorded the use and the token came as
+  the cookie, it sets the cookie again for 30 days; a Bearer request gets no cookie. The touch writes
+  to `session`, which belongs to no account, so it's not a command. `SessionCookie`, from
+  `lume.web.cookie-domain`, writes and reads the cookie for the filter and the controller.
 - `ApiKeyHash` comes from `lume.admin.api-key-hash`: the key's SHA-256, in lowercase hex, from the
   environment, through `lume-infra`. The API doesn't start when it's missing or isn't 64 lowercase hex
   characters. A sent key matches when the SHA-256 of its UTF-8 bytes equals it, compared in constant

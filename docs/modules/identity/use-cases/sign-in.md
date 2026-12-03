@@ -33,6 +33,11 @@ classDiagram
     +Token token
     +Instant expiresAt
   }
+  class SessionStore_Opened {
+    +Token token
+    +Instant expiresAt
+  }
+  SessionStore ..> SessionStore_Opened
   SignIn ..> SignIn_Command
   SignIn ..> OpenedSession
   SignIn --> SessionStore
@@ -42,13 +47,16 @@ classDiagram
 
 | Status | Code | When |
 |---|---|---|
+| 401 | `identity.link.invalid` | The token isn't a token's form, 43 base64url characters |
 | 401 | `identity.link.invalid` | No link has that token |
 | 401 | `identity.link.invalid` | The link is requested only |
 | 401 | `identity.link.invalid` | The link was used |
 | 401 | `identity.link.invalid` | The link was cancelled |
 | 401 | `identity.link.invalid` | The link expired |
 
-All five get the same answer, so the client can't tell them apart.
+| 401 | `identity.link.invalid` | Another sign-in with the token used the link first |
+
+All of them get the same answer, an `Unauthenticated` refusal, so the client can't tell them apart.
 
 ## The flow
 
@@ -80,7 +88,7 @@ sequenceDiagram
   St->>St: a new Token, and Session.open(person, its hash, userAgent, now)
   St->>Repo: insert(session)
   St->>TM: commit
-  St-->>UC: the session's token
+  St-->>UC: Opened, the session's token and expiry
   UC-->>D: OpenedSession
   D-->>Ctl: OpenedSession
   Ctl-->>C: 204, Set-Cookie lume_session
