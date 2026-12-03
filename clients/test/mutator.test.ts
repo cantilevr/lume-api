@@ -6,7 +6,7 @@ import { lumeFetch } from "../mutator/src/fetch.ts";
 const invite = { person: { email: "ana@casa.pt" } };
 const invited = { account: "a-1", created: true, products: [] };
 
-type Answer = Response | Error;
+type Answer = Response | Error | ((init: RequestInit) => Response);
 
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), {
@@ -19,6 +19,24 @@ const problem = (status: number, code: string, extra: object = {}, headers = {})
     status,
     headers: { "Content-Type": "application/problem+json", ...headers },
   });
+
+const stalled = (status: number, type: string) => (init: RequestInit) => {
+  const body = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode('{"code":'));
+      init.signal!.addEventListener("abort", () =>
+        controller.error(new DOMException("aborted", "AbortError")),
+      );
+    },
+  });
+  return new Response(body, { status, headers: { "Content-Type": type } });
+};
+
+const watched = (status: number) => {
+  const cancel = vi.fn();
+  const body = new ReadableStream({ cancel });
+  return { response: new Response(body, { status }), cancel };
+};
 
 const html = (status: number) =>
   new Response("<html>Bad gateway</html>", { status, headers: { "Content-Type": "text/html" } });
@@ -62,6 +80,7 @@ beforeEach(() => {
       );
     }
     if (next instanceof Error) throw next;
+    if (typeof next === "function") return next(init);
     return next;
   });
   vi.stubGlobal("fetch", fetchMock);
@@ -232,18 +251,52 @@ describe("Retries", () => {
     expect(error).toMatchObject({ code: "client.api.unreachable" });
   });
 
-  it("and the timeout can be configured", async () => {
-    admin.configure({ baseUrl: "https://api.test", retries: 1, timeoutMs: 1000 });
+  it("can be configured in number", async () => {
+    admin.configure({ baseUrl: "https://api.test", retries: 1 });
     answering(html(503), html(503), json(201, invited));
 
     const { error } = await settle(admin.inviteOwner(invite));
+
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(error).toMatchObject({ code: "client.api.unreachable" });
+  });
 
+  it("wait for a configured timeout", async () => {
+    admin.configure({ baseUrl: "https://api.test", timeoutMs: 1000 });
     answering();
-    const timedOut = outcomeOf(lumeFetch("/slow", { retry: false }));
-    await vi.advanceTimersByTimeAsync(1000);
-    expect((await timedOut).error).toMatchObject({ code: "client.api.unreachable" });
+    const call = outcomeOf(lumeFetch("/slow", { retry: false }));
+    let done = false;
+    void call.then(() => (done = true));
+
+    await vi.advanceTimersByTimeAsync(999);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect((await call).error).toMatchObject({ code: "client.api.unreachable" });
+  });
+
+  it("keep their defaults when configure is given undefined", async () => {
+    admin.configure({ baseUrl: "https://api.test", retries: undefined, timeoutMs: undefined });
+    answering(html(503), html(503), html(503), html(503), html(503), json(201, invited));
+    const call = outcomeOf(admin.inviteOwner(invite));
+
+    await vi.advanceTimersByTimeAsync(29_999 + 250 + 1000 + 2000 + 4000);
+
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+    expect((await call).error).toMatchObject({ code: "client.api.unreachable" });
+    expect(sent(0).url).toBe("https://api.test/admin/invites");
+  });
+
+  it("retry an attempt that times out while its refusal is read", async () => {
+    answering(stalled(409, "application/problem+json"));
+    const call = outcomeOf(admin.inviteOwner(invite));
+    await vi.advanceTimersByTimeAsync(30_000);
+    answering(json(201, invited));
+
+    await vi.advanceTimersByTimeAsync(250);
+
+    expect((await call).value).toEqual(invited);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -308,6 +361,36 @@ describe("Failures", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("a 2xx that isn't JSON throws client.api.unexpected, with its status, without retrying", async () => {
+    answering(new Response("<html>Console</html>", { status: 200 }));
+
+    const { error } = await settle(admin.inviteOwner(invite));
+
+    expect(error).toMatchObject({ status: 200, code: "client.api.unexpected" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([502, 500])("a %d's body that isn't read is cancelled", async (status) => {
+    const { response, cancel } = watched(status);
+    answering(response);
+
+    await settle(admin.inviteOwner(invite, { retry: false }));
+
+    expect(cancel).toHaveBeenCalled();
+  });
+
+  it("a call cancelled while its refusal is read rethrows the cancellation", async () => {
+    const caller = new AbortController();
+    answering(stalled(409, "application/problem+json"));
+    const call = outcomeOf(admin.inviteOwner(invite, { signal: caller.signal }));
+    await vi.advanceTimersByTimeAsync(10);
+
+    caller.abort();
+
+    expect((await call).error).toBe(caller.signal.reason);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("a call its caller cancels rethrows the cancellation, without retrying", async () => {
     const caller = new AbortController();
     answering();
@@ -341,6 +424,18 @@ describe("isRefusal", () => {
     expect(admin.isRefusal(error, "conflict.stale")).toBe(true);
     expect(admin.isRefusal(error, "account.invite.in_progress")).toBe(false);
     expect(admin.isRefusal(new Error("conflict.stale"), "conflict.stale")).toBe(false);
+  });
+
+  it("leaves an error that isn't that refusal typed as LumeApiError", () => {
+    const error = new admin.LumeApiError({
+      status: 409,
+      code: "command.in_progress",
+      traceId: null,
+    });
+
+    const code = admin.isRefusal(error, "conflict.stale") ? "stale" : error.code;
+
+    expect(code).toBe("command.in_progress");
   });
 
   it("accepts the client's own codes", () => {

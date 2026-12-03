@@ -15,8 +15,13 @@ const defaults: Settings = { baseUrl: "", headers: {}, retries: 4, timeoutMs: 30
 let settings: Settings = defaults;
 
 export function configure(changes: Partial<Settings>): void {
-  settings = { ...defaults, ...changes };
+  const given = Object.fromEntries(
+    Object.entries(changes).filter(([, value]) => value !== undefined),
+  );
+  settings = { ...defaults, ...given };
 }
+
+export type ErrorType<_Problem> = LumeApiError;
 
 const unchanging = new Set(["GET", "HEAD"]);
 const gatewayFailures = new Set([502, 503, 504]);
@@ -56,61 +61,54 @@ async function send<T>(
   const timeout = new AbortController();
   const timer = setTimeout(() => timeout.abort(), settings.timeoutMs);
   try {
-    const response = await fetch(url, {
-      ...request,
-      credentials: "include",
-      signal: signal ? AbortSignal.any([signal, timeout.signal]) : timeout.signal,
-    });
-    if (response.ok) return { data: await dataOf<T>(response) };
-    return await refusalOf(response);
-  } catch (cause) {
-    if (signal?.aborted) throw signal.reason;
-    return {
-      retry: true,
-      error: new LumeApiError({
-        status: null,
-        code: "client.api.unreachable",
-        traceId: null,
-        cause,
-      }),
-    };
+    let response: Response;
+    let body: string;
+    try {
+      response = await fetch(url, {
+        ...request,
+        credentials: "include",
+        signal: signal ? AbortSignal.any([signal, timeout.signal]) : timeout.signal,
+      });
+      body = await bodyOf(response);
+    } catch (cause) {
+      if (signal?.aborted) throw signal.reason;
+      return unreachable(null, null, cause);
+    }
+    return response.ok ? dataOf<T>(response, body) : refusalOf(response, body);
   } finally {
     clearTimeout(timer);
   }
 }
 
-async function dataOf<T>(response: Response): Promise<T> {
-  const body = noBody.has(response.status) ? "" : await response.text();
-  return (body ? JSON.parse(body) : undefined) as T;
+async function bodyOf(response: Response): Promise<string> {
+  const read =
+    !noBody.has(response.status) &&
+    !gatewayFailures.has(response.status) &&
+    (response.ok || isProblem(response));
+  if (read) return response.text();
+  await response.body?.cancel().catch(() => undefined);
+  return "";
 }
 
-async function refusalOf(response: Response): Promise<Attempt> {
+function isProblem(response: Response): boolean {
+  return (response.headers.get("Content-Type") ?? "").includes("application/problem+json");
+}
+
+function dataOf<T>(response: Response, body: string): { data: T } | Attempt {
+  if (!body) return { data: undefined as T };
+  try {
+    return { data: JSON.parse(body) as T };
+  } catch {
+    return unexpected(response);
+  }
+}
+
+function refusalOf(response: Response, body: string): Attempt {
   const { status } = response;
-  const headerTraceId = response.headers.get("Lume-Trace-Id");
-  if (gatewayFailures.has(status)) {
-    return {
-      retry: true,
-      error: new LumeApiError({
-        status,
-        code: "client.api.unreachable",
-        traceId: headerTraceId,
-      }),
-    };
-  }
-  const type = response.headers.get("Content-Type") ?? "";
-  const problem = type.includes("application/problem+json")
-    ? ((await response.json().catch(() => undefined)) as Problem | undefined)
-    : undefined;
-  if (!problem?.code) {
-    return {
-      retry: false,
-      error: new LumeApiError({
-        status,
-        code: "client.api.unexpected",
-        traceId: headerTraceId,
-      }),
-    };
-  }
+  const traceId = response.headers.get("Lume-Trace-Id");
+  if (gatewayFailures.has(status)) return unreachable(status, traceId);
+  const problem = problemIn(body);
+  if (!problem?.code) return unexpected(response);
   return {
     retry: status === 409 && retriedConflicts.has(problem.code),
     error: new LumeApiError({
@@ -118,7 +116,33 @@ async function refusalOf(response: Response): Promise<Attempt> {
       code: problem.code,
       params: problem.params ?? {},
       fields: problem.errors ?? [],
-      traceId: headerTraceId ?? problem.traceId ?? null,
+      traceId: traceId ?? problem.traceId ?? null,
+    }),
+  };
+}
+
+function problemIn(body: string): Problem | undefined {
+  try {
+    return body ? (JSON.parse(body) as Problem) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function unreachable(status: number | null, traceId: string | null, cause?: unknown): Attempt {
+  return {
+    retry: true,
+    error: new LumeApiError({ status, code: "client.api.unreachable", traceId, cause }),
+  };
+}
+
+function unexpected(response: Response): Attempt {
+  return {
+    retry: false,
+    error: new LumeApiError({
+      status: response.status,
+      code: "client.api.unexpected",
+      traceId: response.headers.get("Lume-Trace-Id"),
     }),
   };
 }

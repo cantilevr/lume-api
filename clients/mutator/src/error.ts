@@ -37,7 +37,10 @@ export class LumeApiError extends Error {
 
 export function refusalCheck<Code extends string>(codes: readonly Code[]) {
   const known = new Set<string>([...codes, ...clientCodes]);
-  return (error: unknown, code: Code | ClientCode): error is LumeApiError => {
+  return <Known extends Code | ClientCode>(
+    error: unknown,
+    code: Known,
+  ): error is LumeApiError & { code: Known } => {
     if (!known.has(code)) throw new Error(`${code} is not a code this client knows`);
     return error instanceof LumeApiError && error.code === code;
   };

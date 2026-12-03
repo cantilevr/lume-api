@@ -1,4 +1,10 @@
-export { configure, lumeFetch, type LumeRequestInit, type Settings } from "./fetch.ts";
+export {
+  configure,
+  lumeFetch,
+  type ErrorType,
+  type LumeRequestInit,
+  type Settings,
+} from "./fetch.ts";
 export {
   LumeApiError,
   clientCodes,

@@ -100,14 +100,14 @@ beside Orval's configuration and shared by both packages.
 
 | The mutator | Does |
 |---|---|
-| Setup | An app calls `configure({ baseUrl, headers, retries, timeoutMs })` once, at startup: Console with `VITE_API_URL`, `lume-cli` with its address and its API key header |
+| Setup | An app calls `configure({ baseUrl, headers, retries, timeoutMs })` once, at startup: Console with `VITE_API_URL`, `lume-cli` with its address and its API key header. A setting left out, or given as `undefined`, keeps its default |
 | Credentials | Every request is sent with `credentials: 'include'`, so the session cookie crosses to the API's origin |
 | `Idempotency-Key` | Made, a UUIDv7, for every request that changes something (any method but `GET` and `HEAD`), and reused on that request's retries |
 | Retries | As below; an app can change the retries and the timeout |
-| Failures | Throws `LumeApiError`: `status`, `code`, `params`, `fields` (each with its field, code and params) and `traceId`, from the problem response and `Lume-Trace-Id` |
+| Failures | Throws `LumeApiError`, which the hooks also type their errors as (Orval's `ErrorType`): `status`, `code`, `params`, `fields` (each with its field, code and params) and `traceId`, from the problem response and `Lume-Trace-Id` |
 | No answer | After the retries, a network error, a timeout, or a 502, 503 or 504 throws `LumeApiError` too, with the code `client.api.unreachable`, the status when there was one, and the original error as its `cause` |
-| An answer that isn't a problem | Any other failure that isn't `application/problem+json` throws `LumeApiError` with the code `client.api.unexpected` and its status |
-| Cancelled | A call its caller cancels, through its `signal`, stops at once, and the cancellation is rethrown as it is, so TanStack Query sees a cancellation |
+| An answer that isn't a problem | Any other failure that isn't `application/problem+json`, or a 2xx whose body isn't JSON, throws `LumeApiError` with the code `client.api.unexpected` and its status, without retrying. A body the client doesn't read is cancelled, so it doesn't hold the connection |
+| Cancelled | A call its caller cancels, through its `signal`, even while its answer is still being read, stops at once, and the cancellation is rethrown as it is, so TanStack Query sees a cancellation |
 
 | The API answers | The client |
 |---|---|
@@ -128,7 +128,12 @@ beside Orval's configuration and shared by both packages.
   schemas.InviteOwnerBody)` for `person.name` gives `identity.person.name.too_long`. A required field
   left out, or sent empty, gives `<schema>.required`; a field with no value type,
   `request.field.malformed`. An app parses with Zod's `reportInput: true`, since only an issue that
-  carries its input tells an empty email from an invalid one.
+  carries its input tells an empty email from an invalid one, and trims text before checking it,
+  since Zod's `min(1)` takes a value of spaces the API refuses as `<schema>.required`.
+- `codeOf` reads fields at the top of a request, or in an object that's always sent. Zod reports a
+  nullable object's fields as one failure on the object (`account`, not `account.name`), so
+  `codeOf` gives only the first of them, and a form would show it on the object: a form never sends
+  a nullable object.
 - Codes the client makes itself start with `client.`, so they never clash with the API's.
 - `isRefusal(error, code)` tells whether an error is that refusal, with the code checked against the
   spec's codes and the client's own, so an app can treat one refusal on its own:
