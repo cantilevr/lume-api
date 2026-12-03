@@ -1,5 +1,6 @@
 package com.lumeserve.api.identity.internal.adapter.web
 
+import com.lumeserve.api.identity.internal.adapter.security.SessionCookie
 import com.lumeserve.api.identity.internal.core.domain.Token
 import com.lumeserve.api.identity.testing.IdentityFixtures
 import com.lumeserve.api.identity.testing.PersonBuilder
@@ -9,15 +10,19 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
+import io.kotest.matchers.string.shouldStartWith
 import org.junit.jupiter.api.Test
+import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.context.annotation.Import
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
+import java.net.Socket
 
 @Import(IdentityFixtures::class)
 class SignInWebTest(
     client: RestTestClient,
+    @LocalServerPort private val port: Int,
     private val people: PersonBuilder,
     private val signedIn: SessionBuilder,
 ) : WebTest(client) {
@@ -56,9 +61,54 @@ class SignInWebTest(
         val response = signIn(link.token.value, userAgent = "Safari on an iPad")
 
         // then
-        val cookie = response.returnResult().responseHeaders.getFirst(HttpHeaders.SET_COOKIE)
-        val token = Token(cookie.shouldNotBeNull().substringAfter("=").substringBefore(";"))
-        signedIn.sessionOf(token).userAgent shouldBe "Safari on an iPad"
+        signedIn.sessionOf(tokenFrom(response)).userAgent shouldBe "Safari on an iPad"
+    }
+
+    @Test
+    fun `keeps an empty user agent when the request sends none`() {
+        // given
+        val link = signedIn.aLiveLink(people.aPerson())
+        val body = """{"token": "${link.token.value}"}"""
+
+        // when
+        val answer =
+            Socket("localhost", port).use { socket ->
+                socket.getOutputStream().write(
+                    (
+                        "POST /identity/sessions HTTP/1.1\r\nHost: localhost\r\n" +
+                            "Content-Type: application/json\r\nContent-Length: ${body.length}\r\n" +
+                            "Connection: close\r\n\r\n$body"
+                    ).toByteArray(),
+                )
+                socket.getInputStream().readAllBytes().decodeToString()
+            }
+
+        // then
+        answer shouldStartWith "HTTP/1.1 204"
+        val token = answer.substringAfter("${SessionCookie.NAME}=").substringBefore(";")
+        signedIn.sessionOf(Token(token)).userAgent shouldBe ""
+    }
+
+    @Test
+    fun `ends the session the browser was signed in with`() {
+        // given
+        val person = people.aPerson()
+        val before = signedIn.signIn(person)
+        val link = signedIn.aLiveLink(person)
+
+        // when
+        val response =
+            client
+                .post()
+                .uri("/identity/sessions")
+                .contentType(MediaType.APPLICATION_JSON)
+                .headers(SessionBuilder.withCookie(before))
+                .body("""{"token": "${link.token.value}"}""")
+                .exchange()
+
+        // then
+        response.expectStatus().isNoContent
+        signedIn.sessionOf(before).endedAt.shouldNotBeNull()
     }
 
     @Test
@@ -85,6 +135,11 @@ class SignInWebTest(
         response.expectStatus().isUnauthorized.expectBody().jsonPath("$.code").isEqualTo(
             "identity.link.invalid",
         )
+    }
+
+    private fun tokenFrom(response: RestTestClient.ResponseSpec): Token {
+        val cookie = response.returnResult().responseHeaders.getFirst(HttpHeaders.SET_COOKIE)
+        return Token(cookie.shouldNotBeNull().substringAfter("=").substringBefore(";"))
     }
 
     private fun signIn(

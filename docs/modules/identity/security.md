@@ -23,7 +23,13 @@ classDiagram
   }
   class SecurityConfig {
     +adminChain(http, hash) SecurityFilterChain
-    +everythingElseChain(http) SecurityFilterChain
+    +everythingElseChain(http, reader, store, cookie, clock) SecurityFilterChain
+  }
+  class SessionCookie {
+    <<configuration>>
+    +opened(token) String
+    +cleared() String
+    +valueOf(request) String?
   }
   ApiKeyFilter ..> ApiKeyHash
   SessionFilter ..> SessionReader : the active session
@@ -68,8 +74,10 @@ classDiagram
   HSTS is sent by Cloudflare, for the domain.
 - Credentials that don't work are refused with a 401, `auth.required`, never treated as anonymous.
 - `SessionFilter` runs after `StrayApiKeyFilter`. It takes the `lume_session` cookie, or else
-  `Authorization: Bearer`; a value that isn't a token's form, or whose session isn't active, is
-  refused with a 401, `auth.required`. When the session's touch is due (`isTouchDue`), it touches it
+  `Authorization: Bearer` (the scheme in any case); a value that isn't a token's form, or whose
+  session isn't active, is refused with a 401, `auth.required`. When the refused token came as the
+  cookie, the answer also clears it, since the browser can't: otherwise a dead cookie would refuse
+  every request, signing in included, until it expired. When the session's touch is due (`isTouchDue`), it touches it
   through `SessionStore`, at most once an hour, and when that recorded the use and the token came as
   the cookie, it sets the cookie again for 30 days; a Bearer request gets no cookie. The touch writes
   to `session`, which belongs to no account, so it's not a command. `SessionCookie`, from

@@ -38,8 +38,9 @@ classDiagram
 - Signing in answers with the `lume_session` cookie: `HttpOnly`, `Secure`, `SameSite=Lax`, on
   `lume.web.cookie-domain` (`.lumeserve.com` in production; host-only when unset, as locally and in the
   end-to-end tests), for 30 days, with `Path=/`. Signing out clears it (`Max-Age=0`). The controller
-  reads the request's `User-Agent` for `SignIn`, empty when it has none. A `token` that isn't a token's
+  reads the request's `User-Agent` for `SignIn`, empty when it has none, and keeps it out of the spec. A `token` that isn't a token's
   form is refused as `identity.link.invalid`, the same as one no link has.
+- Signing in while signed in passes the `PersonActor`'s session as `replacing`, so it ends.
 - Signing out takes the session from the `PersonActor`; with no credentials the request is refused
   with a 401, `auth.required`.
 - Every endpoint answers the signed-in person only; none takes a person's id.

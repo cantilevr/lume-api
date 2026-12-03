@@ -63,7 +63,7 @@ classDiagram
 | `Refused` | 422, with its code |
 | `Invalid` | 422, `request.invalid`, with an entry per field |
 | `Malformed` | 400, with its code: a request the machinery can't act on, such as a change without its `Idempotency-Key` |
-| `Unauthenticated` | 401, with its code: credentials the use case itself finds don't work, such as a sign-in link's token |
+| `Unauthenticated` | 401, with its code: credentials missing (`auth.required`, from `Admission`, for the anonymous actor) or not working, such as a sign-in link's token (`identity.link.invalid`) |
 | `NotFound` | 404 |
 | `NotAllowed` | 403 |
 | `Conflict` | 409 |

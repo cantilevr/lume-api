@@ -61,12 +61,37 @@ class SessionFilterTest(
         }
 
         @Test
-        fun `a token no session has is refused with auth required`() {
+        fun `a bearer token is read whatever the scheme's case`() {
+            // given
+            val token = signedIn.signIn(people.aPerson())
+
+            // when
+            val response = call { it.set(HttpHeaders.AUTHORIZATION, "bearer ${token.value}") }
+
+            // then
+            response.seenActor() shouldBe actorOf(token).toString()
+        }
+
+        @Test
+        fun `a cookie no session has is refused with auth required, and cleared`() {
             // when
             val response = call(SessionBuilder.withCookie(Token.generate()))
 
             // then
             response.refused()
+            val cleared = response.setCookie().shouldNotBeNull()
+            cleared shouldContain "${SessionCookie.NAME}=;"
+            cleared shouldContain "Max-Age=0"
+        }
+
+        @Test
+        fun `a bearer token no session has is refused, and sets no cookie`() {
+            // when
+            val response = call(bearer(Token.generate()))
+
+            // then
+            response.refused()
+            response.setCookie().shouldBeNull()
         }
 
         @Test

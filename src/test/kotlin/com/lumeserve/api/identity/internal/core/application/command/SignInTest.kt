@@ -15,6 +15,7 @@ import com.lumeserve.api.platform.security.AnonymousActor
 import com.lumeserve.api.platform.testing.UseCaseTest
 import com.lumeserve.api.platform.testing.fixtures.TestClock
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -57,6 +58,25 @@ class SignInTest(
             opened.expiresAt shouldBe clock.now() + Duration.ofDays(30)
             opened.token shouldNotBe link.token
             links.findByTokenHash(link.token.hash()).shouldNotBeNull().usedAt shouldBe clock.now()
+        }
+
+        @Test
+        fun `ends the session the browser was signed in with`() {
+            // given
+            val person = people.aPerson()
+            val before = signedIn.signIn(person)
+            val link = signedIn.aLiveLink(person)
+
+            // when
+            val opened =
+                send(
+                    SignIn.Command(link.token, "lume-test", signedIn.sessionOf(before).id),
+                    by = AnonymousActor,
+                )
+
+            // then
+            sessions.active(before.hash()).shouldBeNull()
+            sessions.active(opened.token.hash()).shouldNotBeNull()
         }
 
         @Test
@@ -115,18 +135,26 @@ class SignInTest(
             val held = CountDownLatch(1)
             val release = CountDownLatch(1)
             val holder = AtomicInteger()
-            val pool = Executors.newFixedThreadPool(2)
-            val first = pool.submit { rows.signingInHeld(link.token, held, release, holder) }
-            held.await(WAIT_SECONDS, TimeUnit.SECONDS) shouldBe true
-
-            // when
-            val second = pool.submit<SignIn.OpenedSession> { signIn(link.token) }
-            eventually { rows.waitingBehind(holder.get()) shouldBe 1 }
-            release.countDown()
-            first.get()
             val failure =
-                shouldThrow<ExecutionException> { second.get(WAIT_SECONDS, TimeUnit.SECONDS) }
-            pool.close()
+                Executors.newFixedThreadPool(2).use { pool ->
+                    val first =
+                        pool.submit {
+                            rows.signingInHeld(
+                                link.token,
+                                held,
+                                release,
+                                holder,
+                            )
+                        }
+                    held.await(WAIT_SECONDS, TimeUnit.SECONDS) shouldBe true
+
+                    // when
+                    val second = pool.submit<SignIn.OpenedSession> { signIn(link.token) }
+                    eventually { rows.waitingBehind(holder.get()) shouldBe 1 }
+                    release.countDown()
+                    first.get()
+                    shouldThrow<ExecutionException> { second.get(WAIT_SECONDS, TimeUnit.SECONDS) }
+                }
 
             // then
             (failure.cause as Unauthenticated).code.key shouldBe "identity.link.invalid"

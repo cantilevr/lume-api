@@ -35,7 +35,8 @@ reading the database or a backup signs nobody in.
 - The cookie, `lume_session`, lasts 30 days, refreshed whenever the session is recorded as used, so
   the cookie and the session expire together. A request that sent the token as `Authorization: Bearer`
   gets no cookie.
-- A session ends after 30 days without use, or when its person signs out. The API records when it was
+- A session ends after 30 days without use, when its person signs out, or when the browser holding
+  it signs in again. The API records when it was
   last used, at most once an hour.
 - Removing a member or changing their role takes effect on their next request, since memberships are
   read on every one.
@@ -45,6 +46,7 @@ stateDiagram-v2
   [*] --> Active: signed in
   Active --> Ended: signed out
   Active --> Ended: 30 days without use
+  Active --> Ended: signed in again from its browser
   Ended --> [*]: deleted 30 days later
 ```
 

@@ -98,7 +98,7 @@ classDiagram
   class SessionStore {
     <<Transactional>>
     -Clock clock
-    +signIn(token, userAgent) Opened @OutsideAccount
+    +signIn(token, userAgent, replacing?) Opened @OutsideAccount
     +signOut(session) @OutsideAccount
     +touch(session) Boolean @OutsideAccount
     +deleteEnded() @OutsideAccount
@@ -179,7 +179,8 @@ classDiagram
 - `SessionStore.signIn` finds the link by the token's hash, `use`s it and saves it with the version
   check, without a lock: of two simultaneous sign-ins with one token, the second's update waits for
   the first's row and then matches nothing, and is refused as `identity.link.invalid`, like a used
-  link. It answers `Opened`, the session's new `Token` and when it expires.
+  link. With `replacing`, the session the browser was signed in with, it ends that session too, as
+  `signOut` would. It answers `Opened`, the session's new `Token` and when it expires.
 - `signOut` and `touch` lock the session row (`SessionRepository.lock`) and decide again under it, so
   two requests crossing the hour together, or a touch and a sign-out, wait for each other: the second
   touch finds it's no longer due, and a touch never writes back a session that was ended meanwhile.

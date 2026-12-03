@@ -24,11 +24,13 @@ class SessionStore(
     fun signIn(
         token: Token,
         userAgent: String,
+        replacing: SessionId? = null,
     ): Opened {
         val link = links.findByTokenHash(token.hash()) ?: refuseInvalid()
         val now = clock.instant()
         link.use(now)
         if (!links.update(link)) refuseInvalid()
+        replacing?.let { end(it, now) }
         val sessionToken = Token.generate()
         val session = Session.open(link.person, sessionToken.hash(), userAgent, now)
         sessions.insert(session)
@@ -37,11 +39,7 @@ class SessionStore(
 
     @Transactional
     @OutsideAccount
-    fun signOut(id: SessionId) {
-        val session = sessions.lock(id)?.takeIf { it.endedAt == null } ?: return
-        session.end(clock.instant())
-        check(sessions.update(session)) { "$id changed while it was being ended" }
-    }
+    fun signOut(id: SessionId) = end(id, clock.instant())
 
     @Transactional
     @OutsideAccount
@@ -51,6 +49,15 @@ class SessionStore(
             sessions.lock(id)?.takeIf { it.isActive(now) && it.touch(now) } ?: return false
         check(sessions.update(session)) { "$id changed while it was being touched" }
         return true
+    }
+
+    private fun end(
+        id: SessionId,
+        now: Instant,
+    ) {
+        val session = sessions.lock(id)?.takeIf { it.endedAt == null } ?: return
+        session.end(now)
+        check(sessions.update(session)) { "$id changed while it was being ended" }
     }
 
     private fun refuseInvalid(): Nothing = throw Unauthenticated(IdentityErrors.LINK_INVALID)

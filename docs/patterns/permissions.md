@@ -53,7 +53,8 @@ Roles are values written in code, not rows. The tables themselves are drawn with
 - Every use case implements `UseCase` and declares its `permission`. The compiler refuses one that
   doesn't.
 - The machinery every use case runs in checks the actor's roles before the use case starts, and
-  refuses with a 403.
+  refuses with a 403, or a 401 `auth.required` when the actor is the anonymous one, who sent no
+  credentials.
 - Every use case has a named permission, queries included. What a caller with no credentials may do
   is the Anonymous actor's permissions, the open permissions, listed in code by each module. A
   signed-in person holds them too.

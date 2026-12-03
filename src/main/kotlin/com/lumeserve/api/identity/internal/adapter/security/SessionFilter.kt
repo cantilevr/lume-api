@@ -35,6 +35,7 @@ class SessionFilter(
         val token = Token.parse(sent)
         val session = token?.let { reader.active(it.hash()) }
         if (token == null || session == null) {
+            if (fromCookie != null) response.addHeader(HttpHeaders.SET_COOKIE, cookie.cleared())
             ApiKeyFilter.refuse(request, response, json)
             return
         }
@@ -52,8 +53,8 @@ class SessionFilter(
     private fun bearerOf(request: HttpServletRequest): String? =
         request
             .getHeader(HttpHeaders.AUTHORIZATION)
-            ?.takeIf { it.startsWith(BEARER) }
-            ?.removePrefix(BEARER)
+            ?.takeIf { it.startsWith(BEARER, ignoreCase = true) }
+            ?.substring(BEARER.length)
 
     private companion object {
         const val BEARER = "Bearer "

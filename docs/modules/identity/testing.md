@@ -32,6 +32,7 @@ classDiagram
   SessionBuilder ..> PersonBuilder : aRequestedLink
   SessionBuilder ..> IdentityApi : issueLink
   SessionBuilder ..> SessionStore : signIn, for the session's token
+  SessionBuilder ..> SessionRepository : sessionOf
 ```
 
 - `aPerson()` takes every argument with a default: a random email and name, `pt`.
@@ -47,7 +48,7 @@ classDiagram
   never read the session. A test that needs a real one, such as signing out, uses `SessionBuilder`.
 - `IdentityFixtures` imports them with the fixtures `identity`'s own tests use: `InCommand` runs work
   inside a call, and in an account inside a fixture command, as `account`'s invite would call the
-  front door; `LinkRows` reads a link's stored hash, marks a link used until signing in does, holds
+  front door; `LinkRows` reads a link's stored hash, marks a link used directly, for the front door's tests, holds
   an issue's transaction open for the test of an invite waiting on it, holds a sign-in request's
   transaction open (`requestingHeld`) for the tests of an invite or a second request waiting on it,
   and counts the sessions waiting behind it; `RequestedLinks` keeps every `SignInLinkRequested` whose
@@ -58,13 +59,14 @@ classDiagram
   only what the modules declare.
 - `SessionBuilder.signedIn(person)` signs in the real way (a requested link, issued through
   `IdentityApi.issueLink`, then `SessionStore.signIn`) and answers a `Consumer<HttpHeaders>` that sets
-  the `lume_session` cookie, for `RestTestClient`: `.headers(sessions.signedIn(owner))`. `signIn(person)`
+  the `lume_session` cookie, for `RestTestClient`: `.headers(signedIn.signedIn(owner))`. `signIn(person)`
   answers the session's token instead, for a test that sends it itself, as the cookie (`withCookie`) or
   as `Authorization: Bearer`. `aLiveLink(person, purpose)` is an issued link and its token, for signing
   in through the use case; `issueAgain(link)` issues it again, leaving the old token with no link;
   `sessionOf(token)` reads the session back.
 - `LinkRows.signingInHeld` holds a sign-in's transaction open, for the test of two simultaneous
-  sign-ins with one token.
+  sign-ins with one token; `signingOutHeld` and `touchingHeld` hold a sign-out's or a touch's, for
+  the tests of a touch and a sign-out, or two touches, waiting on each other.
 - `AdminKey` holds the fixed test admin key, `lume-test-admin-key`, its header, and its hash, which
   the test configuration sets as `lume.admin.api-key-hash`. `AdminCallController` answers the call it sees
   at `/admin/fixture/call`, for the admin chain's tests.

@@ -16,6 +16,7 @@ import com.lumeserve.api.platform.web.Refuses
 import com.lumeserve.api.platform.web.Sends
 import com.lumeserve.api.shared.Email
 import com.lumeserve.api.shared.SharedErrors
+import io.swagger.v3.oas.annotations.Parameter
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
@@ -56,11 +57,14 @@ class IdentityController(
     @Refuses(IdentityErrors.LINK_INVALID)
     fun signIn(
         @RequestBody request: SignInRequest,
-        @RequestHeader(HttpHeaders.USER_AGENT, required = false) userAgent: String?,
+        @Parameter(hidden = true)
+        @RequestHeader(HttpHeaders.USER_AGENT, required = false)
+        userAgent: String?,
         response: HttpServletResponse,
     ) {
         val token = Token.parse(request.token) ?: throw Unauthenticated(IdentityErrors.LINK_INVALID)
-        val opened = dispatcher.send(SignIn.Command(token, userAgent.orEmpty()))
+        val replacing = (CurrentCall.get().actor as? PersonActor)?.session
+        val opened = dispatcher.send(SignIn.Command(token, userAgent.orEmpty(), replacing))
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.opened(opened.token))
     }
 

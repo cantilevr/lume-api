@@ -108,14 +108,6 @@
     "/identity/sessions" : {
       "post" : {
         "operationId" : "signIn",
-        "parameters" : [ {
-          "in" : "header",
-          "name" : "User-Agent",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
