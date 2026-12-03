@@ -69,8 +69,11 @@ classDiagram
   | Exposed response headers | `Lume-Trace-Id`, `Retry-After` |
   | Preflight cached | 10 minutes |
 
-  A request, or a preflight, from any other origin is refused with Spring's own 403, whose body isn't
-  a problem details response: a browser doesn't let the page read it.
+  A request, or a preflight, from any other origin, or a preflight for a method outside the table, or
+  sending only headers outside it, is refused with Spring's own 403, whose body isn't a problem
+  details response: a browser doesn't let the page read it. A preflight sending some headers outside
+  the table is answered with only the table's, so the browser doesn't send the request. The
+  management port runs the everything-else chain too; its probes and scrapes send no `Origin`.
 
   | Header | Value |
   |---|---|

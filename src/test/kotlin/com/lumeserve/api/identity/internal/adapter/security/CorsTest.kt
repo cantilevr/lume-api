@@ -4,12 +4,15 @@ import com.lumeserve.api.identity.testing.AdminCallController
 import com.lumeserve.api.identity.testing.IdentityFixtures
 import com.lumeserve.api.identity.testing.PersonBuilder
 import com.lumeserve.api.identity.testing.SessionBuilder
+import com.lumeserve.api.platform.observability.TraceIdFilter
+import com.lumeserve.api.platform.security.PersonActor
 import com.lumeserve.api.platform.testing.WebTest
 import com.lumeserve.api.platform.testing.fixtures.CallController
 import com.lumeserve.api.platform.testing.fixtures.CallSeen
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -46,7 +49,7 @@ class CorsTest(
                 .expectHeader()
                 .valueEquals(HttpHeaders.ACCESS_CONTROL_MAX_AGE, "600")
                 .expectHeader()
-                .value(HttpHeaders.ACCESS_CONTROL_ALLOW_METHODS) { it shouldContain method }
+                .valueEquals(HttpHeaders.ACCESS_CONTROL_ALLOW_METHODS, "GET,POST,PUT,PATCH,DELETE")
                 .expectHeader()
                 .value(HttpHeaders.ACCESS_CONTROL_ALLOW_HEADERS) {
                     it.lowercase() shouldContain "content-type"
@@ -76,7 +79,7 @@ class CorsTest(
                 .valueEquals(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS, "true")
                 .expectHeader()
                 .value(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS) {
-                    it shouldContain "Lume-Trace-Id"
+                    it shouldContain TraceIdFilter.HEADER
                     it shouldContain HttpHeaders.RETRY_AFTER
                 }
             val seen =
@@ -85,7 +88,42 @@ class CorsTest(
                     .returnResult()
                     .responseBody
                     .shouldNotBeNull()
-            seen.actor shouldContain "PersonActor"
+            val session = signedIn.sessionOf(token)
+            seen.actor shouldBe PersonActor(session.person, session.id).toString()
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = ["OPTIONS", "TRACE", "HEAD"])
+        fun `a preflight for any other method is refused`(method: String) {
+            // when
+            val response = preflight(PATH, CONSOLE, method)
+
+            // then
+            response.refusedCors()
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = ["x-api-key", "lume-occurred-at", "authorization"])
+        fun `a preflight sending any other header isn't allowed it`(header: String) {
+            // when
+            val response = preflight(PATH, CONSOLE, "POST", "content-type, $header")
+
+            // then
+            response
+                .expectHeader()
+                .value(HttpHeaders.ACCESS_CONTROL_ALLOW_HEADERS) {
+                    it.lowercase() shouldNotContain
+                        header
+                }
+        }
+
+        @Test
+        fun `a preflight sending only other headers is refused`() {
+            // when
+            val response = preflight(PATH, CONSOLE, "POST", "x-api-key")
+
+            // then
+            response.refusedCors()
         }
 
         @Test
@@ -128,13 +166,14 @@ class CorsTest(
         path: String,
         origin: String,
         method: String,
+        headers: String = "content-type, idempotency-key",
     ): RestTestClient.ResponseSpec =
         client
             .options()
             .uri(path)
             .header(HttpHeaders.ORIGIN, origin)
             .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, method)
-            .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "content-type, idempotency-key")
+            .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, headers)
             .exchange()
 
     private fun RestTestClient.ResponseSpec.refusedCors() {

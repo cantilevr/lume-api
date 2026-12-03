@@ -53,6 +53,21 @@ class SecurityHeadersTest(
     }
 
     @Test
+    fun `a refusal from another origin carries them`() {
+        // when
+        val response =
+            client
+                .get()
+                .uri(PATH)
+                .header(HttpHeaders.ORIGIN, "https://elsewhere.test")
+                .exchange()
+
+        // then
+        response.expectStatus().isEqualTo(HttpStatus.FORBIDDEN)
+        response.carriesTheSecurityHeaders()
+    }
+
+    @Test
     fun `admin's answers and refusals carry them`() {
         // when
         val answered =

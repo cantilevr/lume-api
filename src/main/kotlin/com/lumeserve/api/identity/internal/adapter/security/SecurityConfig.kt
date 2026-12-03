@@ -2,6 +2,7 @@ package com.lumeserve.api.identity.internal.adapter.security
 
 import com.lumeserve.api.identity.internal.core.application.service.SessionReader
 import com.lumeserve.api.identity.internal.core.application.service.SessionStore
+import com.lumeserve.api.platform.observability.TraceIdFilter
 import com.lumeserve.api.platform.security.AdminCalls
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
@@ -83,7 +84,7 @@ class SecurityConfig(
                 allowCredentials = true
                 allowedMethods = METHODS.map { it.name() }
                 allowedHeaders = listOf(HttpHeaders.CONTENT_TYPE, IDEMPOTENCY_KEY)
-                exposedHeaders = listOf(TRACE_ID, HttpHeaders.RETRY_AFTER)
+                exposedHeaders = listOf(TraceIdFilter.HEADER, HttpHeaders.RETRY_AFTER)
                 maxAge = PREFLIGHT_CACHED.seconds
             }
         return UrlBasedCorsConfigurationSource().apply { registerCorsConfiguration("/**", config) }
@@ -93,7 +94,6 @@ class SecurityConfig(
         const val ADMIN = 1
         const val EVERYTHING_ELSE = 2
         const val IDEMPOTENCY_KEY = "Idempotency-Key"
-        const val TRACE_ID = "Lume-Trace-Id"
         const val CONTENT_SECURITY_POLICY = "default-src 'none'; frame-ancestors 'none'"
         val METHODS =
             listOf(
