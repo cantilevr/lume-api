@@ -1,6 +1,5 @@
 package com.lumeserve.api.platform.command
 
-import com.lumeserve.api.platform.error.Conflict
 import com.lumeserve.api.platform.error.Refused
 import com.lumeserve.api.platform.security.CurrentCall
 import com.lumeserve.api.platform.security.PersonActor
@@ -115,7 +114,6 @@ class CommandLogTest(
 
         // then
         refusalCode(result) shouldBe "command.in_progress"
-        (result.exceptionOrNull() as Conflict).retryAfter shouldBe Duration.ofSeconds(1)
     }
 
     @Test

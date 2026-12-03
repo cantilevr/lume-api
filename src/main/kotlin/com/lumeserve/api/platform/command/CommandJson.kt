@@ -18,7 +18,6 @@ import tools.jackson.databind.MapperFeature
 import tools.jackson.databind.SerializationFeature
 import tools.jackson.databind.json.JsonMapper
 import java.security.MessageDigest
-import java.time.Duration
 
 @Component
 class CommandJson(
@@ -66,7 +65,6 @@ class CommandJson(
         val code: String,
         val params: Map<String, Any?> = emptyMap(),
         val errors: List<StoredFieldError> = emptyList(),
-        val retryAfterMillis: Long? = null,
     ) {
         fun refusal(): Refusal =
             when (kind) {
@@ -93,7 +91,7 @@ class CommandJson(
                 }
 
                 "conflict" -> {
-                    Conflict(code, params, retryAfterMillis?.let(Duration::ofMillis))
+                    Conflict(code, params)
                 }
 
                 else -> {
@@ -137,12 +135,7 @@ class CommandJson(
                     }
 
                     is Conflict -> {
-                        StoredRefusal(
-                            "conflict",
-                            code,
-                            refusal.params,
-                            retryAfterMillis = refusal.retryAfter?.toMillis(),
-                        )
+                        StoredRefusal("conflict", code, refusal.params)
                     }
 
                     is TryLater -> {

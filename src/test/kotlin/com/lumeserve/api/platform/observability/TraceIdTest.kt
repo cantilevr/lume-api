@@ -67,16 +67,6 @@ class TraceIdTest(
     }
 
     @Test
-    fun `a 503's body shows it too`() {
-        // when
-        val response = http.get("/fixture/busy")
-
-        // then
-        response.statusCode() shouldBe 503
-        json.readTree(response.body()).text("traceId") shouldBe traceIdOf(response)
-    }
-
-    @Test
     fun `a refusal's body has no trace id`() {
         // when
         val response = http.post("/fixture/things", "{not json")

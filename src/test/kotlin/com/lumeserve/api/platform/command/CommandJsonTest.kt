@@ -76,7 +76,7 @@ class CommandJsonTest(
                 Malformed("fixture.widget.malformed", mapOf("header" to "x")),
                 NotFound("fixture.widget.missing", mapOf("id" to "w")),
                 NotAllowed("fixture.widget.denied", mapOf("who" to "p")),
-                Conflict("fixture.widget.taken", mapOf("by" to "q"), Duration.ofSeconds(3)),
+                Conflict("fixture.widget.taken", mapOf("by" to "q")),
             )
 
         // when
@@ -89,7 +89,6 @@ class CommandJsonTest(
             again.params shouldBe first.params
         }
         (replayed[1] as Invalid).errors shouldBe (refusals[1] as Invalid).errors
-        (replayed[5] as Conflict).retryAfter shouldBe Duration.ofSeconds(3)
     }
 
     @Test

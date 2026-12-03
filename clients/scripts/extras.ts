@@ -1,17 +1,31 @@
 import { readFileSync, writeFileSync } from "node:fs";
 
+type Schema = {
+  $ref?: string;
+  type?: string | string[];
+  properties?: Record<string, Schema>;
+  items?: Schema;
+  oneOf?: Schema[];
+  anyOf?: Schema[];
+};
+
 type Operation = {
   operationId: string;
   security?: Record<string, string[]>[];
+  requestBody?: { content?: Record<string, { schema?: Schema }> };
   responses: Record<string, { content?: Record<string, { schema?: unknown }> }>;
 };
 
-type Spec = { paths: Record<string, Record<string, Operation>> };
+type Spec = {
+  paths: Record<string, Record<string, Operation>>;
+  components?: { schemas?: Record<string, Schema> };
+};
 
 type Extras = {
   permissionOf: Record<string, string>;
   refusalsOf: Record<string, string[]>;
   refusalCodes: string[];
+  fieldsOf: Record<string, Record<string, string>>;
 };
 
 const clients = {
@@ -28,7 +42,34 @@ function extrasOf(spec: Spec): Extras {
     operations.map((operation) => [operation.operationId, refusalsIn(operation)]),
   );
   const refusalCodes = [...new Set(Object.values(refusalsOf).flat())].sort();
-  return { permissionOf, refusalsOf, refusalCodes };
+  const fieldsOf = Object.fromEntries(
+    operations.flatMap((operation) => {
+      const body = operation.requestBody?.content?.["application/json"]?.schema;
+      if (!body) return [];
+      const name = `${operation.operationId[0]!.toUpperCase()}${operation.operationId.slice(1)}Body`;
+      return [[name, Object.fromEntries(valueTypesIn(body, "", spec))]];
+    }),
+  );
+  return { permissionOf, refusalsOf, refusalCodes, fieldsOf };
+}
+
+function valueTypesIn(schema: Schema, path: string, spec: Spec): [string, string][] {
+  if (schema.$ref) {
+    const name = schema.$ref.replace("#/components/schemas/", "");
+    const target = spec.components?.schemas?.[name];
+    if (!target) throw new Error(`${schema.$ref} isn't in the spec`);
+    return isObject(target) ? valueTypesIn(target, path, spec) : [[path, name]];
+  }
+  const options = [...(schema.oneOf ?? []), ...(schema.anyOf ?? [])];
+  if (options.length) return options.flatMap((option) => valueTypesIn(option, path, spec));
+  if (schema.items) return valueTypesIn(schema.items, `${path}[]`, spec);
+  return Object.entries(schema.properties ?? {}).flatMap(([field, property]) =>
+    valueTypesIn(property, path ? `${path}.${field}` : field, spec),
+  );
+}
+
+function isObject(schema: Schema): boolean {
+  return schema.type === "object" || schema.properties !== undefined;
 }
 
 function permissionIn(operation: Operation): string {
@@ -49,7 +90,7 @@ function refusalsIn(operation: Operation): string[] {
   return codes;
 }
 
-function render({ permissionOf, refusalsOf, refusalCodes }: Extras): string {
+function render({ permissionOf, refusalsOf, refusalCodes, fieldsOf }: Extras): string {
   const json = (value: unknown) => JSON.stringify(value, null, 2);
   return `import type { Permission } from './api.ts'
 
@@ -58,6 +99,8 @@ export const permissionOf = ${json(permissionOf)} as const satisfies Record<stri
 export const refusalsOf = ${json(refusalsOf)} as const
 
 export const refusalCodes = ${json(refusalCodes)} as const
+
+export const fieldsOf: Record<string, Record<string, string>> = ${json(fieldsOf)}
 
 export type RefusalCode = ${refusalCodes.length ? refusalCodes.map((code) => `'${code}'`).join(" | ") : "never"}
 `;

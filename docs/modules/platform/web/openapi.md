@@ -76,12 +76,13 @@ springdoc generates the spec from the controllers, and the typed clients are gen
 Orval: the types, one function per endpoint, named after its operation id, such as
 `inviteOwner(body)`, and a Zod schema per request, from the spec's rules, so an app checks a field
 before sending it and shows the code the API would, worked out as above. The API stays the authority.
-Every generated call goes through one hand-written function, the mutator, kept in `lume-api` beside
-Orval's configuration and shared by both packages.
+Every generated call goes through one hand-written function, the mutator, kept in `clients/mutator/`
+beside Orval's configuration and shared by both packages.
 
 - Both live in one pnpm workspace, `clients/`: `orval.config.ts` and `scripts/extras.ts` at its root,
-  a directory per package, `api-client/` and `admin-client/`. What's generated goes in each package's
-  `src/generated/`, which isn't committed; `src/index.ts` exports it all. `pnpm --dir clients check`
+  a directory per package, `api-client/` and `admin-client/`, and the mutator's, `mutator/`. What's generated goes in each package's
+  `src/generated/`, which isn't committed; `src/index.ts` exports it all, with the mutator's
+  `configure`, `LumeApiError`, `isRefusal` and `codeOf`. `pnpm --dir clients check`
   generates, then checks the format and types and runs the tests; CI runs it on every pull request.
 - `@cantilevr/lume-api-client` is generated in Orval's `react-query` mode, so beside the functions it
   has the hooks, query options and query keys the apps read through (`@tanstack/react-query` is a peer
@@ -93,28 +94,46 @@ Orval's configuration and shared by both packages.
   `<Operation>Params` is the query's type in the client but the path's schema in the Zod output.
 - The hooks and keys keep Orval's names: `useChangeAccountDetails` is the generated mutation hook,
   `getGetAccountQueryKey` the key for operation `getAccount`.
+- A call answers its response's data itself, not Orval's `{ data, status, headers }`
+  (`includeHttpResponseReturnType: false`), since every answer but a 2xx throws. Failures are thrown,
+  not returned as results, as TanStack Query expects.
 
 | The mutator | Does |
 |---|---|
+| Setup | An app calls `configure({ baseUrl, headers, retries, timeoutMs })` once, at startup: Console with `VITE_API_URL`, `lume-cli` with its address and its API key header. A setting left out, or given as `undefined`, keeps its default |
 | Credentials | Every request is sent with `credentials: 'include'`, so the session cookie crosses to the API's origin |
-| `Idempotency-Key` | Made, a UUIDv7, for every request that changes something, and reused on that request's retries |
-| Retries | As below, with the contract's defaults; an app can change the attempts and the timeout |
-| Failures | Throws `LumeApiError`: `status`, `code`, `params`, `fields` (each with its field, code and params) and `traceId`, from the problem response and `Lume-Trace-Id` |
-| No answer | After the retries, a network error or a timeout throws `LumeApiError` too, with `status` and `traceId` null, the code `client.api.unreachable`, and the original error as its `cause` |
+| `Idempotency-Key` | Made, a UUIDv7, for every request that changes something (any method but `GET` and `HEAD`), and reused on that request's retries |
+| Retries | As below; an app can change the retries and the timeout |
+| Failures | Throws `LumeApiError`, which the hooks also type their errors as (Orval's `ErrorType`): `status`, `code`, `params`, `fields` (each with its field, code and params) and `traceId`, from the problem response and `Lume-Trace-Id` |
+| No answer | After the retries, a network error, a timeout, or a 502, 503 or 504 throws `LumeApiError` too, with the code `client.api.unreachable`, the status when there was one, and the original error as its `cause` |
+| An answer that isn't a problem | Any other failure that isn't `application/problem+json`, or a 2xx whose body isn't JSON, throws `LumeApiError` with the code `client.api.unexpected` and its status, without retrying. A body the client doesn't read is cancelled, so it doesn't hold the connection |
+| Cancelled | A call its caller cancels, through its `signal`, even while its answer is still being read, stops at once, and the cancellation is rethrown as it is, so TanStack Query sees a cancellation |
 
 | The API answers | The client |
 |---|---|
-| No answer, or 503 | Retries, with the same key |
-| 429, or 409 `command.in_progress` | Waits for `Retry-After`, then retries |
-| 409 `account.invite.in_progress` | Retries |
+| No answer, or 502, 503, 504 | Retries, with the same key |
+| 409 `command.in_progress` or `account.invite.in_progress` | Retries, with the same key |
+| 429 | Doesn't retry: the app shows it, from `params.retryAfter` |
 | Anything else | Doesn't retry |
 
-- A call can turn the retries off for itself, `retry: false`, when it must see the answer itself, such
-  as a 429 it shows as a countdown.
-- By default, at most 3 retries, 4 attempts in all, waiting 1, 2 then 4 seconds unless `Retry-After` says otherwise; each
-  request times out after 30 seconds.
-- `codeOf(issue)` turns a Zod schema's failure into its lume code, by the table above, so an app shows
-  the same sentence before sending as after. A required field sent empty gives `<schema>.required`.
+- The client alone decides when to retry: it ignores `Retry-After`, which the API sends only with a
+  429.
+- By default, at most 4 retries, 5 attempts in all, waiting 250 ms, 1, 2 then 4 seconds, each wait a
+  random time between half and all of it, so clients that failed together don't retry together.
+  Each attempt times out after 30 seconds; the call as a whole has no limit.
+- A call can turn the retries off for itself, `retry: false`, when it must see a failure at once.
+- `codeOf(issue, schema)` turns a Zod schema's failure into its lume code, by the table above, so an
+  app shows the same sentence before sending as after. A Zod issue names the field but not its value
+  type, so `codeOf` looks the field up in `fieldsOf`, by the schema: `codeOf(issue,
+  schemas.InviteOwnerBody)` for `person.name` gives `identity.person.name.too_long`. A required field
+  left out, or sent empty, gives `<schema>.required`; a field with no value type,
+  `request.field.malformed`. An app parses with Zod's `reportInput: true`, since only an issue that
+  carries its input tells an empty email from an invalid one, and trims text before checking it,
+  since Zod's `min(1)` takes a value of spaces the API refuses as `<schema>.required`.
+- `codeOf` reads fields at the top of a request, or in an object that's always sent. Zod reports a
+  nullable object's fields as one failure on the object (`account`, not `account.name`), so
+  `codeOf` gives only the first of them, and a form would show it on the object: a form never sends
+  a nullable object.
 - Codes the client makes itself start with `client.`, so they never clash with the API's.
 - `isRefusal(error, code)` tells whether an error is that refusal, with the code checked against the
   spec's codes and the client's own, so an app can treat one refusal on its own:
@@ -134,7 +153,11 @@ Orval's configuration and shared by both packages.
   - `refusalsOf`, each operation's refusal codes by operation id, from its `default` response:
     `refusalsOf.inviteOwner`.
   - `refusalCodes`, every code in the spec once, sorted, and its type `RefusalCode`.
+  - `fieldsOf`, for each request schema, the value type of each field that has one, by its path,
+    `[]` standing for an array's index: `fieldsOf.InviteOwnerBody["person.name"]` is
+    `identity.person.name`.
 - A test reads each client's exports back against its spec file: a function per operation, a Zod
-  schema per request, `Permission`, `permissionOf`, `refusalsOf` and `refusalCodes`.
+  schema per request, `Permission`, `permissionOf`, `refusalsOf`, `refusalCodes` and `fieldsOf`.
+  The mutator's tests run it against a stubbed `fetch`, with fake timers.
 - What the client doesn't do: each app has its own sentence for each code, and shows a failure its
   own way.

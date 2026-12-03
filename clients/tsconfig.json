@@ -13,5 +13,12 @@
     "noUnusedParameters": true,
     "types": ["node"]
   },
-  "include": ["scripts", "test", "orval.config.ts", "api-client/src", "admin-client/src"]
+  "include": [
+    "scripts",
+    "test",
+    "orval.config.ts",
+    "api-client/src",
+    "admin-client/src",
+    "mutator/src"
+  ]
 }

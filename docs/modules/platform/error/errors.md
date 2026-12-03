@@ -17,9 +17,7 @@ classDiagram
   class Malformed
   class NotFound
   class NotAllowed
-  class Conflict {
-    +Duration? retryAfter
-  }
+  class Conflict
   class TryLater {
     +Duration retryAfter
   }
@@ -65,8 +63,8 @@ classDiagram
 | `Malformed` | 400, with its code: a request the machinery can't act on, such as a change without its `Idempotency-Key` |
 | `NotFound` | 404 |
 | `NotAllowed` | 403 |
-| `Conflict` | 409, with `Retry-After` when it carries a retry time |
-| `TryLater` | 503 for `server.unavailable`, 429 for any other code, with `Retry-After` |
+| `Conflict` | 409 |
+| `TryLater` | 429, with `Retry-After` |
 
 - Refusals are exceptions, so a refused command's transaction rolls back by itself.
 - A code is a `const val` string, such as `const val NAME_TOO_LONG = "account.name.too_long"`, so a
@@ -80,7 +78,8 @@ classDiagram
   `Invalid` with all of them.
 - `ProblemHandler` turns a `Refusal` into a problem details response, built by `Problems`: `status`,
   `title`, `code` and `params`, and `errors` when there are fields. `type` is left out, which RFC 9457
-  reads as `about:blank`. `Retry-After` is in whole seconds, rounded up.
+  reads as `about:blank`. `Retry-After` is sent only with a 429, in whole seconds, rounded up: the
+  client decides when to retry anything else (see `web/openapi.md`).
 - A failure outside Spring MVC, in a filter, never reaches `ProblemHandler`: `RequestBoundary`
   catches it, logs it and answers the same 500, through `Problems.answer`, which `CallFilter` uses
   for its own refusals too.
@@ -118,7 +117,7 @@ Declared in `PlatformErrors`, with no prefix. Every endpoint can answer with the
 | 404 | `request.route_unknown` | No such path |
 | 405 | `request.method_not_allowed` | The path exists, but not with that method |
 | 409 | `conflict.stale` | The version moved on |
-| 409 | `command.in_progress` | The same command is still running, with `Retry-After` |
+| 409 | `command.in_progress` | The same command is still running |
 | 409 | `command.already_done` | Done, but its result was lost, or no longer reads |
 | 415 | `request.unsupported_type` | A body that isn't JSON |
 | 422 | `request.invalid` | Field errors |
@@ -126,6 +125,6 @@ Declared in `PlatformErrors`, with no prefix. Every endpoint can answer with the
 | In `errors` | `request.field.unknown` | A field the API doesn't know, in a 422 |
 | 422 | `command.id_reused` | The same key with a different request |
 | 500 | `server.error` | Anything unexpected, logged, with no detail sent |
-| 503 | `server.unavailable` | Starting or stopping, with `Retry-After` |
 
-409 is for the state of what a request targets, 429 for the client's own rate, 503 for the server's.
+409 is for the state of what a request targets, 429 for the client's own rate. The API never
+answers 503 itself: a 502, 503 or 504 comes from the proxy in front of it.

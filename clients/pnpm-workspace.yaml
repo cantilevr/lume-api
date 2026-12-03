@@ -1,5 +1,6 @@
 packages:
   - api-client
   - admin-client
+  - mutator
 allowBuilds:
   esbuild: false

@@ -74,40 +74,19 @@ class ProblemHandlerTest(
     }
 
     @Test
-    fun `Conflict answers 409, with Retry-After in whole seconds when it carries a time`() {
-        val problem =
-            handler.refusal(
-                Conflict(PlatformErrors.COMMAND_IN_PROGRESS, retryAfter = Duration.ofMillis(1500)),
-            )
+    fun `Conflict answers 409, without Retry-After`() {
+        val problem = handler.refusal(Conflict(PlatformErrors.COMMAND_IN_PROGRESS))
 
         problem.statusCode.value() shouldBe 409
-        problem.headers.getFirst("Retry-After") shouldBe "2"
-    }
-
-    @Test
-    fun `Conflict without a time sends no Retry-After`() {
-        val problem = handler.refusal(Conflict(PlatformErrors.CONFLICT_STALE))
-
         problem.headers.getFirst("Retry-After").shouldBeNull()
     }
 
     @Test
-    fun `TryLater answers 429 with Retry-After`() {
-        val problem = handler.refusal(TryLater("fixture.link.too_soon", Duration.ofSeconds(60)))
+    fun `TryLater answers 429, with Retry-After in whole seconds`() {
+        val problem = handler.refusal(TryLater("fixture.link.too_soon", Duration.ofMillis(59_500)))
 
         problem.statusCode.value() shouldBe 429
         problem.headers.getFirst("Retry-After") shouldBe "60"
-    }
-
-    @Test
-    fun `TryLater for server unavailable answers 503 with Retry-After`() {
-        val problem =
-            handler.refusal(
-                TryLater(PlatformErrors.SERVER_UNAVAILABLE, Duration.ofSeconds(5)),
-            )
-
-        problem.statusCode.value() shouldBe 503
-        problem.headers.getFirst("Retry-After") shouldBe "5"
     }
 
     @Test

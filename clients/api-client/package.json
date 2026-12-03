@@ -6,5 +6,8 @@
   "peerDependencies": {
     "@tanstack/react-query": "^5.108.4",
     "zod": "^4.6.7"
+  },
+  "dependencies": {
+    "@cantilevr/lume-api-mutator": "workspace:*"
   }
 }

@@ -5,5 +5,8 @@
   "exports": "./src/index.ts",
   "peerDependencies": {
     "zod": "^4.6.7"
+  },
+  "dependencies": {
+    "@cantilevr/lume-api-mutator": "workspace:*"
   }
 }

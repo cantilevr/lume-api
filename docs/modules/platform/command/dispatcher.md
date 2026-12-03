@@ -96,7 +96,7 @@ classDiagram
 - Before claiming, `CommandClaims` hashes the command as built (its value types applied), written as
   JSON with its fields in alphabetical order, with its name, using SHA-256.
 - `CommandClaims` answers from the claim (see `command-log.md`): `New` runs the use case; `Running` is a 409
-  `command.in_progress` with `Retry-After: 1`; `Written` a 409 `command.already_done`; `Reused` a 422
+  `command.in_progress`; `Written` a 409 `command.already_done`; `Reused` a 422
   `command.id_reused`; `Done` the stored answer.
 - It binds a `RunningCommand` only around the use case's `execute`, so its writing transaction marks the row (see
   `command-log.md`). When the use case returns, or refuses, `CommandClaims` stores the answer with `finish`. When

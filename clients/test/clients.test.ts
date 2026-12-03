@@ -80,16 +80,34 @@ describe.each([
   it("lists every refusal code in the spec once", () => {
     expect(client.refusalCodes).toEqual([...new Set(operations.flatMap(codesOf))].sort());
   });
+
+  it("gives each request body's fields their value types", () => {
+    expect(Object.keys(client.fieldsOf as object).sort()).toEqual(
+      operations
+        .filter((each) => each.requestBody)
+        .map((each) => `${capitalized(each.operationId)}Body`)
+        .sort(),
+    );
+  });
 });
 
 describe("The admin client's inviteOwner", () => {
+  it("knows the value type of each of its fields", () => {
+    expect(admin.fieldsOf.InviteOwnerBody).toEqual({
+      "account.name": "account.name",
+      "person.email": "email",
+      "person.language": "language",
+      "person.name": "identity.person.name",
+    });
+  });
+
   it("names the permission to invite an owner", () => {
     expect(admin.permissionOf.inviteOwner).toBe("account:owners:invite");
   });
 
   it("can be refused with its own codes and the machinery's", () => {
     expect(admin.refusalsOf.inviteOwner).toEqual(
-      expect.arrayContaining(["account.invite.in_progress", "email.invalid", "server.unavailable"]),
+      expect.arrayContaining(["account.invite.in_progress", "email.invalid", "server.error"]),
     );
   });
 

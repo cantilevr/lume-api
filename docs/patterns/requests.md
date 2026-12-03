@@ -71,7 +71,8 @@ on an open stream, costs almost nothing while it does.
   | 404 | Not found |
   | 409 | A conflict: changed since it was read, or the command is still running or already done. The `code` says which |
   | 422 | Refused: the `code`, or the `errors` per field |
-  | 429, 503 | Try again later, after `Retry-After` |
+  | 429 | Too soon: try again after `Retry-After` |
+  | 502, 503, 504 | The proxy in front of the API had no answer from it; the client retries |
 
 - The rules about input live in the domain only. The web adapter builds every value type from the
   request, collects every refusal, and answers with all of them.

@@ -11,7 +11,6 @@ import com.lumeserve.api.platform.observability.CallAttributes
 import com.lumeserve.api.shared.InvalidValue
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.http.HttpStatus
-import org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE
 import org.springframework.http.HttpStatus.TOO_MANY_REQUESTS
 import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.web.HttpMediaTypeNotSupportedException
@@ -108,17 +107,12 @@ class ProblemHandler {
             }
 
             is Conflict -> {
-                Problems.of(
-                    HttpStatus.CONFLICT,
-                    refusal.code,
-                    refusal.params,
-                    refusal.retryAfter,
-                )
+                Problems.of(HttpStatus.CONFLICT, refusal.code, refusal.params)
             }
 
             is TryLater -> {
                 Problems.of(
-                    if (refusal.isServerSide) SERVICE_UNAVAILABLE else TOO_MANY_REQUESTS,
+                    TOO_MANY_REQUESTS,
                     refusal.code,
                     refusal.params,
                     refusal.retryAfter,

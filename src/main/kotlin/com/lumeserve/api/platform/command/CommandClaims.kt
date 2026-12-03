@@ -11,7 +11,6 @@ import com.lumeserve.api.platform.security.SystemActor
 import com.lumeserve.api.shared.AccountId
 import org.springframework.stereotype.Component
 import java.time.Clock
-import java.time.Duration
 
 @Component
 class CommandClaims(
@@ -33,7 +32,7 @@ class CommandClaims(
             }
 
             Claim.Running -> {
-                throw Conflict(PlatformErrors.COMMAND_IN_PROGRESS, retryAfter = RETRY)
+                throw Conflict(PlatformErrors.COMMAND_IN_PROGRESS)
             }
 
             Claim.Written -> {
@@ -78,9 +77,5 @@ class CommandClaims(
             } else {
                 throw Malformed(PlatformErrors.IDEMPOTENCY_KEY_MISSING)
             }
-    }
-
-    private companion object {
-        val RETRY: Duration = Duration.ofSeconds(1)
     }
 }
