@@ -65,7 +65,7 @@ class IdentityController(
         val token = Token.parse(request.token) ?: throw Unauthenticated(IdentityErrors.LINK_INVALID)
         val replacing = (CurrentCall.get().actor as? PersonActor)?.session
         val opened = dispatcher.send(SignIn.Command(token, userAgent.orEmpty(), replacing))
-        response.addHeader(HttpHeaders.SET_COOKIE, cookie.opened(opened.token))
+        response.setHeader(HttpHeaders.SET_COOKIE, cookie.opened(opened.token))
     }
 
     @DeleteMapping("/identity/sessions/current")
@@ -75,6 +75,6 @@ class IdentityController(
         val actor = CurrentCall.get().actor as? PersonActor
         val session = actor?.session ?: throw Unauthenticated(PlatformErrors.AUTH_REQUIRED)
         dispatcher.send(SignOut.Command(session))
-        response.addHeader(HttpHeaders.SET_COOKIE, cookie.cleared())
+        response.setHeader(HttpHeaders.SET_COOKIE, cookie.cleared())
     }
 }

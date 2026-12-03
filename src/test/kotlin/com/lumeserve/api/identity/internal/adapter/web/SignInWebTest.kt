@@ -6,23 +6,29 @@ import com.lumeserve.api.identity.testing.IdentityFixtures
 import com.lumeserve.api.identity.testing.PersonBuilder
 import com.lumeserve.api.identity.testing.SessionBuilder
 import com.lumeserve.api.platform.testing.WebTest
+import com.lumeserve.api.platform.testing.fixtures.TestClock
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.string.shouldStartWith
+import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.parallel.Isolated
 import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.context.annotation.Import
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
 import java.net.Socket
+import java.time.Duration
 
 @Import(IdentityFixtures::class)
 class SignInWebTest(
     client: RestTestClient,
     @LocalServerPort private val port: Int,
+    private val clock: TestClock,
     private val people: PersonBuilder,
     private val signedIn: SessionBuilder,
 ) : WebTest(client) {
@@ -135,6 +141,38 @@ class SignInWebTest(
         response.expectStatus().isUnauthorized.expectBody().jsonPath("$.code").isEqualTo(
             "identity.link.invalid",
         )
+    }
+
+    @Nested
+    @Isolated
+    inner class `When the hourly touch is due` {
+        @Test
+        fun `answers only the new session's cookie`() {
+            // given
+            val person = people.aPerson()
+            val before = signedIn.signIn(person)
+            clock.advance(Duration.ofHours(1))
+            val link = signedIn.aLiveLink(person)
+
+            // when
+            val response =
+                client
+                    .post()
+                    .uri("/identity/sessions")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .headers(SessionBuilder.withCookie(before))
+                    .body("""{"token": "${link.token.value}"}""")
+                    .exchange()
+
+            // then
+            val cookies =
+                response
+                    .expectStatus()
+                    .isNoContent
+                    .returnResult()
+                    .responseHeaders[HttpHeaders.SET_COOKIE]
+            cookies.shouldNotBeNull().shouldHaveSize(1).single() shouldNotContain before.value
+        }
     }
 
     private fun tokenFrom(response: RestTestClient.ResponseSpec): Token {
