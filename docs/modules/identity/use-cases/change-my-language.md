@@ -2,9 +2,9 @@
 
 ## What it does
 
-The signed-in person sets their language, Portuguese or English. The emails the API sends them follow
-it from then on. It carries no version: it states a fact, so it locks the person's row, and of two changes at once the
-last one wins.
+The signed-in person sets their language, Portuguese or English. The emails the API sends them
+follow it from then on. It carries no version: it states a fact, so it locks the person's row, and
+of two changes at once the last one wins.
 
 ## Who
 
@@ -39,7 +39,7 @@ classDiagram
 | Status | Code | When |
 |---|---|---|
 | 422 | `request.invalid`, field `language`: `language.invalid` | Neither `pt` nor `en` |
-| 422 | `request.invalid`, field `language`: `language.required` | `null` |
+| 422 | `request.invalid`, field `language`: `language.required` | `null`, or empty |
 
 ## The flow
 
