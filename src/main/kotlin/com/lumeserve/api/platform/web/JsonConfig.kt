@@ -25,7 +25,13 @@ class JsonConfig {
                 .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
                 .changeDefaultPropertyInclusion { JsonInclude.Value.construct(ALWAYS, ALWAYS) }
                 .addModule(keys())
+                .addModule(changes())
         }
+
+    private fun changes(): SimpleModule =
+        SimpleModule("lume-changes")
+            .addDeserializer(Change::class.java, ChangeDeserializer())
+            .addSerializer(Change::class.java, ChangeSerializer())
 
     private fun keys(): SimpleModule =
         SimpleModule("lume-keys")

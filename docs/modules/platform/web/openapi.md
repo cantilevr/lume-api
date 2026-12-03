@@ -18,7 +18,7 @@ springdoc generates the spec from the controllers, and the typed clients are gen
 
 | Shape | In the spec |
 |---|---|
-| A `Change` field | Optional and nullable: left out, or sent as `null` |
+| A `Change` field | Optional, with its value's schema; nullable only when it can be cleared (`Change<String?>`), since the generated clients would otherwise accept a `null` the API refuses |
 | A page | `{items, next, total}`, one schema per item type, such as `AccountResponsePage` |
 | A response field that may be empty | Required and nullable: always present, possibly `null` |
 | Admin endpoints | Their own group and file, generated into the admin client only |

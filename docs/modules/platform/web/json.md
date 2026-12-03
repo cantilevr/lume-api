@@ -9,6 +9,7 @@ How requests and responses are read and written, configured once in `platform`.
 | `Language` | `"pt"`, `"en"` |
 | Moments | ISO 8601, in UTC: `"2026-11-25T14:03:00Z"` |
 | `Change` fields in a request | Missing is `Keep`, `null` is `Clear` |
+| `Change` written out, as a command is for its hash | `{"change": "keep"}`, `{"change": "clear"}`, `{"change": "set", "value": ...}` |
 | Field names | `camelCase` |
 
 - A request with a field the API doesn't know is refused with `request.invalid` on that field, so a

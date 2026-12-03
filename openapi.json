@@ -1,6 +1,15 @@
 {
   "components" : {
     "schemas" : {
+      "ChangeMeRequest" : {
+        "properties" : {
+          "language" : {
+            "$ref" : "#/components/schemas/language",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "FieldError" : {
         "properties" : {
           "code" : {
@@ -16,8 +25,29 @@
         "required" : [ "code", "field", "params" ],
         "type" : "object"
       },
+      "MeResponse" : {
+        "properties" : {
+          "email" : {
+            "$ref" : "#/components/schemas/email",
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "language" : {
+            "$ref" : "#/components/schemas/language",
+            "type" : "string"
+          },
+          "name" : {
+            "$ref" : "#/components/schemas/identity.person.name",
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "id", "language", "name" ],
+        "type" : "object"
+      },
       "Permission" : {
-        "enum" : [ "identity:sessions:end", "identity:sessions:open", "identity:sign-in-links:request", "notification:sign-in-emails:send" ],
+        "enum" : [ "identity:me:change-language", "identity:me:view", "identity:sessions:end", "identity:sessions:open", "identity:sign-in-links:request", "notification:sign-in-emails:send" ],
         "type" : "string"
       },
       "Problem" : {
@@ -105,6 +135,96 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
+    "/identity/me" : {
+      "get" : {
+        "operationId" : "getMe",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "properties" : {
+                      "code" : {
+                        "enum" : [ "request.malformed", "request.field.malformed", "request.field.unknown", "request.idempotency_key.missing", "request.idempotency_key.invalid", "command.occurred_at.invalid", "auth.required", "access.denied", "product.off", "request.route_unknown", "request.method_not_allowed", "conflict.stale", "command.in_progress", "command.already_done", "request.unsupported_type", "request.invalid", "command.id_reused", "server.error" ],
+                        "type" : "string"
+                      }
+                    },
+                    "type" : "object"
+                  } ]
+                }
+              }
+            },
+            "description" : "Refused"
+          }
+        },
+        "security" : [ {
+          "session" : [ "identity:me:view" ]
+        } ],
+        "tags" : [ "identity-controller" ]
+      },
+      "patch" : {
+        "operationId" : "changeMe",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeMeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "properties" : {
+                      "code" : {
+                        "enum" : [ "language.required", "language.invalid", "request.malformed", "request.field.malformed", "request.field.unknown", "request.idempotency_key.missing", "request.idempotency_key.invalid", "command.occurred_at.invalid", "auth.required", "access.denied", "product.off", "request.route_unknown", "request.method_not_allowed", "conflict.stale", "command.in_progress", "command.already_done", "request.unsupported_type", "request.invalid", "command.id_reused", "server.error" ],
+                        "type" : "string"
+                      }
+                    },
+                    "type" : "object"
+                  } ]
+                }
+              }
+            },
+            "description" : "Refused"
+          }
+        },
+        "security" : [ {
+          "session" : [ "identity:me:change-language" ]
+        } ],
+        "tags" : [ "identity-controller" ]
+      }
+    },
     "/identity/sessions" : {
       "post" : {
         "operationId" : "signIn",

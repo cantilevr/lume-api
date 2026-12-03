@@ -44,4 +44,6 @@ classDiagram
 - Signing in while signed in passes the `PersonActor`'s session as `replacing`, so it ends.
 - Signing out takes the session from the `PersonActor`; with no credentials the request is refused
   with a 401, `auth.required`.
+- Getting and changing me take the person from the `PersonActor`; with no credentials the request is
+  refused with a 401, `auth.required`. Both answer `MeResponse`.
 - Every endpoint answers the signed-in person only; none takes a person's id.

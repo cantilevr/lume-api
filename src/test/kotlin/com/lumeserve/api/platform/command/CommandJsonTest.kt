@@ -15,8 +15,10 @@ import com.lumeserve.api.platform.testing.UseCaseTest
 import com.lumeserve.api.platform.testing.fixtures.attempt
 import com.lumeserve.api.platform.testing.fixtures.module.Counted
 import com.lumeserve.api.platform.testing.fixtures.refusalCode
+import com.lumeserve.api.platform.web.Change
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 import org.springframework.core.ResolvableType
@@ -101,9 +103,42 @@ class CommandJsonTest(
         }
     }
 
+    @Test
+    fun `a field kept, cleared or set hashes differently`() {
+        // when
+        val kept = json.hash(NAME, Renamed(Change.Keep))
+        val cleared = json.hash(NAME, Renamed(Change.Clear))
+        val set = json.hash(NAME, Renamed(Change.Set("Tasca")))
+
+        // then
+        kept shouldNotBe cleared
+        kept shouldNotBe set
+        cleared shouldNotBe set
+    }
+
+    @Test
+    fun `a field set to the same value hashes the same, and to another value differently`() {
+        // when
+        val first = json.hash(NAME, Renamed(Change.Set("Tasca")))
+        val again = json.hash(NAME, Renamed(Change.Set("Tasca")))
+        val other = json.hash(NAME, Renamed(Change.Set("Taberna")))
+
+        // then
+        first shouldBe again
+        first shouldNotBe other
+    }
+
+    private data class Renamed(
+        val name: Change<String?>,
+    )
+
     private fun replayOf(refusal: Refusal): Refusal {
         val stored = json.refusal(refusal)
         val thrown = attempt { json.replay(stored, ResolvableType.forClass(Counted::class.java)) }
         return thrown.exceptionOrNull().shouldBeInstanceOf<Refusal>()
+    }
+
+    private companion object {
+        const val NAME = "fixture:widgets:rename"
     }
 }
