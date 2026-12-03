@@ -83,7 +83,7 @@ Only the use case's own behaviour:
   them.
 - CI compares each spec file, using `oasdiff`, with the file of the same name on the latest GitHub
   release, and comments the version merging would release, the larger of the two bumps (doc-6,
-  Versions; `scripts/version.sh`), and which clients it would publish (see
+  Versions; `scripts/version.sh`), and which clients it would publish (`scripts/clients.sh`; see
   `modules/platform/web/openapi.md`, "Publishing"). A file the latest release doesn't have yet counts
   as a change. Each release stores both files. It fails on a breaking change. A deliberate one, such as removing an endpoint no app version calls any more (see
   `requests.md`), goes through with the `breaking-change` label on the pull request, and is a major

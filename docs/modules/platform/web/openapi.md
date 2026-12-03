@@ -167,21 +167,25 @@ beside Orval's configuration and shared by both packages.
 ### Publishing
 
 Each client is published to GitHub Packages (`npm.pkg.github.com`) when a pull request merges into
-the integration branch, by `release.yml`, at lume-api's version for that merge (doc-6, Versions). A
-merge publishes a client when:
+the integration branch, by `release.yml`, at lume-api's version for that merge (doc-6, Versions).
+Each client is compared with its own latest version on GitHub Packages, not with lume-api's latest
+release, so a publish that failed is caught up by the next merge. A merge publishes a client when:
 
 | When | Why |
 |---|---|
 | GitHub Packages has no version of it yet | Its first version, whatever the bump: lume-api's version at that merge, not 0.1.0 |
-| Its spec file changed since the latest release, as oasdiff sees it | `openapi.json` for `@cantilevr/lume-api-client`, `openapi-admin.json` for `@cantilevr/lume-api-admin-client`. An admin-only change leaves the api client as it was |
-| Its code changed since the latest release's tag | Its own `package.json` or `src/`, or what both are built from: the mutator, `scripts/extras.ts`, the Orval or tsdown config, `clients/package.json` or the lockfile. A change only to the tests doesn't count. So a mutator fix ships at the patch version, with no change to the spec |
+| Its spec file changed since its latest version's release, as oasdiff sees it | `openapi.json` for `@cantilevr/lume-api-client`, `openapi-admin.json` for `@cantilevr/lume-api-admin-client`, compared with the file of the same name on that release. An admin-only change leaves the api client as it was |
+| Its code changed since its latest version's tag | Its own `package.json` or `src/`, or what both are built from: the mutator, `scripts/extras.ts`, the Orval or tsdown config, `clients/package.json`, `tsconfig.json`, `pnpm-workspace.yaml` or the lockfile. A change only to the tests doesn't count. So a mutator fix ships at the patch version, with no change to the spec |
 
-Otherwise the merge publishes neither, so a client's versions skip the API's versions that didn't
-change it.
+Otherwise the merge doesn't publish it, so a client's versions skip the API's versions that didn't
+change it. A client already published at the merge's version is skipped, so a re-run of a publish
+that failed halfway publishes only what's missing.
 
-- `scripts/version.sh` reports which spec files changed (`changed=`), and `scripts/clients.sh` picks
-  the clients from that, the clients already published and `git diff` against the latest tag.
-  `.github/actions/clients` asks GitHub Packages which clients exist and runs it.
+- `scripts/clients.sh` picks the clients, and `.github/actions/clients` runs it. It reads each
+  client's versions from GitHub Packages: a 404 means none yet, and any other failure fails the job
+  rather than publishing. A latest version without its tag, or a release without its spec file,
+  fails the job too.
+- `release.yml` publishes each chosen client even when another fails, then fails if any did.
 - `version.yml`'s comment on the pull request names the clients merging would publish.
 - Each package publishes `dist/` only. Its dependency is `uuid`, which the mutator uses; `zod`, and
   for the api client `@tanstack/react-query`, are peers. The mutator is a dev dependency, bundled in.

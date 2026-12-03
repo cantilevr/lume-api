@@ -19,8 +19,7 @@ jobs:
       - id: clients
         uses: ./.github/actions/clients
         with:
-          latest: ${{ steps.next.outputs.latest }}
-          changed: ${{ steps.next.outputs.changed }}
+          version: ${{ steps.next.outputs.version }}
       - name: Comment
         env:
           GH_TOKEN: ${{ github.token }}

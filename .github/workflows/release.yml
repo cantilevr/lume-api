@@ -14,8 +14,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.next.outputs.version }}
-      latest: ${{ steps.next.outputs.latest }}
-      changed: ${{ steps.next.outputs.changed }}
     env:
       SHA: ${{ github.event.pull_request.merge_commit_sha }}
     steps:
@@ -71,8 +69,7 @@ jobs:
       - id: which
         uses: ./.github/actions/clients
         with:
-          latest: ${{ needs.release.outputs.latest }}
-          changed: ${{ needs.release.outputs.changed }}
+          version: ${{ needs.release.outputs.version }}
       - if: steps.which.outputs.clients != ''
         uses: pnpm/action-setup@v6
         with:
@@ -94,9 +91,11 @@ jobs:
         run: |
           pnpm --dir clients install --frozen-lockfile
           pnpm --dir clients build
+          failed=0
           for client in $CLIENTS; do
-            (cd "clients/$client" && npm pkg set version="$VERSION" && pnpm publish --no-git-checks)
+            (cd "clients/$client" && npm pkg set version="$VERSION" && pnpm publish --no-git-checks) || failed=1
           done
+          exit "$failed"
   record:
     needs: release
     runs-on: ubuntu-latest

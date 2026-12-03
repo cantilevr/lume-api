@@ -7,20 +7,10 @@ outputs:
     value: ${{ steps.next.outputs.bump }}
   reason:
     value: ${{ steps.next.outputs.reason }}
-  changed:
-    value: ${{ steps.next.outputs.changed }}
-  latest:
-    value: ${{ steps.latest.outputs.tag }}
 runs:
   using: composite
   steps:
-    - name: Install oasdiff
-      shell: bash
-      env:
-        OASDIFF_VERSION: "1.41.0"
-      run: |
-        curl -fsSL "https://github.com/oasdiff/oasdiff/releases/download/v${OASDIFF_VERSION}/oasdiff_${OASDIFF_VERSION}_linux_amd64.tar.gz" \
-          | sudo tar -xz -C /usr/local/bin oasdiff
+    - uses: ./.github/actions/oasdiff
     - name: Latest release
       id: latest
       shell: bash
