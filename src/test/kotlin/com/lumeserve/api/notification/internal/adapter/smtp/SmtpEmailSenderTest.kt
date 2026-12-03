@@ -20,7 +20,6 @@ import org.testcontainers.containers.GenericContainer
 import org.testcontainers.containers.wait.strategy.Wait
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
-import java.net.ServerSocket
 import java.net.URI
 import java.net.URLEncoder
 import java.net.http.HttpClient
@@ -78,7 +77,7 @@ class SmtpEmailSenderTest {
     @Test
     fun `an SMTP server that can't be reached throws, after a failed line`() {
         // given
-        val down = SmtpEmailSender(Mailpit.mailAt(closedPort()), FROM, OutsideCalls(meters))
+        val down = SmtpEmailSender(nowhere(), FROM, OutsideCalls(meters))
 
         // when
         shouldThrowAny { down.send(anEmail()) }
@@ -91,7 +90,11 @@ class SmtpEmailSenderTest {
         timedCalls("failed") shouldBe 1
     }
 
-    private fun closedPort(): Int = ServerSocket(0).use { it.localPort }
+    private fun nowhere() =
+        JavaMailSenderImpl().apply {
+            host = "localhost"
+            port = 1
+        }
 
     private fun fieldsOf(line: ILoggingEvent): Map<String, Any?> =
         line.keyValuePairs.orEmpty().associate { it.key to it.value }
@@ -132,14 +135,12 @@ private object Mailpit {
     private val http = HttpClient.newHttpClient()
     private val json = JsonMapper.builder().build()
 
-    val mail: JavaMailSenderImpl by lazy { mailAt(container.getMappedPort(SMTP_PORT)) }
-
-    fun mailAt(port: Int): JavaMailSenderImpl =
+    val mail: JavaMailSenderImpl by lazy {
         JavaMailSenderImpl().apply {
             host = container.host
-            this.port = port
-            javaMailProperties["mail.smtp.connectiontimeout"] = "2000"
+            port = container.getMappedPort(SMTP_PORT)
         }
+    }
 
     fun messageTo(to: Email): JsonNode {
         val query = URLEncoder.encode("to:\"${to.value}\"", Charsets.UTF_8)

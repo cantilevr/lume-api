@@ -39,7 +39,7 @@ classDiagram
   a 5xx or no answer, is `failed` and thrown, so the delivery is retried, a WARN each time and an
   ERROR on the 10th. A 4xx won't mend by itself, but it's a bug or a broken setting either way,
   and retrying it does no harm.
-- `SmtpEmailSender` sends the email as a UTF-8 multipart/alternative message, the text and the HTML,
+- `SmtpEmailSender` sends the email as a UTF-8 MIME message, with the text and the HTML as alternatives,
   from `lume.email.from`, through Spring Boot's `JavaMailSender`. `SmtpConfig` makes it, only when
   `lume.email.sender` is `smtp`; Spring Boot makes the `JavaMailSender` only when `spring.mail.host` is
   set, so with `smtp` and no host the API doesn't start. It waits 5 seconds to connect and 10 for each

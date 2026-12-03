@@ -12,9 +12,13 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import io.micrometer.observation.ObservationRegistry
 import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.NoSuchBeanDefinitionException
 import org.springframework.boot.autoconfigure.AutoConfigurations
 import org.springframework.boot.mail.autoconfigure.MailSenderAutoConfiguration
+import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
+import org.springframework.core.NestedExceptionUtils
+import org.springframework.mail.javamail.JavaMailSender
 import org.springframework.mail.javamail.JavaMailSenderImpl
 
 class EmailSenderChoiceTest {
@@ -27,6 +31,7 @@ class EmailSenderChoiceTest {
                 SmtpConfig::class.java,
             ).withBean(OutsideCalls::class.java, { OutsideCalls(SimpleMeterRegistry()) })
             .withBean(ObservationRegistry::class.java, { ObservationRegistry.NOOP })
+            .withInitializer(ConfigDataApplicationContextInitializer())
             .withPropertyValues(
                 "lume.email.from=lume <no-reply@lumeserve.com>",
                 "lume.web.sign-in-url=https://app.lumeserve.test/sign-in",
@@ -49,6 +54,12 @@ class EmailSenderChoiceTest {
             val mail = context.getBean(JavaMailSenderImpl::class.java)
             mail.host shouldBe "mailpit.test"
             mail.port shouldBe 1025
+            mail.javaMailProperties shouldBe
+                mapOf(
+                    "mail.smtp.connectiontimeout" to "5000",
+                    "mail.smtp.timeout" to "10000",
+                    "mail.smtp.writetimeout" to "10000",
+                )
         }
     }
 
@@ -76,7 +87,12 @@ class EmailSenderChoiceTest {
         // when
         smtp.run { context ->
             // then
-            context.startupFailure.shouldNotBeNull()
+            val missing =
+                NestedExceptionUtils.getMostSpecificCause(
+                    context.startupFailure.shouldNotBeNull(),
+                )
+            missing.shouldBeInstanceOf<NoSuchBeanDefinitionException>()
+            missing.beanType shouldBe JavaMailSender::class.java
         }
     }
 }
