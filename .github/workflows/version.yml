@@ -35,8 +35,8 @@ jobs:
           body="$marker
           Merging this releases **lume-api v$VERSION** ($BUMP: $REASON)."
           if [ -n "$CLIENTS" ]; then
-            names=$(for client in $CLIENTS; do printf '`%s` ' "$(jq -r .name "clients/$client/package.json")"; done)
-            body="$body It publishes ${names% } at v$VERSION."
+            names=$(for client in $CLIENTS; do printf '`%s`\n' "$(jq -r .name "clients/$client/package.json")"; done | paste -sd '|' - | sed 's/|/ and /')
+            body="$body It publishes $names at v$VERSION."
           else
             body="$body It publishes no client."
           fi
