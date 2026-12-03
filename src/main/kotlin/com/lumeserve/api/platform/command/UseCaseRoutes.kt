@@ -12,8 +12,6 @@ class UseCaseRoutes(
 ) {
     private val routes: Map<Class<*>, Route> = routesByInputType(useCases.orderedStream().toList())
 
-    val permissions: Set<Permission> = routes.values.map { it.useCase.permission }.toSet()
-
     fun permissionOf(input: Class<*>): Permission? = routes[input]?.useCase?.permission
 
     fun routeFor(

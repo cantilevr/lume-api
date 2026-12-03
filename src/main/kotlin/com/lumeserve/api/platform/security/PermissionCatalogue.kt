@@ -13,6 +13,8 @@ class PermissionCatalogue(
     private val admin = modules.flatMap { it.admin }.toSet()
     private val system = modules.flatMap { it.system }.toSet()
 
+    val declared: Set<Permission> = roles + anonymous + person + admin + system
+
     init {
         val heldByBoth = roles.intersect(person + admin + system).map { it.key }.sorted()
         check(heldByBoth.isEmpty()) { "Also held by a person, admin or system: $heldByBoth" }

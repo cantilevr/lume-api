@@ -1,6 +1,5 @@
 package com.lumeserve.api.platform.web
 
-import com.lumeserve.api.platform.command.UseCaseRoutes
 import com.lumeserve.api.platform.security.AdminActor
 import com.lumeserve.api.platform.security.AdminCalls
 import com.lumeserve.api.platform.security.Permission
@@ -14,29 +13,22 @@ import org.springframework.context.annotation.Configuration
 @Configuration
 class SpecGroups {
     @Bean
-    fun publicSpec(
-        routes: UseCaseRoutes,
-        catalogue: PermissionCatalogue,
-    ): GroupedOpenApi =
+    fun publicSpec(catalogue: PermissionCatalogue): GroupedOpenApi =
         GroupedOpenApi
             .builder()
             .group(PUBLIC)
             .pathsToExclude(AdminCalls.PATHS)
-            .addOpenApiCustomizer(permissions(routes.permissions - catalogue.own(AdminActor)))
+            .addOpenApiCustomizer(permissions(catalogue.declared - catalogue.own(AdminActor)))
             .build()
 
     @Bean
-    fun adminSpec(
-        routes: UseCaseRoutes,
-        catalogue: PermissionCatalogue,
-    ): GroupedOpenApi =
+    fun adminSpec(catalogue: PermissionCatalogue): GroupedOpenApi =
         GroupedOpenApi
             .builder()
             .group(ADMIN)
             .pathsToMatch(AdminCalls.PATHS)
-            .addOpenApiCustomizer(
-                permissions(routes.permissions.intersect(catalogue.own(AdminActor))),
-            ).build()
+            .addOpenApiCustomizer(permissions(catalogue.own(AdminActor)))
+            .build()
 
     private fun permissions(permissions: Set<Permission>): OpenApiCustomizer =
         OpenApiCustomizer { openApi ->

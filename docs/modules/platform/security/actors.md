@@ -109,6 +109,7 @@ classDiagram
   class PermissionCatalogue {
     <<component>>
     +Set~Permission~ roles
+    +Set~Permission~ declared
     +own(actor) Set~Permission~
   }
   class Dispatcher
@@ -131,7 +132,8 @@ classDiagram
 - Each module declares its permissions as a `DeclaredPermissions` bean (see `patterns/permissions.md`):
   those its roles may grant, and those each kind of actor holds of its own. Each set is empty unless
   the module overrides it.
-- `PermissionCatalogue` collects every module's: `roles` is the union of their role permissions, and
+- `PermissionCatalogue` collects every module's: `roles` is the union of their role permissions,
+  `declared` every permission any module declares, for the spec's `Permission` enum, and
   `own(actor)` the union of what that actor's kind holds; a person's also holds the anonymous ones, so
   signing in never loses what an anonymous caller may do. It refuses to start when a role permission is
   also a person, admin or system permission, since no role ever holds those.
