@@ -60,6 +60,8 @@ on an open stream, costs almost nothing while it does.
   }
   ```
 
+- The one answer that isn't problem details is CORS's 403 to a request from another origin, which a
+  browser doesn't let the page read (`modules/identity/security.md`).
 - Codes are named `<module>.<thing>.<problem>`. `title` is the status's name, for developers, and
   never shown.
 - The status says what the app does next:
