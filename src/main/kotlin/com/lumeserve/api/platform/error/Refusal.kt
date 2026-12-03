@@ -34,13 +34,10 @@ class NotAllowed(
 class Conflict(
     code: String,
     params: Map<String, Any?> = emptyMap(),
-    val retryAfter: Duration? = null,
 ) : Refusal(ErrorCode(code), params)
 
 class TryLater(
     code: String,
     val retryAfter: Duration,
     params: Map<String, Any?> = emptyMap(),
-) : Refusal(ErrorCode(code), params) {
-    val isServerSide: Boolean get() = code.key == PlatformErrors.SERVER_UNAVAILABLE
-}
+) : Refusal(ErrorCode(code), params)

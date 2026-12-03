@@ -19,7 +19,6 @@ object PlatformErrors {
     const val REQUEST_INVALID = "request.invalid"
     const val COMMAND_ID_REUSED = "command.id_reused"
     const val SERVER_ERROR = "server.error"
-    const val SERVER_UNAVAILABLE = "server.unavailable"
 
     val all: List<String> =
         listOf(
@@ -41,6 +40,5 @@ object PlatformErrors {
             REQUEST_INVALID,
             COMMAND_ID_REUSED,
             SERVER_ERROR,
-            SERVER_UNAVAILABLE,
         )
 }
