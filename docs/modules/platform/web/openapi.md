@@ -127,7 +127,8 @@ beside Orval's configuration and shared by both packages.
   type, so `codeOf` looks the field up in `fieldsOf`, by the schema: `codeOf(issue,
   schemas.InviteOwnerBody)` for `person.name` gives `identity.person.name.too_long`. A required field
   left out, or sent empty, gives `<schema>.required`; a field with no value type,
-  `request.field.malformed`.
+  `request.field.malformed`. An app parses with Zod's `reportInput: true`, since only an issue that
+  carries its input tells an empty email from an invalid one.
 - Codes the client makes itself start with `client.`, so they never clash with the API's.
 - `isRefusal(error, code)` tells whether an error is that refusal, with the code checked against the
   spec's codes and the client's own, so an app can treat one refusal on its own:
