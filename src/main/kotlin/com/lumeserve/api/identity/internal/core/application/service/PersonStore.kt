@@ -63,10 +63,15 @@ class PersonStore(
         val allowedAt = latest?.plus(SIGN_IN_INTERVAL) ?: return
         if (allowedAt.isAfter(now)) {
             val left = Duration.between(now, allowedAt)
-            val seconds = (left.toMillis() + MILLIS - 1) / MILLIS
-            throw TryLater(IdentityErrors.LINK_TOO_SOON, left, mapOf("retryAfter" to seconds))
+            throw TryLater(
+                IdentityErrors.LINK_TOO_SOON,
+                left,
+                mapOf("retryAfter" to secondsOf(left)),
+            )
         }
     }
+
+    private fun secondsOf(duration: Duration): Long = (duration.toMillis() + MILLIS - 1) / MILLIS
 
     @Transactional
     fun inviteOwner(
@@ -78,7 +83,7 @@ class PersonStore(
         val now = clock.instant()
         val person = personWith(email, name, language, now)
         ensureOwner(account, person, now)
-        cancelOpen(links.lockLinksOf(person.id), now)
+        cancelOpenLinks(person, now)
         val link = requestLink(person, LinkPurpose.INVITE, now)
         publishRequested(person, link, RequestedPurpose.INVITE, account)
     }
@@ -104,6 +109,11 @@ class PersonStore(
             memberships.insert(Membership.owner(account, person.id, now))
         }
     }
+
+    private fun cancelOpenLinks(
+        person: Person,
+        now: Instant,
+    ) = cancelOpen(links.lockLinksOf(person.id), now)
 
     private fun cancelOpen(
         held: List<MagicLink>,
