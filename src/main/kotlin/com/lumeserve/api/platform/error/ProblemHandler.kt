@@ -98,6 +98,10 @@ class ProblemHandler {
                 Problems.of(HttpStatus.BAD_REQUEST, refusal.code, refusal.params)
             }
 
+            is Unauthenticated -> {
+                Problems.of(HttpStatus.UNAUTHORIZED, refusal.code, refusal.params)
+            }
+
             is NotFound -> {
                 Problems.of(HttpStatus.NOT_FOUND, refusal.code, refusal.params)
             }

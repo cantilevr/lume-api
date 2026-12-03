@@ -22,6 +22,9 @@ class JooqMagicLinkRepository(
             .forUpdate()
             .fetchOne(::linkOf)
 
+    override fun findByTokenHash(hash: TokenHash): MagicLink? =
+        db.selectFrom(MAGIC_LINK).where(MAGIC_LINK.TOKEN_HASH.eq(hash.value)).fetchOne(::linkOf)
+
     override fun lockLinksOf(person: PersonId): List<MagicLink> =
         db
             .selectFrom(MAGIC_LINK)

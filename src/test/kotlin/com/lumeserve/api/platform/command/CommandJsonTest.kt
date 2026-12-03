@@ -10,6 +10,7 @@ import com.lumeserve.api.platform.error.NotFound
 import com.lumeserve.api.platform.error.Refusal
 import com.lumeserve.api.platform.error.Refused
 import com.lumeserve.api.platform.error.TryLater
+import com.lumeserve.api.platform.error.Unauthenticated
 import com.lumeserve.api.platform.testing.UseCaseTest
 import com.lumeserve.api.platform.testing.fixtures.attempt
 import com.lumeserve.api.platform.testing.fixtures.module.Counted
@@ -74,6 +75,7 @@ class CommandJsonTest(
                     listOf(FieldError("name", ErrorCode("fixture.name.blank"), mapOf("max" to 3))),
                 ),
                 Malformed("fixture.widget.malformed", mapOf("header" to "x")),
+                Unauthenticated("fixture.widget.unknown", mapOf("as" to "u")),
                 NotFound("fixture.widget.missing", mapOf("id" to "w")),
                 NotAllowed("fixture.widget.denied", mapOf("who" to "p")),
                 Conflict("fixture.widget.taken", mapOf("by" to "q")),

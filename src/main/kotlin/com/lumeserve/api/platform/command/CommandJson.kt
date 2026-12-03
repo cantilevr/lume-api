@@ -11,6 +11,7 @@ import com.lumeserve.api.platform.error.PlatformErrors
 import com.lumeserve.api.platform.error.Refusal
 import com.lumeserve.api.platform.error.Refused
 import com.lumeserve.api.platform.error.TryLater
+import com.lumeserve.api.platform.error.Unauthenticated
 import org.springframework.core.ResolvableType
 import org.springframework.stereotype.Component
 import tools.jackson.core.JacksonException
@@ -82,6 +83,10 @@ class CommandJson(
                     Malformed(code, params)
                 }
 
+                "unauthenticated" -> {
+                    Unauthenticated(code, params)
+                }
+
                 "not_found" -> {
                     NotFound(code, params)
                 }
@@ -124,6 +129,10 @@ class CommandJson(
 
                     is Malformed -> {
                         StoredRefusal("malformed", code, refusal.params)
+                    }
+
+                    is Unauthenticated -> {
+                        StoredRefusal("unauthenticated", code, refusal.params)
                     }
 
                     is NotFound -> {

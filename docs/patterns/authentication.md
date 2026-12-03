@@ -28,12 +28,15 @@ reading the database or a backup signs nobody in.
   accepts cookies only from `lume.web.allowed-origin`, `https://app.lumeserve.com` in production,
   through CORS. The phone apps send it as
   `Authorization: Bearer`.
-- A session keeps the browser or app it was started from (its user agent), as well as when it began.
+- A session keeps the browser or app it was started from (its user agent, cut to 512 characters, and
+  empty when the request sent none), as well as when it began.
 - Credentials that don't work (a session that ended, expired or never existed, or a wrong key) are
   refused with a 401, `auth.required`, never treated as anonymous.
 - The cookie, `lume_session`, lasts 30 days, refreshed whenever the session is recorded as used, so
-  the cookie and the session expire together.
-- A session ends after 30 days without use, or when its person signs out. The API records when it was
+  the cookie and the session expire together. A request that sent the token as `Authorization: Bearer`
+  gets no cookie.
+- A session ends after 30 days without use, when its person signs out, or when the browser holding
+  it signs in again. The API records when it was
   last used, at most once an hour.
 - Removing a member or changing their role takes effect on their next request, since memberships are
   read on every one.
@@ -43,6 +46,7 @@ stateDiagram-v2
   [*] --> Active: signed in
   Active --> Ended: signed out
   Active --> Ended: 30 days without use
+  Active --> Ended: signed in again from its browser
   Ended --> [*]: deleted 30 days later
 ```
 

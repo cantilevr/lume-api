@@ -1,5 +1,6 @@
 package com.lumeserve.api.identity.internal.core.domain
 
+import com.lumeserve.api.platform.error.Unauthenticated
 import com.lumeserve.api.shared.PersonId
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -84,6 +85,81 @@ class MagicLinkTest {
     }
 
     @Nested
+    inner class Use {
+        @Test
+        fun `marks a live link used`() {
+            // given
+            val link = anIssuedLink(LinkPurpose.SIGN_IN)
+            val later = now + Duration.ofMinutes(14)
+
+            // when
+            link.use(later)
+
+            // then
+            link.usedAt shouldBe later
+            link.isOpen.shouldBeFalse()
+        }
+
+        @Test
+        fun `is live for its purpose's lifetime`() {
+            // given
+            val signIn = anIssuedLink(LinkPurpose.SIGN_IN)
+            val invite = anIssuedLink(LinkPurpose.INVITE)
+
+            // then
+            signIn.isLive(now + Duration.ofMinutes(15) - Duration.ofSeconds(1)).shouldBeTrue()
+            signIn.isLive(now + Duration.ofMinutes(15)).shouldBeFalse()
+            invite.isLive(now + Duration.ofDays(7) - Duration.ofSeconds(1)).shouldBeTrue()
+            invite.isLive(now + Duration.ofDays(7)).shouldBeFalse()
+        }
+
+        @Test
+        fun `refuses a requested link`() {
+            // given
+            val link = aLink(LinkPurpose.SIGN_IN)
+
+            assertInvalid(link, now)
+        }
+
+        @Test
+        fun `refuses a used link`() {
+            // given
+            val link = anIssuedLink(LinkPurpose.SIGN_IN)
+            link.use(now)
+
+            assertInvalid(link, now)
+        }
+
+        @Test
+        fun `refuses a cancelled link`() {
+            // given
+            val link = anIssuedLink(LinkPurpose.SIGN_IN)
+            link.cancel(now)
+
+            assertInvalid(link, now)
+        }
+
+        @Test
+        fun `refuses an expired link`() {
+            // given
+            val link = anIssuedLink(LinkPurpose.SIGN_IN)
+
+            assertInvalid(link, now + Duration.ofMinutes(15))
+        }
+
+        private fun assertInvalid(
+            link: MagicLink,
+            at: Instant,
+        ) {
+            // when
+            val refused = shouldThrow<Unauthenticated> { link.use(at) }
+
+            // then
+            refused.code.key shouldBe "identity.link.invalid"
+        }
+    }
+
+    @Nested
     inner class Cancel {
         @Test
         fun `closes the link`() {
@@ -111,6 +187,9 @@ class MagicLinkTest {
             refused.message shouldBe "${link.id} is already used or cancelled"
         }
     }
+
+    private fun anIssuedLink(purpose: LinkPurpose) =
+        aLink(purpose).also { it.issue(Token.generate().hash(), now) }
 
     private fun aLink(purpose: LinkPurpose) =
         MagicLink.request(PersonId(UUID.randomUUID()), purpose, now)

@@ -69,6 +69,14 @@ class ProblemHandlerTest(
     }
 
     @Test
+    fun `Unauthenticated answers 401, with its code`() {
+        val problem = handler.refusal(Unauthenticated("fixture.link.invalid"))
+
+        problem.statusCode.value() shouldBe 401
+        problem.property("code") shouldBe "fixture.link.invalid"
+    }
+
+    @Test
     fun `NotAllowed answers 403`() {
         handler.refusal(NotAllowed(PlatformErrors.ACCESS_DENIED)).statusCode.value() shouldBe 403
     }

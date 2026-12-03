@@ -41,7 +41,7 @@ erDiagram
     uuid id PK
     uuid person_id FK
     bytea token_hash UK
-    text user_agent
+    text user_agent "at most 512 characters, empty when none was sent"
     timestamptz created_at
     timestamptz last_used_at
     timestamptz ended_at
@@ -55,7 +55,8 @@ erDiagram
 | `identity.membership` | Has `account_id`, the standard policy, and `across_accounts` (`for select using (true)`), written in its migration: `identity`'s access-control data, read across accounts, and filtered by `identity`'s own queries. Its primary key is `(account_id, id)` and `(account_id, person_id)` is unique, as `tenancy.md` has every customer table's; an index on `person_id` serves the reads by person across accounts |
 
 - Every update matches the `version`, as for every entity, and raises it. `MagicLinkRepository.update`
-  answers whether a row matched; the store decides what a lost check means.
+  and `SessionRepository.update` answer whether a row matched; the store decides what a lost check
+  means.
 - `magic_link`'s token hash, `issued_at` and `expires_at` are all set or all empty, a check on the
   table. An index on `person_id` serves `lockLinksOf`.
 - `role` keeps the enum's name (`OWNER`); `purpose` keeps `sign-in` or `invite`; `language` its key.
@@ -92,8 +93,9 @@ classDiagram
   class SessionRepository {
     <<interface>>
     +findByTokenHash(hash) Session?
+    +lock(id) Session?
     +insert(session)
-    +update(session)
+    +update(session) Boolean
     +deleteEnded(now)
   }
   class JooqPersonRepository

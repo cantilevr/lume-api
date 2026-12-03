@@ -1,5 +1,7 @@
 package com.lumeserve.api.identity.internal.core.domain
 
+import com.lumeserve.api.identity.internal.core.domain.error.IdentityErrors
+import com.lumeserve.api.platform.error.Unauthenticated
 import com.lumeserve.api.shared.MagicLinkId
 import com.lumeserve.api.shared.PersonId
 import java.time.Clock
@@ -27,7 +29,7 @@ class MagicLink(
     tokenHash: TokenHash?,
     issuedAt: Instant?,
     expiresAt: Instant?,
-    val usedAt: Instant?,
+    usedAt: Instant?,
     cancelledAt: Instant?,
     val version: Long,
 ) {
@@ -37,10 +39,19 @@ class MagicLink(
         private set
     var expiresAt = expiresAt
         private set
+    var usedAt = usedAt
+        private set
     var cancelledAt = cancelledAt
         private set
 
     val isOpen: Boolean get() = usedAt == null && cancelledAt == null
+
+    fun isLive(now: Instant): Boolean = isOpen && expiresAt?.isAfter(now) == true
+
+    fun use(now: Instant) {
+        if (!isLive(now)) throw Unauthenticated(IdentityErrors.LINK_INVALID)
+        usedAt = now
+    }
 
     fun issue(
         hash: TokenHash,

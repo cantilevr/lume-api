@@ -16,6 +16,9 @@ value class Token(
     companion object {
         private const val BYTES = 32
         private val random = SecureRandom()
+        private val FORM = Regex("[A-Za-z0-9_-]{43}")
+
+        fun parse(raw: String?): Token? = raw?.takeIf { FORM.matches(it) }?.let(::Token)
 
         fun generate(): Token {
             val bytes = ByteArray(BYTES).also(random::nextBytes)

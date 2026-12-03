@@ -21,6 +21,11 @@ class Malformed(
     params: Map<String, Any?> = emptyMap(),
 ) : Refusal(ErrorCode(code), params)
 
+class Unauthenticated(
+    code: String,
+    params: Map<String, Any?> = emptyMap(),
+) : Refusal(ErrorCode(code), params)
+
 class NotFound(
     code: String,
     params: Map<String, Any?> = emptyMap(),
