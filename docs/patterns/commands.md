@@ -131,14 +131,14 @@ stateDiagram-v2
   | The row is | The retry gets |
   |---|---|
   | Done | The stored answer: the result, or the refusal |
-  | Running | A 409, `command.in_progress`, with `Retry-After: 1` |
+  | Running | A 409, `command.in_progress` |
   | Written, with no result: the API stopped in between | A 409, `command.already_done`; the app reloads |
   | Done, with a result that no longer reads as the use case's result type | A 409, `command.already_done` |
   | Running for over a minute | A new run, which takes the row over |
   | In another account, or with another request | A 422, `command.id_reused` |
 
 - A refusal is an answer: it's stored, and a retry gets the same refusal. A use case that fails any
-  other way, or refuses with a 429 or 503 (`TryLater`), leaves the row running, and a retry takes it
+  other way, or refuses with a 429 (`TryLater`), leaves the row running, and a retry takes it
   over after a minute. Nothing is written on the failure path.
 - A row lives 90 days, longer than any offline command waits (see `offline.md`). A retry after
   that runs the command again.

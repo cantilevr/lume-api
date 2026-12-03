@@ -119,8 +119,7 @@ classDiagram
 - Tests log the cluster's JSON lines (`logging.structured.format.console`, set on the test task). A
   test reads its own lines with Spring Boot's `OutputCaptureExtension` and `LogLines`, finding them
   by the response's trace id or the job's name.
-- `LeakingController` logs and throws an email and a phone number, for the masking tests; `busy`
-  answers 503.
+- `LeakingController` logs and throws an email and a phone number, for the masking tests.
 - `WebFixtures` is the one set of imports the web tests share, so they share one Spring context.
   `ThrowingFilter` fails inside the filter chain, for `/fixture/filter-boom`; `MdcProbe`, the
   outermost filter, keeps what each request left in the MDC; `Spans` keeps every exported span,
