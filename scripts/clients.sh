@@ -25,10 +25,11 @@ shared=(
 )
 
 versions_of() {
-  local name errors
+  local name errors versions
   name=$(jq -r .name "clients/$1/package.json")
   errors=$(mktemp)
-  if gh api --paginate "orgs/$owner/packages/npm/${name#*/}/versions" -q '.[].name' 2>"$errors"; then
+  if versions=$(gh api --paginate "orgs/$owner/packages/npm/${name#*/}/versions" -q '.[].name' 2>"$errors"); then
+    echo "$versions"
     return 0
   fi
   if grep -q "HTTP 404" "$errors"; then
