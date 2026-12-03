@@ -40,6 +40,8 @@ class IdentityApiImpl(
         language: Language,
     ) = store.inviteOwner(account, email, name?.let { DomainName.of(it.value) }, language)
 
+    override fun accountsOf(person: PersonId): List<AccountId> = reader.accountsOf(person)
+
     override fun person(id: PersonId): PersonSummary =
         reader.get(id).let {
             PersonSummary(it.id, PersonName.of(it.name.value), it.email, it.language)

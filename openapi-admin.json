@@ -94,7 +94,7 @@
         "type" : "object"
       },
       "Permission" : {
-        "enum" : [ "account:owners:invite" ],
+        "enum" : [ "account:accounts:list", "account:owners:invite", "account:products:turn-off", "account:products:turn-on" ],
         "type" : "string"
       },
       "Problem" : {

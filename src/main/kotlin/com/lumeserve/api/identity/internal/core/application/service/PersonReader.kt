@@ -28,6 +28,10 @@ class PersonReader(
 
     @Transactional(readOnly = true)
     @OutsideAccount
+    fun accountsOf(person: PersonId): List<AccountId> = memberships.accountsOf(person)
+
+    @Transactional(readOnly = true)
+    @OutsideAccount
     fun roleIn(
         person: PersonId,
         account: AccountId,

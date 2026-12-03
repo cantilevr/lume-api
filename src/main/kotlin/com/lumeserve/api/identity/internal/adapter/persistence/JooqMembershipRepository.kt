@@ -33,6 +33,14 @@ class JooqMembershipRepository(
             .and(MEMBERSHIP.ROLE.eq(Role.OWNER.name))
             .fetchOne { (account) -> AccountId(checkNotNull(account)) }
 
+    override fun accountsOf(person: PersonId): List<AccountId> =
+        db
+            .select(MEMBERSHIP.ACCOUNT_ID)
+            .from(MEMBERSHIP)
+            .where(MEMBERSHIP.PERSON_ID.eq(person.value))
+            .orderBy(MEMBERSHIP.ACCOUNT_ID)
+            .fetch { (account) -> AccountId(checkNotNull(account)) }
+
     override fun insert(membership: Membership) {
         db
             .insertInto(MEMBERSHIP)

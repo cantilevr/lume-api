@@ -74,6 +74,7 @@ classDiagram
     +Instant expiresAt
   }
   class PageResponse~T~ {
+    <<platform>>
     +List~T~ items
     +String? next
     +Long? total
@@ -95,6 +96,11 @@ classDiagram
 ```
 
 `RemoveLogo` takes its version from the query string, so it has no request type.
+
+- `GET /accounts` answers `PageResponse<AccountResponse>`, `AccountResponsePage` in the spec, from
+  `?after=` and `?limit=` through `PageRequest.of` (see `platform/web/paging.md`).
+- `AccountResponse` sends `products` as their keys and `permissions` as theirs, each sorted; its
+  `permissions` refer to the spec's `Permission` enum.
 
 - A request field built from a value type refers to its schema in the spec (`@field:Schema(ref = ...)`),
   so the generated client checks it as the API does. `AccountValueSchemas` declares the module's

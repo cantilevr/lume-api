@@ -19,8 +19,8 @@ springdoc generates the spec from the controllers, and the typed clients are gen
 | Shape | In the spec |
 |---|---|
 | A `Change` field | Optional, with its value's schema; nullable only when it can be cleared (`Change<String?>`), since the generated clients would otherwise accept a `null` the API refuses |
-| A page | `{items, next, total}`, one schema per item type, such as `AccountResponsePage` |
-| A response field that may be empty | Required and nullable: always present, possibly `null` |
+| A page | `{items, next, total}`, one schema per item type, such as `AccountResponsePage`, named by `PageSchemas` (see `paging.md`) |
+| A response field that may be empty | Required and nullable: always present, possibly `null`. Kotlin's `?` makes it nullable; `@field:Schema(requiredMode = REQUIRED)` makes it required |
 | Admin endpoints | Their own group and file, generated into the admin client only |
 
 - Each value type has its own schema in the spec, named after its codes' prefix, with its rules; a
@@ -61,9 +61,10 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   so an empty requirement comes before its scheme's: `security: [{}, {session: ["identity:sign-in-links:request"]}]`.
   It carries no scope, so each operation still names exactly one permission.
   Every permission is also published as one enum schema, `Permission`, which a response's
-  `permissions` refers to: every use case's permission, sorted, empty until the first use case. Each
-  group has its own: the admin spec's lists the permissions the `AdminActor` holds, the public spec's
-  every other, so an admin-only change leaves `openapi.json` as it was.
+  `permissions` refers to: every permission a module declares, from `PermissionCatalogue.declared`,
+  sorted, whether its use case exists yet or not, so a response never holds a permission the enum
+  lacks. Each group has its own: the admin spec's lists the permissions the `AdminActor` holds, the
+  public spec's every other, so an admin-only change leaves `openapi.json` as it was.
 - `AdminCalls`, in `platform/security/`, holds the admin path (`/admin/**`) and header (`X-Api-Key`):
   the spec's groups and scheme, and `identity`'s admin chain and key filter, all read them there. A
   path is an admin one when the controller's mapping and the method's, joined, start with `/admin`.
