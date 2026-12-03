@@ -98,9 +98,9 @@ classDiagram
 
 - A request field built from a value type refers to its schema in the spec (`@field:Schema(ref = ...)`),
   so the generated client checks it as the API does. `AccountValueSchemas` declares `AccountName`'s
-  schema as a bean.
+  and `Products`' schemas as beans.
 - `account.products[i]` is built with `Products.of`, which refuses a key that isn't a product's with
-  `account.product.unknown`, naming it as `product`. It stays a list of strings in the spec: an enum
-  would give the client `account.product.invalid`.
+  `account.product.invalid`, naming it as `product`. Each item refers to `account.product`, so the
+  client has the products' keys as a type.
 - The admin controller's endpoints are in the admin spec, `openapi-admin.json` (see
   `platform/web/openapi.md`).

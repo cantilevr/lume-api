@@ -105,8 +105,8 @@ class InviteOwnerWebTest(
                 "person.name" to "identity.person.name.too_long",
                 "person.language" to "language.invalid",
                 "account.name" to "account.name.too_long",
-                "account.products[1]" to "account.product.unknown",
-                "account.products[2]" to "account.product.unknown",
+                "account.products[1]" to "account.product.invalid",
+                "account.products[2]" to "account.product.invalid",
             )
         }
 

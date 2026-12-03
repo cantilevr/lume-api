@@ -35,6 +35,7 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   | `PersonName` | `identity.person.name` | `minLength: 1`, `maxLength: 80` |
   | `Email` | `email` | `format: email`, `maxLength: 254` |
   | `Language` | `language` | `enum: [pt, en]` |
+  | `Products`, a product's key | `account.product` | `enum`: every product's key, in `Module`'s order |
   | `PhoneNumber`, as an account's WhatsApp contact | `account.whatsapp` | `pattern`: international form, as `PhoneNumber` defines it, spaces allowed |
 
 - A value type's codes follow from its schema's name and the rule broken, so a client knows the code

@@ -95,6 +95,7 @@ describe("The admin client's inviteOwner", () => {
   it("knows the value type of each of its fields", () => {
     expect(admin.fieldsOf.InviteOwnerBody).toEqual({
       "account.name": "account.name",
+      "account.products[]": "account.product",
       "person.email": "email",
       "person.language": "language",
       "person.name": "identity.person.name",
