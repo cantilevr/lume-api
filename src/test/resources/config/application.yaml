@@ -4,6 +4,7 @@ lume:
     from: lume <no-reply@lumeserve.com>
   web:
     sign-in-url: https://app.lumeserve.test/sign-in
+    allowed-origin: https://app.lumeserve.test
   events:
     retry-cron: "-"
   admin:
