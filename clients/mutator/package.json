@@ -1,0 +1,10 @@
+{
+  "name": "@cantilevr/lume-api-mutator",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "uuid": "14.0.3"
+  }
+}

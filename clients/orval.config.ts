@@ -17,6 +17,10 @@ export default defineConfig(
             client,
             httpClient: "fetch",
             clean: true,
+            override: {
+              mutator: { path: "./mutator/src/fetch.ts", name: "lumeFetch" },
+              fetch: { includeHttpResponseReturnType: false },
+            },
           },
         },
       ],

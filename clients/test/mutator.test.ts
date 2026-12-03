@@ -1,0 +1,392 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { validate, version } from "uuid";
+import * as admin from "../admin-client/src/index.ts";
+import { lumeFetch } from "../mutator/src/fetch.ts";
+
+const invite = { person: { email: "ana@casa.pt" } };
+const invited = { account: "a-1", created: true, products: [] };
+
+type Answer = Response | Error;
+
+const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json", ...headers },
+  });
+
+const problem = (status: number, code: string, extra: object = {}, headers = {}) =>
+  new Response(JSON.stringify({ status, code, params: {}, ...extra }), {
+    status,
+    headers: { "Content-Type": "application/problem+json", ...headers },
+  });
+
+const html = (status: number) =>
+  new Response("<html>Bad gateway</html>", { status, headers: { "Content-Type": "text/html" } });
+
+let answers: Answer[];
+let fetchMock: ReturnType<typeof vi.fn>;
+
+const sent = (call: number) => {
+  const [url, init] = fetchMock.mock.calls[call] as [string, RequestInit];
+  return { url, init, headers: new Headers(init.headers) };
+};
+
+const answering = (...queue: Answer[]) => {
+  answers = queue;
+};
+
+function outcomeOf<T>(call: Promise<T>): Promise<{ value?: T; error?: unknown }> {
+  return call.then(
+    (value) => ({ value }),
+    (error: unknown) => ({ error }),
+  );
+}
+
+async function settle<T>(call: Promise<T>): Promise<{ value?: T; error?: unknown }> {
+  const outcome = outcomeOf(call);
+  await vi.runAllTimersAsync();
+  return outcome;
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  admin.configure({ baseUrl: "https://api.test" });
+  answers = [];
+  fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
+    const next = answers.shift();
+    if (!next) {
+      return new Promise<Response>((_, reject) =>
+        init.signal!.addEventListener("abort", () =>
+          reject(new DOMException("aborted", "AbortError")),
+        ),
+      );
+    }
+    if (next instanceof Error) throw next;
+    return next;
+  });
+  vi.stubGlobal("fetch", fetchMock);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("Every request", () => {
+  it("goes to the configured address, with the configured headers and credentials included", async () => {
+    admin.configure({ baseUrl: "https://api.test", headers: { "X-Api-Key": "k" } });
+    answering(json(201, invited));
+
+    await settle(admin.inviteOwner(invite));
+
+    expect(sent(0).url).toBe("https://api.test/admin/invites");
+    expect(sent(0).init.credentials).toBe("include");
+    expect(sent(0).headers.get("X-Api-Key")).toBe("k");
+  });
+
+  it("answers the data itself", async () => {
+    answering(json(201, invited));
+
+    const { value } = await settle(admin.inviteOwner(invite));
+
+    expect(value).toEqual(invited);
+  });
+
+  it("answers nothing for a 204", async () => {
+    answering(new Response(null, { status: 204 }));
+
+    const { value } = await settle(lumeFetch("/nothing", { method: "DELETE" }));
+
+    expect(value).toBeUndefined();
+  });
+
+  it("that changes something sends an Idempotency-Key, a UUIDv7", async () => {
+    answering(json(201, invited));
+
+    await settle(admin.inviteOwner(invite));
+
+    const key = sent(0).headers.get("Idempotency-Key")!;
+    expect(validate(key) && version(key)).toBe(7);
+  });
+
+  it("that changes something sends a new key each time it's called", async () => {
+    answering(json(201, invited), json(201, invited));
+
+    await settle(admin.inviteOwner(invite));
+    await settle(admin.inviteOwner(invite));
+
+    expect(sent(0).headers.get("Idempotency-Key")).not.toBe(sent(1).headers.get("Idempotency-Key"));
+  });
+
+  it.each(["GET", "HEAD"])("sent with %s has no Idempotency-Key", async (method) => {
+    answering(json(200, {}));
+
+    await settle(lumeFetch("/things", { method }));
+
+    expect(sent(0).headers.has("Idempotency-Key")).toBe(false);
+  });
+});
+
+describe("Retries", () => {
+  it.each<[string, Answer]>([
+    ["no answer", new TypeError("fetch failed")],
+    ["a 502", html(502)],
+    ["a 503", html(503)],
+    ["a 504", html(504)],
+    ["a 409 command.in_progress", problem(409, "command.in_progress")],
+    ["a 409 account.invite.in_progress", problem(409, "account.invite.in_progress")],
+  ])("retry %s with the same Idempotency-Key", async (_, failure) => {
+    answering(failure, json(201, invited));
+
+    const { value } = await settle(admin.inviteOwner(invite));
+
+    expect(value).toEqual(invited);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(sent(1).headers.get("Idempotency-Key")).toBe(sent(0).headers.get("Idempotency-Key"));
+  });
+
+  it.each<[string, Answer]>([
+    [
+      "a 429",
+      problem(
+        429,
+        "identity.link.too_soon",
+        { params: { retryAfter: 60 } },
+        { "Retry-After": "60" },
+      ),
+    ],
+    ["a 409 conflict.stale", problem(409, "conflict.stale")],
+    ["a 422", problem(422, "request.invalid")],
+    ["a 500", problem(500, "server.error")],
+  ])("don't happen after %s", async (_, failure) => {
+    answering(failure);
+
+    await settle(admin.inviteOwner(invite));
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [0, [125, 500, 1000, 2000]],
+    [0.999_999, [250, 1000, 2000, 4000]],
+  ])(
+    "wait 250 ms, 1, 2 then 4 seconds, between half and all of it (random %d)",
+    async (random, waits) => {
+      vi.spyOn(Math, "random").mockReturnValue(random);
+      answering(html(503), html(503), html(503), html(503), json(201, invited));
+      const call = admin.inviteOwner(invite);
+      await vi.advanceTimersByTimeAsync(0);
+
+      for (const [retry, wait] of waits.entries()) {
+        expect(fetchMock).toHaveBeenCalledTimes(retry + 1);
+        await vi.advanceTimersByTimeAsync(Math.floor(wait) - 1);
+        expect(fetchMock).toHaveBeenCalledTimes(retry + 1);
+        await vi.advanceTimersByTimeAsync(1);
+      }
+      expect(fetchMock).toHaveBeenCalledTimes(5);
+      await expect(call).resolves.toEqual(invited);
+    },
+  );
+
+  it("ignore Retry-After", async () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.999_999);
+    answering(problem(409, "command.in_progress", {}, { "Retry-After": "60" }), json(201, invited));
+    const call = admin.inviteOwner(invite);
+
+    await vi.advanceTimersByTimeAsync(250);
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await expect(call).resolves.toEqual(invited);
+  });
+
+  it("stop after 4, 5 attempts in all", async () => {
+    answering(html(503), html(503), html(503), html(503), html(503), json(201, invited));
+
+    const { error } = await settle(admin.inviteOwner(invite));
+
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+    expect(error).toMatchObject({ code: "client.api.unreachable", status: 503 });
+  });
+
+  it("time an attempt out after 30 seconds, and retry it", async () => {
+    answering();
+    const call = outcomeOf(admin.inviteOwner(invite));
+    await vi.advanceTimersByTimeAsync(29_999);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    answering(json(201, invited));
+    await vi.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(250);
+
+    expect((await call).value).toEqual(invited);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("are off with retry: false", async () => {
+    answering(html(503), json(201, invited));
+
+    const { error } = await settle(admin.inviteOwner(invite, { retry: false }));
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(error).toMatchObject({ code: "client.api.unreachable" });
+  });
+
+  it("and the timeout can be configured", async () => {
+    admin.configure({ baseUrl: "https://api.test", retries: 1, timeoutMs: 1000 });
+    answering(html(503), html(503), json(201, invited));
+
+    const { error } = await settle(admin.inviteOwner(invite));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(error).toMatchObject({ code: "client.api.unreachable" });
+
+    answering();
+    const timedOut = outcomeOf(lumeFetch("/slow", { retry: false }));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect((await timedOut).error).toMatchObject({ code: "client.api.unreachable" });
+  });
+});
+
+describe("Failures", () => {
+  it("a refusal throws LumeApiError with its status, code, params, fields and trace id", async () => {
+    answering(
+      problem(
+        422,
+        "request.invalid",
+        {
+          params: { max: 80 },
+          errors: [
+            { field: "person.name", code: "identity.person.name.too_long", params: { max: 80 } },
+          ],
+        },
+        { "Lume-Trace-Id": "trace-1" },
+      ),
+    );
+
+    const { error } = await settle(admin.inviteOwner(invite));
+
+    expect(error).toBeInstanceOf(admin.LumeApiError);
+    expect(error).toMatchObject({
+      status: 422,
+      code: "request.invalid",
+      params: { max: 80 },
+      fields: [
+        { field: "person.name", code: "identity.person.name.too_long", params: { max: 80 } },
+      ],
+      traceId: "trace-1",
+    });
+  });
+
+  it("a 5xx takes its trace id from the body when the header is missing", async () => {
+    answering(problem(500, "server.error", { traceId: "trace-2" }));
+
+    const { error } = await settle(admin.inviteOwner(invite));
+
+    expect(error).toMatchObject({ status: 500, code: "server.error", traceId: "trace-2" });
+  });
+
+  it("no answer throws client.api.unreachable, with no status and the cause", async () => {
+    const cause = new TypeError("fetch failed");
+    answering(cause, cause, cause, cause, cause);
+
+    const { error } = await settle(admin.inviteOwner(invite));
+
+    expect(error).toMatchObject({
+      status: null,
+      code: "client.api.unreachable",
+      traceId: null,
+      cause,
+    });
+  });
+
+  it("an answer that isn't a problem throws client.api.unexpected, with its status", async () => {
+    answering(html(500));
+
+    const { error } = await settle(admin.inviteOwner(invite));
+
+    expect(error).toMatchObject({ status: 500, code: "client.api.unexpected" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("a call its caller cancels rethrows the cancellation, without retrying", async () => {
+    const caller = new AbortController();
+    answering();
+    const call = outcomeOf(admin.inviteOwner(invite, { signal: caller.signal }));
+    await vi.advanceTimersByTimeAsync(10);
+
+    caller.abort();
+
+    expect((await call).error).toBe(caller.signal.reason);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("a call cancelled while it waits to retry stops at once", async () => {
+    const caller = new AbortController();
+    answering(html(503));
+    const call = outcomeOf(admin.inviteOwner(invite, { signal: caller.signal }));
+    await vi.advanceTimersByTimeAsync(10);
+
+    caller.abort();
+
+    expect((await call).error).toBe(caller.signal.reason);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("isRefusal", () => {
+  it("tells whether an error is that refusal", async () => {
+    answering(problem(409, "conflict.stale"));
+    const { error } = await settle(admin.inviteOwner(invite));
+
+    expect(admin.isRefusal(error, "conflict.stale")).toBe(true);
+    expect(admin.isRefusal(error, "account.invite.in_progress")).toBe(false);
+    expect(admin.isRefusal(new Error("conflict.stale"), "conflict.stale")).toBe(false);
+  });
+
+  it("accepts the client's own codes", () => {
+    expect(admin.isRefusal(new Error(), "client.api.unreachable")).toBe(false);
+  });
+
+  it("accepts only known codes", () => {
+    // @ts-expect-error a code no spec has
+    expect(() => admin.isRefusal(new Error(), "no.such.code")).toThrow();
+  });
+});
+
+describe("codeOf", () => {
+  const body = admin.schemas.InviteOwnerBody;
+  const valid = { person: { email: "ana@casa.pt", name: "Ana" }, account: { name: "Casa" } };
+
+  const codesOf = (request: unknown) =>
+    body
+      .safeParse(request, { reportInput: true })
+      .error!.issues.map((issue) => admin.codeOf(issue, body));
+
+  it.each([
+    [
+      "a name over 80 characters",
+      { person: { ...valid.person, name: "a".repeat(81) } },
+      "identity.person.name.too_long",
+    ],
+    ["an empty name", { person: { ...valid.person, name: "" } }, "identity.person.name.required"],
+    ["an empty account name", { ...valid, account: { name: "" } }, "account.name.required"],
+    ["an invalid email", { person: { email: "ana" } }, "email.invalid"],
+    ["an empty email", { person: { email: "  " } }, "email.required"],
+    ["a missing email", { person: {} }, "email.required"],
+    ["an unknown language", { person: { ...valid.person, language: "fr" } }, "language.invalid"],
+    [
+      "a name of the wrong type",
+      { person: { ...valid.person, name: 5 } },
+      "request.field.malformed",
+    ],
+    ["a missing person", {}, "request.field.malformed"],
+  ])("gives %s its lume code", (_, request, code) => {
+    expect(codesOf(request)).toEqual([code]);
+  });
+
+  it("refuses a schema that isn't a request body", () => {
+    const issue = body.safeParse({}).error!.issues[0]!;
+
+    expect(() => admin.codeOf(issue, admin.schemas.InviteOwnerResponse)).toThrow();
+  });
+});
