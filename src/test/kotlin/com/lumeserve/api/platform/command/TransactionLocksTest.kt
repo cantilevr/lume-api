@@ -23,20 +23,18 @@ class TransactionLocksTest(
         val held = CountDownLatch(1)
         val release = CountDownLatch(1)
         val pool = Executors.newSingleThreadExecutor()
-        val holder = pool.submit { locking.holding(LockSpace.SIGN_IN_EMAIL, key, held, release) }
+        val holder = pool.submit { locking.holding(LockSpace.INVITE_EMAIL, key, held, release) }
         held.await(WAIT_SECONDS, TimeUnit.SECONDS) shouldBe true
 
         // when
-        val whileHeld = locking.isFree(LockSpace.SIGN_IN_EMAIL, key)
-        val otherSpace = locking.isFree(LockSpace.INVITE_EMAIL, key)
+        val whileHeld = locking.isFree(LockSpace.INVITE_EMAIL, key)
         release.countDown()
         holder.get()
         pool.close()
-        val afterwards = locking.isFree(LockSpace.SIGN_IN_EMAIL, key)
+        val afterwards = locking.isFree(LockSpace.INVITE_EMAIL, key)
 
         // then
         whileHeld shouldBe false
-        otherSpace shouldBe true
         afterwards shouldBe true
     }
 

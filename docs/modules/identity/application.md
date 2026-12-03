@@ -135,7 +135,6 @@ classDiagram
   PersonStore --> PersonRepository
   PersonStore --> MembershipRepository
   PersonStore --> MagicLinkRepository
-  PersonStore --> TransactionLocks
   PersonStore --> EventPublisher
   PersonReader --> PersonRepository
   PersonReader --> MembershipRepository
@@ -167,9 +166,8 @@ classDiagram
   their open links; and requests an invite link. Its name may be none, as `account`'s invite allows
   for a person who exists: for a new person with none, it refuses with `Invalid`, field
   `person.name`, `identity.person.name.required`, the field named as `account`'s request has it.
-- `requestSignInLink` locks the email (`SIGN_IN_EMAIL`), then the person's row, then their links.
-  `inviteOwner` locks an existing person's row, then their links. The person's row is what makes the
-  two wait for each other: the link rows alone don't, since under Postgres's READ COMMITTED a waiting
+- `requestSignInLink` and `inviteOwner` lock an existing person's row, then their links. The person's
+  row is what makes two requests for one email, or a request and an invite, wait for each other: the link rows alone don't, since under Postgres's READ COMMITTED a waiting
   `select ... for update` never sees a link the other inserted, and a person may have none. Each reads
   the clock once its locks are held. `requestSignInLink` cancels each open link, and counts only
   sign-in links toward its one a minute.

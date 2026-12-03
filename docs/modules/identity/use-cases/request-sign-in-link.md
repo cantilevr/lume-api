@@ -54,7 +54,6 @@ sequenceDiagram
   participant UC as RequestSignInLink
   participant St as PersonStore
   participant TM as LumeTransactionManager
-  participant L as TransactionLocks
   participant Repo as Repositories
   participant E as EventPublisher
   C->>Ctl: POST /identity/sign-in-links
@@ -64,8 +63,7 @@ sequenceDiagram
   D->>UC: execute(command), not claimed
   UC->>St: requestSignInLink(email)
   St->>TM: open the transaction, outside any account
-  St->>L: lock(SIGN_IN_EMAIL, email), held until commit
-  St->>Repo: lockByEmail(email), select ... for update
+  St->>Repo: lockByEmail(email), select ... for update, held until commit
   alt no such person
     St-->>Ctl: Invalid, field email: identity.email.unknown
   end

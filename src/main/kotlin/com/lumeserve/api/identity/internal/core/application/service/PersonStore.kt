@@ -11,9 +11,7 @@ import com.lumeserve.api.identity.internal.core.domain.Person
 import com.lumeserve.api.identity.internal.core.domain.PersonName
 import com.lumeserve.api.identity.internal.core.domain.error.IdentityErrors
 import com.lumeserve.api.platform.command.InAccount
-import com.lumeserve.api.platform.command.LockSpace
 import com.lumeserve.api.platform.command.OutsideAccount
-import com.lumeserve.api.platform.command.TransactionLocks
 import com.lumeserve.api.platform.error.ErrorCode
 import com.lumeserve.api.platform.error.FieldError
 import com.lumeserve.api.platform.error.Invalid
@@ -36,13 +34,11 @@ class PersonStore(
     private val memberships: MembershipRepository,
     private val links: MagicLinkRepository,
     private val events: EventPublisher,
-    private val locks: TransactionLocks,
     private val clock: Clock,
 ) {
     @Transactional
     @OutsideAccount
     fun requestSignInLink(email: Email) {
-        locks.lock(LockSpace.SIGN_IN_EMAIL, email.value)
         val person = people.lockByEmail(email) ?: refuseUnknown()
         val held = links.lockLinksOf(person.id)
         val now = clock.instant()

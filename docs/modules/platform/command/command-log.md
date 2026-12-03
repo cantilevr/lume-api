@@ -179,7 +179,6 @@ classDiagram
   class LockSpace {
     <<enum>>
     INVITE_EMAIL(1)
-    SIGN_IN_EMAIL(2)
     +Int number
   }
   class TransactionLocks {
