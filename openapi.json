@@ -193,7 +193,7 @@
   "paths" : {
     "/accounts" : {
       "get" : {
-        "operationId" : "listMine",
+        "operationId" : "listMyAccounts",
         "parameters" : [ {
           "in" : "query",
           "name" : "after",
@@ -253,7 +253,7 @@
     },
     "/accounts/{accountId}" : {
       "get" : {
-        "operationId" : "get",
+        "operationId" : "getAccount",
         "parameters" : [ {
           "in" : "path",
           "name" : "accountId",

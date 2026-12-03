@@ -17,7 +17,6 @@ import com.lumeserve.api.platform.web.PageRequest
 import com.lumeserve.api.shared.Module
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -53,7 +52,7 @@ class ListMyAccountsTest(
         // then
         page.items.map { it.name } shouldContainExactly listOf("Ávila", "bistrô", "Tasca")
         page.items.first { it.id == tasca.id }.products shouldBe setOf(Module.MENU)
-        page.items.forEach { it.permissions shouldContain AccountPermissions.ACCOUNTS_VIEW }
+        page.items.forEach { it.permissions shouldBe AccountPermissions.roles }
         page.next.shouldBeNull()
         page.total.shouldBeNull()
     }

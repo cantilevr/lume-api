@@ -7,11 +7,13 @@ import com.lumeserve.api.identity.testing.IdentityFixtures
 import com.lumeserve.api.identity.testing.PersonBuilder
 import com.lumeserve.api.identity.testing.SessionBuilder
 import com.lumeserve.api.platform.testing.WebTest
+import com.lumeserve.api.platform.web.PageResponse
 import com.lumeserve.api.shared.Module
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.context.annotation.Import
 import org.springframework.test.web.servlet.client.RestTestClient
+import org.springframework.test.web.servlet.client.expectBody
 import java.util.UUID
 
 @Import(AccountFixtures::class, IdentityFixtures::class)
@@ -53,9 +55,9 @@ class AccountWebTest(
                 .jsonPath("$.items[0].name")
                 .isEqualTo("Casa Ferreira")
                 .jsonPath("$.items[0].logoUrl")
-                .isEmpty
+                .isEqualTo(null)
                 .jsonPath("$.items[0].whatsapp")
-                .isEmpty
+                .isEqualTo(null)
                 .jsonPath("$.items[0].products[0]")
                 .isEqualTo("menu")
                 .jsonPath("$.items[0].permissions[?(@ == 'account:accounts:view')]")
@@ -66,6 +68,50 @@ class AccountWebTest(
                 .isEmpty
                 .jsonPath("$.total")
                 .isEmpty
+        }
+
+        @Test
+        fun `continues after the cursor it answered as next`() {
+            // given
+            val person = people.aPerson()
+            val first = accounts.anAccount(name = AccountName.of("Adega"))
+            val second = accounts.anAccount(name = AccountName.of("Bistrô"))
+            listOf(first, second).forEach { people.makeOwner(it.id, person) }
+            val session = signedIn.signedIn(person)
+            val next =
+                client
+                    .get()
+                    .uri("/accounts?limit=1")
+                    .headers(session)
+                    .exchange()
+                    .expectBody<PageResponse<AccountResponse>>()
+                    .returnResult()
+                    .responseBody
+                    ?.next
+
+            // when
+            val response =
+                client
+                    .get()
+                    .uri {
+                        it
+                            .path(
+                                "/accounts",
+                            ).queryParam("limit", 1)
+                            .queryParam("after", checkNotNull(next))
+                            .build()
+                    }.headers(session)
+                    .exchange()
+
+            // then
+            response
+                .expectStatus()
+                .isOk
+                .expectBody()
+                .jsonPath("$.items[0].id")
+                .isEqualTo(second.id.value.toString())
+                .jsonPath("$.next")
+                .isEqualTo(null)
         }
 
         @Test
@@ -201,7 +247,12 @@ class AccountWebTest(
                     .exchange()
 
             // then
-            response.expectStatus().isForbidden
+            response
+                .expectStatus()
+                .isForbidden
+                .expectBody()
+                .jsonPath("$.code")
+                .isEqualTo("access.denied")
         }
     }
 }

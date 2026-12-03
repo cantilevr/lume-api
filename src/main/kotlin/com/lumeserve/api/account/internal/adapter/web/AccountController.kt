@@ -26,7 +26,7 @@ class AccountController(
     @GetMapping("/accounts", produces = [MediaType.APPLICATION_JSON_VALUE])
     @Sends(ListMyAccounts.Query::class)
     @Refuses(PlatformErrors.PAGING_LIMIT_INVALID, PlatformErrors.PAGING_CURSOR_INVALID)
-    fun listMine(
+    fun listMyAccounts(
         @RequestParam(required = false) after: String?,
         @Parameter(
             schema =
@@ -49,7 +49,7 @@ class AccountController(
     @GetMapping("/accounts/{accountId}", produces = [MediaType.APPLICATION_JSON_VALUE])
     @Sends(GetAccount.Query::class)
     @Refuses(AccountErrors.ACCOUNT_NOT_FOUND)
-    fun get(
+    fun getAccount(
         @PathVariable accountId: UUID,
     ): AccountResponse = AccountResponse.of(dispatcher.ask(GetAccount.Query(AccountId(accountId))))
 }

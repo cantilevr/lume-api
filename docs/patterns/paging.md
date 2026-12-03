@@ -11,7 +11,8 @@ How lists are returned a page at a time: cursors, the page's shape, sorting, tot
 - `?after=<cursor>` continues after a cursor; without it, the first page.
 - `?limit=<n>` asks for how many: 50 if not given, from 1 to 200. Outside that is refused with
   `request.invalid`, `limit` as `paging.limit.invalid` with `min` and `max`, never quietly capped.
-- A cursor is base64 of the last item's sort values and id. Clients never read or build one. A cursor
+- A cursor is base64url of the list's sort and filters, and the last item's sort values and id.
+  Clients never read or build one. A cursor
   that's damaged, or from another sort or other filters, is refused with `request.invalid`, `after`
   as `paging.cursor.invalid`.
 
@@ -21,7 +22,8 @@ How lists are returned a page at a time: cursors, the page's shape, sorting, tot
   `?sort=name`, or `?sort=-added` for newest first.
 - Every order a list offers has an index behind it, and ends with the id, so items with the same
   value never swap places between pages.
-- An order the list doesn't offer is refused with `request.invalid` on `sort`.
+- A list that offers `?sort=` refuses an order it doesn't offer with `request.invalid` on `sort`. A
+  list that offers no other order doesn't declare `sort`, so it's ignored, as any undeclared parameter.
 
 ## Totals
 
