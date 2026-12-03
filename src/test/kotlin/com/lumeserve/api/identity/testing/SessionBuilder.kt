@@ -13,7 +13,7 @@ import org.springframework.http.HttpHeaders
 import java.util.function.Consumer
 
 @TestComponent
-class SignedIn(
+class SessionBuilder(
     private val people: PersonBuilder,
     private val identity: IdentityApi,
     private val store: SessionStore,

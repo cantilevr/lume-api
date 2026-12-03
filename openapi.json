@@ -17,7 +17,7 @@
         "type" : "object"
       },
       "Permission" : {
-        "enum" : [ "identity:sign-in-links:request", "notification:sign-in-emails:send" ],
+        "enum" : [ "identity:sessions:end", "identity:sessions:open", "identity:sign-in-links:request", "notification:sign-in-emails:send" ],
         "type" : "string"
       },
       "Problem" : {
@@ -58,6 +58,15 @@
         "required" : [ "email" ],
         "type" : "object"
       },
+      "SignInRequest" : {
+        "properties" : {
+          "token" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "token" ],
+        "type" : "object"
+      },
       "account.name" : {
         "maxLength" : 80,
         "minLength" : 1,
@@ -96,6 +105,92 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
+    "/identity/sessions" : {
+      "post" : {
+        "operationId" : "signIn",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "User-Agent",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SignInRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "properties" : {
+                      "code" : {
+                        "enum" : [ "identity.link.invalid", "request.malformed", "request.field.malformed", "request.field.unknown", "request.idempotency_key.missing", "request.idempotency_key.invalid", "command.occurred_at.invalid", "auth.required", "access.denied", "product.off", "request.route_unknown", "request.method_not_allowed", "conflict.stale", "command.in_progress", "command.already_done", "request.unsupported_type", "request.invalid", "command.id_reused", "server.error" ],
+                        "type" : "string"
+                      }
+                    },
+                    "type" : "object"
+                  } ]
+                }
+              }
+            },
+            "description" : "Refused"
+          }
+        },
+        "security" : [ { }, {
+          "session" : [ "identity:sessions:open" ]
+        } ],
+        "tags" : [ "identity-controller" ]
+      }
+    },
+    "/identity/sessions/current" : {
+      "delete" : {
+        "operationId" : "signOut",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "properties" : {
+                      "code" : {
+                        "enum" : [ "request.malformed", "request.field.malformed", "request.field.unknown", "request.idempotency_key.missing", "request.idempotency_key.invalid", "command.occurred_at.invalid", "auth.required", "access.denied", "product.off", "request.route_unknown", "request.method_not_allowed", "conflict.stale", "command.in_progress", "command.already_done", "request.unsupported_type", "request.invalid", "command.id_reused", "server.error" ],
+                        "type" : "string"
+                      }
+                    },
+                    "type" : "object"
+                  } ]
+                }
+              }
+            },
+            "description" : "Refused"
+          }
+        },
+        "security" : [ {
+          "session" : [ "identity:sessions:end" ]
+        } ],
+        "tags" : [ "identity-controller" ]
+      }
+    },
     "/identity/sign-in-links" : {
       "post" : {
         "operationId" : "requestSignInLink",

@@ -58,7 +58,7 @@ class DispatcherTest(
     }
 
     @Test
-    fun `a command is refused as needing credentials when the anonymous actor doesn't hold its permission`() {
+    fun `the anonymous actor without the permission is refused as needing credentials`() {
         // given
         val account = anAccount()
 

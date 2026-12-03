@@ -4,8 +4,8 @@ import com.lumeserve.api.identity.internal.core.application.port.SessionReposito
 import com.lumeserve.api.identity.internal.core.domain.Session
 import com.lumeserve.api.identity.internal.core.domain.TokenHash
 import com.lumeserve.api.platform.command.OutsideAccount
-import org.springframework.transaction.annotation.Transactional
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
 
 @Service

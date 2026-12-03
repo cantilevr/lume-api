@@ -9,6 +9,6 @@ import org.springframework.context.annotation.Import
     InCommand::class,
     LinkRows::class,
     RequestedLinks::class,
-    SignedIn::class,
+    SessionBuilder::class,
 )
 class IdentityFixtures

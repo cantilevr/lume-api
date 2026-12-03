@@ -68,7 +68,9 @@ class LinkRows(
         sessions.signIn(token, "lume-test")
         holder.set(db.fetchSingle("select pg_backend_pid()").get(0, Int::class.java))
         held.countDown()
-        check(release.await(WAIT_SECONDS, TimeUnit.SECONDS)) { "The test never released the sign-in" }
+        check(
+            release.await(WAIT_SECONDS, TimeUnit.SECONDS),
+        ) { "The test never released the sign-in" }
     }
 
     fun waitingBehind(holder: Int): Int =

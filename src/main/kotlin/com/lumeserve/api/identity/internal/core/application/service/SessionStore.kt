@@ -47,8 +47,8 @@ class SessionStore(
     @OutsideAccount
     fun touch(id: SessionId): Boolean {
         val now = clock.instant()
-        val session = sessions.lock(id)?.takeIf { it.isActive(now) } ?: return false
-        if (!session.touch(now)) return false
+        val session =
+            sessions.lock(id)?.takeIf { it.isActive(now) && it.touch(now) } ?: return false
         check(sessions.update(session)) { "$id changed while it was being touched" }
         return true
     }

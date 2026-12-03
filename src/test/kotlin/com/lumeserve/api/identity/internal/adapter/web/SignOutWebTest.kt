@@ -1,0 +1,73 @@
+package com.lumeserve.api.identity.internal.adapter.web
+
+import com.lumeserve.api.identity.testing.IdentityFixtures
+import com.lumeserve.api.identity.testing.PersonBuilder
+import com.lumeserve.api.identity.testing.SessionBuilder
+import com.lumeserve.api.platform.testing.WebTest
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.string.shouldContain
+import org.junit.jupiter.api.Test
+import org.springframework.context.annotation.Import
+import org.springframework.http.HttpHeaders
+import org.springframework.test.web.servlet.client.RestTestClient
+
+@Import(IdentityFixtures::class)
+class SignOutWebTest(
+    client: RestTestClient,
+    private val people: PersonBuilder,
+    private val signedIn: SessionBuilder,
+) : WebTest(client) {
+    @Test
+    fun `answers 204 and clears the cookie`() {
+        // given
+        val person = people.aPerson()
+
+        // when
+        val response = signOut().headers(signedIn.signedIn(person)).exchange()
+
+        // then
+        val cookie =
+            response
+                .expectStatus()
+                .isNoContent
+                .returnResult()
+                .responseHeaders
+                .getFirst(HttpHeaders.SET_COOKIE)
+                .shouldNotBeNull()
+        cookie shouldContain Regex("^lume_session=; ")
+        cookie shouldContain "Max-Age=0"
+    }
+
+    @Test
+    fun `the cookie no longer works afterwards`() {
+        // given
+        val token = signedIn.signIn(people.aPerson())
+        signOut()
+            .headers(SessionBuilder.withCookie(token))
+            .exchange()
+            .expectStatus()
+            .isNoContent
+
+        // when
+        val response = signOut().headers(SessionBuilder.withCookie(token)).exchange()
+
+        // then
+        response.expectStatus().isUnauthorized.expectBody().jsonPath("$.code").isEqualTo(
+            "auth.required",
+        )
+    }
+
+    @Test
+    fun `answers 401 with no credentials`() {
+        // when
+        val response = signOut().exchange()
+
+        // then
+        response.expectStatus().isUnauthorized.expectBody().jsonPath("$.code").isEqualTo(
+            "auth.required",
+        )
+    }
+
+    private fun signOut(): RestTestClient.RequestHeadersSpec<*> =
+        client.delete().uri("/identity/sessions/current")
+}

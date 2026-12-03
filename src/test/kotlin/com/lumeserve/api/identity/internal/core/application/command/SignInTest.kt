@@ -7,7 +7,7 @@ import com.lumeserve.api.identity.internal.core.domain.Token
 import com.lumeserve.api.identity.testing.IdentityFixtures
 import com.lumeserve.api.identity.testing.LinkRows
 import com.lumeserve.api.identity.testing.PersonBuilder
-import com.lumeserve.api.identity.testing.SignedIn
+import com.lumeserve.api.identity.testing.SessionBuilder
 import com.lumeserve.api.platform.command.Dispatcher
 import com.lumeserve.api.platform.error.Unauthenticated
 import com.lumeserve.api.platform.event.eventually
@@ -34,7 +34,7 @@ class SignInTest(
     dispatcher: Dispatcher,
     private val clock: TestClock,
     private val people: PersonBuilder,
-    private val signedIn: SignedIn,
+    private val signedIn: SessionBuilder,
     private val links: MagicLinkRepository,
     private val sessions: SessionReader,
     private val rows: LinkRows,
