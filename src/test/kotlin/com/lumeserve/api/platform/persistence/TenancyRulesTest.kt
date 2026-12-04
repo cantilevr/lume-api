@@ -74,7 +74,7 @@ class TenancyRulesTest(
             where $OURS and p.polname = 'in_account'
                 and $POLICY_ON_ONE_LINE = $EVERY_ACCOUNT
                 and (
-                    select count(*) from pg_policy w
+                    select count(distinct w.polcmd) from pg_policy w
                     where w.polrelid = c.oid and not w.polpermissive and w.polcmd in ('w', 'd')
                         and pg_get_expr(w.polqual, w.polrelid) = $STANDARD
                 ) <> 2

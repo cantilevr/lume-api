@@ -30,6 +30,11 @@ erDiagram
 
 - `account.pt_primary` is a nondeterministic ICU collation, `pt-u-ks-level1`, created by the account
   migration: names compare as Portuguese does, case and accents ignored, as `ListMyAccounts`' collator.
+- The order of an ICU collation comes from the ICU library Postgres is built with. After an upgrade that
+  changes it, Postgres warns of a collation version mismatch: `account_by_name` is rebuilt with
+  `reindex index account.account_by_name` and the collation marked current with
+  `alter collation account.pt_primary refresh version`, or the list's pages may skip or repeat an
+  account.
 - The logo is stored as its key, and its URL built from it, so moving the files behind another address
   rewrites no rows.
 

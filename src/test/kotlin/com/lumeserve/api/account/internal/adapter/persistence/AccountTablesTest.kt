@@ -186,15 +186,17 @@ class AccountTablesTest(
         }
 
         @Test
-        fun `a transaction across every account can't change products`() {
+        fun `a transaction in an account can't take another account's products, even with app_admin`() {
             // given
-            val account = builder.anAccount(products = setOf(Module.CELLAR))
+            val mine = builder.anAccount()
+            val theirs = builder.anAccount(products = setOf(Module.CELLAR))
 
             // when
-            val refused = shouldThrowAny { rows.turnOffEvery(account.id) }
+            val taken = rows.takeProductsAsAdminIn(mine.id, theirs.id)
 
             // then
-            refused.reason shouldContain "outside any account"
+            taken shouldBe 0
+            rows.productAccountsIn(theirs.id) shouldContainExactly setOf(theirs.id.value)
         }
 
         @Test

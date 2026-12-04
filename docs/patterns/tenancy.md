@@ -24,8 +24,9 @@ holds every query to it.
   in the call; for a request, it's the account in the path. A transaction sees one account's rows.
 - A transaction outside any account is marked `@OutsideAccount` on the method, and the hook marks it
   so in Postgres.
-- A transaction that reads the `account` table across every account is marked `@EveryAccount`: the
-  hook marks it outside any account and also sets `app.admin` (see below).
+- A transaction that reads the accounts across every account, the `account` table and
+  `account_product`, is marked `@EveryAccount`: the hook marks it outside any account and also sets
+  `app.admin` (see below).
 - Policies compare with `current_account()`, a function from `platform`'s migrations. It raises an
   error when the transaction is outside any account, and when the setting was never set at all, with
   a different message for each. Reading a customer table where no account applies is always a bug,

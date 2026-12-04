@@ -125,13 +125,18 @@ class AccountRows(
         db.deleteFrom(ACCOUNT_PRODUCT).where(ACCOUNT_PRODUCT.ACCOUNT_ID.eq(target.value)).execute()
 
     @Transactional
-    @EveryAccount
-    fun turnOffEvery(target: AccountId): Int =
-        db
+    fun takeProductsAsAdminIn(
+        @InAccount account: AccountId,
+        from: AccountId,
+    ): Int {
+        command.logUnlessRunning(account)
+        db.fetch("select set_config('app.admin', 'on', true)")
+        return db
             .update(ACCOUNT_PRODUCT)
-            .set(ACCOUNT_PRODUCT.PRODUCT, "menu")
-            .where(ACCOUNT_PRODUCT.ACCOUNT_ID.eq(target.value))
+            .set(ACCOUNT_PRODUCT.ACCOUNT_ID, account.value)
+            .where(ACCOUNT_PRODUCT.ACCOUNT_ID.eq(from.value))
             .execute()
+    }
 
     @Transactional
     fun insertProductIn(
