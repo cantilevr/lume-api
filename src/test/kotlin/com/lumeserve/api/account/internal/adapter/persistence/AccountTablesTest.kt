@@ -186,7 +186,7 @@ class AccountTablesTest(
         }
 
         @Test
-        fun `a transaction in an account can't take another account's products, even with app_admin`() {
+        fun `with app_admin, a transaction in an account can't take another's products`() {
             // given
             val mine = builder.anAccount()
             val theirs = builder.anAccount(products = setOf(Module.CELLAR))
