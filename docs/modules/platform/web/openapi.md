@@ -187,6 +187,7 @@ release, so a publish that failed is caught up by the next merge. A merge publis
 |---|---|
 | GitHub Packages has no version of it yet | Its first version, whatever the bump: lume-api's version at that merge, not 0.1.0 |
 | Its spec file changed since its latest version's release, as oasdiff sees it | `openapi.json` for `@cantilevr/lume-api-client`, `openapi-admin.json` for `@cantilevr/lume-api-admin-client`, compared with the file of the same name on that release. An admin-only change leaves the api client as it was |
+| Its spec's permissions held outside any account changed since its latest version's release | oasdiff doesn't read `x-held-outside-accounts`, so a permission moving between a role and a person's own, with the `Permission` enum unchanged, is compared on its own: `ownPermissions` would otherwise stay as it was |
 | Its code changed since its latest version's tag | Its own `package.json` or `src/`, or what both are built from: the mutator, `scripts/extras.ts`, the Orval or tsdown config, `clients/package.json`, `tsconfig.json`, `pnpm-workspace.yaml` or the lockfile. A change only to the tests doesn't count. So a mutator fix ships at the patch version, with no change to the spec |
 
 Otherwise the merge doesn't publish it, so a client's versions skip the API's versions that didn't
