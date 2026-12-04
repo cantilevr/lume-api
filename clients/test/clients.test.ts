@@ -28,13 +28,15 @@ describe.each([
     name: "@cantilevr/lume-api-client",
     client: app as Record<string, unknown>,
     file: "../openapi.json",
+    heldOutsideAccounts: true,
   },
   {
     name: "@cantilevr/lume-api-admin-client",
     client: admin as Record<string, unknown>,
     file: "../openapi-admin.json",
+    heldOutsideAccounts: false,
   },
-])("$name", ({ client, file }) => {
+])("$name", ({ client, file, heldOutsideAccounts }) => {
   const spec = specOf(file);
   const operations = operationsOf(spec);
 
@@ -56,6 +58,16 @@ describe.each([
     expect(Object.values(client.Permission as object)).toEqual(
       spec.components.schemas.Permission.enum,
     );
+  });
+
+  it.runIf(heldOutsideAccounts)("lists the permissions held outside any account", () => {
+    const held = spec.components.schemas.Permission["x-held-outside-accounts"];
+    expect(held).not.toHaveLength(0);
+    expect(client.ownPermissions).toEqual(held);
+  });
+
+  it.skipIf(heldOutsideAccounts)("has no permissions held outside any account", () => {
+    expect(client).not.toHaveProperty("ownPermissions");
   });
 
   it("gives each operation's permission by its id", () => {

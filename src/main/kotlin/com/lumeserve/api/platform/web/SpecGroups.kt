@@ -18,8 +18,12 @@ class SpecGroups {
             .builder()
             .group(PUBLIC)
             .pathsToExclude(AdminCalls.PATHS)
-            .addOpenApiCustomizer(permissions(catalogue.declared - catalogue.own(AdminActor)))
-            .build()
+            .addOpenApiCustomizer(
+                permissions(
+                    catalogue.declared - catalogue.own(AdminActor),
+                    heldOutsideAccounts = catalogue.heldOutsideAccounts,
+                ),
+            ).build()
 
     @Bean
     fun adminSpec(catalogue: PermissionCatalogue): GroupedOpenApi =
@@ -30,17 +34,25 @@ class SpecGroups {
             .addOpenApiCustomizer(permissions(catalogue.own(AdminActor)))
             .build()
 
-    private fun permissions(permissions: Set<Permission>): OpenApiCustomizer =
+    private fun permissions(
+        permissions: Set<Permission>,
+        heldOutsideAccounts: Set<Permission> = emptySet(),
+    ): OpenApiCustomizer =
         OpenApiCustomizer { openApi ->
-            openApi.components.addSchemas(
-                PERMISSION,
-                StringSchema()._enum(permissions.map { it.key }.sorted()),
-            )
+            val schema = StringSchema()._enum(keysOf(permissions))
+            if (heldOutsideAccounts.isNotEmpty()) {
+                schema.addExtension(HELD_OUTSIDE_ACCOUNTS, keysOf(heldOutsideAccounts))
+            }
+            openApi.components.addSchemas(PERMISSION, schema)
         }
+
+    private fun keysOf(permissions: Set<Permission>): List<String> =
+        permissions.map { it.key }.sorted()
 
     companion object {
         const val PUBLIC = "public"
         const val ADMIN = "admin"
+        const val HELD_OUTSIDE_ACCOUNTS = "x-held-outside-accounts"
         private const val PERMISSION = "Permission"
     }
 }

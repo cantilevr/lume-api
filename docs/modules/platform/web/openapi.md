@@ -64,7 +64,10 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   `permissions` refers to: every permission a module declares, from `PermissionCatalogue.declared`,
   sorted, whether its use case exists yet or not, so a response never holds a permission the enum
   lacks. Each group has its own: the admin spec's lists the permissions the `AdminActor` holds, the
-  public spec's every other, so an admin-only change leaves `openapi.json` as it was.
+  public spec's every other, so an admin-only change leaves `openapi.json` as it was. The public
+  spec's also lists, under `x-held-outside-accounts`, sorted, the permissions a person holds outside
+  any account, `PermissionCatalogue.heldOutsideAccounts`: their own and anyone's, which an app counts
+  as held whatever the account.
 - `AdminCalls`, in `platform/security/`, holds the admin path (`/admin/**`) and header (`X-Api-Key`):
   the spec's groups and scheme, and `identity`'s admin chain and key filter, all read them there. A
   path is an admin one when the controller's mapping and the method's, joined, start with `/admin`.
@@ -160,11 +163,15 @@ beside Orval's configuration and shared by both packages.
   - `refusalsOf`, each operation's refusal codes by operation id, from its `default` response:
     `refusalsOf.inviteOwner`.
   - `refusalCodes`, every code in the spec once, sorted, and its type `RefusalCode`.
+  - `ownPermissions`, the permissions held outside any account, from the `Permission` schema's
+    `x-held-outside-accounts`, typed as `readonly Permission[]`; only a client whose spec has them,
+    the api client.
   - `fieldsOf`, for each request schema, the value type of each field that has one, by its path,
     `[]` standing for an array's index: `fieldsOf.InviteOwnerBody["person.name"]` is
     `identity.person.name`.
 - A test reads each client's exports back against its spec file: a function per operation, a Zod
-  schema per request, `Permission`, `permissionOf`, `refusalsOf`, `refusalCodes` and `fieldsOf`.
+  schema per request, `Permission`, `permissionOf`, `ownPermissions`, `refusalsOf`, `refusalCodes`
+  and `fieldsOf`.
   The mutator's tests run it against a stubbed `fetch`, with fake timers.
 - What the client doesn't do: each app has its own sentence for each code, and shows a failure its
   own way.
@@ -180,6 +187,7 @@ release, so a publish that failed is caught up by the next merge. A merge publis
 |---|---|
 | GitHub Packages has no version of it yet | Its first version, whatever the bump: lume-api's version at that merge, not 0.1.0 |
 | Its spec file changed since its latest version's release, as oasdiff sees it | `openapi.json` for `@cantilevr/lume-api-client`, `openapi-admin.json` for `@cantilevr/lume-api-admin-client`, compared with the file of the same name on that release. An admin-only change leaves the api client as it was |
+| Its spec's permissions held outside any account changed since its latest version's release | oasdiff doesn't read `x-held-outside-accounts`, so a permission moving between a role and a person's own, with the `Permission` enum unchanged, is compared on its own: `ownPermissions` would otherwise stay as it was |
 | Its code changed since its latest version's tag | Its own `package.json` or `src/`, or what both are built from: the mutator, `scripts/extras.ts`, the Orval or tsdown config, `clients/package.json`, `tsconfig.json`, `pnpm-workspace.yaml` or the lockfile. A change only to the tests doesn't count. So a mutator fix ships at the patch version, with no change to the spec |
 
 Otherwise the merge doesn't publish it, so a client's versions skip the API's versions that didn't

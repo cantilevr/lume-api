@@ -104,7 +104,8 @@
       },
       "Permission" : {
         "enum" : [ "account:accounts:list-mine", "account:accounts:view", "account:details:change", "account:logo:change", "account:logo:remove", "account:logo:upload", "account:logos:sweep", "identity:links:delete-dead", "identity:me:change-language", "identity:me:view", "identity:sessions:delete-ended", "identity:sessions:end", "identity:sessions:open", "identity:sign-in-links:request", "notification:sign-in-emails:send" ],
-        "type" : "string"
+        "type" : "string",
+        "x-held-outside-accounts" : [ "account:accounts:list-mine", "identity:me:change-language", "identity:me:view", "identity:sessions:end", "identity:sessions:open", "identity:sign-in-links:request" ]
       },
       "Problem" : {
         "properties" : {

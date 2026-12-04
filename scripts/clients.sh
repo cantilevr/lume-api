@@ -2,7 +2,8 @@
 # The clients a release publishes (doc-6, Versions).
 # Usage: clients.sh <owner> <next version>
 # Each client is compared with its own latest version on GitHub Packages: published when it has none,
-# when its spec changed since that version's release, or when its code changed since that version's
+# when its spec changed since that version's release (as oasdiff sees it, or in the permissions held
+# outside any account, which oasdiff doesn't read), or when its code changed since that version's
 # tag; skipped when the next version is already published. Run from the repo's root, with the tags
 # fetched, oasdiff installed, gh signed in, and PACKAGES_TOKEN set to a token that reads the org's
 # packages.
@@ -47,7 +48,11 @@ spec_changed() {
   gh release download "v$version" --pattern "$spec" --dir "$base" \
     || { echo "no $spec on release v$version" >&2; exit 1; }
   changes=$(oasdiff changelog "$base/$spec" "$spec" --format json | jq length) || exit 1
-  (( changes > 0 ))
+  (( changes > 0 )) || [[ $(held_outside_accounts "$base/$spec") != $(held_outside_accounts "$spec") ]]
+}
+
+held_outside_accounts() {
+  jq -c '.components.schemas.Permission["x-held-outside-accounts"]' "$1"
 }
 
 code_changed() {

@@ -7,6 +7,7 @@ type Schema = {
   items?: Schema;
   oneOf?: Schema[];
   anyOf?: Schema[];
+  "x-held-outside-accounts"?: string[];
 };
 
 type Operation = {
@@ -26,6 +27,7 @@ type Extras = {
   refusalsOf: Record<string, string[]>;
   refusalCodes: string[];
   fieldsOf: Record<string, Record<string, string>>;
+  ownPermissions?: string[];
 };
 
 const clients = {
@@ -50,7 +52,8 @@ function extrasOf(spec: Spec): Extras {
       return [[name, Object.fromEntries(valueTypesIn(body, "", spec))]];
     }),
   );
-  return { permissionOf, refusalsOf, refusalCodes, fieldsOf };
+  const ownPermissions = spec.components?.schemas?.Permission?.["x-held-outside-accounts"];
+  return { permissionOf, refusalsOf, refusalCodes, fieldsOf, ownPermissions };
 }
 
 function valueTypesIn(schema: Schema, path: string, spec: Spec): [string, string][] {
@@ -90,8 +93,17 @@ function refusalsIn(operation: Operation): string[] {
   return codes;
 }
 
-function render({ permissionOf, refusalsOf, refusalCodes, fieldsOf }: Extras): string {
+function render({
+  permissionOf,
+  refusalsOf,
+  refusalCodes,
+  fieldsOf,
+  ownPermissions,
+}: Extras): string {
   const json = (value: unknown) => JSON.stringify(value, null, 2);
+  const own = ownPermissions
+    ? `\nexport const ownPermissions: readonly Permission[] = ${json(ownPermissions)}\n`
+    : "";
   return `import type { Permission } from './api.ts'
 
 export const permissionOf = ${json(permissionOf)} as const satisfies Record<string, Permission>
@@ -103,7 +115,7 @@ export const refusalCodes = ${json(refusalCodes)} as const
 export const fieldsOf: Record<string, Record<string, string>> = ${json(fieldsOf)}
 
 export type RefusalCode = ${refusalCodes.length ? refusalCodes.map((code) => `'${code}'`).join(" | ") : "never"}
-`;
+${own}`;
 }
 
 for (const [dir, spec] of Object.entries(clients)) {
