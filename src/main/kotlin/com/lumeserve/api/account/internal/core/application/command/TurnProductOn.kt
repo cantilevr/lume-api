@@ -1,0 +1,24 @@
+package com.lumeserve.api.account.internal.core.application.command
+
+import com.lumeserve.api.account.internal.core.application.permission.AccountPermissions
+import com.lumeserve.api.account.internal.core.application.service.AccountStore
+import com.lumeserve.api.platform.command.CommandUseCase
+import com.lumeserve.api.platform.command.ForAccount
+import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.Module
+import org.springframework.stereotype.Component
+
+@Component
+class TurnProductOn(
+    private val store: AccountStore,
+) : CommandUseCase<TurnProductOn.Command, Unit> {
+    override val permission = AccountPermissions.PRODUCTS_TURN_ON
+
+    override fun execute(input: Command) = store.turnOn(input.account, input.product)
+
+    data class Command(
+        override val account: AccountId,
+        val product: Module,
+    ) : com.lumeserve.api.platform.command.Command<Unit>,
+        ForAccount
+}

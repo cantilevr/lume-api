@@ -38,6 +38,7 @@ classDiagram
 | Status | Code | When |
 |---|---|---|
 | 404 | `account.account.not_found` | No account with that id |
+| 422 | `account.product.required` | The path's product is blank |
 | 422 | `account.product.invalid` | The path's product isn't a product's key |
 
 ## The flow
@@ -65,7 +66,7 @@ sequenceDiagram
   St->>TM: open the transaction, in that account
   TM->>DB: set app.account_id
   St->>DB: CommandWrites sets app.command_id, marks the row written
-  St->>Repo: find(account)
+  St->>Repo: lock(account), its row selected for update until the commit
   alt no such account
     St-->>Ctl: NotFound, account.account.not_found, and the transaction rolls back
   end

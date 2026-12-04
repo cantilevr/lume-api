@@ -10,6 +10,7 @@ import com.lumeserve.api.platform.command.InAccount
 import com.lumeserve.api.platform.command.LockSpace
 import com.lumeserve.api.platform.command.TransactionLocks
 import com.lumeserve.api.platform.error.Conflict
+import com.lumeserve.api.platform.error.NotFound
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Email
 import com.lumeserve.api.shared.Module
@@ -38,10 +39,31 @@ class AccountStore(
             if (expectsNew) {
                 open(id, checkNotNull(command.accountName), command.products, now)
             } else {
-                turnOn(id, command.products, now)
+                turnOnAll(id, command.products, now)
             }
         identity.inviteOwner(id, command.email, command.ownerName, command.language)
         return InviteOwner.Invited(id, expectsNew, account.products)
+    }
+
+    @Transactional
+    fun turnOn(
+        @InAccount id: AccountId,
+        product: Module,
+    ) = change(id) { it.turnOn(product) }
+
+    @Transactional
+    fun turnOff(
+        @InAccount id: AccountId,
+        product: Module,
+    ) = change(id) { it.turnOff(product) }
+
+    private fun change(
+        id: AccountId,
+        turn: (Account) -> Boolean,
+    ) {
+        val account = accounts.lock(id) ?: throw NotFound(AccountErrors.ACCOUNT_NOT_FOUND)
+        if (!turn(account)) return
+        check(accounts.update(account, clock.instant())) { "$id changed while turning a product" }
     }
 
     private fun lockEmail(email: Email) = locks.lock(LockSpace.INVITE_EMAIL, email.value)
@@ -67,7 +89,7 @@ class AccountStore(
             accounts.insert(account)
         }
 
-    private fun turnOn(
+    private fun turnOnAll(
         id: AccountId,
         products: Set<Module>,
         now: Instant,
