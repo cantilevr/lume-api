@@ -18,7 +18,7 @@ class SpecGroupsTest {
     private val change = Permission(Module.ACCOUNT, "details", "change")
     private val invite = Permission(Module.ACCOUNT, "owners", "invite")
 
-    private val catalogue =
+    private fun catalogue() =
         PermissionCatalogue(
             listOf(
                 object : DeclaredPermissions {
@@ -32,6 +32,9 @@ class SpecGroupsTest {
 
     @Test
     fun `the public spec's Permission lists, sorted, what a person holds outside any account`() {
+        // given
+        val catalogue = catalogue()
+
         // when
         val permission = permissionIn(SpecGroups().publicSpec(catalogue))
 
@@ -42,6 +45,9 @@ class SpecGroupsTest {
 
     @Test
     fun `the admin spec's Permission lists nothing held outside any account`() {
+        // given
+        val catalogue = catalogue()
+
         // when
         val permission = permissionIn(SpecGroups().adminSpec(catalogue))
 

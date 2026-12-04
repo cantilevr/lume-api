@@ -138,7 +138,7 @@ classDiagram
   `own(actor)` the union of what that actor's kind holds; a person's also holds the anonymous ones, so
   signing in never loses what an anonymous caller may do. `heldOutsideAccounts` is that person's set,
   which `own` answers for any `PersonActor`, and which the public spec publishes (see
-  `web/openapi.md`). It refuses to start when a role permission is
+  `web/openapi.md`). The catalogue refuses to start when a role permission is
   also a person, admin or system permission, since no role ever holds those.
 - A product's use case without an account is refused with `product.off`.
 - `identity` provides `PermissionGate`, and `account` provides `ProductGate`.
