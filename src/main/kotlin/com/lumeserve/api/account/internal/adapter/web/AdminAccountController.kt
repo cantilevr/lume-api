@@ -64,7 +64,11 @@ class AdminAccountController(
     @PutMapping("/admin/accounts/{accountId}/products/{product}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Sends(TurnProductOn.Command::class)
-    @Refuses(AccountErrors.ACCOUNT_NOT_FOUND, AccountErrors.PRODUCT_INVALID)
+    @Refuses(
+        AccountErrors.ACCOUNT_NOT_FOUND,
+        AccountErrors.PRODUCT_REQUIRED,
+        AccountErrors.PRODUCT_INVALID,
+    )
     fun turnProductOn(
         @PathVariable accountId: UUID,
         @Parameter(schema = Schema(ref = PRODUCT_SCHEMA))
@@ -75,7 +79,11 @@ class AdminAccountController(
     @DeleteMapping("/admin/accounts/{accountId}/products/{product}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Sends(TurnProductOff.Command::class)
-    @Refuses(AccountErrors.ACCOUNT_NOT_FOUND, AccountErrors.PRODUCT_INVALID)
+    @Refuses(
+        AccountErrors.ACCOUNT_NOT_FOUND,
+        AccountErrors.PRODUCT_REQUIRED,
+        AccountErrors.PRODUCT_INVALID,
+    )
     fun turnProductOff(
         @PathVariable accountId: UUID,
         @Parameter(schema = Schema(ref = PRODUCT_SCHEMA))

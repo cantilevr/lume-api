@@ -38,6 +38,7 @@ classDiagram
 | Status | Code | When |
 |---|---|---|
 | 404 | `account.account.not_found` | No account with that id |
+| 422 | `account.product.required` | The path's product is blank |
 | 422 | `account.product.invalid` | The path's product isn't a product's key |
 
 ## The flow

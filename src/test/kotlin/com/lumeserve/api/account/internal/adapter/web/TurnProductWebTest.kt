@@ -87,6 +87,25 @@ class TurnProductWebTest(
         }
 
         @Test
+        fun `a blank key is required`() {
+            // given
+            val account = builder.anAccount()
+
+            // when
+            val response = turn(HttpMethod.PUT, account.id.value, " ")
+
+            // then
+            response
+                .expectStatus()
+                .isEqualTo(422)
+                .expectBody()
+                .jsonPath("$.errors[0].field")
+                .isEqualTo("product")
+                .jsonPath("$.errors[0].code")
+                .isEqualTo("account.product.required")
+        }
+
+        @Test
         fun `is refused without the admin key`() {
             // given
             val account = builder.anAccount()
