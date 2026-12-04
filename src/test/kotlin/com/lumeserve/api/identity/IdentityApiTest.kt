@@ -99,6 +99,45 @@ class IdentityApiTest(
     }
 
     @Nested
+    inner class OwnersOf {
+        @Test
+        fun `answers each account's owners' emails, sorted`() {
+            // given
+            val first = anAccount()
+            val second = anAccount()
+            val token = UUID.randomUUID()
+            val later = builder.aPerson(email = Email.of("b-$token@example.com"))
+            val earlier = builder.aPerson(email = Email.of("a-$token@example.com"))
+            builder.makeOwner(first, later)
+            builder.makeOwner(first, earlier)
+            val only = builder.anOwner(second)
+
+            // when
+            val owners = api.ownersOf(listOf(first, second))
+
+            // then
+            owners shouldBe
+                mapOf(
+                    first to listOf(earlier.person.email, later.person.email),
+                    second to listOf(only.person.email),
+                )
+        }
+
+        @Test
+        fun `leaves out an account with no owner`() {
+            // given
+            val owned = anAccount()
+            val owner = builder.anOwner(owned)
+
+            // when
+            val owners = api.ownersOf(listOf(owned, anAccount()))
+
+            // then
+            owners shouldBe mapOf(owned to listOf(owner.person.email))
+        }
+    }
+
+    @Nested
     inner class InviteOwner {
         @Test
         fun `creates the person and their owner membership`() {

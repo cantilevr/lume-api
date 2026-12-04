@@ -37,7 +37,7 @@ class TenancyRulesTest(
                         select from pg_policy p
                         where p.polrelid = c.oid and p.polname = 'in_account'
                             and p.polcmd = '*' and p.polpermissive
-                            and pg_get_expr(p.polqual, p.polrelid) = $STANDARD
+                            and $POLICY_ON_ONE_LINE in ($STANDARD, $EVERY_ACCOUNT)
                             and pg_get_expr(p.polwithcheck, p.polrelid) = $STANDARD
                     ))
             """,
@@ -59,6 +59,25 @@ class TenancyRulesTest(
                     where g.tgrelid = c.oid and g.tgname = 'record_change'
                         and g.tgfoid = 'platform.record_change'::regproc
                 )
+            """,
+        ).shouldBeEmpty()
+    }
+
+    @Test
+    fun `an in_account that reads app_admin is held to the account for every write`() {
+        names(
+            """
+            select n.nspname || '.' || c.relname
+            from pg_policy p
+                join pg_class c on c.oid = p.polrelid
+                join pg_namespace n on n.oid = c.relnamespace
+            where $OURS and p.polname = 'in_account'
+                and $POLICY_ON_ONE_LINE = $EVERY_ACCOUNT
+                and (
+                    select count(*) from pg_policy w
+                    where w.polrelid = c.oid and not w.polpermissive and w.polcmd in ('w', 'd')
+                        and pg_get_expr(w.polqual, w.polrelid) = $STANDARD
+                ) <> 2
             """,
         ).shouldBeEmpty()
     }
@@ -149,6 +168,13 @@ class TenancyRulesTest(
     private companion object {
         const val STANDARD =
             "'(account_id = ( SELECT platform.current_account() AS current_account))'"
+
+        const val EVERY_ACCOUNT =
+            "'CASE WHEN (current_setting(''app.admin''::text, true) = ''on''::text) THEN true " +
+                "ELSE (account_id = ( SELECT platform.current_account() AS current_account)) END'"
+
+        const val POLICY_ON_ONE_LINE =
+            "btrim(regexp_replace(pg_get_expr(p.polqual, p.polrelid), '\\s+', ' ', 'g'))"
 
         const val OURS =
             "n.nspname not like 'pg\\_%' and n.nspname not in ('information_schema', 'public')"

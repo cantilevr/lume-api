@@ -8,6 +8,8 @@ import com.lumeserve.api.platform.command.EveryAccount
 import com.lumeserve.api.platform.command.InAccount
 import com.lumeserve.api.platform.command.OutsideAccount
 import com.lumeserve.api.platform.error.NotFound
+import com.lumeserve.api.platform.web.Page
+import com.lumeserve.api.platform.web.PageRequest
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Email
 import com.lumeserve.api.shared.PersonId
@@ -32,6 +34,18 @@ class AccountReader(
     @Transactional(readOnly = true)
     @EveryAccount
     fun openIds(): List<AccountId> = accounts.ids()
+
+    @Transactional(readOnly = true)
+    @EveryAccount
+    fun page(request: PageRequest): Page<Account> =
+        accounts.page(request).let { page ->
+            if (request.count) page.copy(total = accounts.count()) else page
+        }
+
+    @Transactional(readOnly = true)
+    @OutsideAccount
+    fun ownersOf(accounts: Collection<AccountId>): Map<AccountId, List<Email>> =
+        identity.ownersOf(accounts)
 
     @Transactional(readOnly = true)
     @OutsideAccount

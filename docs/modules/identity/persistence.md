@@ -79,7 +79,7 @@ classDiagram
     +find(account, person) Membership?
     +ownedAccountOf(person) AccountId?
     +accountsOf(person) List~AccountId~
-    +ownersOf(account) List~PersonId~
+    +ownersOf(accounts) Map~AccountId, List~Email~~
     +insert(membership)
   }
   class MagicLinkRepository {
@@ -109,5 +109,8 @@ classDiagram
   JooqSessionRepository ..|> SessionRepository
 ```
 
+- `ownersOf(accounts)` reads the `OWNER` memberships of those accounts joined to their people, for
+  their emails, ordered by account and email; `membership`'s `across_accounts` lets it read them
+  outside any account.
 - `deleteDead` and `deleteEnded` are the jobs' bulk deletes. Each repeats a domain rule (`MagicLink.isDead`,
   `Session.isActive`), so a test checks it deletes exactly what the domain would.

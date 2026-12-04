@@ -99,6 +99,55 @@ class AccountRows(
             .execute()
 
     @Transactional(readOnly = true)
+    @EveryAccount
+    fun productsEvery(): Map<UUID, List<String>> =
+        db
+            .select(ACCOUNT_PRODUCT.ACCOUNT_ID, ACCOUNT_PRODUCT.PRODUCT)
+            .from(ACCOUNT_PRODUCT)
+            .fetchGroups({ checkNotNull(it.value1()) }, { checkNotNull(it.value2()) })
+
+    @Transactional(readOnly = true)
+    fun productAccountsIn(
+        @InAccount account: AccountId,
+    ): Set<UUID> =
+        db
+            .select(ACCOUNT_PRODUCT.ACCOUNT_ID)
+            .from(ACCOUNT_PRODUCT)
+            .fetchSet { (id) -> checkNotNull(id) }
+
+    @Transactional(readOnly = true)
+    @OutsideAccount
+    fun countProductsOutside(): Int = db.fetchCount(ACCOUNT_PRODUCT)
+
+    @Transactional
+    @EveryAccount
+    fun deleteProductsEvery(target: AccountId): Int =
+        db.deleteFrom(ACCOUNT_PRODUCT).where(ACCOUNT_PRODUCT.ACCOUNT_ID.eq(target.value)).execute()
+
+    @Transactional
+    @EveryAccount
+    fun turnOffEvery(target: AccountId): Int =
+        db
+            .update(ACCOUNT_PRODUCT)
+            .set(ACCOUNT_PRODUCT.PRODUCT, "menu")
+            .where(ACCOUNT_PRODUCT.ACCOUNT_ID.eq(target.value))
+            .execute()
+
+    @Transactional
+    fun insertProductIn(
+        @InAccount account: AccountId,
+        other: AccountId,
+    ): Int {
+        command.logUnlessRunning(account)
+        return db
+            .insertInto(ACCOUNT_PRODUCT)
+            .set(ACCOUNT_PRODUCT.ACCOUNT_ID, other.value)
+            .set(ACCOUNT_PRODUCT.PRODUCT, "menu")
+            .set(ACCOUNT_PRODUCT.TURNED_ON_AT, Instant.now())
+            .execute()
+    }
+
+    @Transactional(readOnly = true)
     @OutsideAccount
     fun productConstraint(): String =
         db

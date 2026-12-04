@@ -99,6 +99,10 @@ classDiagram
 
 - `GET /accounts` answers `PageResponse<AccountResponse>`, `AccountResponsePage` in the spec, from
   `?after=` and `?limit=` through `PageRequest.of` (see `platform/web/paging.md`).
+- `GET /admin/accounts` answers `PageResponse<AdminAccountResponse>`, `AdminAccountResponsePage` in
+  the admin spec, from `?after=`, `?limit=` and `?count=` through `PageRequest.of`. Its `owners` are
+  emails, each referring to the spec's `email`; its `products` keys, sorted, each referring to
+  `account.product`.
 - `AccountResponse` sends `products` as their keys and `permissions` as theirs, each sorted; its
   `permissions` refer to the spec's `Permission` enum.
 

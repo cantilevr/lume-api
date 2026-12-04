@@ -3,12 +3,16 @@ package com.lumeserve.api.account.internal.adapter.web
 import com.lumeserve.api.account.internal.core.application.command.InviteOwner
 import com.lumeserve.api.account.internal.core.application.command.TurnProductOff
 import com.lumeserve.api.account.internal.core.application.command.TurnProductOn
+import com.lumeserve.api.account.internal.core.application.query.ListAccounts
 import com.lumeserve.api.account.internal.core.domain.AccountName
 import com.lumeserve.api.account.internal.core.domain.Products
 import com.lumeserve.api.account.internal.core.domain.error.AccountErrors
 import com.lumeserve.api.identity.PersonName
 import com.lumeserve.api.platform.command.Dispatcher
 import com.lumeserve.api.platform.error.Fields
+import com.lumeserve.api.platform.error.PlatformErrors
+import com.lumeserve.api.platform.web.PageRequest
+import com.lumeserve.api.platform.web.PageResponse
 import com.lumeserve.api.platform.web.Refuses
 import com.lumeserve.api.platform.web.Sends
 import com.lumeserve.api.shared.AccountId
@@ -22,10 +26,12 @@ import io.swagger.v3.oas.annotations.media.Schema
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
@@ -60,6 +66,30 @@ class AdminAccountController(
                 invited.products.map { it.key }.sorted(),
             )
         }
+
+    @GetMapping("/admin/accounts", produces = [MediaType.APPLICATION_JSON_VALUE])
+    @Sends(ListAccounts.Query::class)
+    @Refuses(PlatformErrors.PAGING_LIMIT_INVALID, PlatformErrors.PAGING_CURSOR_INVALID)
+    fun listAccounts(
+        @RequestParam(required = false) after: String?,
+        @Parameter(
+            schema =
+                Schema(
+                    type = "integer",
+                    format = "int32",
+                    minimum = PageRequest.MIN_LIMIT.toString(),
+                    maximum = PageRequest.MAX_LIMIT.toString(),
+                    defaultValue = PageRequest.DEFAULT_LIMIT.toString(),
+                ),
+        )
+        @RequestParam(required = false)
+        limit: Int?,
+        @RequestParam(required = false, defaultValue = "false") count: Boolean,
+    ): PageResponse<AdminAccountResponse> =
+        PageResponse.of(
+            dispatcher.ask(ListAccounts.Query(PageRequest.of(after, limit, count))),
+            AdminAccountResponse::of,
+        )
 
     @PutMapping("/admin/accounts/{accountId}/products/{product}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

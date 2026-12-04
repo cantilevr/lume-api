@@ -8,9 +8,15 @@ import com.lumeserve.api.account.internal.core.domain.Account
 import com.lumeserve.api.account.internal.core.domain.AccountName
 import com.lumeserve.api.account.internal.core.domain.PhoneNumber
 import com.lumeserve.api.platform.files.FileKey
+import com.lumeserve.api.platform.web.Cursor
+import com.lumeserve.api.platform.web.Page
+import com.lumeserve.api.platform.web.PageRequest
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Module
 import org.jooq.DSLContext
+import org.jooq.Field
+import org.jooq.Record
+import org.jooq.impl.DSL
 import org.springframework.stereotype.Repository
 import java.time.Instant
 import java.util.UUID
@@ -40,6 +46,34 @@ class JooqAccountRepository(
             .from(ACCOUNT_)
             .orderBy(ACCOUNT_.ID)
             .fetch { (id) -> AccountId(checkNotNull(id)) }
+
+    override fun page(request: PageRequest): Page<Account> {
+        val after = request.after?.decode(SORT, NO_FILTERS, sortValues = 1)
+        val products =
+            DSL
+                .array(
+                    DSL
+                        .select(ACCOUNT_PRODUCT.PRODUCT)
+                        .from(ACCOUNT_PRODUCT)
+                        .where(ACCOUNT_PRODUCT.ACCOUNT_ID.eq(ACCOUNT_.ID)),
+                ).`as`("products")
+        val rows =
+            db
+                .select(ACCOUNT_.asterisk(), products)
+                .from(ACCOUNT_)
+                .where(
+                    after?.let {
+                        DSL.row(BY_NAME, ACCOUNT_.ID).gt(it.sortValues.single(), it.id)
+                    } ?: DSL.noCondition(),
+                ).orderBy(BY_NAME, ACCOUNT_.ID)
+                .limit(request.limit + 1)
+                .fetch { row -> accountOf(row.into(ACCOUNT_), productsOf(row, products)) }
+        val items = rows.take(request.limit)
+        val next = items.lastOrNull()?.takeIf { rows.size > items.size }?.let(::cursorAfter)
+        return Page(items, next, total = null)
+    }
+
+    override fun count(): Long = db.fetchCount(ACCOUNT_).toLong()
 
     override fun insert(account: Account) {
         db
@@ -111,13 +145,16 @@ class JooqAccountRepository(
             .execute()
     }
 
-    private fun accountOf(row: AccountRecord): Account =
+    private fun accountOf(
+        row: AccountRecord,
+        products: Set<Module> = productsOf(row.id),
+    ): Account =
         Account(
             AccountId(row.id),
             AccountName.of(row.name),
             row.logoKey?.let(::FileKey),
             row.whatsapp?.let(PhoneNumber::of),
-            productsOf(row.id),
+            products,
             row.openedAt,
             row.version,
         )
@@ -127,6 +164,28 @@ class JooqAccountRepository(
             .select(ACCOUNT_PRODUCT.PRODUCT)
             .from(ACCOUNT_PRODUCT)
             .where(ACCOUNT_PRODUCT.ACCOUNT_ID.eq(account))
-            .fetch { (key) -> checkNotNull(key?.let(Module::ofKey)) { "Unknown product $key" } }
+            .fetch { (key) -> productOf(key) }
             .toSet()
+
+    private fun productsOf(
+        row: Record,
+        products: Field<Array<String?>>,
+    ): Set<Module> =
+        row
+            .get(products)
+            .orEmpty()
+            .map(::productOf)
+            .toSet()
+
+    private fun productOf(key: String?): Module =
+        checkNotNull(key?.let(Module::ofKey)) { "Unknown product $key" }
+
+    private fun cursorAfter(account: Account): Cursor =
+        Cursor.encode(SORT, NO_FILTERS, listOf(account.name.value), account.id.value)
+
+    private companion object {
+        const val SORT = "name"
+        val NO_FILTERS = emptyMap<String, String>()
+        val BY_NAME = ACCOUNT_.NAME.collate(DSL.collation(DSL.name("account", "pt_primary")))
+    }
 }

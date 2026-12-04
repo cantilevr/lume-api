@@ -14,6 +14,7 @@ import org.jooq.Check
 import org.jooq.Condition
 import org.jooq.Field
 import org.jooq.ForeignKey
+import org.jooq.Index
 import org.jooq.InverseForeignKey
 import org.jooq.Name
 import org.jooq.Path
@@ -133,6 +134,7 @@ open class Account(
         override fun `as`(alias: Table<*>): AccountPath = AccountPath(alias.qualifiedName, this)
     }
     override fun getSchema(): Schema? = if (aliased()) null else com.lumeserve.api.account.`internal`.adapter.persistence.jooq.Account.ACCOUNT
+    override fun getIndexes(): List<Index> = listOf(com.lumeserve.api.account.`internal`.adapter.persistence.jooq.indexes.ACCOUNT_BY_NAME)
     override fun getPrimaryKey(): UniqueKey<com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.records.AccountRecord> = com.lumeserve.api.account.`internal`.adapter.persistence.jooq.keys.ACCOUNT_PKEY
 
     private lateinit var _accountProduct: com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.AccountProduct.AccountProductPath

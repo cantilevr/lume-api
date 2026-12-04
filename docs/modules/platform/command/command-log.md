@@ -69,7 +69,7 @@ classDiagram
 - A `@Transactional` service method takes its account as a parameter marked `@InAccount`.
   `InAccountAspect` runs just before the transaction opens and hands that account to the transaction
   manager, which sets `app.account_id` and nothing else. An `@EveryAccount` method's transaction is
-  outside any account and also sets `app.admin`, which only the `account` table reads (see
+  outside any account and also sets `app.admin`, which only `account` and `account_product` read (see
   `patterns/tenancy.md`). A test fails on a `@Transactional` method without exactly one
   `@InAccount` parameter, unless it's marked `@OutsideAccount` or `@EveryAccount`, and on a class
   that is `@Transactional` as a whole. Transactions are only ever opened by `@Transactional`: a test

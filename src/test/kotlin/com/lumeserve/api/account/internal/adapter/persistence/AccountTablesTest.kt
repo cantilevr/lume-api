@@ -11,6 +11,7 @@ import com.lumeserve.api.shared.Module
 import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Nested
@@ -127,6 +128,86 @@ class AccountTablesTest(
 
             // then
             changed shouldBe 0
+        }
+    }
+
+    @Nested
+    inner class `Product policies` {
+        @Test
+        fun `a transaction in an account sees only that account's products`() {
+            // given
+            val mine = builder.anAccount(products = setOf(Module.MENU))
+            builder.anAccount(products = setOf(Module.CELLAR))
+
+            // when
+            val seen = rows.productAccountsIn(mine.id)
+
+            // then
+            seen shouldContainExactly setOf(mine.id.value)
+        }
+
+        @Test
+        fun `reading products outside any account fails`() {
+            // given
+            builder.anAccount(products = setOf(Module.MENU))
+
+            // when
+            val refused = shouldThrowAny { rows.countProductsOutside() }
+
+            // then
+            refused.reason shouldContain "read outside any account"
+        }
+
+        @Test
+        fun `a transaction across every account sees every account's products`() {
+            // given
+            val first = builder.anAccount(products = setOf(Module.MENU))
+            val second = builder.anAccount(products = setOf(Module.CELLAR, Module.MENU))
+
+            // when
+            val seen = rows.productsEvery()
+
+            // then
+            seen[first.id.value] shouldContainExactlyInAnyOrder listOf("menu")
+            seen[second.id.value] shouldContainExactlyInAnyOrder listOf("cellar", "menu")
+        }
+
+        @Test
+        fun `a transaction across every account can't delete products`() {
+            // given
+            val account = builder.anAccount(products = setOf(Module.MENU))
+
+            // when
+            val refused = shouldThrowAny { rows.deleteProductsEvery(account.id) }
+
+            // then
+            refused.reason shouldContain "outside any account"
+            rows.productAccountsIn(account.id) shouldContainExactly setOf(account.id.value)
+        }
+
+        @Test
+        fun `a transaction across every account can't change products`() {
+            // given
+            val account = builder.anAccount(products = setOf(Module.CELLAR))
+
+            // when
+            val refused = shouldThrowAny { rows.turnOffEvery(account.id) }
+
+            // then
+            refused.reason shouldContain "outside any account"
+        }
+
+        @Test
+        fun `a transaction in an account can't insert another account's products`() {
+            // given
+            val mine = builder.anAccount()
+            val theirs = builder.anAccount()
+
+            // when
+            val refused = shouldThrowAny { rows.insertProductIn(mine.id, theirs.id) }
+
+            // then
+            refused.reason shouldContain "row-level security"
         }
     }
 
