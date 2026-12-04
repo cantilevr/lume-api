@@ -29,7 +29,8 @@ erDiagram
 | `account.account_product` | One row per product on, deleted when the product is turned off. Its primary key is `(account_id, id)`, its `id` defaulting to `uuidv7()`, and `account_id` references `account.account`. `(account_id, product)` is unique, and a check constraint lists the product modules' keys; a test checks they're `Module`'s products. The history trigger is the standard one. Its own migration enables row-level security and writes its `in_account`, read across every account with the account's: its `using` lets every row through for `app.admin`, checked first in a `CASE`, and is otherwise the standard one; its `with check` is the standard one. Two restrictive policies hold update and delete to the standard check too, so no write reads `app.admin` |
 
 - `account.pt_primary` is a nondeterministic ICU collation, `pt-u-ks-level1`, created by the account
-  migration: names compare as Portuguese does, case and accents ignored, as `ListMyAccounts`' collator.
+  migration: names compare as Portuguese does, case and accents ignored. Spaces and hyphens count,
+  unlike in `ListMyAccounts`' Java collator (see `use-cases/list-accounts.md`).
 - The order of an ICU collation comes from the ICU library Postgres is built with. After an upgrade that
   changes it, Postgres warns of a collation version mismatch: `account_by_name` is rebuilt with
   `reindex index account.account_by_name` and the collation marked current with
