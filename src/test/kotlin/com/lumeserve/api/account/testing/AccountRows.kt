@@ -137,6 +137,21 @@ class AccountRows(
                 holder,
             ).get(0, Int::class.java)
 
+    fun queuedBehind(holder: Int): Int =
+        db
+            .fetchSingle(
+                """
+                with recursive queued(pid) as (
+                  select pid from pg_stat_activity where ? = any(pg_blocking_pids(pid))
+                  union
+                  select a.pid from pg_stat_activity a
+                  join queued q on q.pid = any(pg_blocking_pids(a.pid))
+                )
+                select count(*) from queued
+                """.trimIndent(),
+                holder,
+            ).get(0, Int::class.java)
+
     @Transactional(readOnly = true)
     fun turnedOnAt(
         @InAccount account: AccountId,
