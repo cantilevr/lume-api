@@ -76,6 +76,23 @@ class PermissionCatalogueTest {
     }
 
     @Nested
+    inner class HeldOutsideAccounts {
+        @Test
+        fun `holds a person's own permissions and anyone's, from every module`() {
+            // given
+            val account =
+                declared(roles = setOf(wines), anonymous = setOf(look), admin = setOf(list))
+            val identity = declared(person = setOf(mine), system = setOf(sweep))
+
+            // when
+            val catalogue = PermissionCatalogue(listOf(account, identity))
+
+            // then
+            catalogue.heldOutsideAccounts shouldContainExactlyInAnyOrder setOf(mine, look)
+        }
+    }
+
+    @Nested
     inner class Own {
         @Test
         fun `answers each actor's own permissions, from every module`() {

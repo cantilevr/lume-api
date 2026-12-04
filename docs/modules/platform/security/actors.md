@@ -110,6 +110,7 @@ classDiagram
     <<component>>
     +Set~Permission~ roles
     +Set~Permission~ declared
+    +Set~Permission~ heldOutsideAccounts
     +own(actor) Set~Permission~
   }
   class Dispatcher
@@ -135,7 +136,9 @@ classDiagram
 - `PermissionCatalogue` collects every module's: `roles` is the union of their role permissions,
   `declared` every permission any module declares, for the spec's `Permission` enum, and
   `own(actor)` the union of what that actor's kind holds; a person's also holds the anonymous ones, so
-  signing in never loses what an anonymous caller may do. It refuses to start when a role permission is
+  signing in never loses what an anonymous caller may do. `heldOutsideAccounts` is that person's set,
+  which `own` answers for any `PersonActor`, and which the public spec publishes (see
+  `web/openapi.md`). It refuses to start when a role permission is
   also a person, admin or system permission, since no role ever holds those.
 - A product's use case without an account is refused with `product.off`.
 - `identity` provides `PermissionGate`, and `account` provides `ProductGate`.

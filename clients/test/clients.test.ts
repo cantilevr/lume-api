@@ -58,6 +58,12 @@ describe.each([
     );
   });
 
+  it("lists the permissions held outside any account, when its spec has them", () => {
+    expect(client.ownPermissions).toEqual(
+      spec.components.schemas.Permission["x-held-outside-accounts"],
+    );
+  });
+
   it("gives each operation's permission by its id", () => {
     expect(client.permissionOf).toEqual(
       Object.fromEntries(
