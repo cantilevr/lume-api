@@ -65,7 +65,7 @@ sequenceDiagram
   St->>TM: open the transaction, in that account
   TM->>DB: set app.account_id
   St->>DB: CommandWrites sets app.command_id, marks the row written
-  St->>Repo: find(account)
+  St->>Repo: lock(account), its row selected for update until the commit
   alt no such account
     St-->>Ctl: NotFound, account.account.not_found, and the transaction rolls back
   end

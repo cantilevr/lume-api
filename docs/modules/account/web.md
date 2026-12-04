@@ -106,6 +106,8 @@ classDiagram
   so the generated client checks it as the API does. `AccountValueSchemas` declares the module's
   schemas as beans, from the domain's rules: `account.name` from `AccountName.MAX`, and
   `account.product` from `Products.keys`.
+- The products endpoints' `{product}` is built with `Products.of` too, refused as the field `product`,
+  and refers to `account.product` in the spec.
 - `account.products[i]` is built with `Products.of`, which refuses a key that isn't a product's with
   `account.product.invalid`, naming it as `product`. Each item refers to `account.product`, so the
   client has the products' keys as a type.
