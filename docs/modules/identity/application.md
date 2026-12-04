@@ -12,7 +12,7 @@ classDiagram
     +accountOwnedBy(email) AccountId?
     +inviteOwner(account, email, name?, language)
     +accountsOf(person) List~AccountId~
-    +ownersOf(account) List~Email~
+    +ownersOf(accounts) Map~AccountId, List~Email~~
     +person(id) PersonSummary
     +issueLink(link) IssuedLink?
   }
@@ -86,7 +86,7 @@ classDiagram
     +get(person) Person @OutsideAccount
     +accountOwnedBy(email) AccountId? @OutsideAccount
     +accountsOf(person) List~AccountId~ @OutsideAccount
-    +ownersOf(account) List~Email~ @OutsideAccount
+    +ownersOf(accounts) Map~AccountId, List~Email~~ @OutsideAccount
     +roleIn(person, account) Role? @OutsideAccount
   }
   class LinkStore {
@@ -126,7 +126,7 @@ classDiagram
     +accountOwnedBy(email) AccountId?
     +inviteOwner(account, email, name?, language)
     +accountsOf(person) List~AccountId~
-    +ownersOf(account) List~Email~
+    +ownersOf(accounts) Map~AccountId, List~Email~~
     +person(id) PersonSummary
     +issueLink(link) IssuedLink?
     +allows(actor, account, permission) Boolean
@@ -159,6 +159,8 @@ classDiagram
   permission no module declares is never granted.
 - `granted` reads the same role and answers the role permissions it grants: every one, for `OWNER`.
   It's empty for an actor that isn't a person, and for a person with no membership in the account.
+- `ownersOf(accounts)` answers each account's owners' emails, sorted, in one query; an account with no
+  owner is left out. `account` calls it in a transaction outside any account of its own.
 - `roleIn` answers the person's role in the account, or none when they have no membership there.
 - `IdentityPermissions` is in `application/permission/`; `IdentityApiImpl` in `application/api/`.
 - `inviteOwner` takes the person with the email as they are, or creates them with the name and

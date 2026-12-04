@@ -32,6 +32,11 @@ class PersonReader(
 
     @Transactional(readOnly = true)
     @OutsideAccount
+    fun ownersOf(accounts: Collection<AccountId>): Map<AccountId, List<Email>> =
+        memberships.ownersOf(accounts)
+
+    @Transactional(readOnly = true)
+    @OutsideAccount
     fun roleIn(
         person: PersonId,
         account: AccountId,

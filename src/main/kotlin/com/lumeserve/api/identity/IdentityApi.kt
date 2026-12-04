@@ -18,6 +18,8 @@ interface IdentityApi {
 
     fun accountsOf(person: PersonId): List<AccountId>
 
+    fun ownersOf(accounts: Collection<AccountId>): Map<AccountId, List<Email>>
+
     fun person(id: PersonId): PersonSummary
 
     fun issueLink(link: MagicLinkId): IssuedLink?

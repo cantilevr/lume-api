@@ -12,8 +12,15 @@ time (see `paging.md`).
 ## The endpoint
 
 `GET /admin/accounts`, with `?after=`, `?limit=` and `?count=true`. Sorted by name; no other order, no
-filters. It answers a page whose items hold `id`, `name`, `owners` (their emails), `products` and
-`openedAt`, and `total` when asked.
+filters. It answers a page whose items hold `id`, `name`, `owners` (their emails, sorted), `products`
+and `openedAt`, and `total` when asked.
+
+Names compare as Portuguese does, with case and accents ignored, in Postgres: by
+`account.pt_primary`, an ICU collation for `pt` at primary strength, and then by id (see
+`persistence.md`). This isn't quite `GET /accounts`' order, which Java's collator sorts: ICU counts
+spaces and hyphens, word by word ("Casa Zé" before "Casadinha"), where Java ignores them, and sorts
+`Ø` and `Đ` as `o` and `d`, where Java puts them after `z`. The two lists are different screens, so
+the difference is accepted.
 
 ## The query
 
@@ -33,6 +40,7 @@ classDiagram
   ListAccounts ..> ListAccounts_Query
   ListAccounts --> AccountReader
   ListAccounts ..> AdminAccountView
+  AccountReader ..> IdentityApi : ownersOf
 ```
 
 ## Refusals
@@ -59,18 +67,27 @@ sequenceDiagram
   D->>G: allows(AdminActor, no account, account:accounts:list)
   G-->>D: yes
   D->>UC: execute(query), never claimed
-  UC->>Rd: page(after, limit, count), across every account
+  UC->>Rd: page(request), across every account
   Rd->>TM: open a read-only transaction, @EveryAccount
-  TM->>DB: set app.account_id to outside, and app.admin, so the account table shows every row
-  Rd->>Repo: page by name after the cursor, and the total if asked
-  Repo->>DB: where (name, id) after the cursor, limit plus one
-  loop each account on the page
-    Rd->>Id: ownersOf(account), in the same transaction
+  TM->>DB: set app.account_id to outside, and app.admin, so account and account_product show every row
+  Rd->>Repo: page(request)
+  Repo->>DB: accounts with their products, where (name, id) after the cursor, limit plus one
+  opt count=true
+    Rd->>Repo: count()
   end
-  Rd-->>UC: the page, with next if there's more
+  Rd-->>UC: the page of accounts, with next if there's more
+  UC->>Rd: ownersOf(the page's accounts)
+  Rd->>TM: open a read-only transaction, @OutsideAccount
+  Rd->>Id: ownersOf(accounts)
+  Id->>DB: the owners' emails of those accounts, in one query
+  Rd-->>UC: each account's owners
   UC-->>D: the page
   D-->>Ctl: the page
   Ctl-->>C: 200
 ```
 
-Fetching one more row than the limit tells whether there's a next page without a second query.
+- Fetching one more row than the limit tells whether there's a next page without a second query.
+- The page is one query: each account's products come with it, as an array from a sub-select.
+- The owners are read in a second transaction, outside any account: an `@OutsideAccount` method
+  can't join an `@EveryAccount` transaction (see `platform/command/command-log.md`). An owner added
+  between the two reads may show; that's accepted.

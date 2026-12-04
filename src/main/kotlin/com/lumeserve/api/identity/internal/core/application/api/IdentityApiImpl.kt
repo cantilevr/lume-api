@@ -42,6 +42,9 @@ class IdentityApiImpl(
 
     override fun accountsOf(person: PersonId): List<AccountId> = reader.accountsOf(person)
 
+    override fun ownersOf(accounts: Collection<AccountId>): Map<AccountId, List<Email>> =
+        reader.ownersOf(accounts)
+
     override fun person(id: PersonId): PersonSummary =
         reader.get(id).let {
             PersonSummary(it.id, PersonName.of(it.name.value), it.email, it.language)

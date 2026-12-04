@@ -37,7 +37,7 @@ with the machinery's own codes, listed in `platform`'s errors.
 | `IdentityApi` | `accountOwnedBy(email)`: the account the email owns, or none | `account`, inviting |
 | `IdentityApi` | `inviteOwner(account, email, name, language)`: the person if new, with the name (refused as field `person.name`, `identity.person.name.required`, when there's none), their `OWNER` membership if missing, a requested invite link, and `SignInLinkRequested` | `account`, inviting, in its transaction |
 | `IdentityApi` | `accountsOf(person)`: the accounts the person belongs to | `account`, listing my accounts |
-| `IdentityApi` | `ownersOf(account)`: the owners' emails | `account`, listing every account |
+| `IdentityApi` | `ownersOf(accounts)`: each account's owners' emails, sorted; an account with none is left out | `account`, listing every account |
 | `IdentityApi` | `person(id)`: `PersonSummary`, with name, email and language | `notification`, addressing the email |
 | `IdentityApi` | `issueLink(link)`: issues the link, or issues it again with a new token if it's unused and uncancelled, and returns `IssuedLink`, its token and expiry; or none if it was cancelled or used meanwhile, or no longer exists | `notification`, sending the email |
 | `PermissionGate` | `allows(actor, account, permission)` | The dispatcher |

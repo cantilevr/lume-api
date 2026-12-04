@@ -60,7 +60,8 @@ classDiagram
     +openIds() List~AccountId~ @EveryAccount
     +accountOwnedBy(email) AccountId? @OutsideAccount
     +idsOf(person) List~AccountId~ @OutsideAccount
-    +page(request) Page~AdminAccountView~ @EveryAccount
+    +page(request) Page~Account~ @EveryAccount
+    +ownersOf(accounts) Map~AccountId, List~Email~~ @OutsideAccount
   }
   class AccountAccess {
     +permissionsOf(actor, account) Set~Permission~
@@ -102,9 +103,13 @@ classDiagram
   AccountApiImpl ..|> AccountDirectory
 ```
 
-- `accountOwnedBy` and `idsOf` are marked `@OutsideAccount`. `openIds` and `page` read the account
-  table across every account, so they're marked `@EveryAccount`, which sets `app.admin` (see
-  `patterns/tenancy.md`).
+- `accountOwnedBy`, `idsOf` and `ownersOf` are marked `@OutsideAccount`. `openIds` and `page` read the
+  account table across every account, so they're marked `@EveryAccount`, which sets `app.admin` (see
+  `patterns/tenancy.md`); `page` reads each account's products too, which `account_product`'s policy
+  lets through for `app.admin`.
+- `page` answers the repository's page, with `total` from `count()` only when the request asks.
+  `ownersOf` is a transaction of its own: `ListAccounts` calls it after `page`, since an
+  `@OutsideAccount` method can't join an `@EveryAccount` transaction.
 - `get` refuses a missing account with `account.account.not_found`; `find` answers none.
 - `AccountPermissions` is an `object`, made a bean by `AccountPermissionsConfig` beside it. The
   admin holds `OWNERS_INVITE`, `PRODUCTS_TURN_ON`, `PRODUCTS_TURN_OFF` and `ACCOUNTS_LIST`; every

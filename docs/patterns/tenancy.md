@@ -24,8 +24,9 @@ holds every query to it.
   in the call; for a request, it's the account in the path. A transaction sees one account's rows.
 - A transaction outside any account is marked `@OutsideAccount` on the method, and the hook marks it
   so in Postgres.
-- A transaction that reads the `account` table across every account is marked `@EveryAccount`: the
-  hook marks it outside any account and also sets `app.admin` (see below).
+- A transaction that reads the accounts across every account, the `account` table and
+  `account_product`, is marked `@EveryAccount`: the hook marks it outside any account and also sets
+  `app.admin` (see below).
 - Policies compare with `current_account()`, a function from `platform`'s migrations. It raises an
   error when the transaction is outside any account, and when the setting was never set at all, with
   a different message for each. Reading a customer table where no account applies is always a bug,
@@ -46,12 +47,13 @@ holds every query to it.
   and see nothing else, stays.
 - Nothing bypasses the policies. Admin use cases follow the same one-account rule. Jobs that span
   accounts go account by account, each in its own transaction.
-- The one exception is reading the `account` table across every account: the admin's list of every
-  account, and the account directory jobs go through. Only an `@EveryAccount` transaction sets
-  `app.admin`, and only the `account` table's read policy reads it, letting every row through. The
-  policy checks it first, written as a `CASE`, so `current_account()` is never reached there. Its
-  write policies don't read it, so such a transaction can read every account and write none. No other
-  table knows the setting, so cleanups still go account by account.
+- The one exception is reading the accounts themselves across every account: the admin's list of
+  every account, and the account directory jobs go through. Only an `@EveryAccount` transaction sets
+  `app.admin`, and only two tables' read policies read it, letting every row through: `account`, and
+  `account_product`, the products each account has on, which the admin's list shows. Each policy
+  checks it first, written as a `CASE`, so `current_account()` is never reached there. No write
+  policy reads it, so such a transaction can read every account and write none. No other table knows
+  the setting, so cleanups still go account by account.
 
 ## Migrations
 
@@ -76,12 +78,19 @@ holds every query to it.
   A test fails on a table with `account_id` that lacks it. A module has no `afterMigrate.sql` of its own.
 - A customer table without `account_id`, which is only `account.account`, has its policies and the
   history trigger written in its own migration.
-- Any other policy on a table with `account_id` is `FOR SELECT` only. Postgres lets a row through
+- A table with `account_id` may write its own `in_account` in its migration, to be read across
+  every account: its `using` is the standard check inside a `CASE` that lets every row through for
+  `app.admin` first; its `with check` is the standard one; and two restrictive policies hold update
+  and delete to the standard check, so no write reads `app.admin`. The migration enables row-level
+  security itself, since `afterMigrate.sql` does it only for a table it gives `in_account`. Only
+  `account.account_product` does this.
+- Any other permissive policy on a table with `account_id` is `FOR SELECT` only. Postgres lets a row through
   when any one policy for that command does, so such a policy can widen what is read, never what is
   written: writes are held to the account by `in_account` alone.
 - A table that needs another policy, such as `account`, writes it in its own migration.
   `account.account` has a `FOR SELECT` policy reading `app.admin` first, and insert, update and delete
-  policies held to `id = (select platform.current_account())`.
+  policies held to `id = (select platform.current_account())`. `account.account_product` writes its
+  own `in_account`, as above.
 - `membership` is read across accounts: it's `identity`'s access-control data, read across accounts
   by nature and only by `identity`, whose queries filter it themselves. Beside `in_account`,
   `identity`'s own migration gives it `across_accounts`, `for select using (true)`. Reads see every
@@ -92,8 +101,11 @@ holds every query to it.
   runs past the policies. There are no materialized views: one is filled as its owner, past every
   policy, and holds every account's rows.
 - A test against the migrated database fails when:
-  - a table with `account_id` lacks `in_account` for every command, has another policy that isn't
-    `FOR SELECT`, or allows an empty `account_id`;
+  - a table with `account_id` lacks `in_account` for every command, standard or read across every
+    account as above, has another permissive policy that isn't `FOR SELECT`, or allows an empty
+    `account_id`;
+  - an `in_account` read across every account lacks the two restrictive policies holding update and
+    delete to the account;
   - a table without `account_id` is missing from the list of tables that belong to no account, such
     as `person` and `session`;
   - a view lacks `security_invoker`, a materialized view exists, or a function uses
