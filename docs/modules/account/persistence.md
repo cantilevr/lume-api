@@ -71,8 +71,8 @@ classDiagram
 - `insert` writes the account and its product rows, each turned on when the account opened.
 - `update(account, now)` writes only what changed. The account's row is written only when its name,
   logo or WhatsApp changed, where the version matches, raising it; it answers false, writing nothing,
-  when the version moved on. Product rows are inserted for the account's `turnedOn`, turned on at
-`now`, and deleted for its `turnedOff`: only what this account turned on or off since it was loaded,
-so a product another writer turned on in between is kept. Turning a
-  product on or off doesn't raise the account's version: it states a fact, and a details change
-  started before it shouldn't be refused as stale.
+  when the version moved on, even when the row already holds the same details. Product rows are
+  inserted for the account's `turnedOn`, turned on at `now`, and deleted for its `turnedOff`:
+  only what this account turned on or off since it was loaded, so a product another writer turned on
+  in between is kept. Turning a product on or off doesn't raise the account's version: it states a
+  fact, and a details change started before it shouldn't be refused as stale.

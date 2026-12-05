@@ -127,6 +127,25 @@ class AccountRepositoryTest(
             saved shouldBe false
             rows.versionOf(account.id) shouldBe account.version + 1
         }
+
+        @Test
+        fun `answers false when the version moved on to the same details`() {
+            // given
+            val account = builder.anAccount()
+            builder.save(account.id, account.with(name = AccountName.of("Same")), clock.instant())
+
+            // when
+            val saved =
+                builder.save(
+                    account.id,
+                    account.with(name = AccountName.of("Same")),
+                    clock.instant(),
+                )
+
+            // then
+            saved shouldBe false
+            rows.versionOf(account.id) shouldBe account.version + 1
+        }
     }
 
     private fun Account.with(

@@ -93,7 +93,8 @@ class JooqAccountRepository(
         now: Instant,
     ): Boolean {
         val stored = checkNotNull(find(account.id)) { "${account.id} doesn't exist" }
-        if (rowChanged(stored, account) && !updateRow(account)) return false
+        val current = stored.version == account.version
+        if (!current || (rowChanged(stored, account) && !updateRow(account))) return false
         insertProducts(account.id, account.turnedOn, now)
         deleteProducts(account.id, account.turnedOff)
         return true

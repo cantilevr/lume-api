@@ -59,13 +59,8 @@ class AccountStore(
         val account = findAt(id, version)
         val changed = account.changeDetails(name.or(account.name), whatsapp.or(account.whatsapp))
         if (!changed) return account
-        if (!accounts.update(
-                account,
-                clock.instant(),
-            )
-        ) {
-            throw Conflict(PlatformErrors.CONFLICT_STALE)
-        }
+        val updated = accounts.update(account, clock.instant())
+        if (!updated) throw Conflict(PlatformErrors.CONFLICT_STALE)
         return checkNotNull(accounts.find(id)) { "$id was just updated" }
     }
 

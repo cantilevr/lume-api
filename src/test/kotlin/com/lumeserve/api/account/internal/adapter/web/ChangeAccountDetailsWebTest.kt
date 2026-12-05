@@ -118,6 +118,37 @@ class ChangeAccountDetailsWebTest(
         }
 
         @Test
+        fun `the same key with another WhatsApp is a reused id`() {
+            // given
+            val account = accounts.anAccount()
+            val owner = people.anOwner(account.id)
+            val key = CommandId.new(Clock.systemUTC()).value.toString()
+            change(
+                owner,
+                account.id,
+                """{"version": ${account.version}, "whatsapp": "+351912345678"}""",
+                key = key,
+            ).expectStatus().isOk
+
+            // when
+            val response =
+                change(
+                    owner,
+                    account.id,
+                    """{"version": ${account.version}, "whatsapp": "+351919999999"}""",
+                    key = key,
+                )
+
+            // then
+            response
+                .expectStatus()
+                .isEqualTo(422)
+                .expectBody()
+                .jsonPath("$.code")
+                .isEqualTo("command.id_reused")
+        }
+
+        @Test
         fun `a name over 80 characters is too long`() {
             refusedOn("name", "account.name.too_long", """"name": "${"a".repeat(81)}"""")
         }
@@ -168,17 +199,14 @@ class ChangeAccountDetailsWebTest(
         account: AccountId,
         body: String,
         contentType: MediaType = MediaType.APPLICATION_JSON,
+        key: String = CommandId.new(Clock.systemUTC()).value.toString(),
     ): RestTestClient.ResponseSpec =
         client
             .patch()
             .uri("/accounts/{accountId}", account.value)
             .headers(signedIn.signedIn(person))
-            .headers {
-                it.set(
-                    "Idempotency-Key",
-                    CommandId.new(Clock.systemUTC()).value.toString(),
-                )
-            }.contentType(contentType)
+            .headers { it.set("Idempotency-Key", key) }
+            .contentType(contentType)
             .body(body)
             .exchange()
 }
