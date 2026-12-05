@@ -175,6 +175,22 @@
         "required" : [ "code", "params", "status" ],
         "type" : "object"
       },
+      "account.logo.content_type" : {
+        "enum" : [ "image/png", "image/jpeg", "image/webp" ],
+        "type" : "string",
+        "x-codes" : {
+          "invalid" : "account.logo.wrong_type",
+          "required" : "account.logo.wrong_type"
+        }
+      },
+      "account.logo.size" : {
+        "format" : "int64",
+        "maximum" : 2097152,
+        "type" : "integer",
+        "x-codes" : {
+          "too_large" : "account.logo.too_large"
+        }
+      },
       "account.name" : {
         "maxLength" : 80,
         "minLength" : 1,

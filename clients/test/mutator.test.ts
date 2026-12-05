@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { validate, version } from "uuid";
 import * as admin from "../admin-client/src/index.ts";
+import * as app from "../api-client/src/index.ts";
 import { lumeFetch } from "../mutator/src/fetch.ts";
 
 const invite = { person: { email: "ana@casa.pt" } };
@@ -477,6 +478,30 @@ describe("codeOf", () => {
     ["a missing person", {}, "request.field.malformed"],
   ])("gives %s its lume code", (_, request, code) => {
     expect(codesOf(request)).toEqual([code]);
+  });
+
+  describe("with codes its schema names", () => {
+    const upload = app.schemas.PrepareLogoUploadBody;
+    const codeIn = (request: unknown) =>
+      upload
+        .safeParse(request, { reportInput: true })
+        .error!.issues.map((issue) => app.codeOf(issue, upload));
+
+    it.each([
+      [
+        "a type that isn't an image",
+        { contentType: "image/gif", size: 1 },
+        "account.logo.wrong_type",
+      ],
+      ["an empty type", { contentType: "", size: 1 }, "account.logo.wrong_type"],
+      ["a size over 2 MB", { contentType: "image/png", size: 2097153 }, "account.logo.too_large"],
+    ])("gives the API's code for %s", (_, request, code) => {
+      expect(codeIn(request)).toEqual([code]);
+    });
+
+    it("takes an image of exactly 2 MB", () => {
+      expect(upload.safeParse({ contentType: "image/webp", size: 2097152 }).success).toBe(true);
+    });
   });
 
   it("refuses a schema that isn't a request body", () => {

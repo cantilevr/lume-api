@@ -1,6 +1,7 @@
 package com.lumeserve.api.platform.web
 
 import com.lumeserve.api.account.internal.adapter.web.AccountValueSchemas
+import com.lumeserve.api.account.internal.core.application.service.LogoFiles
 import com.lumeserve.api.account.internal.core.domain.AccountName
 import com.lumeserve.api.account.internal.core.domain.Products
 import com.lumeserve.api.identity.PersonName
@@ -10,6 +11,7 @@ import com.lumeserve.api.shared.InvalidValue
 import com.lumeserve.api.shared.Language
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 
@@ -28,6 +30,24 @@ class ValueCodesTest {
         if (schema.format != null || schema.pattern != null || schema.values != null) {
             refusalOf { value.of(value.invalid) } shouldBe "${schema.name}.invalid"
         }
+    }
+
+    @Test
+    fun `the logo's schemas name the codes its rules refuse with`() {
+        // given
+        val account = AccountValueSchemas()
+        val contentType = account.logoContentTypeSchema()
+        val size = account.logoSizeSchema()
+        val rules = LogoFiles.RULES
+
+        // when, then
+        refusalOf { rules.checkDeclared("", 1) } shouldBe contentType.codeOf(ValueRules.REQUIRED)
+        refusalOf { rules.checkDeclared("image/gif", 1) } shouldBe
+            contentType.codeOf(ValueRules.INVALID)
+        contentType.values shouldBe rules.types.map { it.mediaType }
+        refusalOf { rules.checkDeclared("image/png", rules.maxSize + 1) } shouldBe
+            size.codeOf(ValueRules.TOO_LARGE)
+        size.maximum shouldBe rules.maxSize
     }
 
     private fun refusalOf(build: () -> Any): String = shouldThrow<InvalidValue> { build() }.code

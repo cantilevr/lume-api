@@ -145,9 +145,11 @@
       "PrepareLogoUploadRequest" : {
         "properties" : {
           "contentType" : {
+            "$ref" : "#/components/schemas/account.logo.content_type",
             "type" : "string"
           },
           "size" : {
+            "$ref" : "#/components/schemas/account.logo.size",
             "format" : "int64",
             "type" : "integer"
           }
@@ -217,6 +219,22 @@
         },
         "required" : [ "expiresAt", "key", "url" ],
         "type" : "object"
+      },
+      "account.logo.content_type" : {
+        "enum" : [ "image/png", "image/jpeg", "image/webp" ],
+        "type" : "string",
+        "x-codes" : {
+          "invalid" : "account.logo.wrong_type",
+          "required" : "account.logo.wrong_type"
+        }
+      },
+      "account.logo.size" : {
+        "format" : "int64",
+        "maximum" : 2097152,
+        "type" : "integer",
+        "x-codes" : {
+          "too_large" : "account.logo.too_large"
+        }
       },
       "account.name" : {
         "maxLength" : 80,

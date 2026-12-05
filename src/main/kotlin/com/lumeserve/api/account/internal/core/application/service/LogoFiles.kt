@@ -78,7 +78,7 @@ class LogoFiles(
         val TYPES = setOf(FileType.PNG, FileType.JPEG, FileType.WEBP)
         val UPLOAD_TTL: Duration = Duration.ofMinutes(10)
 
-        private val RULES =
+        val RULES =
             FileRules(TYPES, MAX_SIZE, AccountErrors.LOGO_WRONG_TYPE, AccountErrors.LOGO_TOO_LARGE)
         private val UUID_SHAPE =
             Regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")

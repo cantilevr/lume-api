@@ -8,6 +8,7 @@ type Schema = {
   oneOf?: Schema[];
   anyOf?: Schema[];
   "x-held-outside-accounts"?: string[];
+  "x-codes"?: Record<string, string>;
 };
 
 type Operation = {
@@ -27,6 +28,7 @@ type Extras = {
   refusalsOf: Record<string, string[]>;
   refusalCodes: string[];
   fieldsOf: Record<string, Record<string, string>>;
+  codesOf: Record<string, Record<string, string>>;
   ownPermissions?: string[];
 };
 
@@ -52,8 +54,13 @@ function extrasOf(spec: Spec): Extras {
       return [[name, Object.fromEntries(valueTypesIn(body, "", spec))]];
     }),
   );
+  const codesOf = Object.fromEntries(
+    Object.entries(spec.components?.schemas ?? {}).flatMap(([name, schema]) =>
+      schema["x-codes"] ? [[name, schema["x-codes"]]] : [],
+    ),
+  );
   const ownPermissions = spec.components?.schemas?.Permission?.["x-held-outside-accounts"];
-  return { permissionOf, refusalsOf, refusalCodes, fieldsOf, ownPermissions };
+  return { permissionOf, refusalsOf, refusalCodes, fieldsOf, codesOf, ownPermissions };
 }
 
 function valueTypesIn(schema: Schema, path: string, spec: Spec): [string, string][] {
@@ -98,6 +105,7 @@ function render({
   refusalsOf,
   refusalCodes,
   fieldsOf,
+  codesOf,
   ownPermissions,
 }: Extras): string {
   const json = (value: unknown) => JSON.stringify(value, null, 2);
@@ -113,6 +121,8 @@ export const refusalsOf = ${json(refusalsOf)} as const
 export const refusalCodes = ${json(refusalCodes)} as const
 
 export const fieldsOf: Record<string, Record<string, string>> = ${json(fieldsOf)}
+
+export const codesOf: Record<string, Record<string, string>> = ${json(codesOf)}
 
 export type RefusalCode = ${refusalCodes.length ? refusalCodes.map((code) => `'${code}'`).join(" | ") : "never"}
 ${own}`;
