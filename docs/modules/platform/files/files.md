@@ -97,6 +97,10 @@ classDiagram
 - `R2FileStore` talks to R2 through the AWS SDK v2, at R2's S3 address (`lume.files.endpoint`), with
   region `auto`, path-style addresses, and checksums only where an operation requires one. Its
   clients are made by `FilesConfig` and make no call at startup.
+  - The client connects within 2 seconds (the SDK's default), gives each attempt 3 seconds and each
+    call 8 seconds in all, with the SDK's standard retries, 3 attempts. A request that makes three
+    calls, as changing a logo does, so answers within about 24 seconds, before the client's own
+    30-second attempt gives up.
   - `signUpload` presigns a `PUT` that signs the `Content-Type`, so the upload must send the type
     declared. The size isn't signed, so nothing enforces it at upload (see `patterns/files.md`).
   - `describe` is a `HEAD` for the size and the ETag, then a ranged `GET` of the first
@@ -114,3 +118,7 @@ classDiagram
   `r2`, operation `head_object`, `get_object`, `copy_object`, `delete_object` or `list_objects`. A
   404 or 412 (the file is gone, or changed) is an answer, `done`; any other refusal or error is
   `failed`, and is thrown.
+- A call R2 doesn't answer, after the retries, is thrown as `Unavailable` (`server.unavailable`, a
+  503; see `error/errors.md`), with the SDK's failure as its cause: a timeout, a 5xx, or a
+  connection that fails (an `SdkClientException` caused by an `IOException`). Any other failure, such
+  as a 403 for wrong credentials, is thrown as it is, and answered as a 500.

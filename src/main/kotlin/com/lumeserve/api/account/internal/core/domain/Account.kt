@@ -8,13 +8,16 @@ import java.time.Instant
 class Account(
     val id: AccountId,
     name: AccountName,
-    val logo: FileKey?,
+    logo: FileKey?,
     whatsapp: PhoneNumber?,
     products: Set<Module>,
     val openedAt: Instant,
     val version: Long,
 ) {
     var name = name
+        private set
+
+    var logo = logo
         private set
 
     var whatsapp = whatsapp
@@ -40,6 +43,18 @@ class Account(
         if (name == this.name && whatsapp == this.whatsapp) return false
         this.name = name
         this.whatsapp = whatsapp
+        return true
+    }
+
+    fun changeLogo(logo: FileKey): Boolean {
+        if (logo == this.logo) return false
+        this.logo = logo
+        return true
+    }
+
+    fun removeLogo(): Boolean {
+        if (logo == null) return false
+        logo = null
         return true
     }
 

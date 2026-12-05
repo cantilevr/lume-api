@@ -41,6 +41,15 @@ class Conflict(
     params: Map<String, Any?> = emptyMap(),
 ) : Refusal(ErrorCode(code), params)
 
+class Unavailable(
+    code: String,
+    cause: Throwable? = null,
+) : Refusal(ErrorCode(code), emptyMap()) {
+    init {
+        cause?.let(::initCause)
+    }
+}
+
 class TryLater(
     code: String,
     val retryAfter: Duration,

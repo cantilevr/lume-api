@@ -1,14 +1,18 @@
 package com.lumeserve.api.account.internal.adapter.web
 
 import com.lumeserve.api.account.internal.core.application.command.ChangeAccountDetails
+import com.lumeserve.api.account.internal.core.application.command.ChangeLogo
+import com.lumeserve.api.account.internal.core.application.command.RemoveLogo
 import com.lumeserve.api.account.internal.core.application.query.GetAccount
 import com.lumeserve.api.account.internal.core.application.query.ListMyAccounts
+import com.lumeserve.api.account.internal.core.application.query.PrepareLogoUpload
 import com.lumeserve.api.account.internal.core.domain.AccountName
 import com.lumeserve.api.account.internal.core.domain.PhoneNumber
 import com.lumeserve.api.account.internal.core.domain.error.AccountErrors
 import com.lumeserve.api.platform.command.Dispatcher
 import com.lumeserve.api.platform.error.Fields
 import com.lumeserve.api.platform.error.PlatformErrors
+import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.platform.web.PageRequest
 import com.lumeserve.api.platform.web.PageResponse
 import com.lumeserve.api.platform.web.Refuses
@@ -17,9 +21,12 @@ import com.lumeserve.api.shared.AccountId
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.media.Schema
 import org.springframework.http.MediaType
+import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
@@ -85,4 +92,46 @@ class AccountController(
             )
         return AccountResponse.of(dispatcher.send(command))
     }
+
+    @PostMapping("/accounts/{accountId}/logo/upload", produces = [MediaType.APPLICATION_JSON_VALUE])
+    @Sends(PrepareLogoUpload.Query::class)
+    @Refuses(AccountErrors.LOGO_WRONG_TYPE, AccountErrors.LOGO_TOO_LARGE)
+    fun prepareLogoUpload(
+        @PathVariable accountId: UUID,
+        @RequestBody request: PrepareLogoUploadRequest,
+    ): UploadResponse =
+        UploadResponse.of(
+            dispatcher.ask(
+                PrepareLogoUpload.Query(AccountId(accountId), request.contentType, request.size),
+            ),
+        )
+
+    @PutMapping("/accounts/{accountId}/logo", produces = [MediaType.APPLICATION_JSON_VALUE])
+    @Sends(ChangeLogo.Command::class)
+    @Refuses(
+        AccountErrors.LOGO_NOT_UPLOADED,
+        AccountErrors.LOGO_WRONG_TYPE,
+        AccountErrors.LOGO_TOO_LARGE,
+        PlatformErrors.CONFLICT_STALE,
+        AccountErrors.ACCOUNT_NOT_FOUND,
+        PlatformErrors.SERVER_UNAVAILABLE,
+    )
+    fun changeLogo(
+        @PathVariable accountId: UUID,
+        @RequestBody request: ChangeLogoRequest,
+    ): AccountResponse =
+        AccountResponse.of(
+            dispatcher.send(
+                ChangeLogo.Command(AccountId(accountId), request.version, FileKey(request.key)),
+            ),
+        )
+
+    @DeleteMapping("/accounts/{accountId}/logo", produces = [MediaType.APPLICATION_JSON_VALUE])
+    @Sends(RemoveLogo.Command::class)
+    @Refuses(PlatformErrors.CONFLICT_STALE, AccountErrors.ACCOUNT_NOT_FOUND)
+    fun removeLogo(
+        @PathVariable accountId: UUID,
+        @RequestParam version: Long,
+    ): AccountResponse =
+        AccountResponse.of(dispatcher.send(RemoveLogo.Command(AccountId(accountId), version)))
 }

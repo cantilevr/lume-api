@@ -12,6 +12,7 @@ import com.lumeserve.api.platform.error.Refusal
 import com.lumeserve.api.platform.error.Refused
 import com.lumeserve.api.platform.error.TryLater
 import com.lumeserve.api.platform.error.Unauthenticated
+import com.lumeserve.api.platform.error.Unavailable
 import org.springframework.core.ResolvableType
 import org.springframework.stereotype.Component
 import tools.jackson.core.JacksonException
@@ -43,7 +44,7 @@ class CommandJson(
         json.writeValueAsString(mapOf(RESULT to if (result == Unit) null else result))
 
     fun refusal(refusal: Refusal): String {
-        require(refusal !is TryLater) { "a TryLater is never stored" }
+        require(refusal !is TryLater && refusal !is Unavailable) { "$refusal is never stored" }
         return json.writeValueAsString(mapOf(REFUSAL to StoredRefusal.of(refusal)))
     }
 
@@ -147,8 +148,8 @@ class CommandJson(
                         StoredRefusal("conflict", code, refusal.params)
                     }
 
-                    is TryLater -> {
-                        error("unreachable: a TryLater is never stored")
+                    is TryLater, is Unavailable -> {
+                        error("unreachable: $refusal is never stored")
                     }
                 }
             }

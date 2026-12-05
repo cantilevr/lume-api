@@ -114,6 +114,10 @@ class ProblemHandler {
                 Problems.of(HttpStatus.CONFLICT, refusal.code, refusal.params)
             }
 
+            is Unavailable -> {
+                Problems.of(HttpStatus.SERVICE_UNAVAILABLE, refusal.code, refusal.params)
+            }
+
             is TryLater -> {
                 Problems.of(
                     TOO_MANY_REQUESTS,

@@ -7,6 +7,7 @@ classDiagram
     +claim(account, entry, hash) Claim
     +written(account, command)
     +finish(account, id, run, answer)
+    +release(account, id, run)
     +deleteOld(account, before) Int
   }
   class Claim {
@@ -103,8 +104,10 @@ three steps, each committed on its own:
    `written`, in that same transaction, so the two commit together or not at all.
 3. **The answer.** The dispatcher stores the result on the row, `done`, with `finish`. A refusal is
    an answer like any other, and is stored the same way, except `TryLater` (a 429), which
-   says to try again: it leaves the row running, as a crash does. Any other failure leaves it
-   running too, and writes nothing, so a retry takes it over after a minute.
+   says to try again: it leaves the row running, as a crash does, and `Unavailable` (a 503), which
+   releases the claim with `release`, so the client's retry, a moment later, runs the command at
+   once. Any other failure leaves the row running too, and writes nothing, so a retry takes it over
+   after a minute.
 
 - `claim` answers from the row it finds:
 
@@ -130,6 +133,9 @@ three steps, each committed on its own:
   client's key, and a conflict on a hidden row is how another account's use of it is seen. A
   conflict whose row has gone by the select, deleted at 90 days in between, is answered `Reused`
   too; it needs a retry 90 days late, and is accepted.
+- `release` deletes the row where it's still `running` under the command's `run`. A row that was
+  written, or taken over by another run, is left as it is. `Unavailable` comes from an outside call,
+  made before the command's write, so its row is still running, and its write, if any, rolled back.
 - `finish` stores the answer where the row has the command's `run`. If the row exists under another
   run, it was taken over, and `finish` fails. If there's no row at all, the account was purged by
   the command itself (see `patterns/retention.md`), and there's nothing to store.

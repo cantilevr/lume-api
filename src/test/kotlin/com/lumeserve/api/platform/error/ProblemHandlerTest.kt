@@ -90,6 +90,15 @@ class ProblemHandlerTest(
     }
 
     @Test
+    fun `Unavailable answers 503 server unavailable, without Retry-After`() {
+        val problem = handler.refusal(Unavailable("server.unavailable"))
+
+        problem.statusCode.value() shouldBe 503
+        problem.body?.properties?.get("code") shouldBe "server.unavailable"
+        problem.headers.getFirst("Retry-After").shouldBeNull()
+    }
+
+    @Test
     fun `TryLater answers 429, with Retry-After in whole seconds`() {
         val problem = handler.refusal(TryLater("fixture.link.too_soon", Duration.ofMillis(59_500)))
 

@@ -1,8 +1,10 @@
 package com.lumeserve.api.platform.testing.fixtures.module
 
 import com.lumeserve.api.platform.command.InAccount
+import com.lumeserve.api.platform.error.PlatformErrors
 import com.lumeserve.api.platform.error.Refused
 import com.lumeserve.api.platform.error.TryLater
+import com.lumeserve.api.platform.error.Unavailable
 import com.lumeserve.api.platform.testing.fixtures.module.jooq.tables.references.WIDGET
 import com.lumeserve.api.shared.AccountId
 import org.jooq.DSLContext
@@ -31,12 +33,15 @@ class Recorder(
         ending: Ending,
     ): String? {
         insert(account, name)
-        when (ending) {
-            Ending.COMMITS -> Unit
-            Ending.REFUSES -> throw Refused("fixture.widget.refused", mapOf("name" to name))
-            Ending.TRIES_LATER -> throw TryLater("fixture.widget.busy", Duration.ofSeconds(2))
-            Ending.FAILS -> error("the fixture fails after writing")
-        }
+        val failure =
+            when (ending) {
+                Ending.COMMITS -> null
+                Ending.REFUSES -> Refused("fixture.widget.refused", mapOf("name" to name))
+                Ending.TRIES_LATER -> TryLater("fixture.widget.busy", Duration.ofSeconds(2))
+                Ending.UNAVAILABLE -> Unavailable(PlatformErrors.SERVER_UNAVAILABLE)
+                Ending.FAILS -> IllegalStateException("the fixture fails after writing")
+            }
+        failure?.let { throw it }
         return db
             .fetchSingle("select current_setting('app.command_id', true)")
             .get(0, String::class.java)
@@ -72,5 +77,5 @@ class Recorder(
             .execute()
     }
 
-    enum class Ending { COMMITS, REFUSES, TRIES_LATER, FAILS }
+    enum class Ending { COMMITS, REFUSES, TRIES_LATER, UNAVAILABLE, FAILS }
 }

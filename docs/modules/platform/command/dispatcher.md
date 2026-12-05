@@ -101,7 +101,8 @@ classDiagram
   `command.id_reused`; `Done` the stored answer.
 - It binds a `RunningCommand` only around the use case's `execute`, so its writing transaction marks the row (see
   `command-log.md`). When the use case returns, or refuses, `CommandClaims` stores the answer with `finish`. When
-  it refuses with `TryLater`, or fails any other way, it leaves the row running, for a retry to take
+  it refuses with `Unavailable`, it releases the claim, so a retry runs it again at once. When it
+  refuses with `TryLater`, or fails any other way, it leaves the row running, for a retry to take
   over.
 - An answer is stored as JSON: a result, or a refusal with its code, params and field errors. A retry
   reads a result back as the use case's result type, so a retry's answer can't be told from the

@@ -1,5 +1,7 @@
 package com.lumeserve.api.platform.testing.fixtures
 
+import com.lumeserve.api.platform.error.PlatformErrors
+import com.lumeserve.api.platform.error.Unavailable
 import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.platform.files.FileStore
 import com.lumeserve.api.platform.files.FileType
@@ -21,6 +23,9 @@ class FakeFileStore(
 ) : FileStore {
     private val stored = ConcurrentHashMap<FileKey, Stored>()
 
+    @Volatile
+    var unavailable = false
+
     val files: Map<FileKey, StoredFile>
         get() = stored.mapValues { (key, file) -> file.described(key) }
 
@@ -39,7 +44,10 @@ class FakeFileStore(
         ttl: Duration,
     ): URI = URI.create("$UPLOADS/${key.value}")
 
-    override fun describe(key: FileKey): StoredFile? = stored[key]?.described(key)
+    override fun describe(key: FileKey): StoredFile? {
+        if (unavailable) throw Unavailable(PlatformErrors.SERVER_UNAVAILABLE)
+        return stored[key]?.described(key)
+    }
 
     override fun copy(
         file: StoredFile,

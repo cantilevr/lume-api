@@ -19,6 +19,7 @@ object PlatformErrors {
     const val REQUEST_INVALID = "request.invalid"
     const val COMMAND_ID_REUSED = "command.id_reused"
     const val SERVER_ERROR = "server.error"
+    const val SERVER_UNAVAILABLE = "server.unavailable"
     const val PAGING_LIMIT_INVALID = "paging.limit.invalid"
     const val PAGING_CURSOR_INVALID = "paging.cursor.invalid"
 

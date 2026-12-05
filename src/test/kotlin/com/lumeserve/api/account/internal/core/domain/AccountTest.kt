@@ -1,5 +1,6 @@
 package com.lumeserve.api.account.internal.core.domain
 
+import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Module
 import io.kotest.assertions.throwables.shouldThrow
@@ -145,6 +146,43 @@ class AccountTest {
             // then
             account.turnedOn.shouldBeEmpty()
             account.turnedOff.shouldBeEmpty()
+        }
+    }
+
+    @Nested
+    inner class Logo {
+        @Test
+        fun `changes the logo, answering whether it changed`() {
+            // given
+            val account = anAccount()
+            val logo = FileKey("accounts/${account.id.value}/account/${UUID.randomUUID()}.png")
+
+            // when
+            val first = account.changeLogo(logo)
+            val again = account.changeLogo(logo)
+
+            // then
+            first shouldBe true
+            again shouldBe false
+            account.logo shouldBe logo
+        }
+
+        @Test
+        fun `removes the logo, answering whether there was one`() {
+            // given
+            val account = anAccount()
+            account.changeLogo(
+                FileKey("accounts/${account.id.value}/account/${UUID.randomUUID()}.png"),
+            )
+
+            // when
+            val first = account.removeLogo()
+            val again = account.removeLogo()
+
+            // then
+            first shouldBe true
+            again shouldBe false
+            account.logo.shouldBeNull()
         }
     }
 

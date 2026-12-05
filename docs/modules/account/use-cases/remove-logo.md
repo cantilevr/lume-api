@@ -3,7 +3,8 @@
 ## What it does
 
 A member removes the account's logo. Its file is left for the daily sweep (see `files.md`).
-Removing a logo the account doesn't have changes nothing, and still succeeds.
+Removing a logo the account doesn't have changes nothing, and still succeeds, though a version that
+moved on is still refused as stale.
 
 ## Who
 

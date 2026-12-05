@@ -97,6 +97,12 @@ classDiagram
 
 `RemoveLogo` takes its version from the query string, so it has no request type.
 
+- The logo's requests have no value schemas: their codes, `account.logo.wrong_type` and
+  `too_large`, aren't the ones a schema's rules give (`openapi.md`), so the client doesn't check
+  them before sending. `PrepareLogoUploadRequest`'s fields are plain text and a number, and
+  `ChangeLogoRequest`'s `key` plain text.
+- `PUT /accounts/{accountId}/logo` lists `server.unavailable` among its codes, since it calls R2.
+
 - `GET /accounts` answers `PageResponse<AccountResponse>`, `AccountResponsePage` in the spec, from
   `?after=` and `?limit=` through `PageRequest.of` (see `platform/web/paging.md`).
 - `GET /admin/accounts` answers `PageResponse<AdminAccountResponse>`, `AdminAccountResponsePage` in

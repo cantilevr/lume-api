@@ -91,7 +91,7 @@ classDiagram
   except `already_done` and `id_reused`,
   since no one sees a listener's refusal otherwise; on a later attempt it may be a replay, so it's
   written as INFO with its code. A fresh refusal after earlier failures is therefore INFO too.
-  `TryLater` and `command.in_progress` fail the delivery, to be retried.
+  `TryLater`, `Unavailable` and `command.in_progress` fail the delivery, to be retried.
 - A failed delivery is written as a WARN, and as an ERROR on its 10th attempt (none if that attempt
   is cut off partway), then rethrown so the
   registry marks it `FAILED`. The listeners' executor hands what's rethrown to `LoggedFailures`, which
