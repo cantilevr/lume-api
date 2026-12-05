@@ -57,6 +57,28 @@
         "required" : [ "items", "next", "total" ],
         "type" : "object"
       },
+      "ChangeAccountDetailsRequest" : {
+        "properties" : {
+          "name" : {
+            "$ref" : "#/components/schemas/account.name",
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "whatsapp" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/account.whatsapp",
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "version" ],
+        "type" : "object"
+      },
       "ChangeMeRequest" : {
         "properties" : {
           "language" : {
@@ -161,6 +183,10 @@
       },
       "account.product" : {
         "enum" : [ "team", "menu", "cellar", "floor", "reservations", "orders", "kitchen", "payments", "invoicing", "stock", "crm", "delivery", "analytics", "restaurant-apps" ],
+        "type" : "string"
+      },
+      "account.whatsapp" : {
+        "pattern" : "^ *\\+ *[1-9]( *[0-9]){7,14} *$",
         "type" : "string"
       },
       "email" : {
@@ -298,6 +324,64 @@
         },
         "security" : [ {
           "session" : [ "account:accounts:view" ]
+        } ],
+        "tags" : [ "account-controller" ]
+      },
+      "patch" : {
+        "operationId" : "changeAccountDetails",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeAccountDetailsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "properties" : {
+                      "code" : {
+                        "enum" : [ "account.name.too_long", "account.name.required", "account.whatsapp.invalid", "conflict.stale", "account.account.not_found", "request.malformed", "request.field.malformed", "request.field.unknown", "request.idempotency_key.missing", "request.idempotency_key.invalid", "command.occurred_at.invalid", "auth.required", "access.denied", "product.off", "request.route_unknown", "request.method_not_allowed", "command.in_progress", "command.already_done", "request.unsupported_type", "request.invalid", "command.id_reused", "server.error" ],
+                        "type" : "string"
+                      }
+                    },
+                    "type" : "object"
+                  } ]
+                }
+              }
+            },
+            "description" : "Refused"
+          }
+        },
+        "security" : [ {
+          "session" : [ "account:details:change" ]
         } ],
         "tags" : [ "account-controller" ]
       }

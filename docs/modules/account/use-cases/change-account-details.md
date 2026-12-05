@@ -36,7 +36,7 @@ classDiagram
     +AccountId account
     +Long version
     +Change~AccountName~ name
-    +Change~PhoneNumber~ whatsapp
+    +Change~PhoneNumber?~ whatsapp
   }
   ChangeAccountDetails ..> ChangeAccountDetails_Command
   ChangeAccountDetails --> AccountStore

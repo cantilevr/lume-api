@@ -7,13 +7,19 @@ import java.time.Instant
 
 class Account(
     val id: AccountId,
-    val name: AccountName,
+    name: AccountName,
     val logo: FileKey?,
-    val whatsapp: PhoneNumber?,
+    whatsapp: PhoneNumber?,
     products: Set<Module>,
     val openedAt: Instant,
     val version: Long,
 ) {
+    var name = name
+        private set
+
+    var whatsapp = whatsapp
+        private set
+
     private val loaded = products.toSet()
     private val productsOn = products.toMutableSet()
 
@@ -25,6 +31,16 @@ class Account(
 
     init {
         require(productsOn.all { it.isProduct }) { "Only products can be on: $productsOn" }
+    }
+
+    fun changeDetails(
+        name: AccountName,
+        whatsapp: PhoneNumber?,
+    ): Boolean {
+        if (name == this.name && whatsapp == this.whatsapp) return false
+        this.name = name
+        this.whatsapp = whatsapp
+        return true
     }
 
     fun turnOn(product: Module): Boolean {

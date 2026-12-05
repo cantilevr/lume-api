@@ -10,6 +10,8 @@ value class PhoneNumber private constructor(
     override fun toString() = "PhoneNumber(***)"
 
     companion object {
+        const val SPEC_PATTERN = """^ *\+ *[1-9]( *[0-9]){7,14} *$"""
+
         private val INTERNATIONAL = Regex("""\+[1-9][0-9]{7,14}""")
 
         fun of(raw: String?): PhoneNumber {

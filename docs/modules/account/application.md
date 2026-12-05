@@ -110,6 +110,10 @@ classDiagram
 - `page` answers the repository's page, with `total` from `count()` only when the request asks.
   `ownersOf` is a transaction of its own: `ListAccounts` calls it after `page`, since an
   `@OutsideAccount` method can't join an `@EveryAccount` transaction.
+- `changeDetails` reads the account without a lock, since its command carries the version the person
+  saw: a missing account is `account.account.not_found`, another version `conflict.stale`, and an
+  update that loses the version to a concurrent change `conflict.stale` too. It writes only when
+  something changed, and then answers the account read again, with its raised version.
 - `get` refuses a missing account with `account.account.not_found`; `find` answers none.
 - `AccountPermissions` is an `object`, made a bean by `AccountPermissionsConfig` beside it. The
   admin holds `OWNERS_INVITE`, `PRODUCTS_TURN_ON`, `PRODUCTS_TURN_OFF` and `ACCOUNTS_LIST`; every

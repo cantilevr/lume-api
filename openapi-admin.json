@@ -184,6 +184,10 @@
         "enum" : [ "team", "menu", "cellar", "floor", "reservations", "orders", "kitchen", "payments", "invoicing", "stock", "crm", "delivery", "analytics", "restaurant-apps" ],
         "type" : "string"
       },
+      "account.whatsapp" : {
+        "pattern" : "^ *\\+ *[1-9]( *[0-9]){7,14} *$",
+        "type" : "string"
+      },
       "email" : {
         "format" : "email",
         "maxLength" : 254,

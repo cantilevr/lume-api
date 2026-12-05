@@ -39,7 +39,10 @@ Each change answers whether anything changed, so the service saves only when it 
 
 - `PhoneNumber.of` removes spaces, so the spec's pattern allows them, then accepts only international
   form, E.164's: a `+`, a first digit from 1 to 9, and 8 to 15 digits in all. `+351 912 345 678` is
-  kept as `+351912345678`. Its `toString()` prints `PhoneNumber(***)`.
+  kept as `+351912345678`. Its `toString()` prints `PhoneNumber(***)`. `SPEC_PATTERN` is the same rule
+  with spaces allowed anywhere, for the spec.
+- `changeDetails(name, whatsapp)` sets both, `null` removing the WhatsApp, and answers whether either
+  changed.
 - `AccountName.of` trims, then refuses blank with `account.name.required` and over 80 characters
   with `account.name.too_long`.
 - Only products can be on: `turnOn` refuses a module that isn't one, as a bug, since the web turns an
