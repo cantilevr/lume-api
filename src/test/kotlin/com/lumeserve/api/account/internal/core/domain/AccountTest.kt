@@ -36,6 +36,40 @@ class AccountTest {
     }
 
     @Nested
+    inner class ChangeDetails {
+        @Test
+        fun `changes the name and the WhatsApp, answering whether anything changed`() {
+            // given
+            val account = anAccount()
+            val whatsapp = PhoneNumber.of("+351912345678")
+
+            // when
+            val first = account.changeDetails(AccountName.of("Casa Ferreira"), whatsapp)
+            val again = account.changeDetails(AccountName.of("Casa Ferreira"), whatsapp)
+
+            // then
+            first shouldBe true
+            again shouldBe false
+            account.name.value shouldBe "Casa Ferreira"
+            account.whatsapp shouldBe whatsapp
+        }
+
+        @Test
+        fun `removes the WhatsApp`() {
+            // given
+            val account = anAccount()
+            account.changeDetails(account.name, PhoneNumber.of("+351912345678"))
+
+            // when
+            val changed = account.changeDetails(account.name, null)
+
+            // then
+            changed shouldBe true
+            account.whatsapp.shouldBeNull()
+        }
+    }
+
+    @Nested
     inner class TurnOn {
         @Test
         fun `turns a product on, answering whether anything changed`() {

@@ -4,6 +4,7 @@ import com.lumeserve.api.account.internal.core.application.command.InviteOwner
 import com.lumeserve.api.account.internal.core.application.port.AccountRepository
 import com.lumeserve.api.account.internal.core.domain.Account
 import com.lumeserve.api.account.internal.core.domain.AccountName
+import com.lumeserve.api.account.internal.core.domain.PhoneNumber
 import com.lumeserve.api.account.internal.core.domain.error.AccountErrors
 import com.lumeserve.api.identity.IdentityApi
 import com.lumeserve.api.platform.command.InAccount
@@ -11,6 +12,9 @@ import com.lumeserve.api.platform.command.LockSpace
 import com.lumeserve.api.platform.command.TransactionLocks
 import com.lumeserve.api.platform.error.Conflict
 import com.lumeserve.api.platform.error.NotFound
+import com.lumeserve.api.platform.error.PlatformErrors
+import com.lumeserve.api.platform.web.Change
+import com.lumeserve.api.platform.web.or
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Email
 import com.lumeserve.api.shared.Module
@@ -46,6 +50,26 @@ class AccountStore(
     }
 
     @Transactional
+    fun changeDetails(
+        @InAccount id: AccountId,
+        version: Long,
+        name: Change<AccountName>,
+        whatsapp: Change<PhoneNumber?>,
+    ): Account {
+        val account = findAt(id, version)
+        val changed = account.changeDetails(name.or(account.name), whatsapp.or(account.whatsapp))
+        if (!changed) return account
+        if (!accounts.update(
+                account,
+                clock.instant(),
+            )
+        ) {
+            throw Conflict(PlatformErrors.CONFLICT_STALE)
+        }
+        return checkNotNull(accounts.find(id)) { "$id was just updated" }
+    }
+
+    @Transactional
     fun turnOn(
         @InAccount id: AccountId,
         product: Module,
@@ -64,6 +88,15 @@ class AccountStore(
         val account = accounts.lock(id) ?: throw NotFound(AccountErrors.ACCOUNT_NOT_FOUND)
         if (!turn(account)) return
         check(accounts.update(account, clock.instant())) { "$id changed while turning a product" }
+    }
+
+    private fun findAt(
+        id: AccountId,
+        version: Long,
+    ): Account {
+        val account = accounts.find(id) ?: throw NotFound(AccountErrors.ACCOUNT_NOT_FOUND)
+        if (account.version != version) throw Conflict(PlatformErrors.CONFLICT_STALE)
+        return account
     }
 
     private fun lockEmail(email: Email) = locks.lock(LockSpace.INVITE_EMAIL, email.value)

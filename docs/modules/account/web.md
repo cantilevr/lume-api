@@ -37,7 +37,7 @@ classDiagram
   class ChangeAccountDetailsRequest {
     +Long version
     +Change~String~ name
-    +Change~String~ whatsapp
+    +Change~String?~ whatsapp
   }
   class PrepareLogoUploadRequest {
     +String contentType
@@ -108,8 +108,11 @@ classDiagram
 
 - A request field built from a value type refers to its schema in the spec (`@field:Schema(ref = ...)`),
   so the generated client checks it as the API does. `AccountValueSchemas` declares the module's
-  schemas as beans, from the domain's rules: `account.name` from `AccountName.MAX`, and
-  `account.product` from `Products.keys`.
+  schemas as beans, from the domain's rules: `account.name` from `AccountName.MAX`,
+  `account.whatsapp` from `PhoneNumber.SPEC_PATTERN`, and `account.product` from `Products.keys`.
+- `ChangeAccountDetailsRequest`'s `whatsapp` is a `Change<String?>`, so the spec marks it nullable and
+  `Fields.change` lets it be cleared; `name` is a `Change<String>`, so `null` is refused there as
+  `account.name.required`.
 - The products endpoints' `{product}` is built with `Products.of` too, refused as the field `product`,
   and refers to `account.product` in the spec.
 - `account.products[i]` is built with `Products.of`, which refuses a key that isn't a product's with
