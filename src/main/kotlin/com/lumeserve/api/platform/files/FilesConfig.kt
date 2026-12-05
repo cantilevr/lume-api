@@ -11,6 +11,7 @@ import software.amazon.awssdk.regions.Region
 import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.S3Configuration
 import software.amazon.awssdk.services.s3.presigner.S3Presigner
+import java.time.Duration
 
 @Configuration
 @EnableConfigurationProperties(FilesSettings::class)
@@ -25,7 +26,12 @@ class FilesConfig {
             .forcePathStyle(true)
             .requestChecksumCalculation(RequestChecksumCalculation.WHEN_REQUIRED)
             .responseChecksumValidation(ResponseChecksumValidation.WHEN_REQUIRED)
-            .build()
+            .overrideConfiguration { config ->
+                config
+                    .apiCallAttemptTimeout(ATTEMPT_TIMEOUT)
+                    .apiCallTimeout(CALL_TIMEOUT)
+                    .retryStrategy { it.maxAttempts(MAX_ATTEMPTS) }
+            }.build()
 
     @Bean(destroyMethod = "close")
     fun s3Presigner(settings: FilesSettings): S3Presigner =
@@ -44,5 +50,8 @@ class FilesConfig {
 
     private companion object {
         val R2_REGION: Region = Region.of("auto")
+        val ATTEMPT_TIMEOUT: Duration = Duration.ofSeconds(3)
+        val CALL_TIMEOUT: Duration = Duration.ofSeconds(8)
+        const val MAX_ATTEMPTS = 3
     }
 }

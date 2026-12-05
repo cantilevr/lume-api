@@ -6,6 +6,7 @@ import com.lumeserve.api.platform.error.PlatformErrors
 import com.lumeserve.api.platform.error.Refusal
 import com.lumeserve.api.platform.error.Refused
 import com.lumeserve.api.platform.error.TryLater
+import com.lumeserve.api.platform.error.Unavailable
 import com.lumeserve.api.platform.security.CurrentCall
 import com.lumeserve.api.platform.security.SystemActor
 import com.lumeserve.api.shared.AccountId
@@ -57,16 +58,25 @@ class CommandClaims(
     ): R {
         val run = checkNotNull(running.run)
         val result =
-            try {
-                work(running)
-            } catch (busy: TryLater) {
-                throw busy
-            } catch (refusal: Refusal) {
-                log.finish(account, running.id, run, json.refusal(refusal))
-                throw refusal
-            }
+            runCatching { work(running) }
+                .onFailure { settle(account, running.id, run, it) }
+                .getOrThrow()
         log.finish(account, running.id, run, json.result(result))
         return result
+    }
+
+    private fun settle(
+        account: AccountId,
+        id: CommandId,
+        run: RunId,
+        failure: Throwable,
+    ) {
+        when (failure) {
+            is TryLater -> Unit
+            is Unavailable -> log.release(account, id, run)
+            is Refusal -> log.finish(account, id, run, json.refusal(failure))
+            else -> Unit
+        }
     }
 
     private fun commandId(): CommandId {

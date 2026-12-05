@@ -38,6 +38,8 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   | `Language` | `language` | `enum: [pt, en]` |
   | `Products`, a product's key | `account.product` | `enum`: every product's key, in `Module`'s order |
   | `PhoneNumber`, as an account's WhatsApp contact | `account.whatsapp` | `pattern`: international form, as `PhoneNumber` defines it, spaces allowed |
+  | A logo's declared type, `LogoFiles`' rules | `account.logo.content_type` | `enum: [image/png, image/jpeg, image/webp]`; codes `required` and `invalid`: `account.logo.wrong_type` |
+  | A logo's declared size, `LogoFiles`' rules | `account.logo.size` | `integer`, `maximum: 2097152`; code `too_large`: `account.logo.too_large` |
 
 - A value type's codes follow from its schema's name and the rule broken, so a client knows the code
   without asking; a test checks every value type's codes against this table:
@@ -46,9 +48,16 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   |---|---|
   | `required`, or `minLength: 1` once trimmed | `<schema>.required` |
   | `maxLength` | `<schema>.too_long` |
+  | `maximum`, of a number | `<schema>.too_large` |
   | `minLength` above 1 | `<schema>.too_short` |
   | `format`, `pattern` or `enum` | `<schema>.invalid` |
 
+- A schema may name its own code for a rule, when the module's code says more than the rule's: its
+  `ValueSchema`'s `codes`, by the rule's name as in the table (`required`, `too_short`, `too_long`,
+  `too_large`, `invalid`; `ValueRules`), written into the spec as `x-codes`. The logo's schemas do,
+  since the same codes refuse the file itself, on `key`, where no schema applies. A number's schema
+  is an `integer`, `int64`, with its `maximum`. `ValueCodesTest` checks the codes against the rules
+  the API refuses with.
 - A rule that depends on what's stored, such as a name required only for a new person, is the API's
   alone, and isn't in the spec.
 - Each operation names the permission its use case declares, as OpenAPI's own security scope:
@@ -137,7 +146,8 @@ beside Orval's configuration and shared by both packages.
   type, so `codeOf` looks the field up in `fieldsOf`, by the schema: `codeOf(issue,
   schemas.InviteOwnerBody)` for `person.name` gives `identity.person.name.too_long`. A required field
   left out, or sent empty, gives `<schema>.required`; a field with no value type,
-  `request.field.malformed`. An app parses with Zod's `reportInput: true`, since only an issue that
+  `request.field.malformed`. A code the schema names in `x-codes` replaces the rule's: `extras.ts`
+  writes them as `codesOf`, by schema, which `codeOf` reads. An app parses with Zod's `reportInput: true`, since only an issue that
   carries its input tells an empty email from an invalid one, and trims text before checking it,
   since Zod's `min(1)` takes a value of spaces the API refuses as `<schema>.required`.
 - `codeOf` reads fields at the top of a request, or in an object that's always sent. Zod reports a
@@ -169,9 +179,11 @@ beside Orval's configuration and shared by both packages.
   - `fieldsOf`, for each request schema, the value type of each field that has one, by its path,
     `[]` standing for an array's index: `fieldsOf.InviteOwnerBody["person.name"]` is
     `identity.person.name`.
+  - `codesOf`, for each value schema that names its own codes, its `x-codes`:
+    `codesOf["account.logo.size"].too_large` is `account.logo.too_large`.
 - A test reads each client's exports back against its spec file: a function per operation, a Zod
   schema per request, `Permission`, `permissionOf`, `ownPermissions`, `refusalsOf`, `refusalCodes`
-  and `fieldsOf`.
+  and `fieldsOf`. The mutator's tests check `codeOf` with `codesOf`.
   The mutator's tests run it against a stubbed `fetch`, with fake timers.
 - What the client doesn't do: each app has its own sentence for each code, and shows a failure its
   own way.

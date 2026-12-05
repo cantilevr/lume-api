@@ -43,6 +43,7 @@ Each change answers whether anything changed, so the service saves only when it 
   with spaces allowed anywhere, for the spec.
 - `changeDetails(name, whatsapp)` sets both, `null` removing the WhatsApp, and answers whether either
   changed.
+- `changeLogo(key)` sets the logo's key, and `removeLogo()` clears it; each answers whether it changed.
 - `AccountName.of` trims, then refuses blank with `account.name.required` and over 80 characters
   with `account.name.too_long`.
 - Only products can be on: `turnOn` refuses a module that isn't one, as a bug, since the web turns an

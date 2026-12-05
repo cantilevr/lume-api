@@ -13,6 +13,7 @@ import com.lumeserve.api.platform.command.TransactionLocks
 import com.lumeserve.api.platform.error.Conflict
 import com.lumeserve.api.platform.error.NotFound
 import com.lumeserve.api.platform.error.PlatformErrors
+import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.platform.web.Change
 import com.lumeserve.api.platform.web.or
 import com.lumeserve.api.shared.AccountId
@@ -57,11 +58,29 @@ class AccountStore(
         whatsapp: Change<PhoneNumber?>,
     ): Account {
         val account = findAt(id, version)
-        val changed = account.changeDetails(name.or(account.name), whatsapp.or(account.whatsapp))
-        if (!changed) return account
-        val updated = accounts.update(account, clock.instant())
-        if (!updated) throw Conflict(PlatformErrors.CONFLICT_STALE)
-        return checkNotNull(accounts.find(id)) { "$id was just updated" }
+        return save(
+            account,
+            account.changeDetails(name.or(account.name), whatsapp.or(account.whatsapp)),
+        )
+    }
+
+    @Transactional
+    fun changeLogo(
+        @InAccount id: AccountId,
+        version: Long,
+        logo: FileKey,
+    ): Account {
+        val account = findAt(id, version)
+        return save(account, account.changeLogo(logo))
+    }
+
+    @Transactional
+    fun removeLogo(
+        @InAccount id: AccountId,
+        version: Long,
+    ): Account {
+        val account = findAt(id, version)
+        return save(account, account.removeLogo())
     }
 
     @Transactional
@@ -83,6 +102,16 @@ class AccountStore(
         val account = accounts.lock(id) ?: throw NotFound(AccountErrors.ACCOUNT_NOT_FOUND)
         if (!turn(account)) return
         check(accounts.update(account, clock.instant())) { "$id changed while turning a product" }
+    }
+
+    private fun save(
+        account: Account,
+        changed: Boolean,
+    ): Account {
+        if (!changed) return account
+        val updated = accounts.update(account, clock.instant())
+        if (!updated) throw Conflict(PlatformErrors.CONFLICT_STALE)
+        return checkNotNull(accounts.find(account.id)) { "${account.id} was just updated" }
     }
 
     private fun findAt(

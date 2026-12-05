@@ -113,6 +113,20 @@ class JooqCommandLog(
     }
 
     @Transactional
+    override fun release(
+        @InAccount account: AccountId,
+        id: CommandId,
+        run: RunId,
+    ) {
+        db
+            .deleteFrom(COMMAND)
+            .where(COMMAND.ID.eq(id.value))
+            .and(COMMAND.RUN.eq(run.value))
+            .and(COMMAND.STATE.eq(RUNNING))
+            .execute()
+    }
+
+    @Transactional
     override fun deleteOld(
         @InAccount account: AccountId,
         before: Instant,

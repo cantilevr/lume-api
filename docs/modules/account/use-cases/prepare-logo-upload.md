@@ -20,7 +20,8 @@ mustn't be cached.
 | `contentType` | Text | `image/png`, `image/jpeg` or `image/webp` |
 | `size` | Number | Bytes, at most 2 MB |
 
-It answers 200 with `url`, `key` and `expiresAt`, 10 minutes ahead.
+It answers 200 with `url`, `key` and `expiresAt`, 10 minutes ahead. The URL signs the declared type
+as its media type, lowercase (`image/png`), which the upload must send as its `Content-Type`.
 
 ## The query
 
@@ -69,7 +70,7 @@ sequenceDiagram
   UC->>LF: prepareUpload(account, contentType, size)
   LF->>LF: check the logo's FileRules against what was declared
   LF->>LF: FileKeys.pending(account)
-  LF->>FS: signUpload(key, contentType, 10 minutes)
+  LF->>FS: signUpload(key, the type's media type, 10 minutes)
   FS-->>LF: the URL, signed in memory
   LF-->>UC: Upload
   UC-->>D: Upload

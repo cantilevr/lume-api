@@ -49,12 +49,13 @@ classDiagram
 | Status | Code | When |
 |---|---|---|
 | 422 | `request.invalid`, field `key`: `account.logo.not_uploaded` | Nothing at that key |
-| 422 | `request.invalid`, field `key`: `account.logo.not_uploaded` | The key isn't under this account's pending prefix |
+| 422 | `request.invalid`, field `key`: `account.logo.not_uploaded` | The key isn't exactly `pending/accounts/<this account>/<uuid>` |
 | 422 | `request.invalid`, field `key`: `account.logo.not_uploaded` | The file was replaced or deleted while it was checked |
 | 422 | `request.invalid`, field `key`: `account.logo.wrong_type` | The file isn't really a PNG, JPEG or WebP, whatever was declared |
 | 422 | `request.invalid`, field `key`: `account.logo.too_large` | Over 2 MB |
 | 409 | `conflict.stale` | The account changed since that version |
 | 404 | `account.account.not_found` | Only reachable by an actor who passes the check without a membership |
+| 503 | `server.unavailable`, without `Retry-After` | R2 timed out, answered 5xx or couldn't be reached. The claim is released, so the client's retry with the same key runs the command again |
 
 ## The flow
 
@@ -80,7 +81,7 @@ sequenceDiagram
   D->>DB: claim the command, under the account
   D->>UC: execute(command)
   UC->>LF: accept(account, pendingKey), outside any transaction
-  LF->>LF: refuse a key outside the account's pending prefix
+  LF->>LF: refuse a key that isn't exactly the account's pending prefix and a UUID
   LF->>FS: describe(pendingKey)
   FS-->>LF: its size and first bytes, or nothing
   LF->>LF: the logo's FileRules check the real type and size
@@ -104,6 +105,9 @@ sequenceDiagram
   D-->>Ctl: the view
   Ctl-->>C: 200
 ```
+
+If R2 doesn't answer any of these calls, `R2FileStore` throws `Unavailable`, and the dispatcher
+releases the claim and answers 503. Nothing was written.
 
 If the transaction is refused after the copy, such as on `conflict.stale`, the copied file is left
 unreferenced and the daily sweep deletes it.

@@ -22,6 +22,7 @@ classDiagram
   class TryLater {
     +Duration retryAfter
   }
+  class Unavailable
   Refusal <|-- Refused
   Refusal <|-- Invalid
   Refusal <|-- Malformed
@@ -30,6 +31,7 @@ classDiagram
   Refusal <|-- NotAllowed
   Refusal <|-- Conflict
   Refusal <|-- TryLater
+  Refusal <|-- Unavailable
   class FieldError {
     +String field
     +ErrorCode code
@@ -68,8 +70,12 @@ classDiagram
 | `NotAllowed` | 403 |
 | `Conflict` | 409 |
 | `TryLater` | 429, with `Retry-After` |
+| `Unavailable` | 503, `server.unavailable`, without `Retry-After`: a service the API needs, such as R2, timed out, answered 5xx or couldn't be reached |
 
 - Refusals are exceptions, so a refused command's transaction rolls back by itself.
+- `Unavailable` keeps the failure it was raised from as its cause, which the request's trace records.
+  The call that failed is already logged and timed, `failed`, by `OutsideCalls`. Being a refusal, it
+  counts as `refused` in `lume.use_case`, not `failed`: an outage shows in `lume.outside.call`.
 - A code is a `const val` string, such as `const val NAME_TOO_LONG = "account.name.too_long"`, so a
   controller can name it in `@Refuses` (see `web/openapi.md`). Each module declares its codes in one
   place, `<Module>Errors`, and they start with the module's key. A refusal takes the string, and
@@ -98,6 +104,7 @@ classDiagram
   | The body isn't valid JSON | 400 `request.malformed` |
   | A field of the wrong type, or missing | 400 `request.malformed`, each field at fault as `request.field.malformed` |
   | A path or query value of the wrong type | 400 `request.malformed`, that parameter as `request.field.malformed` |
+  | A required query value left out | 400 `request.malformed`, that parameter as `request.field.malformed` |
   | A field the API doesn't know | 422 `request.invalid`, that field as `request.field.unknown` |
   | No such path | 404 `request.route_unknown` |
   | The path, with another method | 405 `request.method_not_allowed`, with `Allow` |
@@ -109,7 +116,8 @@ classDiagram
 ## The machinery's own codes
 
 Declared in `PlatformErrors`, with no prefix. Every endpoint can answer with them, but the paging
-codes, which only a paged endpoint answers.
+codes, which only a paged endpoint answers, and `server.unavailable`, which only an endpoint that
+calls an outside service answers.
 
 | Status | Code | When |
 |---|---|---|
@@ -133,6 +141,8 @@ codes, which only a paged endpoint answers.
 | In `errors` | `paging.cursor.invalid` | A paged endpoint's `after` that's damaged, or from another sort or other filters, in a 422 |
 | 422 | `command.id_reused` | The same key with a different request |
 | 500 | `server.error` | Anything unexpected, logged, with no detail sent |
+| 503 | `server.unavailable` | A service the API needs didn't answer. Only an endpoint that calls one answers it, and lists it in its `@Refuses` |
 
-409 is for the state of what a request targets, 429 for the client's own rate. The API never
-answers 503 itself: a 502, 503 or 504 comes from the proxy in front of it.
+409 is for the state of what a request targets, 429 for the client's own rate. The API answers 503
+itself only with `server.unavailable`; a 502, 503 or 504 without a problem body comes from the proxy
+in front of it. The client retries both alike.

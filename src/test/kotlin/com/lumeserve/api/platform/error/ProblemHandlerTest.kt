@@ -90,6 +90,15 @@ class ProblemHandlerTest(
     }
 
     @Test
+    fun `Unavailable answers 503 server unavailable, without Retry-After`() {
+        val problem = handler.refusal(Unavailable("server.unavailable"))
+
+        problem.statusCode.value() shouldBe 503
+        problem.body?.properties?.get("code") shouldBe "server.unavailable"
+        problem.headers.getFirst("Retry-After").shouldBeNull()
+    }
+
+    @Test
     fun `TryLater answers 429, with Retry-After in whole seconds`() {
         val problem = handler.refusal(TryLater("fixture.link.too_soon", Duration.ofMillis(59_500)))
 
@@ -136,6 +145,14 @@ class ProblemHandlerTest(
 
         response.shouldAnswer(400, "request.malformed")
         response.problem()["errors"][0]["field"].asString() shouldBe "id"
+    }
+
+    @Test
+    fun `a required query value left out answers 400 with the field at fault`() {
+        val response = http.get("/fixture/counts")
+
+        response.shouldAnswer(400, "request.malformed")
+        response.problem()["errors"][0]["field"].asString() shouldBe "count"
     }
 
     @Test

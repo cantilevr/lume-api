@@ -1,8 +1,11 @@
 package com.lumeserve.api.account.internal.adapter.web
 
+import com.lumeserve.api.account.internal.core.application.service.LogoFiles
 import com.lumeserve.api.account.internal.core.domain.AccountName
 import com.lumeserve.api.account.internal.core.domain.PhoneNumber
 import com.lumeserve.api.account.internal.core.domain.Products
+import com.lumeserve.api.account.internal.core.domain.error.AccountErrors
+import com.lumeserve.api.platform.web.ValueRules
 import com.lumeserve.api.platform.web.ValueSchema
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -19,4 +22,24 @@ class AccountValueSchemas {
 
     @Bean
     fun productSchema(): ValueSchema = ValueSchema("account.product", values = Products.keys)
+
+    @Bean
+    fun logoContentTypeSchema(): ValueSchema =
+        ValueSchema(
+            "account.logo.content_type",
+            values = LogoFiles.TYPES.map { it.mediaType },
+            codes =
+                mapOf(
+                    ValueRules.REQUIRED to AccountErrors.LOGO_WRONG_TYPE,
+                    ValueRules.INVALID to AccountErrors.LOGO_WRONG_TYPE,
+                ),
+        )
+
+    @Bean
+    fun logoSizeSchema(): ValueSchema =
+        ValueSchema(
+            "account.logo.size",
+            maximum = LogoFiles.MAX_SIZE,
+            codes = mapOf(ValueRules.TOO_LARGE to AccountErrors.LOGO_TOO_LARGE),
+        )
 }

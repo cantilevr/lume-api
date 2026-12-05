@@ -6,6 +6,7 @@ import com.lumeserve.api.platform.error.Conflict
 import com.lumeserve.api.platform.error.PlatformErrors
 import com.lumeserve.api.platform.error.Refusal
 import com.lumeserve.api.platform.error.TryLater
+import com.lumeserve.api.platform.error.Unavailable
 import com.lumeserve.api.platform.jobs.LoggedFailures
 import com.lumeserve.api.platform.observability.LogContext
 import com.lumeserve.api.platform.observability.LogField
@@ -131,6 +132,7 @@ class Listening(
 
     private fun isRetried(refusal: Refusal): Boolean =
         refusal is TryLater ||
+            refusal is Unavailable ||
             (refusal is Conflict && refusal.code.key == PlatformErrors.COMMAND_IN_PROGRESS)
 
     private fun levelFor(

@@ -31,6 +31,12 @@ interface CommandLog {
         answer: String,
     )
 
+    fun release(
+        account: AccountId,
+        id: CommandId,
+        run: RunId,
+    )
+
     fun deleteOld(
         account: AccountId,
         before: Instant,

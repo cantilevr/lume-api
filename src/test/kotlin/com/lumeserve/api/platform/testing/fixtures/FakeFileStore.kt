@@ -1,5 +1,7 @@
 package com.lumeserve.api.platform.testing.fixtures
 
+import com.lumeserve.api.platform.error.PlatformErrors
+import com.lumeserve.api.platform.error.Unavailable
 import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.platform.files.FileStore
 import com.lumeserve.api.platform.files.FileType
@@ -21,6 +23,20 @@ class FakeFileStore(
 ) : FileStore {
     private val stored = ConcurrentHashMap<FileKey, Stored>()
 
+    private val unavailable = ConcurrentHashMap.newKeySet<FileKey>()
+    private val replacedOnDescribe = ConcurrentHashMap.newKeySet<FileKey>()
+    private val signed = ConcurrentHashMap<FileKey, String>()
+
+    fun unavailableAt(key: FileKey) {
+        unavailable += key
+    }
+
+    fun replacedOnceDescribed(key: FileKey) {
+        replacedOnDescribe += key
+    }
+
+    fun signedTypeOf(key: FileKey): String? = signed[key]
+
     val files: Map<FileKey, StoredFile>
         get() = stored.mapValues { (key, file) -> file.described(key) }
 
@@ -37,9 +53,21 @@ class FakeFileStore(
         key: FileKey,
         contentType: String,
         ttl: Duration,
-    ): URI = URI.create("$UPLOADS/${key.value}")
+    ): URI {
+        signed[key] = contentType
+        return URI.create("$UPLOADS/${key.value}")
+    }
 
-    override fun describe(key: FileKey): StoredFile? = stored[key]?.described(key)
+    override fun describe(key: FileKey): StoredFile? {
+        if (key in unavailable) throw Unavailable(PlatformErrors.SERVER_UNAVAILABLE)
+        val described = stored[key]?.described(key)
+        if (described != null &&
+            replacedOnDescribe.remove(key)
+        ) {
+            put(key, stored.getValue(key).bytes)
+        }
+        return described
+    }
 
     override fun copy(
         file: StoredFile,

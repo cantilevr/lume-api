@@ -11,6 +11,7 @@ import com.lumeserve.api.platform.error.Refusal
 import com.lumeserve.api.platform.error.Refused
 import com.lumeserve.api.platform.error.TryLater
 import com.lumeserve.api.platform.error.Unauthenticated
+import com.lumeserve.api.platform.error.Unavailable
 import com.lumeserve.api.platform.testing.UseCaseTest
 import com.lumeserve.api.platform.testing.fixtures.attempt
 import com.lumeserve.api.platform.testing.fixtures.module.Counted
@@ -100,6 +101,14 @@ class CommandJsonTest(
         // when, then
         shouldThrow<IllegalArgumentException> {
             json.refusal(TryLater("fixture.widget.busy", Duration.ofSeconds(2)))
+        }
+    }
+
+    @Test
+    fun `an unavailable is never stored`() {
+        // when, then
+        shouldThrow<IllegalArgumentException> {
+            json.refusal(Unavailable("server.unavailable"))
         }
     }
 

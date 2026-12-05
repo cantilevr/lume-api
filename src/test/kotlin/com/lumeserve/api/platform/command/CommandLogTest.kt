@@ -189,6 +189,46 @@ class CommandLogTest(
     }
 
     @Test
+    fun `an unavailable is not stored, and releases the claim, so a retry runs again at once`() {
+        // given
+        val (account, person) = anAllowedPerson()
+        val id = CommandId.new(clock)
+        val command = CountedCommand(account, aName(), ending = Ending.UNAVAILABLE)
+
+        // when
+        val first = attempt { send(command, by = person, commandId = id) }
+        val released = rows.logged(account, id)
+        val retry = attempt { send(command, by = person, commandId = id) }
+
+        // then
+        refusalCode(first) shouldBe "server.unavailable"
+        released.shouldBeNull()
+        refusalCode(retry) shouldBe "server.unavailable"
+        recorder.runsOf(command.name) shouldBe 2
+        recorder.widgets(account, command.name) shouldBe 0
+    }
+
+    @Test
+    fun `release leaves a row that was written, or taken over by another run`() {
+        // given
+        val (account, _) = anAllowedPerson()
+        val written = CommandId.new(clock)
+        val takenOver = CommandId.new(clock)
+        val command = CountedCommand(account, aName())
+        val writtenRun = (rows.claimRunning(account, entry(written), command) as Claim.New).run
+        rows.claimRunning(account, entry(takenOver), command)
+        rows.setState(account, written, "written")
+
+        // when
+        log.release(account, written, writtenRun)
+        log.release(account, takenOver, RunId.new())
+
+        // then
+        rows.logged(account, written)?.state shouldBe "written"
+        rows.logged(account, takenOver)?.state shouldBe "running"
+    }
+
+    @Test
     fun `a retry after the write but before the answer is stored is answered already done`() {
         // given
         val (account, person) = anAllowedPerson()

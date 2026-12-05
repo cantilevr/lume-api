@@ -1,5 +1,7 @@
 package com.lumeserve.api.platform.files
 
+import com.lumeserve.api.platform.error.PlatformErrors.SERVER_UNAVAILABLE
+import com.lumeserve.api.platform.error.Unavailable
 import com.lumeserve.api.platform.observability.OutsideCall
 import com.lumeserve.api.platform.observability.OutsideCalls
 import com.lumeserve.api.platform.observability.OutsideCalls.Outcome
@@ -7,10 +9,14 @@ import org.springframework.stereotype.Component
 import software.amazon.awssdk.awscore.exception.AwsServiceException
 import software.amazon.awssdk.core.ResponseInputStream
 import software.amazon.awssdk.core.SdkResponse
+import software.amazon.awssdk.core.exception.ApiCallAttemptTimeoutException
+import software.amazon.awssdk.core.exception.ApiCallTimeoutException
+import software.amazon.awssdk.core.exception.SdkClientException
 import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.model.ListObjectsV2Response
 import software.amazon.awssdk.services.s3.model.MetadataDirective
 import software.amazon.awssdk.services.s3.presigner.S3Presigner
+import java.io.IOException
 import java.net.URI
 import java.time.Duration
 
@@ -99,7 +105,11 @@ class R2FileStore(
                     .ifMatch(etag)
                     .range(FIRST_BYTES)
             }
-        }?.use { it.readNBytes(FileType.SIGNATURE_LENGTH) }
+        }?.use { body ->
+            runCatching { body.readNBytes(FileType.SIGNATURE_LENGTH) }
+                .onFailure { if (it is IOException) throw Unavailable(SERVER_UNAVAILABLE, it) }
+                .getOrThrow()
+        }
 
     private fun listPage(
         prefix: String,
@@ -127,7 +137,9 @@ class R2FileStore(
         val outcome = if (result.isSuccess || status in GONE) Outcome.DONE else Outcome.FAILED
         val elapsed = Duration.ofNanos(System.nanoTime() - started)
         outsideCalls.record(OutsideCall(SERVICE, operation, outcome, status, elapsed))
-        return result.getOrThrow()
+        return result
+            .onFailure { if (isUnavailable(it)) throw Unavailable(SERVER_UNAVAILABLE, it) }
+            .getOrThrow()
     }
 
     private companion object {
@@ -136,6 +148,29 @@ class R2FileStore(
         val GONE = setOf(404, 412)
     }
 }
+
+private const val SERVER_ERRORS = 500
+
+private fun isUnavailable(failure: Throwable): Boolean =
+    when (failure) {
+        is AwsServiceException -> {
+            failure.statusCode() >= SERVER_ERRORS
+        }
+
+        is ApiCallTimeoutException, is ApiCallAttemptTimeoutException -> {
+            true
+        }
+
+        is SdkClientException -> {
+            generateSequence(
+                failure.cause,
+            ) { it.cause }.any { it is IOException }
+        }
+
+        else -> {
+            false
+        }
+    }
 
 private fun statusOf(answer: Any): Int? =
     when (answer) {

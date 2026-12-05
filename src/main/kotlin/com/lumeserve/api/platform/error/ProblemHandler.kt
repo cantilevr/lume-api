@@ -15,6 +15,7 @@ import org.springframework.http.HttpStatus.TOO_MANY_REQUESTS
 import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.web.HttpMediaTypeNotSupportedException
 import org.springframework.web.HttpRequestMethodNotSupportedException
+import org.springframework.web.bind.MissingServletRequestParameterException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
@@ -52,6 +53,10 @@ class ProblemHandler {
     @ExceptionHandler(MethodArgumentTypeMismatchException::class)
     fun mismatchedArgument(failure: MethodArgumentTypeMismatchException): Problem =
         malformed(failure.name)
+
+    @ExceptionHandler(MissingServletRequestParameterException::class)
+    fun missingParameter(failure: MissingServletRequestParameterException): Problem =
+        malformed(failure.parameterName)
 
     @ExceptionHandler(NoResourceFoundException::class)
     fun unknownRoute(): Problem = Problems.of(HttpStatus.NOT_FOUND, ErrorCode(ROUTE_UNKNOWN))
@@ -112,6 +117,10 @@ class ProblemHandler {
 
             is Conflict -> {
                 Problems.of(HttpStatus.CONFLICT, refusal.code, refusal.params)
+            }
+
+            is Unavailable -> {
+                Problems.of(HttpStatus.SERVICE_UNAVAILABLE, refusal.code, refusal.params)
             }
 
             is TryLater -> {

@@ -114,6 +114,19 @@ classDiagram
   saw: a missing account is `account.account.not_found`, another version `conflict.stale`, and an
   update that loses the version to a concurrent change `conflict.stale` too. It writes only when
   something changed, and then answers the account read again, with its raised version.
+- `changeLogo` and `removeLogo` read and check the version as `changeDetails` does, and write only
+  when the logo changed: removing a logo the account doesn't have writes nothing, but a stale version
+  is still refused.
+- `LogoFiles` holds the logo's `FileRules`: PNG, JPEG or WebP, up to 2 MB (2097152 bytes).
+  `prepareUpload` checks what the app declares, puts a wrong type on the field `contentType` and a
+  size over the limit on `size`, and signs a fresh pending key for 10 minutes, with the type's own
+  media type (`image/png`), whatever case or spaces were declared, so the upload sends the type a
+  browser gives a file; `expiresAt` is the clock's now plus 10 minutes. `accept` refuses, on the
+  field `key`, as `account.logo.not_uploaded`, a key that isn't exactly
+  `pending/accounts/<this account>/<uuid>`, nothing at the key, and a file replaced between the
+  check and the copy; then `wrong_type` or `too_large` from the file itself. It copies the file to
+  `accounts/<id>/account/<uuid>.<ext>`, as its real type, and answers that key. A call R2 doesn't
+  answer is `Unavailable`, from `R2FileStore`.
 - `get` refuses a missing account with `account.account.not_found`; `find` answers none.
 - `AccountPermissions` is an `object`, made a bean by `AccountPermissionsConfig` beside it. The
   admin holds `OWNERS_INVITE`, `PRODUCTS_TURN_ON`, `PRODUCTS_TURN_OFF` and `ACCOUNTS_LIST`; every

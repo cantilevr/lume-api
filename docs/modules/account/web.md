@@ -97,6 +97,11 @@ classDiagram
 
 `RemoveLogo` takes its version from the query string, so it has no request type.
 
+- `PrepareLogoUploadRequest`'s `contentType` refers to `account.logo.content_type`, and `size` to
+  `account.logo.size`, built by `AccountValueSchemas` from `LogoFiles`' rules. Each names its code,
+  `account.logo.wrong_type` or `too_large`, so the client refuses as the API does (see
+  `platform/web/openapi.md`). `ChangeLogoRequest`'s `key` is plain text.
+- `PUT /accounts/{accountId}/logo` lists `server.unavailable` among its codes, since it calls R2.
 - `GET /accounts` answers `PageResponse<AccountResponse>`, `AccountResponsePage` in the spec, from
   `?after=` and `?limit=` through `PageRequest.of` (see `platform/web/paging.md`).
 - `GET /admin/accounts` answers `PageResponse<AdminAccountResponse>`, `AdminAccountResponsePage` in
@@ -109,7 +114,8 @@ classDiagram
 - A request field built from a value type refers to its schema in the spec (`@field:Schema(ref = ...)`),
   so the generated client checks it as the API does. `AccountValueSchemas` declares the module's
   schemas as beans, from the domain's rules: `account.name` from `AccountName.MAX`,
-  `account.whatsapp` from `PhoneNumber.SPEC_PATTERN`, and `account.product` from `Products.keys`.
+  `account.whatsapp` from `PhoneNumber.SPEC_PATTERN`, `account.product` from `Products.keys`, and
+  `account.logo.content_type` and `account.logo.size` from `LogoFiles`' rules.
 - `ChangeAccountDetailsRequest`'s `whatsapp` is a `Change<String?>`, so the spec marks it nullable and
   `Fields.change` lets it be cleared; `name` is a `Change<String>`, so `null` is refused there as
   `account.name.required`.
