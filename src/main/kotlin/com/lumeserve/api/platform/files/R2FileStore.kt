@@ -105,7 +105,11 @@ class R2FileStore(
                     .ifMatch(etag)
                     .range(FIRST_BYTES)
             }
-        }?.use { it.readNBytes(FileType.SIGNATURE_LENGTH) }
+        }?.use { body ->
+            runCatching { body.readNBytes(FileType.SIGNATURE_LENGTH) }
+                .onFailure { if (it is IOException) throw Unavailable(SERVER_UNAVAILABLE, it) }
+                .getOrThrow()
+        }
 
     private fun listPage(
         prefix: String,

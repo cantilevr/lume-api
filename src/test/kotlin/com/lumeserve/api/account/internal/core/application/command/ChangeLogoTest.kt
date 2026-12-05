@@ -142,6 +142,17 @@ class ChangeLogoTest(
         }
 
         @Test
+        fun `a file replaced or deleted while it was checked is not uploaded`() {
+            // given
+            val account = accounts.anAccount()
+            val pending = uploaded(account.id, FileBytes.PNG)
+            files.replacedOnceDescribed(pending)
+
+            // when / then
+            refusedOnKey(account.id, pending, "account.logo.not_uploaded")
+        }
+
+        @Test
         fun `a file that isn't really a PNG, JPEG or WebP is the wrong type`() {
             // given
             val account = accounts.anAccount()
@@ -191,20 +202,16 @@ class ChangeLogoTest(
             val owner = people.anOwner(account.id)
             val pending = uploaded(account.id, FileBytes.PNG)
             val id = CommandId.new(clock)
-            files.unavailable = true
+            files.unavailableAt(pending)
 
             // when
             val refusal =
-                try {
-                    shouldThrow<Unavailable> {
-                        send(
-                            ChangeLogo.Command(account.id, account.version, pending),
-                            by = owner.actor,
-                            commandId = id,
-                        )
-                    }
-                } finally {
-                    files.unavailable = false
+                shouldThrow<Unavailable> {
+                    send(
+                        ChangeLogo.Command(account.id, account.version, pending),
+                        by = owner.actor,
+                        commandId = id,
+                    )
                 }
 
             // then

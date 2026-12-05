@@ -18,12 +18,13 @@ import org.junit.jupiter.api.Test
 import software.amazon.awssdk.services.s3.model.S3Exception
 import java.net.ServerSocket
 import java.net.URI
+import java.util.UUID
 
 class R2UnavailableTest {
     private val r2 = WireMockServer(wireMockConfig().dynamicPort())
     private val meters = SimpleMeterRegistry()
     private val key =
-        FileKey("pending/accounts/${java.util.UUID.randomUUID()}/${java.util.UUID.randomUUID()}")
+        FileKey("pending/accounts/${UUID.randomUUID()}/${UUID.randomUUID()}")
 
     @BeforeEach
     fun start() = r2.start()

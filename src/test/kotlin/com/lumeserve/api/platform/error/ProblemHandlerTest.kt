@@ -148,6 +148,14 @@ class ProblemHandlerTest(
     }
 
     @Test
+    fun `a required query value left out answers 400 with the field at fault`() {
+        val response = http.get("/fixture/counts")
+
+        response.shouldAnswer(400, "request.malformed")
+        response.problem()["errors"][0]["field"].asString() shouldBe "count"
+    }
+
+    @Test
     fun `an unknown field answers 422 request invalid on that field`() {
         val response = http.post("/fixture/things", thing(extra = ""","nmae":"typo""""))
 

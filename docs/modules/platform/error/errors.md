@@ -73,8 +73,9 @@ classDiagram
 | `Unavailable` | 503, `server.unavailable`, without `Retry-After`: a service the API needs, such as R2, timed out, answered 5xx or couldn't be reached |
 
 - Refusals are exceptions, so a refused command's transaction rolls back by itself.
-- `Unavailable` keeps the failure it was raised from as its cause, for the logs. The call that failed
-  is already logged and timed, `failed`, by `OutsideCalls`.
+- `Unavailable` keeps the failure it was raised from as its cause, which the request's trace records.
+  The call that failed is already logged and timed, `failed`, by `OutsideCalls`. Being a refusal, it
+  counts as `refused` in `lume.use_case`, not `failed`: an outage shows in `lume.outside.call`.
 - A code is a `const val` string, such as `const val NAME_TOO_LONG = "account.name.too_long"`, so a
   controller can name it in `@Refuses` (see `web/openapi.md`). Each module declares its codes in one
   place, `<Module>Errors`, and they start with the module's key. A refusal takes the string, and
@@ -103,6 +104,7 @@ classDiagram
   | The body isn't valid JSON | 400 `request.malformed` |
   | A field of the wrong type, or missing | 400 `request.malformed`, each field at fault as `request.field.malformed` |
   | A path or query value of the wrong type | 400 `request.malformed`, that parameter as `request.field.malformed` |
+  | A required query value left out | 400 `request.malformed`, that parameter as `request.field.malformed` |
   | A field the API doesn't know | 422 `request.invalid`, that field as `request.field.unknown` |
   | No such path | 404 `request.route_unknown` |
   | The path, with another method | 405 `request.method_not_allowed`, with `Allow` |

@@ -42,7 +42,7 @@ class PrepareLogoUploadTest(
             // then
             upload.key.value shouldMatch
                 Regex("^${FileKeys.pendingPrefix(account.id)}[0-9a-f-]{36}$")
-            upload.url shouldBe files.signUpload(upload.key, "image/png", Duration.ofMinutes(10))
+            files.signedTypeOf(upload.key) shouldBe "image/png"
             upload.expiresAt shouldBe clock.instant().plus(Duration.ofMinutes(10))
             files.files.keys.none { it.value.contains(account.id.value.toString()) } shouldBe true
         }
@@ -61,7 +61,7 @@ class PrepareLogoUploadTest(
                 )
 
             // then
-            upload.key.value.startsWith(FileKeys.pendingPrefix(account.id)) shouldBe true
+            files.signedTypeOf(upload.key) shouldBe "image/webp"
         }
     }
 
@@ -69,7 +69,10 @@ class PrepareLogoUploadTest(
     inner class Refused {
         @Test
         fun `a type that isn't PNG, JPEG or WebP, on contentType`() {
+            // when
             val refusal = refusalOf("application/pdf", 1024)
+
+            // then
 
             refusal.errors.single().field shouldBe "contentType"
             refusal.errors
@@ -81,7 +84,10 @@ class PrepareLogoUploadTest(
 
         @Test
         fun `a file over 2 MB, on size`() {
+            // when
             val refusal = refusalOf("image/png", 2_097_153)
+
+            // then
 
             refusal.errors.single().field shouldBe "size"
             refusal.errors

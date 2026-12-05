@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import java.time.Instant
 import java.util.UUID
@@ -19,6 +20,11 @@ class RefusingController {
     fun thing(
         @PathVariable id: UUID,
     ): Thing = Thing(ThingId(id), Instant.parse("2026-11-25T14:03:00Z"), null, 1)
+
+    @GetMapping("/fixture/counts")
+    fun counted(
+        @RequestParam count: Int,
+    ): Int = count
 
     @PostMapping("/fixture/things")
     fun echo(

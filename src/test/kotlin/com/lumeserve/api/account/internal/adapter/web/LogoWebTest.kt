@@ -61,20 +61,27 @@ class LogoWebTest(
 
         @Test
         fun `a type that isn't PNG, JPEG or WebP is refused on contentType`() {
-            refused(
-                prepareBody = """{"contentType": "image/gif", "size": 1024}""",
-                field = "contentType",
-                code = "account.logo.wrong_type",
-            )
+            // given
+            val (account, owner) = anOwnedAccount()
+
+            // when
+            val response = prepare(owner, account, """{"contentType": "image/gif", "size": 1024}""")
+
+            // then
+            response.shouldBeRefusedOn("contentType", "account.logo.wrong_type")
         }
 
         @Test
         fun `a file over 2 MB is refused on size`() {
-            refused(
-                prepareBody = """{"contentType": "image/png", "size": 2097153}""",
-                field = "size",
-                code = "account.logo.too_large",
-            )
+            // given
+            val (account, owner) = anOwnedAccount()
+
+            // when
+            val response =
+                prepare(owner, account, """{"contentType": "image/png", "size": 2097153}""")
+
+            // then
+            response.shouldBeRefusedOn("size", "account.logo.too_large")
         }
     }
 
@@ -113,24 +120,40 @@ class LogoWebTest(
         @Test
         fun `a key from another account is refused as not uploaded`() {
             // given
+            val (account, owner) = anOwnedAccount()
             val other = uploaded(accounts.anAccount().id, FileBytes.PNG)
 
-            // when / then
-            refused(changeKey = other, field = "key", code = "account.logo.not_uploaded")
+            // when
+            val response = change(owner, account, """{"version": 0, "key": "$other"}""")
+
+            // then
+            response.shouldBeRefusedOn("key", "account.logo.not_uploaded")
         }
 
         @Test
         fun `a file that isn't an image is refused as the wrong type`() {
-            refused(changeBytes = FileBytes.PDF, field = "key", code = "account.logo.wrong_type")
+            // given
+            val (account, owner) = anOwnedAccount()
+            val pending = uploaded(account, FileBytes.PDF)
+
+            // when
+            val response = change(owner, account, """{"version": 0, "key": "$pending"}""")
+
+            // then
+            response.shouldBeRefusedOn("key", "account.logo.wrong_type")
         }
 
         @Test
         fun `a file over 2 MB is refused as too large`() {
-            refused(
-                changeBytes = FileBytes.PNG + ByteArray(2 * 1024 * 1024),
-                field = "key",
-                code = "account.logo.too_large",
-            )
+            // given
+            val (account, owner) = anOwnedAccount()
+            val pending = uploaded(account, FileBytes.PNG + ByteArray(2 * 1024 * 1024))
+
+            // when
+            val response = change(owner, account, """{"version": 0, "key": "$pending"}""")
+
+            // then
+            response.shouldBeRefusedOn("key", "account.logo.too_large")
         }
 
         @Test
@@ -139,33 +162,53 @@ class LogoWebTest(
             val account = accounts.anAccount()
             val owner = people.anOwner(account.id)
             val pending = uploaded(account.id, FileBytes.PNG)
-            files.unavailable = true
+            files.unavailableAt(pending)
 
             // when
             val response =
-                try {
-                    change(
-                        owner,
-                        account.id,
-                        """{"version": ${account.version}, "key": "$pending"}""",
-                    ).expectStatus()
-                        .isEqualTo(503)
-                        .expectHeader()
-                        .doesNotExist("Retry-After")
-                        .expectBody()
-                        .jsonPath("$.code")
-                        .isEqualTo("server.unavailable")
-                } finally {
-                    files.unavailable = false
-                }
+                change(owner, account.id, """{"version": ${account.version}, "key": "$pending"}""")
 
             // then
-            response.jsonPath("$.traceId").exists()
+            response
+                .expectStatus()
+                .isEqualTo(503)
+                .expectHeader()
+                .doesNotExist("Retry-After")
+                .expectBody()
+                .jsonPath("$.code")
+                .isEqualTo("server.unavailable")
+                .jsonPath("$.traceId")
+                .exists()
         }
     }
 
     @Nested
     inner class `Remove the logo` {
+        @Test
+        fun `without its version is malformed, on version`() {
+            // given
+            val (account, owner) = anOwnedAccount()
+
+            // when
+            val response =
+                client
+                    .delete()
+                    .uri("/accounts/{accountId}/logo", account.value)
+                    .headers(signedIn.signedIn(owner))
+                    .headers { it.set("Idempotency-Key", aKey()) }
+                    .exchange()
+
+            // then
+            response
+                .expectStatus()
+                .isEqualTo(400)
+                .expectBody()
+                .jsonPath("$.code")
+                .isEqualTo("request.malformed")
+                .jsonPath("$.errors[0].field")
+                .isEqualTo("version")
+        }
+
         @Test
         fun `answers 200 with the account, without a logo`() {
             // given
@@ -197,29 +240,16 @@ class LogoWebTest(
         }
     }
 
-    private fun refused(
-        prepareBody: String? = null,
-        changeKey: FileKey? = null,
-        changeBytes: ByteArray? = null,
+    private fun anOwnedAccount(): Pair<AccountId, TestPerson> {
+        val account = accounts.anAccount()
+        return account.id to people.anOwner(account.id)
+    }
+
+    private fun RestTestClient.ResponseSpec.shouldBeRefusedOn(
         field: String,
         code: String,
     ) {
-        // given
-        val account = accounts.anAccount()
-        val owner = people.anOwner(account.id)
-
-        // when
-        val response =
-            if (prepareBody != null) {
-                prepare(owner, account.id, prepareBody)
-            } else {
-                val key = changeKey ?: uploaded(account.id, checkNotNull(changeBytes))
-                change(owner, account.id, """{"version": ${account.version}, "key": "$key"}""")
-            }
-
-        // then
-        response
-            .expectStatus()
+        expectStatus()
             .isEqualTo(422)
             .expectBody()
             .jsonPath("$.code")

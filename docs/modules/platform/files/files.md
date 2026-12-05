@@ -120,5 +120,7 @@ classDiagram
   `failed`, and is thrown.
 - A call R2 doesn't answer, after the retries, is thrown as `Unavailable` (`server.unavailable`, a
   503; see `error/errors.md`), with the SDK's failure as its cause: a timeout, a 5xx, or a
-  connection that fails (an `SdkClientException` caused by an `IOException`). Any other failure, such
+  connection that fails (an `SdkClientException` caused by an `IOException`), or, for the ranged
+  `GET`, an `IOException` while its first bytes are read. That read is outside the SDK's call
+  timeout, bounded only by the socket's 30 seconds, but it's 16 bytes. Any other failure, such
   as a 403 for wrong credentials, is thrown as it is, and answered as a 500.

@@ -209,6 +209,26 @@ class CommandLogTest(
     }
 
     @Test
+    fun `release leaves a row that was written, or taken over by another run`() {
+        // given
+        val (account, _) = anAllowedPerson()
+        val written = CommandId.new(clock)
+        val takenOver = CommandId.new(clock)
+        val command = CountedCommand(account, aName())
+        val writtenRun = (rows.claimRunning(account, entry(written), command) as Claim.New).run
+        rows.claimRunning(account, entry(takenOver), command)
+        rows.setState(account, written, "written")
+
+        // when
+        log.release(account, written, writtenRun)
+        log.release(account, takenOver, RunId.new())
+
+        // then
+        rows.logged(account, written)?.state shouldBe "written"
+        rows.logged(account, takenOver)?.state shouldBe "running"
+    }
+
+    @Test
     fun `a retry after the write but before the answer is stored is answered already done`() {
         // given
         val (account, person) = anAllowedPerson()
