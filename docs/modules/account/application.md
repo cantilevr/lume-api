@@ -127,6 +127,12 @@ classDiagram
   check and the copy; then `wrong_type` or `too_large` from the file itself. It copies the file to
   `accounts/<id>/account/<uuid>.<ext>`, as its real type, and answers that key. A call R2 doesn't
   answer is `Unavailable`, from `R2FileStore`.
+- `unused(account, current)` lists the account's prefix, `accounts/<id>/account/`, and answers every
+  key there but `current` written a day or more before the clock's now (`KEPT_UNUSED`, by R2's
+  modified time). A file copied by a change in progress, or by one that has just failed, is younger
+  than that, so it's kept until a later sweep. A logo replaced or removed is swept in the next run,
+  since its file is usually older. `delete(keys)` deletes each in turn. Pending files are under
+  `pending/`, so never listed here; R2's lifecycle rule deletes them.
 - `get` refuses a missing account with `account.account.not_found`; `find` answers none.
 - `AccountPermissions` is an `object`, made a bean by `AccountPermissionsConfig` beside it. The
   admin holds `OWNERS_INVITE`, `PRODUCTS_TURN_ON`, `PRODUCTS_TURN_OFF` and `ACCOUNTS_LIST`; every

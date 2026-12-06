@@ -57,4 +57,4 @@ classDiagram
 | Delete old commands | `platform` | Daily | Command log rows over 90 days old, with their results, account by account, returning how many. It sends no command |
 | Retry events | `platform` | Every minute, `lume.events.retry-cron` | Failed deliveries that are due, returning how many (see `event/events.md`). Locked at least 30 seconds |
 | Delete delivered events | `platform` | Daily | Deliveries completed over 90 days ago, returning how many |
-| Delete unused files | `account` | Daily | Logos no account points to, for over a day |
+| Sweep unused logos | `account` | Daily | Logo files that aren't their account's logo and were written a day or more ago, account by account |

@@ -38,8 +38,10 @@ sequenceDiagram
   key from another account's prefix, or of any other shape, as not uploaded.
 - Anything under `pending/` isn't lume's data yet. R2 deletes it after a day, by a lifecycle rule.
 - A file no row points to any more (replaced, removed, or copied by a command that then failed) is
-  deleted by its module's daily job, which lists the module's files and deletes those unreferenced
-  for over a day. Replacing or removing a file never deletes it; only the sweep does.
+  deleted by its module's daily job, which lists the module's files and deletes those no row points to
+  that were written a day or more ago. The day keeps a file a change in progress has just copied; a
+  file replaced or removed goes in the next sweep. Replacing or removing a file never deletes it; only
+  the sweep does.
 - When R2 doesn't answer, the request answers 503 `server.unavailable`, and a command's claim is
   released, so the client's retry runs it again.
 - The bucket allows uploads from `app.lumeserve.com` through CORS.
