@@ -239,6 +239,7 @@ class MagicLinkTest {
             // then
             link.deadSince shouldBe now + Duration.ofDays(1)
             link.isDead(now + Duration.ofHours(23)).shouldBeFalse()
+            link.isDead(now + Duration.ofDays(1)).shouldBeTrue()
         }
 
         @Test

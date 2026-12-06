@@ -48,6 +48,7 @@ class DeadLinkSweepTest(
                 aLink(cancelled = cutoff + TICK),
                 aLink(expires = cutoff + TICK),
                 aLink(created = cutoff - MagicLink.NEVER_ISSUED + TICK, issued = false),
+                aLink(created = cutoff, issued = false, cancelled = cutoff + TICK),
                 aLink(created = clock.now(), expires = clock.now() + LIVE),
             )
         rows.insert(*(gone + kept).toTypedArray())

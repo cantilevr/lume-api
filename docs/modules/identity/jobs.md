@@ -4,11 +4,11 @@
 classDiagram
   class DeadLinkSweep {
     <<job>>
-    +run() daily
+    +run() Int? daily
   }
   class EndedSessionSweep {
     <<job>>
-    +run() daily
+    +run() Int? daily
   }
   DeadLinkSweep ..> Dispatcher : DeleteDeadLinks
   EndedSessionSweep ..> Dispatcher : DeleteEndedSessions

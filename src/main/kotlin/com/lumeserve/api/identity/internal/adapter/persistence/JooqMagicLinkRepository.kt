@@ -69,11 +69,15 @@ class JooqMagicLinkRepository(
         val closed = DSL.least(MAGIC_LINK.USED_AT, MAGIC_LINK.CANCELLED_AT, MAGIC_LINK.EXPIRES_AT)
         val neverIssued =
             MAGIC_LINK.ISSUED_AT.isNull.and(MAGIC_LINK.CREATED_AT.le(dead - MagicLink.NEVER_ISSUED))
-        return db
-            .deleteFrom(MAGIC_LINK)
-            .where(closed.le(dead))
-            .or(neverIssued)
-            .execute()
+        val locked =
+            db
+                .select(MAGIC_LINK.ID)
+                .from(MAGIC_LINK)
+                .where(closed.le(dead))
+                .or(neverIssued)
+                .orderBy(MAGIC_LINK.ID)
+                .forUpdate()
+        return db.deleteFrom(MAGIC_LINK).where(MAGIC_LINK.ID.`in`(locked)).execute()
     }
 
     private fun linkOf(row: MagicLinkRecord) =

@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component
 class DeadLinkSweep(
     private val dispatcher: Dispatcher,
 ) {
-    @Scheduled(cron = "0 45 3 * * *")
+    @Scheduled(cron = "0 45 3 * * *", zone = "UTC")
     @SchedulerLock(name = "sweep-dead-links")
     fun run(): Int? = dispatcher.send(DeleteDeadLinks.Command)
 }

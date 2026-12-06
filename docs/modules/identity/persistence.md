@@ -121,4 +121,5 @@ classDiagram
   repeats a domain rule (`MagicLink.deadSince`, `Session.endedSince`), so a test checks it deletes
   exactly what the domain would. `deleteDead` takes links whose `least(used_at, cancelled_at,
   expires_at)` is a day old, or never issued and created two days ago; `deleteEnded` takes sessions
-  ended 30 days ago or last used 60 days ago.
+  ended 30 days ago or last used 60 days ago. `deleteDead` locks its links in id order before deleting
+  them, as `lockLinksOf` does, so it can't deadlock with a request locking a person's links.

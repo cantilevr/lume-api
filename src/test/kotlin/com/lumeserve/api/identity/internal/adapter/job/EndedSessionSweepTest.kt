@@ -33,21 +33,20 @@ class EndedSessionSweepTest(
     @Test
     fun `deletes sessions ended over 30 days ago, and nothing else, agreeing with the domain`() {
         // given
-        val person = people.aPerson().person.id
         val cutoff = clock.now() - Session.KEPT_ENDED
         val unusedSince = cutoff - Session.LIFETIME
         val gone =
             listOf(
-                aSession(person, ended = cutoff),
-                aSession(person, lastUsed = unusedSince),
-                aSession(person, lastUsed = unusedSince, ended = cutoff + TICK),
+                aSession(ended = cutoff),
+                aSession(lastUsed = unusedSince),
+                aSession(lastUsed = unusedSince, ended = cutoff + TICK),
             )
         val kept =
             listOf(
-                aSession(person, ended = cutoff + TICK),
-                aSession(person, lastUsed = unusedSince + TICK),
-                aSession(person, lastUsed = unusedSince + TICK, ended = clock.now()),
-                aSession(person),
+                aSession(ended = cutoff + TICK),
+                aSession(lastUsed = unusedSince + TICK),
+                aSession(lastUsed = unusedSince + TICK, ended = clock.now()),
+                aSession(),
             )
         rows.insert(*(gone + kept).toTypedArray())
 
@@ -61,8 +60,9 @@ class EndedSessionSweepTest(
         count.shouldNotBeNull() shouldBeGreaterThanOrEqual gone.size
     }
 
+    private val person: PersonId by lazy { people.aPerson().person.id }
+
     private fun aSession(
-        person: PersonId,
         lastUsed: Instant = clock.now(),
         ended: Instant? = null,
     ) = Session(
