@@ -188,6 +188,73 @@ class MagicLinkTest {
         }
     }
 
+    @Nested
+    inner class Death {
+        @Test
+        fun `an issued link is dead once it expires, and not before`() {
+            // given
+            val link = anIssuedLink(LinkPurpose.SIGN_IN)
+            val expiry = now + Duration.ofMinutes(15)
+
+            // then
+            link.deadSince shouldBe expiry
+            link.isDead(expiry - Duration.ofNanos(1000)).shouldBeFalse()
+            link.isDead(expiry).shouldBeTrue()
+        }
+
+        @Test
+        fun `a used link is dead from its use`() {
+            // given
+            val link = anIssuedLink(LinkPurpose.SIGN_IN)
+            val used = now + Duration.ofMinutes(1)
+
+            // when
+            link.use(used)
+
+            // then
+            link.deadSince shouldBe used
+        }
+
+        @Test
+        fun `a cancelled link is dead from its cancelling, issued or not`() {
+            // given
+            val issued = anIssuedLink(LinkPurpose.INVITE)
+            val unissued = aLink(LinkPurpose.INVITE)
+            val cancelled = now + Duration.ofHours(2)
+
+            // when
+            issued.cancel(cancelled)
+            unissued.cancel(cancelled)
+
+            // then
+            issued.deadSince shouldBe cancelled
+            unissued.deadSince shouldBe cancelled
+        }
+
+        @Test
+        fun `a link never issued is dead a day after it was requested`() {
+            // given
+            val link = aLink(LinkPurpose.SIGN_IN)
+
+            // then
+            link.deadSince shouldBe now + Duration.ofDays(1)
+            link.isDead(now + Duration.ofHours(23)).shouldBeFalse()
+        }
+
+        @Test
+        fun `a link issued again lives on from its new expiry`() {
+            // given
+            val link = anIssuedLink(LinkPurpose.SIGN_IN)
+            val again = now + Duration.ofDays(2)
+
+            // when
+            link.issue(Token.generate().hash(), again)
+
+            // then
+            link.deadSince shouldBe again + Duration.ofMinutes(15)
+        }
+    }
+
     private fun anIssuedLink(purpose: LinkPurpose) =
         aLink(purpose).also { it.issue(Token.generate().hash(), now) }
 

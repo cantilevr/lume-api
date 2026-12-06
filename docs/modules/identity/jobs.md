@@ -16,7 +16,8 @@ classDiagram
 
 | Job | Runs | Sends |
 |---|---|---|
-| `DeadLinkSweep` | Daily, holding its lock, as the `SystemActor` | [`DeleteDeadLinks`](use-cases/delete-dead-links.md), once |
-| `EndedSessionSweep` | Daily, holding its lock, as the `SystemActor` | [`DeleteEndedSessions`](use-cases/delete-ended-sessions.md), once |
+| `DeadLinkSweep` | Daily at 03:45 UTC, holding `sweep-dead-links`, as the `SystemActor` | [`DeleteDeadLinks`](use-cases/delete-dead-links.md), once |
+| `EndedSessionSweep` | Daily at 04:00 UTC, holding `sweep-ended-sessions`, as the `SystemActor` | [`DeleteEndedSessions`](use-cases/delete-ended-sessions.md), once |
 
-Both run outside any account, so neither goes account by account.
+Both run outside any account, so neither goes account by account. Each returns its command's count,
+for the job's line.

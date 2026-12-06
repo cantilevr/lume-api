@@ -39,6 +39,7 @@ classDiagram
     +use(now)
     +cancel(now)
     +isOpen Boolean
+    +Instant deadSince
     +isLive(now) Boolean
     +isDead(now) Boolean
   }
@@ -52,6 +53,7 @@ classDiagram
     +Instant? endedAt
     +Long version
     +Instant expiresAt
+    +Instant endedSince
     +open(person, tokenHash, userAgent, now)$ Session
     +isTouchDue(now) Boolean
     +touch(now) Boolean
@@ -101,14 +103,19 @@ classDiagram
   and restarting its lifetime, so an email that failed to send can be retried with a working link. Its
   lifetimes: 15 minutes to sign in, 7 days for an invite. It's live while issued, unused,
   uncancelled and unexpired; dead once used, cancelled or expired, or requested and never issued for
-  over a day.
+  over a day. `deadSince` is when it died, the earliest of those, and `isDead(now)` is whether that
+  is past; a link issued again dies from its new expiry.
 - `use` refuses a link that isn't live with `Unauthenticated`, `identity.link.invalid`, then marks it used. Saved with the
   version check, so of two simultaneous sign-ins with one token only one succeeds; the other's stale
   update is refused the same way.
 - `touch` records a session as used, and answers true at most once an hour, so it's saved that rarely;
   `isTouchDue` says whether it would, without changing it. A session is active until it ends, or until
   30 days pass without use: `expiresAt` is 30 days after its last recorded use. `end` takes only a
-  session that hasn't ended, and fails loudly otherwise.
+  session that hasn't ended, and fails loudly otherwise. `endedSince` is when it stopped being active,
+  the earlier of `endedAt` and `expiresAt`, so a session signed out after it expired ended when it
+  expired.
+- A dead link is kept a day after `deadSince`, and a session 30 days after `endedSince`, then the
+  daily jobs delete them (`KEPT_DEAD`, `KEPT_ENDED`).
 - A session keeps the user agent it was opened with, cut to 512 characters; a request with none
   keeps an empty one.
 - A token is 32 random bytes, written as base64url without padding (43 characters), for the link's

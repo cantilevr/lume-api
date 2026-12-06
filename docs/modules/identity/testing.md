@@ -53,7 +53,10 @@ classDiagram
   transaction open (`requestingHeld`) for the tests of an invite or a second request waiting on it,
   and counts the sessions waiting behind it; `RequestedLinks` keeps every `SignInLinkRequested` whose
   transaction committed, and answers the latest in an account (`latestIn`) or for a person
-  (`latestFor`), or all of a person's (`allFor`).
+  (`latestFor`), or all of a person's (`allFor`); `SweptRows` inserts links and sessions with any
+  timestamps, through the repositories, and answers which of them are left, for the sweeps' tests.
+- The sweeps' tests are `@Isolated`: each sweep deletes across the whole table, so it would take rows
+  another test made dead on purpose.
 - `DeclaredTestPermissions` declares the test module's permissions (`TestPermissions`): three for roles
   and one for each kind of actor. The gate's tests import it beside `IdentityFixtures`; other tests see
   only what the modules declare.

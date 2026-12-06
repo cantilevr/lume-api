@@ -118,6 +118,43 @@ class SessionTest {
         }
     }
 
+    @Nested
+    inner class EndedSince {
+        @Test
+        fun `a session left unused ended when it expired`() {
+            // given
+            val session = aSession()
+
+            // then
+            session.endedSince shouldBe now + Duration.ofDays(30)
+        }
+
+        @Test
+        fun `a session ended while active ended then`() {
+            // given
+            val session = aSession()
+            val ended = now + Duration.ofDays(2)
+
+            // when
+            session.end(ended)
+
+            // then
+            session.endedSince shouldBe ended
+        }
+
+        @Test
+        fun `a session ended after it expired ended when it expired`() {
+            // given
+            val session = aSession()
+
+            // when
+            session.end(now + Duration.ofDays(40))
+
+            // then
+            session.endedSince shouldBe now + Duration.ofDays(30)
+        }
+    }
+
     private fun aSession(userAgent: String = "Safari") =
         Session.open(PersonId(UUID.randomUUID()), Token.generate().hash(), userAgent, now)
 }

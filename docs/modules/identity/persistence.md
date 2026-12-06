@@ -59,6 +59,11 @@ erDiagram
   store decides what a lost check means.
 - `magic_link`'s token hash, `issued_at` and `expires_at` are all set or all empty, a check on the
   table. An index on `person_id` serves `lockLinksOf`.
+- The jobs' deletes each OR two indexes, so neither scans its table: `magic_link_dead` on
+  `least(used_at, cancelled_at, expires_at)` and `magic_link_never_issued` on `created_at` where
+  `issued_at is null`; `session_ended` on `ended_at` where it's set and `session_last_used` on
+  `last_used_at`. Adding an interval to a timestamp isn't immutable, so no index can hold `deadSince`
+  or `endedSince` itself: each delete compares the columns with cut-offs computed from now.
 - `role` keeps the enum's name (`OWNER`); `purpose` keeps `sign-in` or `invite`; `language` its key.
 
 ## The repositories
@@ -89,7 +94,7 @@ classDiagram
     +lockLinksOf(person) List~MagicLink~
     +insert(link)
     +update(link) Boolean
-    +deleteDead(now)
+    +deleteDead(now) Int
   }
   class SessionRepository {
     <<interface>>
@@ -97,7 +102,7 @@ classDiagram
     +lock(id) Session?
     +insert(session)
     +update(session) Boolean
-    +deleteEnded(now)
+    +deleteEnded(now) Int
   }
   class JooqPersonRepository
   class JooqMembershipRepository
@@ -112,5 +117,8 @@ classDiagram
 - `ownersOf(accounts)` reads the `OWNER` memberships of those accounts joined to their people, for
   their emails, ordered by account and email; `membership`'s `across_accounts` lets it read them
   outside any account.
-- `deleteDead` and `deleteEnded` are the jobs' bulk deletes. Each repeats a domain rule (`MagicLink.isDead`,
-  `Session.isActive`), so a test checks it deletes exactly what the domain would.
+- `deleteDead` and `deleteEnded` are the jobs' bulk deletes, answering how many rows went. Each
+  repeats a domain rule (`MagicLink.deadSince`, `Session.endedSince`), so a test checks it deletes
+  exactly what the domain would. `deleteDead` takes links whose `least(used_at, cancelled_at,
+  expires_at)` is a day old, or never issued and created two days ago; `deleteEnded` takes sessions
+  ended 30 days ago or last used 60 days ago.

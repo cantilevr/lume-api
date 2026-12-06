@@ -26,7 +26,7 @@ written with that module. The API's own data:
 | A claim left running | Taken over by a retry after 1 minute; deleted with the log after 90 days |
 | Delivered events | 90 days |
 | Undelivered events | Until delivered |
-| Magic links | A day after being used, cancelled or expired |
+| Magic links | A day after dying: being used, cancelled or expired, or going a day without being issued |
 | Sessions | 30 days after ending |
 
 ## Closing an account

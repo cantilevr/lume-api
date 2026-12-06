@@ -14,6 +14,7 @@ import org.jooq.Check
 import org.jooq.Condition
 import org.jooq.Field
 import org.jooq.ForeignKey
+import org.jooq.Index
 import org.jooq.InverseForeignKey
 import org.jooq.Name
 import org.jooq.Path
@@ -143,6 +144,7 @@ open class Session(
         override fun `as`(alias: Table<*>): SessionPath = SessionPath(alias.qualifiedName, this)
     }
     override fun getSchema(): Schema? = if (aliased()) null else com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.Identity.IDENTITY
+    override fun getIndexes(): List<Index> = listOf(com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.indexes.SESSION_ENDED, com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.indexes.SESSION_LAST_USED)
     override fun getPrimaryKey(): UniqueKey<com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.records.SessionRecord> = com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.keys.SESSION_PKEY
     override fun getUniqueKeys(): List<UniqueKey<com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.records.SessionRecord>> = listOf(com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.keys.SESSION_TOKEN_HASH_KEY)
     override fun getReferences(): List<ForeignKey<com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.records.SessionRecord, *>> = listOf(com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.keys.SESSION__SESSION_PERSON_ID_FKEY)

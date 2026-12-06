@@ -52,8 +52,8 @@ classDiagram
 
 | Job | Lives in | Runs | Does |
 |---|---|---|---|
-| Delete dead links | `identity` | Daily | Links used, cancelled or expired over a day ago |
-| Delete ended sessions | `identity` | Daily | Sessions ended over 30 days ago |
+| Delete dead links | `identity` | Daily | Links used, cancelled or expired over a day ago, or never issued and requested over two days ago, returning how many |
+| Delete ended sessions | `identity` | Daily | Sessions ended, or expired unused, over 30 days ago, returning how many |
 | Delete old commands | `platform` | Daily | Command log rows over 90 days old, with their results, account by account, returning how many. It sends no command |
 | Retry events | `platform` | Every minute, `lume.events.retry-cron` | Failed deliveries that are due, returning how many (see `event/events.md`). Locked at least 30 seconds |
 | Delete delivered events | `platform` | Daily | Deliveries completed over 90 days ago, returning how many |

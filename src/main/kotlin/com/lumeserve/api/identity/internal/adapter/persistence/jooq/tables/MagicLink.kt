@@ -154,7 +154,7 @@ open class MagicLink(
         override fun `as`(alias: Table<*>): MagicLinkPath = MagicLinkPath(alias.qualifiedName, this)
     }
     override fun getSchema(): Schema? = if (aliased()) null else com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.Identity.IDENTITY
-    override fun getIndexes(): List<Index> = listOf(com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.indexes.MAGIC_LINK_PERSON)
+    override fun getIndexes(): List<Index> = listOf(com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.indexes.MAGIC_LINK_NEVER_ISSUED, com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.indexes.MAGIC_LINK_PERSON)
     override fun getPrimaryKey(): UniqueKey<com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.records.MagicLinkRecord> = com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.keys.MAGIC_LINK_PKEY
     override fun getUniqueKeys(): List<UniqueKey<com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.records.MagicLinkRecord>> = listOf(com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.keys.MAGIC_LINK_TOKEN_HASH_KEY)
     override fun getReferences(): List<ForeignKey<com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.records.MagicLinkRecord, *>> = listOf(com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.keys.MAGIC_LINK__MAGIC_LINK_PERSON_ID_FKEY)
