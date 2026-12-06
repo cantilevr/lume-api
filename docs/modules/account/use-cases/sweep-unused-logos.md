@@ -3,8 +3,9 @@
 ## What it does
 
 Deletes an account's logo files that no longer belong to it: replaced, removed, or copied by a change
-that then failed. Only files unreferenced for over a day are deleted, so a change in progress is never
-caught (see `files.md`).
+that then failed. Only files other than the current logo, written a day or more ago, are deleted, so a
+change in progress is never caught (see `files.md`). A logo replaced or removed is deleted in the next
+sweep, however recently it stopped being the logo.
 
 ## Who
 
@@ -56,7 +57,7 @@ sequenceDiagram
     UC->>Rd: get(account), for its current logo
     UC->>LF: unused(account, the current logo)
     LF->>FS: list(the account's logo prefix)
-    LF-->>UC: the files other than the current logo, older than a day
+    LF-->>UC: the files other than the current logo, a day old or more
     UC->>LF: delete(those keys)
     LF->>FS: delete each
   end

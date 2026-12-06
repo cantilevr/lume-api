@@ -51,6 +51,19 @@ class LogoFiles(
 
     fun publicUrl(key: FileKey): URI = files.publicUrl(key)
 
+    fun unused(
+        account: AccountId,
+        current: FileKey?,
+    ): List<FileKey> {
+        val before = clock.instant().minus(KEPT_UNUSED)
+        return files
+            .list(FileKeys.prefix(account, Module.ACCOUNT))
+            .filter { it.key != current && !it.modifiedAt.isAfter(before) }
+            .map { it.key }
+    }
+
+    fun delete(keys: List<FileKey>) = keys.forEach(files::delete)
+
     private fun isPendingOf(
         account: AccountId,
         key: FileKey,
@@ -77,6 +90,7 @@ class LogoFiles(
         const val MAX_SIZE = 2L * 1024 * 1024
         val TYPES = setOf(FileType.PNG, FileType.JPEG, FileType.WEBP)
         val UPLOAD_TTL: Duration = Duration.ofMinutes(10)
+        val KEPT_UNUSED: Duration = Duration.ofDays(1)
 
         val RULES =
             FileRules(TYPES, MAX_SIZE, AccountErrors.LOGO_WRONG_TYPE, AccountErrors.LOGO_TOO_LARGE)

@@ -112,7 +112,8 @@ classDiagram
     swapped for an unchecked one between the check and the copy. The module refuses that as not
     uploaded. The copy is stored with the detected type's media type (`REPLACE`), not the one the
     app declared, so a file is served as what it really is.
-  - `list` reads every page of the prefix.
+  - `list` reads every page of the prefix. Each file's `modifiedAt` is R2's `LastModified`; a
+    `copy` writes a new object, so a copied file's is the time of the copy.
   - `signUpload`, `signDownload` and `publicUrl` are made in memory, with no call to R2.
 - Each call to R2 goes through `OutsideCalls`: one line and one `lume.outside.call` timing, service
   `r2`, operation `head_object`, `get_object`, `copy_object`, `delete_object` or `list_objects`. A
