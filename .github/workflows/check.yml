@@ -67,6 +67,7 @@ jobs:
             if curl -sf http://localhost:8081/actuator/health/readiness | grep -q '"UP"'; then exit 0; fi
             sleep 2
           done
+          docker logs postgres
           docker logs api
           exit 1
   clients:
