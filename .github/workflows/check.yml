@@ -32,44 +32,12 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: .
-          platforms: linux/amd64,linux/arm64
-          push: false
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
           platforms: linux/arm64
           load: true
           tags: lume-api:arm64
           cache-from: type=gha
-      - name: Start the arm64 image
-        run: |
-          docker network create lume
-          docker run -d --name postgres --network lume \
-            -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=lume \
-            -v "$PWD/src/test/resources/database/roles.sql:/docker-entrypoint-initdb.d/roles.sql:ro" \
-            postgres:18-alpine
-          docker run -d --name api --network lume --platform linux/arm64 -p 8081:8081 \
-            -e SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/lume \
-            -e SPRING_DATASOURCE_USERNAME=lume_app -e SPRING_DATASOURCE_PASSWORD=lume_app \
-            -e SPRING_FLYWAY_USER=lume_owner -e SPRING_FLYWAY_PASSWORD=lume_owner \
-            -e LUME_ADMIN_APIKEYHASH=0000000000000000000000000000000000000000000000000000000000000000 \
-            -e LUME_EMAIL_SENDER=smtp -e "LUME_EMAIL_FROM=lume <no-reply@lume.test>" \
-            -e SPRING_MAIL_HOST=localhost -e SPRING_MAIL_PORT=1025 \
-            -e LUME_WEB_SIGNINURL=http://localhost/sign-in -e LUME_WEB_ALLOWEDORIGIN=http://localhost \
-            -e LUME_FILES_BUCKET=lume-files -e LUME_FILES_ENDPOINT=http://localhost:9000 \
-            -e LUME_FILES_ACCESSKEYID=check -e LUME_FILES_SECRETACCESSKEY=check \
-            -e LUME_FILES_PUBLICBASEURL=http://localhost:9000/lume-files \
-            lume-api:arm64
-          test "$(docker image inspect lume-api:arm64 --format '{{.Architecture}}')" = arm64
-          for _ in $(seq 150); do
-            if curl -sf http://localhost:8081/actuator/health/readiness | grep -q '"UP"'; then exit 0; fi
-            sleep 2
-          done
-          docker logs postgres
-          docker logs api
-          exit 1
+          cache-to: type=gha,mode=max
+      - run: scripts/check-image.sh lume-api:arm64 arm64
   clients:
     runs-on: ubuntu-latest
     steps:
