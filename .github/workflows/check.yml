@@ -27,13 +27,17 @@ jobs:
       - uses: ./.github/actions/emails
         with:
           packages-token: ${{ secrets.PACKAGES_READ_TOKEN }}
+      - uses: docker/setup-qemu-action@v4
       - uses: docker/setup-buildx-action@v4
       - uses: docker/build-push-action@v7
         with:
           context: .
-          push: false
+          platforms: linux/arm64
+          load: true
+          tags: lume-api:arm64
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - run: scripts/check-image.sh lume-api:arm64 arm64
   clients:
     runs-on: ubuntu-latest
     steps:

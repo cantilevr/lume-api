@@ -97,5 +97,8 @@ Only the use case's own behaviour:
 - `pnpm --dir clients check` builds the clients and runs theirs (after `pnpm --dir clients install`;
   see `modules/platform/web/openapi.md`, "The clients"). CI then packs each client, as publishing
   would, without publishing it.
-- Every pull request runs both on GitHub Actions, and merging needs every check green.
+- CI builds the arm64 image, the one production runs, and `scripts/check-image.sh lume-api:arm64
+  arm64` starts it, under QEMU, against a fresh Postgres and waits for its readiness to be `UP`. The
+  amd64 image is built only on release.
+- Every pull request runs all of these on GitHub Actions, and merging needs every check green.
 - No retries. A flaky test is a bug, fixed or removed the same day.
