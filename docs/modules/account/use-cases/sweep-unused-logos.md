@@ -57,7 +57,7 @@ sequenceDiagram
     UC->>Rd: get(account), for its current logo
     UC->>LF: unused(account, the current logo)
     LF->>FS: list(the account's logo prefix)
-    LF-->>UC: the files other than the current logo, older than a day
+    LF-->>UC: the files other than the current logo, a day old or more
     UC->>LF: delete(those keys)
     LF->>FS: delete each
   end
