@@ -2,7 +2,8 @@
 
 ## What it does
 
-Deletes sessions that ended, or went 30 days unused, more than 30 days ago.
+Deletes sessions that ended, or went 30 days unused, more than 30 days ago. Answers how many it
+deleted, which the job's line shows as `count`.
 
 ## Who
 
@@ -18,7 +19,7 @@ classDiagram
   class DeleteEndedSessions {
     <<CommandUseCase>>
     +permission SESSIONS_DELETE_ENDED
-    +execute(Command)
+    +execute(Command) Int
   }
   class DeleteEndedSessions_Command
   DeleteEndedSessions ..> DeleteEndedSessions_Command

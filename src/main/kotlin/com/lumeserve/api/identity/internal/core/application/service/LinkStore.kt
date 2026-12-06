@@ -24,6 +24,10 @@ class LinkStore(
         return Issued(link, token)
     }
 
+    @Transactional
+    @OutsideAccount
+    fun deleteDead(): Int = links.deleteDead(clock.instant())
+
     class Issued(
         val link: MagicLink,
         val token: Token,

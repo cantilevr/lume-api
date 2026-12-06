@@ -9,6 +9,7 @@ import com.lumeserve.api.platform.security.SessionId
 import com.lumeserve.api.shared.PersonId
 import org.jooq.DSLContext
 import org.springframework.stereotype.Repository
+import java.time.Instant
 
 @Repository
 class JooqSessionRepository(
@@ -47,6 +48,15 @@ class JooqSessionRepository(
             .where(SESSION.ID.eq(session.id.value))
             .and(SESSION.VERSION.eq(session.version))
             .execute() == 1
+
+    override fun deleteEnded(now: Instant): Int {
+        val ended = now - Session.KEPT_ENDED
+        return db
+            .deleteFrom(SESSION)
+            .where(SESSION.ENDED_AT.le(ended))
+            .or(SESSION.LAST_USED_AT.le(ended - Session.LIFETIME))
+            .execute()
+    }
 
     private fun sessionOf(row: SessionRecord) =
         Session(

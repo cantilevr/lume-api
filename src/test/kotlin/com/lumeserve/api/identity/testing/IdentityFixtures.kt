@@ -10,5 +10,6 @@ import org.springframework.context.annotation.Import
     LinkRows::class,
     RequestedLinks::class,
     SessionBuilder::class,
+    SweptRows::class,
 )
 class IdentityFixtures

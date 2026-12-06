@@ -48,6 +48,17 @@ class MagicLink(
 
     fun isLive(now: Instant): Boolean = isOpen && expiresAt?.isAfter(now) == true
 
+    val deadSince: Instant
+        get() =
+            listOfNotNull(
+                usedAt,
+                cancelledAt,
+                expiresAt,
+                (createdAt + NEVER_ISSUED).takeIf { issuedAt == null },
+            ).min()
+
+    fun isDead(now: Instant): Boolean = !deadSince.isAfter(now)
+
     fun use(now: Instant) {
         if (!isLive(now)) throw Unauthenticated(IdentityErrors.LINK_INVALID)
         usedAt = now
@@ -69,6 +80,9 @@ class MagicLink(
     }
 
     companion object {
+        val NEVER_ISSUED: Duration = Duration.ofDays(1)
+        val KEPT_DEAD: Duration = Duration.ofDays(1)
+
         fun request(
             person: PersonId,
             purpose: LinkPurpose,

@@ -15,5 +15,8 @@ import org.jooq.impl.Internal
 // INDEX definitions
 // -------------------------------------------------------------------------
 
+val MAGIC_LINK_NEVER_ISSUED: Index = Internal.createIndex(DSL.name("magic_link_never_issued"), com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.MagicLink.MAGIC_LINK, arrayOf(com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.MagicLink.MAGIC_LINK.CREATED_AT), false)
 val MAGIC_LINK_PERSON: Index = Internal.createIndex(DSL.name("magic_link_person"), com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.MagicLink.MAGIC_LINK, arrayOf(com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.MagicLink.MAGIC_LINK.PERSON_ID), false)
 val MEMBERSHIP_PERSON: Index = Internal.createIndex(DSL.name("membership_person"), com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Membership.MEMBERSHIP, arrayOf(com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Membership.MEMBERSHIP.PERSON_ID), false)
+val SESSION_ENDED: Index = Internal.createIndex(DSL.name("session_ended"), com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Session.SESSION, arrayOf(com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Session.SESSION.ENDED_AT), false)
+val SESSION_LAST_USED: Index = Internal.createIndex(DSL.name("session_last_used"), com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Session.SESSION, arrayOf(com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Session.SESSION.LAST_USED_AT), false)

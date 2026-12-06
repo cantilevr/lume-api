@@ -93,7 +93,7 @@ classDiagram
     <<Transactional>>
     -Clock clock
     +issue(link) Issued? @OutsideAccount
-    +deleteDead() @OutsideAccount
+    +deleteDead() Int @OutsideAccount
   }
   class SessionStore {
     <<Transactional>>
@@ -101,7 +101,7 @@ classDiagram
     +signIn(token, userAgent, replacing?) Opened @OutsideAccount
     +signOut(session) @OutsideAccount
     +touch(session) Boolean @OutsideAccount
-    +deleteEnded() @OutsideAccount
+    +deleteEnded() Int @OutsideAccount
   }
   class SessionReader {
     <<ReadOnly>>

@@ -2,7 +2,8 @@
 
 ## What it does
 
-Deletes links that are dead for over a day: used, cancelled or expired, or requested and never issued.
+Deletes links that are dead for over a day: used, cancelled or expired, or requested and never issued
+for over a day. Answers how many it deleted, which the job's line shows as `count`.
 
 ## Who
 
@@ -17,7 +18,7 @@ classDiagram
   class DeleteDeadLinks {
     <<CommandUseCase>>
     +permission LINKS_DELETE_DEAD
-    +execute(Command)
+    +execute(Command) Int
   }
   class DeleteDeadLinks_Command
   DeleteDeadLinks ..> DeleteDeadLinks_Command

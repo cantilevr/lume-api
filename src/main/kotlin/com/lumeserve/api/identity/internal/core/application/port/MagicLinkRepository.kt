@@ -4,6 +4,7 @@ import com.lumeserve.api.identity.internal.core.domain.MagicLink
 import com.lumeserve.api.identity.internal.core.domain.TokenHash
 import com.lumeserve.api.shared.MagicLinkId
 import com.lumeserve.api.shared.PersonId
+import java.time.Instant
 
 interface MagicLinkRepository {
     fun lock(id: MagicLinkId): MagicLink?
@@ -15,4 +16,6 @@ interface MagicLinkRepository {
     fun insert(link: MagicLink)
 
     fun update(link: MagicLink): Boolean
+
+    fun deleteDead(now: Instant): Int
 }

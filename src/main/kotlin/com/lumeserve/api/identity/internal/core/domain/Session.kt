@@ -25,6 +25,8 @@ class Session(
 
     val expiresAt: Instant get() = lastUsedAt + LIFETIME
 
+    val endedSince: Instant get() = endedAt?.let { minOf(it, expiresAt) } ?: expiresAt
+
     fun isActive(now: Instant): Boolean = endedAt == null && expiresAt.isAfter(now)
 
     fun isTouchDue(now: Instant): Boolean = !now.isBefore(lastUsedAt + TOUCH_INTERVAL)
@@ -44,6 +46,7 @@ class Session(
         const val USER_AGENT_MAX = 512
         val LIFETIME: Duration = Duration.ofDays(30)
         val TOUCH_INTERVAL: Duration = Duration.ofHours(1)
+        val KEPT_ENDED: Duration = Duration.ofDays(30)
 
         fun open(
             person: PersonId,

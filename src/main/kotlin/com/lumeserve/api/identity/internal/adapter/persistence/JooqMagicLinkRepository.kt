@@ -9,7 +9,9 @@ import com.lumeserve.api.identity.internal.core.domain.TokenHash
 import com.lumeserve.api.shared.MagicLinkId
 import com.lumeserve.api.shared.PersonId
 import org.jooq.DSLContext
+import org.jooq.impl.DSL
 import org.springframework.stereotype.Repository
+import java.time.Instant
 
 @Repository
 class JooqMagicLinkRepository(
@@ -61,6 +63,22 @@ class JooqMagicLinkRepository(
             .where(MAGIC_LINK.ID.eq(link.id.value))
             .and(MAGIC_LINK.VERSION.eq(link.version))
             .execute() == 1
+
+    override fun deleteDead(now: Instant): Int {
+        val dead = now - MagicLink.KEPT_DEAD
+        val closed = DSL.least(MAGIC_LINK.USED_AT, MAGIC_LINK.CANCELLED_AT, MAGIC_LINK.EXPIRES_AT)
+        val neverIssued =
+            MAGIC_LINK.ISSUED_AT.isNull.and(MAGIC_LINK.CREATED_AT.le(dead - MagicLink.NEVER_ISSUED))
+        val locked =
+            db
+                .select(MAGIC_LINK.ID)
+                .from(MAGIC_LINK)
+                .where(closed.le(dead))
+                .or(neverIssued)
+                .orderBy(MAGIC_LINK.ID)
+                .forUpdate()
+        return db.deleteFrom(MAGIC_LINK).where(MAGIC_LINK.ID.`in`(locked)).execute()
+    }
 
     private fun linkOf(row: MagicLinkRecord) =
         MagicLink(

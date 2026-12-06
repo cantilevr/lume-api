@@ -51,6 +51,10 @@ class SessionStore(
         return true
     }
 
+    @Transactional
+    @OutsideAccount
+    fun deleteEnded(): Int = sessions.deleteEnded(clock.instant())
+
     private fun end(
         id: SessionId,
         now: Instant,
