@@ -1,7 +1,7 @@
 # cellar
 
 The Cellar product: a seller's wines, shown to buyers through a shared link, and read in from the
-seller's own files by an import. A wine is a `listing` listing with what makes it a wine: its
+seller's own files by an import. A wine is a listing, kept by `listing`, with what makes it a wine: its
 producer, region, grapes, vintage, alcohol and technical sheet, and whether it's published.
 
 | Part | Holds |
