@@ -151,6 +151,7 @@ classDiagram
     +String name
     +String? logoUrl
     +String? whatsapp
+    +String language
     +FiltersResponse filters
   }
   class FiltersResponse {
@@ -206,6 +207,8 @@ classDiagram
 - **The public endpoints answer in one language,** the first of the account's languages that
   `Accept-Language` accepts, otherwise Portuguese. They say which with `Content-Language`, and send
   `Vary: Accept-Language`.
+- **`SellerResponse.language`** is the seller's main language, `pt` until accounts have language
+  settings (see `patterns/language.md`): lume-cellar writes the cart's message to the seller in it.
 - **The public filters match exactly,** in `cellar.pt_primary`: lume-cellar sends back a value from
   `SellerResponse.filters`.
 - The endpoints that accept a file (the photo, the sheet, starting an import) list

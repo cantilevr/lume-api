@@ -309,6 +309,7 @@ classDiagram
     +String name
     +String? logoUrl
     +String? whatsapp
+    +Language language
     +WineFilters filters
   }
   class WineFilters {
