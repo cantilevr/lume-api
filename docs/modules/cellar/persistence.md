@@ -97,7 +97,8 @@ classDiagram
 
 - `find` and `page` read each wine with its grapes, in `position` order. `lock` reads it after
   selecting its row `for update`. `page` and `count` take a `WineQuery`, its status and its exact
-  producer, region or grape, compared in `cellar.pt_primary`.
+  producer, region or grape, compared in `cellar.pt_primary`, and its `ids`, as `id = any(...)`: an
+  import's 200 at most.
 - `update(wine)` matches the version and raises it, answering false, writing nothing, when it moved
   on. The store calls it whenever the wine or its listing changed, since the wine's version guards its
   listing. It rewrites the wine's grapes only when they changed, deleting the old rows and inserting the

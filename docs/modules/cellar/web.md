@@ -27,6 +27,7 @@ classDiagram
     +POST /accounts/[accountId]/cellar/imports/upload
     +POST /accounts/[accountId]/cellar/imports
     +GET /accounts/[accountId]/cellar/imports/[importId]
+    +GET /accounts/[accountId]/cellar/imports/[importId]/wines
   }
   class SellerController {
     +GET /cellar/sellers/[address]
@@ -193,6 +194,7 @@ classDiagram
 | Prepare an upload | 200, `UploadResponse`, which moves from `account`'s web adapter to `platform`'s, so both modules answer the one schema |
 | Start an import | 202, `ImportResponse` |
 | Get an import | `ImportResponse` |
+| List an import's wines | `WineResponsePage`, from `?after=`, `?limit=` and `?count=`, in the wine list's order |
 | Get a seller | `SellerResponse` |
 | List a seller's wines | `PageResponse<PublicWineResponse>`, from `?after=` and `?limit=`; filters `?producer=`, `?region=`, `?grape=` |
 | Get a seller's wine | `PublicWineResponse` |

@@ -51,6 +51,7 @@ classDiagram
     <<ReadOnly>>
     +get(@InAccount account, id) WineRecord
     +page(@InAccount account, request, query) Page~WineRecord~
+    +importPage(@InAccount account, import, request) Page~WineRecord~
     +published(@InAccount account, id) WineRecord
     +filters(@InAccount account) WineFilters
     +suggest(@InAccount account, field, prefix) List~String~
@@ -61,6 +62,7 @@ classDiagram
     +String? producer
     +String? region
     +String? grape
+    +Set~ListingId~? ids
   }
   class WineRecord {
     +Wine wine
@@ -184,7 +186,8 @@ classDiagram
 - **`suggest(field, prefix)`** answers the producers, regions or grapes the account has typed before
   that start with the prefix, ignoring case and accents, so a seller types each the same way every
   time. `page` sorts by producer, region, vintage and id, case and accents ignored, empty values last
-  (see `persistence.md`). `WineQuery` holds the list's filters.
+  (see `persistence.md`). `WineQuery` holds the list's filters, and `ids`, which keeps only those
+  wines: `importPage` passes the ids the import holds, so the wines know nothing of imports.
 - **`SellerReader.resolve(address)`** holds no transaction of its own: it calls `AccountApi.byAddress`,
   outside any account, with the address as typed in the link, then `AccountApi.get`, each in its own.
   It answers none when no account has the address or the account has Cellar off. The public use cases
