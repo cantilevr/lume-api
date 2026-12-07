@@ -2,7 +2,7 @@
 # Starts a built lume-api image against a fresh Postgres and waits for it to be ready.
 # Usage: check-image.sh <image> <architecture>
 # Fails if the image isn't for that architecture, or isn't ready within 5 minutes; then prints both
-# containers' logs. Under QEMU an arm64 image takes about 2.5 minutes. The settings are placeholders:
+# containers' logs. The settings are placeholders:
 # nothing reaches mail or files at startup.
 set -euo pipefail
 
