@@ -74,8 +74,9 @@ sequenceDiagram
   FI->>FS: describe, check, copy to accounts/[id]/catalogue/[uuid].[ext]
   FI-->>UC: the final key
   UC->>St: changePhoto(account, wine, version, key)
-  St->>St: find the wine, compare versions
+  St->>St: lock the wine, compare versions
   St->>Cat: changePhoto(account, wine, key)
+  Cat-->>St: ItemChange
   St->>St: update the wine, raising its version
   St->>P: publish(WineChanged), stored in the same transaction
   St-->>UC: WineRecord

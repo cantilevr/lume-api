@@ -55,7 +55,7 @@ sequenceDiagram
   FI->>FS: describe, check, copy to accounts/[id]/cellar/[uuid].pdf
   FI-->>UC: the final key
   UC->>St: changeSheet(account, wine, version, key)
-  St->>Repo: find(wine), compare versions
+  St->>Repo: lock(wine), compare versions
   St->>St: wine.changeSheet(key)
   St->>Repo: update(wine), raising the version
   St->>P: publish(WineChanged), stored in the same transaction

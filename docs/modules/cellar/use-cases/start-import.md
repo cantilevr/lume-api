@@ -36,7 +36,7 @@ classDiagram
     +List~FileKey~ pendingKeys
   }
   StartImport ..> StartImport_Command
-  StartImport --> FileIntake : accept each, under cellar's prefix
+  StartImport --> FileIntake : acceptAll, private, under cellar's prefix
   StartImport --> ImportStore
 ```
 
@@ -65,8 +65,10 @@ sequenceDiagram
   C->>D: POST .../cellar/imports, through ImportController
   D->>D: cellar:imports:start, Cellar on, claim under the account
   D->>UC: execute(command)
-  loop each key, outside any transaction
-    UC->>FI: accept(account, cellar, key, importRules)
+  UC->>FI: acceptAll(account, cellar, keys, importRules, PRIVATE), outside any transaction
+  FI->>FI: each file at once, on its own virtual thread, every refusal collected
+  alt any file refused
+    UC-->>C: 422, each on keys[i]
   end
   UC->>St: start(account, the final keys)
   St->>DB: insert the import, RUNNING
@@ -75,5 +77,6 @@ sequenceDiagram
   UC-->>C: 202, the import
 ```
 
-Every file is checked before any is saved: one refused refuses the import, and the files already
-copied are left for the sweep.
+Every file is checked before any is saved, and every refusal is reported, each on its `keys[i]`: one
+refused refuses the import, and the files already copied are left for the sweep. The files are
+private, under `private/accounts/<id>/cellar/`.

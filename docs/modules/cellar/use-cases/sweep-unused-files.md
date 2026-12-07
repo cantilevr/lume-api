@@ -9,7 +9,7 @@ a day or more ago are deleted.
 ## Who
 
 `cellar:files:sweep`, held only by the `SystemActor`. Sent by `UnusedCellarFileSweep`, a daily job,
-once per open account; skipped quietly for an account with Cellar off.
+once per open account with Cellar on (`AccountDirectory.openAccountsWith`).
 
 ## The command
 
@@ -34,5 +34,7 @@ None of its own.
 ## The flow
 
 As sweeping unused logos (see `account/use-cases/sweep-unused-logos.md`): `WineReader.filesInUse`
-answers the wines' sheets and the running imports' files, and `FileIntake.unused(account, cellar,
-those)` the rest a day old or more, which it deletes.
+answers the wines' sheets and the running imports' files. `FileIntake.unused(account, cellar, those,
+PUBLIC)` and `unused(account, cellar, those, PRIVATE)` answer the rest, under each prefix, a day old
+or more, which it deletes. A file left from an import refused at its start is never in use, so it
+goes too.

@@ -23,3 +23,22 @@ failed. Console asks when the stream says the import changed, and when it reconn
 | Status | Code | When |
 |---|---|---|
 | 404 | `cellar.import.not_found` | No import with that id in the account, including one deleted 30 days after it finished |
+
+## The flow
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant C as Console
+  participant D as Dispatcher
+  participant UC as GetImport
+  participant Rd as ImportReader
+  C->>D: GET .../cellar/imports/[importId], through ImportController
+  D->>D: cellar:imports:view, Cellar on, never claimed
+  D->>UC: execute(query)
+  UC->>Rd: get(account, import)
+  alt no such import
+    Rd-->>C: 404 cellar.import.not_found
+  end
+  UC-->>C: 200, ImportResponse
+```

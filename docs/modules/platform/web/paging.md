@@ -15,7 +15,7 @@ classDiagram
     +decode(sort, filters, sortValues) Position
   }
   class Position {
-    +List~String~ sortValues
+    +List~String?~ sortValues
     +UUID id
   }
   class Page~T~ {
@@ -51,3 +51,7 @@ classDiagram
   `AccountResponsePage` (see `openapi.md`).
 - The paging codes are in `PlatformErrors` but not in its `all`: only a paged endpoint can answer them,
   so it names them in its `@Refuses`.
+- A sort value may be `null`, for a list sorted by a column that can be empty, such as a draft wine's
+  producer. Such a list sorts empty values last (`nulls last`), its index too, and its keyset
+  condition is written for them: a row comparison can't hold a `null`, so the repository spells out
+  each column's step, treating `null` as after every value.

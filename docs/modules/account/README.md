@@ -42,7 +42,7 @@ its file doesn't repeat.
 | `AccountApi` | `get(accountId)`: name, logo URL, WhatsApp, products, address | `notification`, to name the account in the invite email; `cellar`, for a seller's page |
 | `AccountApi` | `byAddress(address)`: the account with that public address | `cellar`'s public endpoints |
 | `ProductGate` | `hasProduct(accountId, product)` | The dispatcher's product check |
-| `AccountDirectory` | `openAccounts()` | Jobs that go account by account |
+| `AccountDirectory` | `openAccounts()`, `openAccountsWith(product)` | Jobs that go account by account; a product's jobs, through the accounts with it on |
 
 ## What it needs from `identity`
 

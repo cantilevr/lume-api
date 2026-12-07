@@ -38,6 +38,8 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   | `Language` | `language` | `enum: [pt, en]` |
   | `Products`, a product's key | `account.product` | `enum`: every product's key, in `Module`'s order |
   | `PhoneNumber`, as an account's WhatsApp contact | `account.whatsapp` | `pattern`: international form, as `PhoneNumber` defines it, spaces allowed |
+  | `PublicAddress` | `account.address` | `pattern`: 3 to 40 letters, digits and single hyphens, surrounding spaces allowed; every code `account.address.invalid` |
+  | `Money` | `money` | `cents`: `integer`, `int64`; `currency`: `enum: [EUR]`; both required |
   | A logo's declared type, `LogoFiles`' rules | `account.logo.content_type` | `enum: [image/png, image/jpeg, image/webp]`; codes `required` and `invalid`: `account.logo.wrong_type` |
   | A logo's declared size, `LogoFiles`' rules | `account.logo.size` | `integer`, `maximum: 2097152`; code `too_large`: `account.logo.too_large` |
 
@@ -49,14 +51,17 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   | `required`, or `minLength: 1` once trimmed | `<schema>.required` |
   | `maxLength` | `<schema>.too_long` |
   | `maximum`, of a number | `<schema>.too_large` |
+  | `minimum`, of a number | `<schema>.too_small` |
   | `minLength` above 1 | `<schema>.too_short` |
   | `format`, `pattern` or `enum` | `<schema>.invalid` |
 
 - A schema may name its own code for a rule, when the module's code says more than the rule's: its
   `ValueSchema`'s `codes`, by the rule's name as in the table (`required`, `too_short`, `too_long`,
-  `too_large`, `invalid`; `ValueRules`), written into the spec as `x-codes`. The logo's schemas do,
+  `too_large`, `too_small`, `invalid`; `ValueRules`), written into the spec as `x-codes`. The logo's schemas do,
   since the same codes refuse the file itself, on `key`, where no schema applies. A number's schema
-  is an `integer`, `int64`, with its `maximum`. `ValueCodesTest` checks the codes against the rules
+  is an `integer`, `int64`, with its `minimum` and `maximum`. A rule that moves with time, such as a
+  vintage being no later than this year, stays out of the spec, which would otherwise change every
+  year: it's the API's alone. `ValueCodesTest` checks the codes against the rules
   the API refuses with.
 - A rule that depends on what's stored, such as a name required only for a new person, is the API's
   alone, and isn't in the spec.

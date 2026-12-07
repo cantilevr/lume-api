@@ -27,9 +27,11 @@ classDiagram
 implements it,
 with `platform`'s `ProductGate` and `AccountDirectory`.
 
-`byAddress(address)` answers the account with that public address, or none, and runs outside any
+`byAddress(address: String)` answers the account with that public address, or none, and runs outside any
 account, since its callers, such as Cellar's public endpoints, have none yet. It reads
 `account.public_address`, the one table readable across accounts, like `identity`'s `membership`.
+It takes the address as typed in the link and reads it through `PublicAddress.parse`, so a
+mixed-case address finds its account and an invalid one finds none, never a refusal.
 
 ## Services, ports, permissions, errors and the Api's implementation
 
@@ -67,6 +69,7 @@ classDiagram
     +get(@InAccount id) Account
     +find(@InAccount id) Account?
     +openIds() List~AccountId~ @EveryAccount
+    +openIdsWith(product) List~AccountId~ @EveryAccount
     +accountOwnedBy(email) AccountId? @OutsideAccount
     +idsOf(person) List~AccountId~ @OutsideAccount
     +page(request) Page~Account~ @EveryAccount
@@ -90,6 +93,7 @@ classDiagram
     +ids() List~AccountId~
     +page(request) Page~Account~
     +count() Long
+    +findByAddress(address) AccountId?
     +insert(account)
     +update(account, now) Boolean
   }
@@ -97,6 +101,8 @@ classDiagram
     +get(accountId) AccountSummary
     +hasProduct(accountId, product) Boolean
     +openAccounts() List~AccountId~
+    +openAccountsWith(product) List~AccountId~
+    +byAddress(address) AccountId?
   }
   AccountStore --> AccountRepository
   AccountStore --> Clock
@@ -147,8 +153,10 @@ classDiagram
   the account and the person. Every role holds `STREAM_OPEN`, since anyone using Console in an account
   sees its changes.
 - `claimAddress` carries no version: claiming an address states a fact, whatever the account looked
-  like. It writes only when the address changed, and a unique violation on the address is refused
-  with `account.address.taken`, on the field `address`.
+  like. It loads the account with `lock`, as turning a product on does, so a details change in
+  between waits instead of making the update lose its version. It writes only when the address
+  changed. The repository turns a violation of `public_address_address_key` into
+  `account.address.taken`, on the field `address` (see `platform/persistence/persistence.md`).
 - `get` refuses a missing account with `account.account.not_found`; `find` answers none.
 - `AccountPermissions` is an `object`, made a bean by `AccountPermissionsConfig` beside it. The
   admin holds `OWNERS_INVITE`, `PRODUCTS_TURN_ON`, `PRODUCTS_TURN_OFF` and `ACCOUNTS_LIST`; every
@@ -160,6 +168,8 @@ classDiagram
 - `AccountApiImpl.hasProduct` reads the account in its own read-only transaction on every request that
   needs the product check. That cost is accepted; there's no cache. An account that doesn't exist has
   no product.
+- `AccountApiImpl.openAccountsWith(product)` answers the open accounts with that product on, ordered by
+  id, through `openIdsWith(product)`, which reads `account_product` `@EveryAccount`.
 - `AccountApiImpl.openAccounts` answers every account through `openIds`, ordered by id. Closing comes
   with its release, and leaves closed accounts out.
 

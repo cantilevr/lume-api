@@ -24,6 +24,7 @@ erDiagram
   }
   PUBLIC_ADDRESS {
     uuid account_id PK, FK
+    uuid id PK
     text address UK "unique across lume"
     timestamptz claimed_at
   }
@@ -34,7 +35,7 @@ erDiagram
 | `account.account` | Its own `id` is the account, so it has no `account_id` column. It's on the list of tables without `account_id`, and its migration writes its policies: reading rows whose `id` is `app.account_id`, or every row for `app.admin`, checked first in a `CASE`; inserting, updating and deleting only the row whose `id` is `app.account_id`. The migration also attaches the history trigger, which takes the account from `current_account()`. An index on `(name collate account.pt_primary, id)` serves the list of every account |
 | `account.account_product` | One row per product on, deleted when the product is turned off. Its primary key is `(account_id, id)`, its `id` defaulting to `uuidv7()`, and `account_id` references `account.account`. `(account_id, product)` is unique, and a check constraint lists the product modules' keys; a test checks they're `Module`'s products. The history trigger is the standard one. Its own migration enables row-level security and writes its `in_account`, read across every account with the account's: its `using` lets every row through for `app.admin`, checked first in a `CASE`, and is otherwise the standard one; its `with check` is the standard one. Two restrictive policies hold update and delete to the standard check too, so no write reads `app.admin` |
 
-| `account.public_address` | One row per account, so claiming a new address updates it and the old one is free at once. `account_id` references `account.account`, and `address` is unique across lume, a deliberate exception (see `patterns/tenancy.md`): its violation is `account.address.taken`. It has the standard policy, and `across_accounts`, `for select using (true)`, written in its migration, as `identity`'s `membership` has: every address can be read, from `byAddress` `@OutsideAccount`, and writes stay in the account. The history trigger is the standard one. It has no `version`: it's part of the account, written by `AccountRepository` |
+| `account.public_address` | At most one row per account: `account_id` is unique, and claiming a new address updates the row, so the old address is free at once. Its primary key is `(account_id, id)`, `id` defaulting to `uuidv7()`, as every customer table's, which the history trigger needs. `account_id` references `account.account`, and `address` is unique across lume, a deliberate exception (see `patterns/tenancy.md`), as the constraint `public_address_address_key`, whose violation is `account.address.taken`. It has the standard policy, and `across_accounts`, `for select using (true)`, written in its migration, as `identity`'s `membership` has: every address can be read, by `byAddress` `@OutsideAccount`, and writes stay in the account. The history trigger is the standard one. It has no `version`: it's part of the account, written by `AccountRepository` |
 
 - `account.pt_primary` is a nondeterministic ICU collation, `pt-u-ks-level1`, created by the account
   migration: names compare as Portuguese does, case and accents ignored. Spaces and hyphens count,
@@ -79,7 +80,7 @@ classDiagram
   sees every account. `count()` counts every account.
 - `find`, `lock` and `page` read the account's address too. `findByAddress(address)` answers the
   account with that address, for `byAddress`.
-- `insert` writes the account and its product rows, each turned on when the account opened.
+- `insert` writes the account, its address when it has one, and its product rows, each turned on when the account opened.
 - `update(account, now)` writes only what changed. The account's row is written only when its name,
   logo or WhatsApp changed, where the version matches, raising it; it answers false, writing nothing,
   when the version moved on, even when the row already holds the same details. Product rows are

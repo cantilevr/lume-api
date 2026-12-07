@@ -9,6 +9,7 @@ classDiagram
   class AccountDirectory {
     <<interface>>
     +openAccounts() List~AccountId~
+    +openAccountsWith(product) List~AccountId~
   }
   class ClockConfig {
     +clock() Clock
@@ -52,7 +53,8 @@ classDiagram
   little drift between the pods skips its runs.
 - `ClockConfig` is the one place the real clock is made: the system clock in UTC, ticking in whole
   microseconds (see `patterns/time.md`). Tests replace it with `TestClock`.
-- `account` provides `AccountDirectory`.
+- `account` provides `AccountDirectory`. A product's job asks `openAccountsWith(product)`, the open
+  accounts with it on, ordered by id, so the dispatcher never refuses its commands with `product.off`.
 
 | Job | Lives in | Runs | Does |
 |---|---|---|---|

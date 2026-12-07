@@ -202,4 +202,5 @@ classDiagram
   lock: two runs in one test would otherwise fall inside the lock's minimum.
 - `TestStreamClient` opens a real stream in a web test, with a session's cookie, and reads its
   messages: `next()` waits up to a second for one, and `nothingWithin(duration)` checks none came. The
-  streams' tests use it: a commit sends a `change`, a rollback sends nothing, and a stream closes when `Streams` stops.
+  streams' tests use it: a commit sends a `change`, a rollback sends nothing, and a stream closes when `Streams` stops, in a context of its own, so stopping `Streams` doesn't stop it for every other web test; the
+  timeout's test sets `lume.streams.timeout` short.

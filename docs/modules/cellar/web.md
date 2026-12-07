@@ -74,7 +74,15 @@ classDiagram
     +Long version
     +String key
   }
-  class PrepareUploadRequest {
+  class PreparePhotoUploadRequest {
+    +String contentType
+    +Long size
+  }
+  class PrepareSheetUploadRequest {
+    +String contentType
+    +Long size
+  }
+  class PrepareImportUploadRequest {
     +String contentType
     +Long size
   }
@@ -97,10 +105,10 @@ classDiagram
   offers are always in millilitres. An offer without an `id` is new; one with an id keeps it.
 - **Publishing** is a `PUT` with `VersionRequest`. Unpublishing, removing a wine and removing its photo
   or sheet are a `DELETE` with `?version=`, as `patterns/requests.md` says.
-- **`PrepareUploadRequest`** serves the photo, the sheet and import files. Each endpoint's fields refer
-  to its own schemas in the spec: `catalogue.photo.content_type` and `catalogue.photo.size`,
-  `cellar.sheet.*`, `cellar.import.*`, built from each kind's `FileRules`, so the client checks each
-  against its own rules. `FileRequest`'s `key` is plain text.
+- **One request type per kind of file,** `PreparePhotoUploadRequest`, `PrepareSheetUploadRequest` and
+  `PrepareImportUploadRequest`, since each class is one schema in the spec and each refers to its own
+  rules: `catalogue.photo.content_type` and `catalogue.photo.size`, `cellar.sheet.*` and
+  `cellar.import.*`, built from each kind's `FileRules`. `FileRequest`'s `key` is plain text.
 - **`StartImportRequest`** takes 1 to 10 pending keys, each prepared on its own with `imports/upload`.
 
 ## Responses
@@ -182,7 +190,7 @@ classDiagram
 | Remove a wine | 204 |
 | List the wines | `PageResponse<WineResponse>`, `WineResponsePage` in the spec, from `?after=`, `?limit=` and `?count=`; filters `?status=`, `?producer=`, `?region=`, `?grape=`. One order, so no `?sort=` |
 | Suggest | `SuggestionsResponse`, from `?field=` (`producer`, `region` or `grape`) and `?prefix=`: at most 10 values; none for a blank prefix, in `cellar.pt_primary`'s order |
-| Prepare an upload | 200, `UploadResponse`, as `account`'s |
+| Prepare an upload | 200, `UploadResponse`, which moves from `account`'s web adapter to `platform`'s, so both modules answer the one schema |
 | Start an import | 202, `ImportResponse` |
 | Get an import | `ImportResponse` |
 | Get a seller | `SellerResponse` |
@@ -201,8 +209,14 @@ classDiagram
 - The endpoints that accept a file (the photo, the sheet, starting an import) list
   `server.unavailable` among their codes, since they call R2.
 - The public endpoints are in the `public` spec, so lume-cellar uses `@cantilevr/lume-api-client`,
-  like Console.
+  like Console. lume-cellar renders its pages on its own server and calls the API from there, which
+  also gives WhatsApp's link previews a page to read; browsers never call the API from
+  `cellar.lumeserve.com`, so CORS stays as it is.
 - `CellarValueSchemas` declares the module's schemas from the domain's rules: `cellar.producer`,
-  `cellar.region`, `cellar.grape`, `cellar.vintage`, `cellar.alcohol`, and the sheet's and import's
-  file schemas. `catalogue`'s name, description, offer and photo schemas come from `CatalogueApi`'s
-  copies of its rules.
+  `cellar.region` and `cellar.grape` (`maxLength` 120), `cellar.vintage` (`minimum` 1800 only: its
+  maximum, this year, is the API's alone), `cellar.alcohol` (`minimum` 0, `maximum` 250), each with
+  its own code in `x-codes` (`cellar.vintage.invalid`, `cellar.alcohol.invalid`), and the sheet's and
+  import's file schemas. The request's `name`, `notes`, offers' `label`, `units` and `volumeMl` refer
+  to `catalogue`'s schemas, which `catalogue` declares, and `price` to `money`.
+- A controller lists among its refusals the `catalogue` codes its use cases can answer, from
+  `CatalogueApi.rules.codes`.

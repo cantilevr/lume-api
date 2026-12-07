@@ -21,8 +21,9 @@ erDiagram
   }
   WINE_GRAPE {
     uuid account_id PK
-    uuid wine_id PK, FK
-    smallint position PK "the seller's order"
+    uuid id PK
+    uuid wine_id FK
+    smallint position "the seller's order"
     text grape "1 to 120 characters"
   }
   IMPORT {
@@ -40,8 +41,8 @@ erDiagram
 
 | Table | Notes |
 |---|---|
-| `cellar.wine` | The standard policy and history trigger. Check constraints for the alcohol's range, the vintage from 1800, and the status. An index on `(account_id, producer collate cellar.pt_primary, region collate cellar.pt_primary, vintage, id)` serves the list's order |
-| `cellar.wine_grape` | `(account_id, wine_id)` references the wine `on delete cascade`; `(account_id, wine_id, grape collate cellar.pt_primary)` is unique, so one wine can't hold a grape twice written two ways |
+| `cellar.wine` | The standard policy and history trigger. Check constraints for the alcohol's range, the vintage from 1800, and the status. An index on `(account_id, producer collate cellar.pt_primary nulls last, region collate cellar.pt_primary nulls last, vintage nulls last, id)` serves the list's order |
+| `cellar.wine_grape` | Its primary key is `(account_id, id)`, `id` defaulting to `uuidv7()`, as every customer table's, which the history trigger needs. `(account_id, wine_id)` references the wine `on delete cascade`; `(account_id, wine_id, position)` is unique; and `(account_id, wine_id, grape collate cellar.pt_primary)` is unique, as the index `wine_grape_grape_key`, whose violation is `cellar.grapes.duplicate` |
 | `cellar.import` | The standard policy and history trigger. A check constraint keeps `finished_at` set exactly when the status isn't `RUNNING` |
 
 - `wine.id` is the `catalogue` item's id. There's no foreign key, since it's another schema.
@@ -50,12 +51,16 @@ erDiagram
   The list's order, the suggestions' prefix (`like 'tin%' collate cellar.pt_primary`, which Postgres
   allows from 18) and the grapes' uniqueness use it. After an ICU upgrade, the indexes using it are
   rebuilt and the collation marked current, as for `account.pt_primary`.
-- **The wine list's order** is producer, region, vintage and id, all `cellar`'s own columns, since a
-  wine's name is `catalogue`'s and `cellar` can't join another module's tables. The public list is the
-  same, over published wines.
+- **The wine list's order** is producer, region, vintage (oldest first) and id, all `cellar`'s own
+  columns, since a wine's name is `catalogue`'s and `cellar` can't join another module's tables. A
+  draft's empty producer, region or vintage sorts last, and the cursor carries it as `null` (see
+  `platform/web/paging.md`). The public list is the same, over published wines, where only the vintage
+  can be empty.
 - Suggestions and the public filters are `select distinct` over the account's wines and their grapes,
-  the public filters over published wines only. An account has hundreds of wines at most, so they
-  need no index of their own.
+  the public filters over published wines only, each in `cellar.pt_primary`'s order. Values the
+  collation holds equal ("Douro", "douro") come once, as the spelling of the most recently created
+  wine. The suggestions' prefix escapes `%`, `_` and `\` before `like`. An account has hundreds of
+  wines at most, so they need no index of their own.
 
 ## The repositories
 
@@ -64,10 +69,12 @@ classDiagram
   class WineRepository {
     <<interface>>
     +find(id) Wine?
-    +page(request, status) Page~Wine~
+    +lock(id) Wine?
+    +page(request, query) Page~Wine~
+    +count(query) Long
     +insert(wine)
     +update(wine) Boolean
-    +delete(id)
+    +delete(id, version) Boolean
     +suggest(field, prefix) List~String~
     +filters() WineFilters
     +sheetKeys() Set~FileKey~
@@ -75,10 +82,12 @@ classDiagram
   class ImportRepository {
     <<interface>>
     +find(id) Import?
+    +lock(id) Import?
     +insert(import)
     +update(import) Boolean
     +runningFileKeys() Set~FileKey~
     +deleteFinishedBefore(cutoff) Int
+    +runningSince(cutoff) List~Import~
   }
   class JooqWineRepository
   class JooqImportRepository
@@ -86,13 +95,18 @@ classDiagram
   JooqImportRepository ..|> ImportRepository
 ```
 
-- `find` and `page` read each wine with its grapes, in `position` order. `page` takes the status to
-  keep only published wines for the public list.
+- `find` and `page` read each wine with its grapes, in `position` order. `lock` reads it after
+  selecting its row `for update`. `page` and `count` take a `WineQuery`, its status and its exact
+  producer, region or grape, compared in `cellar.pt_primary`.
 - `update(wine)` matches the version and raises it, answering false, writing nothing, when it moved
-  on. It always writes the wine's row, even when only its item changed, since the wine's version
-  guards its item. It rewrites the wine's grapes only when they changed.
+  on. The store calls it whenever the wine or its item changed, since the wine's version guards its
+  item. It rewrites the wine's grapes only when they changed, deleting the old rows and inserting the
+  new, so the `position` constraint never holds two rows at once. A violation of
+  `wine_grape_grape_key` is refused as `cellar.grapes.duplicate`.
+- `delete(id, version)` deletes the wine where its version matches, answering false when it doesn't.
 - `sheetKeys` and `runningFileKeys` together are the files under `cellar`'s prefix in use, for the
   daily sweep: a finished import's files are swept the next day, since the seller's files aren't kept
   once they're read.
 - `deleteFinishedBefore(cutoff)` deletes the imports that finished before the cutoff, for the daily
-  cleanup. Its rows keep the keys of files already swept, which point at nothing.
+  cleanup. Its rows keep the keys of files already swept, which point at nothing. `runningSince(cutoff)`
+  answers the imports started before the cutoff and still running, for failing them.

@@ -45,7 +45,7 @@ sequenceDiagram
   D->>D: cellar:wines:unpublish, Cellar on, claim under the account
   D->>UC: execute(command)
   UC->>St: unpublish(account, wine, version)
-  St->>Repo: find(wine), compare versions
+  St->>Repo: lock(wine), compare versions
   St->>St: wine.unpublish()
   opt it was published
     St->>Repo: update(wine), raising the version

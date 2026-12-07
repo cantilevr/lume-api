@@ -23,3 +23,25 @@ The seller reads one wine, draft or published, with everything the form shows an
 | Status | Code | When |
 |---|---|---|
 | 404 | `cellar.wine.not_found` | No wine with that id in the account |
+
+## The flow
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant C as Console
+  participant D as Dispatcher
+  participant UC as GetWine
+  participant Rd as WineReader
+  participant Cat as CatalogueApi
+  C->>D: GET .../cellar/wines/[wineId], through WineController
+  D->>D: cellar:wines:view, Cellar on, never claimed
+  D->>UC: execute(query)
+  UC->>Rd: get(account, wine), one read-only transaction
+  alt no such wine
+    Rd-->>C: 404 cellar.wine.not_found
+  end
+  Rd->>Cat: get(account, wine)
+  UC->>UC: WineView.from(record, sheetUrl)
+  UC-->>C: 200, the wine
+```

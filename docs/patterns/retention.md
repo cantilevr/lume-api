@@ -28,7 +28,7 @@ written with that module. The API's own data:
 | Undelivered events | Until delivered |
 | Magic links | A day after dying: being used, cancelled or expired, or going a day without being issued |
 | Sessions | 30 days after ending |
-| Cellar's imports | 30 days after finishing. The seller's files a day after the import finishes, by `cellar`'s daily sweep |
+| Cellar's imports | 30 days after finishing. Their change rows go with the command log, after 90 days: an import holds no personal data, so its deletion doesn't need its history erased. The seller's files at the first daily sweep after the import finishes, once they're a day old |
 
 ## Closing an account
 

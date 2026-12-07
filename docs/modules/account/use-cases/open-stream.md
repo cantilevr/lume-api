@@ -46,6 +46,7 @@ classDiagram
 |---|---|---|
 | 401 | `auth.required` | No session, or one that ended |
 | 403 | From the machinery | The person isn't a member of the account |
+| 503 | `server.unavailable` | This copy of the API is stopping; the browser reconnects to another |
 
 ## The flow
 

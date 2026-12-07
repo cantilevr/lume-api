@@ -23,7 +23,8 @@ its own.
 ## The query
 
 `PrepareImportUpload.Query : Query<Upload>, ForAccount`. It calls `FileIntake.prepareUpload` with the
-import's `FileRules`, which `cellar` declares.
+import's `FileRules`, which `cellar` declares. The pending key is the same as for any file; the import
+copies it to a private key when it starts.
 
 ## Refusals
 
@@ -31,3 +32,21 @@ import's `FileRules`, which `cellar` declares.
 |---|---|---|
 | 422 | `request.invalid`, field `contentType`: `cellar.import.wrong_type` | Not one of the six |
 | 422 | `request.invalid`, field `size`: `cellar.import.too_large` | Over 10 MB |
+
+## The flow
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant C as Console
+  participant D as Dispatcher
+  participant UC as PrepareImportUpload
+  participant FI as FileIntake
+  participant FS as FileStore
+  C->>D: POST .../cellar/imports/upload, through ImportController
+  D->>D: cellar:imports:upload, Cellar on, never claimed
+  D->>UC: execute(query)
+  UC->>FI: prepareUpload(account, importRules, contentType, size)
+  FI->>FS: signUpload(a pending key, the type's media type, 10 minutes)
+  UC-->>C: 200, url, key and expiresAt
+```

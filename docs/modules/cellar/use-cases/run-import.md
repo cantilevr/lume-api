@@ -58,8 +58,12 @@ sequenceDiagram
   alt not RUNNING
     UC-->>D: done, nothing to do
   end
-  loop up to 3 times, outside any transaction
+  loop up to 3 times, outside any transaction, 60 seconds each
     UC->>Ag: read(the import's files)
+    Ag->>Ag: FileStore.read each file, then ask the model
+  end
+  alt R2 doesn't answer
+    UC-->>D: Unavailable, the event's delivery retries later
   end
   alt the third try fails
     UC->>St: fail(account, import, UNREADABLE)
@@ -76,11 +80,20 @@ sequenceDiagram
   St->>P: publish(ImportFinished), stored in the same transaction
   St->>St: commit
   St-->>UC: the import
+  alt finish refused anything, rolled back
+    UC->>St: fail(account, import, UNREADABLE), a transaction of its own
+  end
 ```
 
-- `addDrafts` saves each draft as a `DRAFT` wine, with its item, and publishes a `WineAdded` for each. A value the model read that doesn't
-  pass its value type, such as an alcohol of 40%, is left empty, for the seller to fill in; an offer
-  that doesn't pass is left out.
-- The model is asked outside any transaction, so a slow answer holds no connection.
-- A failure that isn't the model's, such as the database or R2 not answering, fails the command; the
-  event's delivery retries it later.
+- `addDrafts` saves each draft as a `DRAFT` wine, with its item, and publishes a `WineAdded` for each,
+  after making it savable as `application.md` says: values that don't pass are left empty, offers
+  without a volume or price left out, duplicates and anything over the limits dropped, only the first
+  200 drafts kept.
+- `finish` and `fail` lock the import and do nothing when it's no longer `RUNNING`, so a second
+  delivery, or the daily job failing a stuck import, can't finish it twice.
+- The model is asked outside any transaction, so a slow answer holds no connection. Three tries of 60
+  seconds stay well under the event's 5 minutes before another delivery takes over.
+- Only the model's failures count as tries: a timeout, an error answer, or an answer that isn't the
+  JSON asked for. A failure that isn't the model's, such as the database or R2 not answering, fails
+  the command; the event's delivery retries it later. An import still running after an hour is failed
+  by `DeleteFinishedImports`.

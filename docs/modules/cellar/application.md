@@ -50,19 +50,24 @@ classDiagram
   class WineReader {
     <<ReadOnly>>
     +get(@InAccount account, id) WineRecord
-    +page(@InAccount account, request) Page~WineRecord~
-    +publishedPage(@InAccount account, request) Page~WineRecord~
+    +page(@InAccount account, request, query) Page~WineRecord~
     +published(@InAccount account, id) WineRecord
     +filters(@InAccount account) WineFilters
     +suggest(@InAccount account, field, prefix) List~String~
     +filesInUse(@InAccount account) Set~FileKey~
+  }
+  class WineQuery {
+    +WineStatus? status
+    +String? producer
+    +String? region
+    +String? grape
   }
   class WineRecord {
     +Wine wine
     +CatalogueItem item
   }
   class SellerReader {
-    +resolve(address) Seller?
+    +resolve(address String) Seller?
   }
   class Seller {
     +AccountId account
@@ -75,6 +80,7 @@ classDiagram
     +finish(@InAccount account, id, drafts) Import
     +fail(@InAccount account, id, failure) Import
     +deleteFinished(@InAccount account) Int
+    +failStuck(@InAccount account) Int
   }
   class ImportReader {
     <<ReadOnly>>
@@ -86,8 +92,8 @@ classDiagram
     +List~String~ grapes
     +Int? vintage
     +Int? alcohol
-    +Map~Language,String~ name
-    +Map~Language,String~ notes
+    +String? name
+    +String? notes
     +List~DraftOffer~ offers
   }
   class DraftOffer {
@@ -103,21 +109,32 @@ classDiagram
   class WineRepository {
     <<interface>>
     +find(id) Wine?
+    +lock(id) Wine?
+    +page(request, query) Page~Wine~
+    +count(query) Long
     +insert(wine)
-    +update(wine)
-    +delete(id)
+    +update(wine) Boolean
+    +delete(id, version) Boolean
+    +suggest(field, prefix) List~String~
+    +filters() WineFilters
+    +sheetKeys() Set~FileKey~
   }
   class ImportRepository {
     <<interface>>
     +find(id) Import?
+    +lock(id) Import?
     +insert(import)
-    +update(import)
+    +update(import) Boolean
+    +runningFileKeys() Set~FileKey~
+    +deleteFinishedBefore(cutoff) Int
+    +runningSince(cutoff) List~Import~
   }
   WineStore --> WineRepository
   WineStore ..> EventPublisher : WineAdded, WineChanged, WinePublished, WineUnpublished, WineRemoved
   WineStore ..> CatalogueApi : create, change, changePhoto, removePhoto, remove
   WineStore ..> WineOffers : check
   WineReader --> WineRepository
+  WineReader --> ImportRepository : runningFileKeys
   WineReader ..> CatalogueApi : get, getAll
   SellerReader ..> AccountApi : byAddress, get
   SellerReader --> Seller
@@ -130,43 +147,52 @@ classDiagram
 
 - **`WineRecord`** pairs a wine with its item, so every view is built from one value.
 - **A wine's version guards its item too.** Every change to an item goes through `WineStore`, which
-  always updates the wine's row with the version check, in the same transaction as
-  `CatalogueApi`'s call. So the client sees one `version`, the wine's, and a change that loses it is
-  refused with `conflict.stale`, with nothing saved.
-- **Every change to a wine publishes an event,** only when something changed, each with
-  `Subject("wine", id)`: `WineAdded` (one per draft an import makes, too), `WineChanged` (its facts,
-  item, photo or sheet), `WinePublished`, `WineUnpublished` and `WineRemoved`. No module listens to
-  them; they reach the account's streams, so another tab or another owner sees the change.
-- **`change`** checks the offers with `WineOffers.check`, applies the facts, and, when the wine is
-  published, refuses one that would leave it incomplete. Then it calls `CatalogueApi.change`.
-- **`remove`** deletes the wine and its item. Its photo and sheet are left for the sweeps.
+  first loads the wine with `lock`, holding its row until the transaction ends, and refuses another
+  version with `conflict.stale`. A second save of the same wine waits for the first, then finds the
+  version moved on. So the client sees one `version`, the wine's, and `catalogue`'s own version check
+  can't lose.
+- **Only a change that changes something is written.** `CatalogueApi` answers an `ItemChange`, and the
+  wine's own change answers whether its facts changed. When either did, the store writes the wine's
+  row, raising its version, and publishes its event; when neither did, it writes nothing and publishes
+  nothing, but a stale version is still refused.
+- **Every change to a wine publishes an event,** each with `Subject(Module.CELLAR, "wine", id)`:
+  `WineAdded` (one per draft an import makes, too), `WineChanged` (its facts, item, photo or sheet),
+  `WinePublished`, `WineUnpublished` and `WineRemoved`. No module listens to them; they reach the
+  account's streams, so another tab or another owner sees the change.
+- **`change`** applies the facts with `wine.changeFacts(facts, item)`, the `WineItem` built from the
+  incoming `ItemInput`, so a published wine the change would leave incomplete is refused before
+  anything is written. Then it calls `CatalogueApi.change`.
+- **`CatalogueApi`'s refusals** name its input's fields; the use case puts them on the request's own,
+  `description` becoming `notes`.
+- **`WineOffers.check`** is a guard, not a refusal: a wine's offers are always built in millilitres,
+  from `volumeMl`, so an offer without one is a bug, failing loudly.
+- **`remove`** deletes the wine where its version matches, then its item. Its photo and sheet are left
+  for the sweeps.
 - **Photos and sheets** are accepted by the use case with `platform`'s `FileIntake` before the store
-  is called: the photo under `catalogue`'s prefix, with `CatalogueApi.photoRules`; the sheet under
-  `cellar`'s, with the sheet's rules, PDF up to 10 MB (10485760 bytes).
-- **Sweeping unused files:** a daily job, with `cellar:files:sweep` held by the system, like the
-  logo sweep. The files in use under `cellar`'s prefix are the wines' sheets and the running imports'
-  files, so a finished import's files go the next day.
+  is called: the photo public under `catalogue`'s prefix, with `CatalogueApi.photoRules`; the sheet
+  public under `cellar`'s, with the sheet's rules, PDF up to 10 MB (10485760 bytes), with
+  `cellar.sheet.wrong_type`, `too_large` and `not_uploaded`.
+- **Import files are private,** under `private/accounts/<id>/cellar/`: a seller's price list is
+  theirs. The import's rules are XLSX, CSV, PDF, PNG, JPEG or WebP, up to 10 MB, with
+  `cellar.import.wrong_type`, `too_large` and `not_uploaded`.
+- **Sweeping unused files:** a daily job, with `cellar:files:sweep` held by the system. The files in
+  use are the wines' sheets, under the public prefix, and the running imports' files, under the
+  private one, so a finished import's files go at the next sweep.
 - **Deleting finished imports:** a daily job, with `cellar:imports:delete` held by the system, deletes
-  the imports that finished 30 days ago or more (see `patterns/retention.md`).
+  the imports that finished 30 days ago or more (see `patterns/retention.md`), and fails the ones
+  still running an hour after they started.
 - **`suggest(field, prefix)`** answers the producers, regions or grapes the account has typed before
   that start with the prefix, ignoring case and accents, so a seller types each the same way every
-  time. `page` sorts by producer, region, vintage and id, case and accents ignored (see
-  `persistence.md`).
-- **`SellerReader.resolve(address)`** runs outside any account. It asks `AccountApi.byAddress` for the
-  account, then `AccountApi.get` for its details, and answers none when no account has the address or
-  the account has Cellar off. The public use cases refuse none with 404 `cellar.seller.not_found`,
-  then read inside the account it names.
-- **`ImportStore.finish(drafts)`** saves the drafts through `WineStore.addDrafts`, in its own
-  transaction, so the wines and the finished import are saved together, or not at all. `WineDraft` is
-  what the model read for one wine, as raw values: `addDrafts` passes each through its value type and
-  leaves empty what doesn't pass, for the seller to fill in. `finish` with no drafts fails the import
-  as `NO_WINES`.
-- **`WineAgent`** is the port to the AI model that reads a seller's files. Its adapter is in
-  `adapter/agent/`. Which model, and its data processing terms, is settled when Import is planned.
+  time. `page` sorts by producer, region, vintage and id, case and accents ignored, empty values last
+  (see `persistence.md`). `WineQuery` holds the list's filters.
+- **`SellerReader.resolve(address)`** holds no transaction of its own: it calls `AccountApi.byAddress`,
+  outside any account, with the address as typed in the link, then `AccountApi.get`, each in its own.
+  It answers none when no account has the address or the account has Cellar off. The public use cases
+  refuse none with 404 `cellar.seller.not_found`, then read inside the account it names.
+- **`WineAgent`** is the port to the AI model that reads a seller's files; see below.
 - `CellarPermissions` is an `object`, made a bean beside it. The anonymous actor holds
   `SELLERS_VIEW`, `CATALOGUE_LIST` and `CATALOGUE_VIEW`; the system `FILES_SWEEP`, `IMPORTS_RUN` and
-  `IMPORTS_DELETE`;
-  the rest are role permissions.
+  `IMPORTS_DELETE`; the rest are role permissions.
 
 ## Running an import
 
@@ -186,7 +212,7 @@ sequenceDiagram
   API-)L: ImportStarted, after the commit
   L->>API: RunImport, as the system
   API->>M: the files, through WineAgent
-  alt the model fails a third time, or finds no wines
+  alt the model fails a third time, finds no wines, or its drafts are refused
     API->>API: the import FAILED, UNREADABLE or NO_WINES, and ImportFinished
   else it answers
     API->>API: the draft wines saved, a WineAdded each, the import DONE, and ImportFinished, one transaction
@@ -198,10 +224,46 @@ sequenceDiagram
 ```
 
 - An import is up to 10 files, each a spreadsheet (XLSX or CSV), a PDF or a photo, up to 10 MB.
-- `RunImport` retries the model itself, three times, then marks the import failed. It doesn't leave
-  it to the event's delivery retries, which stretch to an hour, so the seller is never left waiting.
+- **`RunImport` asks the model itself, up to three times,** each call timing out after
+  `lume.agent.timeout`, 60 seconds, with no wait between tries, so a run stays well under the event's
+  5 minutes before a delivery is taken over. Only the model's own failures count as tries: a timeout,
+  an error answer, or an answer that isn't the JSON asked for. After the third, the import fails as
+  `UNREADABLE`. A failure reading the files from R2 is the command's, `Unavailable`, retried by the
+  event's delivery.
+- **`ImportStore.finish(drafts)`** loads the import with `lock` and does nothing if it's no longer
+  running, so a second delivery can't finish it twice. It saves the drafts through
+  `WineStore.addDrafts` in the same transaction, so the wines and the finished import are saved
+  together, or not at all. With no drafts it fails the import as `NO_WINES`.
+- **`addDrafts` makes every draft savable,** since a draft is only what the model read:
+  - each value goes through its value type, and one that doesn't pass is left empty, for the seller;
+  - the grapes keep their first of each, case and accents ignored, and the first 10;
+  - an offer with no `volumeMl` or `cents`, or with a value that doesn't pass, is left out; `units`
+    left empty is 1; offers alike keep the first, and the first 20;
+  - `name` and `notes` are written in Portuguese, and a `label` too: the seller translates them;
+  - `alcohol` is in tenths of a percent, as the domain keeps it;
+  - only the first 200 drafts are kept.
+
+  Anything still refused inside `finish` rolls it back, and `RunImport` fails the import as
+  `UNREADABLE` in a transaction of its own, so an import never stays running.
 - `ImportFinished`, like every account event, goes to the account's open streams after the commit
   (see `patterns/live-updates.md`).
+
+## The model
+
+- **`OpenRouterWineAgent`**, in `adapter/agent/`, implements `WineAgent` through OpenRouter's
+  OpenAI-compatible chat completions API, at `lume.agent.base-url`, with `lume.agent.api-key`, and the
+  model `lume.agent.model`, a free vision model for now, such as NVIDIA's Nemotron Nano VL. Changing
+  the model is one setting in `lume-infra`.
+- It reads each file with `FileStore.read`, then sends:
+  - a spreadsheet as text, read with Apache POI, and a CSV as it is;
+  - a PDF as its text, read with PDFBox;
+  - a photo as an image.
+- It asks for JSON in `WineDraft`'s shape, and reads the answer as such; an answer that doesn't read
+  is a failure of the model's.
+- Each call goes through `OutsideCalls`, service `openrouter`, operation `chat`. Its timeout is
+  `lume.agent.timeout`.
+- Free models' terms may let the provider log or train on what's sent. That's recorded in
+  `lume-backlog`'s Legal and compliance document, as the choice for the testing period.
 
 ## Views
 
@@ -277,8 +339,10 @@ classDiagram
 - **`missing`** lists what keeps a draft from being published, so Console shows it before the seller
   tries.
 - **The tasting notes are the item's description.**
-- **The public views are in one language,** chosen by the request's `Accept-Language`, falling back to
-  the account's main language. They hold only published wines.
+- **The public views are in one language,** chosen by the request's `Accept-Language`: its languages in
+  order of `q`, each matched by its primary tag (`pt-PT` is `pt`), the first that is one of the
+  account's, otherwise Portuguese. Each text is `TranslatedText.in(language)`, so it falls back to
+  Portuguese, then to any language it has. They hold only published wines, whose name always exists.
 - **The technical sheet is public, like the photo,** since buyers download it from the shared link.
 
 ## Two flows
@@ -349,12 +413,12 @@ sequenceDiagram
 |---|---|---|
 | `WINE_NOT_FOUND` | `cellar.wine.not_found` | None |
 | `WINE_INCOMPLETE` | `cellar.wine.incomplete` | `missing`: the fields missing |
-| `OFFER_NOT_WINE` | `cellar.offer.not_wine` | None |
 | `PRODUCER_TOO_LONG` | `cellar.producer.too_long` | `max`: 120 |
 | `REGION_TOO_LONG` | `cellar.region.too_long` | `max`: 120 |
 | `GRAPE_REQUIRED` | `cellar.grape.required` | None |
 | `GRAPE_TOO_LONG` | `cellar.grape.too_long` | `max`: 120 |
 | `GRAPES_DUPLICATE` | `cellar.grapes.duplicate` | None |
+| `GRAPES_TOO_MANY` | `cellar.grapes.too_many` | `max`: 10 |
 | `VINTAGE_INVALID` | `cellar.vintage.invalid` | `min`: 1800, `max`: this year |
 | `ALCOHOL_INVALID` | `cellar.alcohol.invalid` | `min`: 0, `max`: 250 |
 | `SHEET_WRONG_TYPE` | `cellar.sheet.wrong_type` | `allowed`: the types |

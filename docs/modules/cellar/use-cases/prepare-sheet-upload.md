@@ -26,3 +26,21 @@ sheet's `FileRules`, which `cellar` declares.
 |---|---|---|
 | 422 | `request.invalid`, field `contentType`: `cellar.sheet.wrong_type` | Not a PDF |
 | 422 | `request.invalid`, field `size`: `cellar.sheet.too_large` | Over 10 MB |
+
+## The flow
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant C as Console
+  participant D as Dispatcher
+  participant UC as PrepareSheetUpload
+  participant FI as FileIntake
+  participant FS as FileStore
+  C->>D: POST .../wines/[wineId]/sheet/upload, through WineFileController
+  D->>D: cellar:sheets:upload, Cellar on, never claimed
+  D->>UC: execute(query)
+  UC->>FI: prepareUpload(account, sheetRules, contentType, size)
+  FI->>FS: signUpload(a pending key, application/pdf, 10 minutes)
+  UC-->>C: 200, url, key and expiresAt
+```

@@ -58,8 +58,8 @@ sequenceDiagram
   D->>D: cellar:wines:remove, Cellar on, claim under the account
   D->>UC: execute(command)
   UC->>St: remove(account, wine, version)
-  St->>Repo: find(wine), compare versions
-  St->>Repo: delete(wine), where the version matches, its grapes by the cascade
+  St->>Repo: lock(wine), compare versions
+  St->>Repo: delete(wine, version), its grapes by the cascade
   St->>Cat: remove(account, wine)
   Cat->>DB: the item, its offers and texts
   St->>P: publish(WineRemoved), stored in the same transaction

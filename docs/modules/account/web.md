@@ -75,6 +75,7 @@ classDiagram
     +List~String~ products
   }
   class UploadResponse {
+    <<platform web>>
     +String url
     +String key
     +Instant expiresAt
@@ -101,6 +102,9 @@ classDiagram
   AdminAccountController ..> PageResponse
 ```
 
+- `UploadResponse` moves to `platform`'s web adapter with the Cellar release, since `cellar` answers it
+  too, and the spec has the one schema.
+
 `RemoveLogo` takes its version from the query string, so it has no request type.
 
 - `PUT /accounts/{accountId}/address` takes `ClaimAddressRequest`, whose `address` refers to
@@ -125,7 +129,10 @@ classDiagram
 - A request field built from a value type refers to its schema in the spec (`@field:Schema(ref = ...)`),
   so the generated client checks it as the API does. `AccountValueSchemas` declares the module's
   schemas as beans, from the domain's rules: `account.name` from `AccountName.MAX`,
-  `account.whatsapp` from `PhoneNumber.SPEC_PATTERN`, `account.address` from `PublicAddress`'s rules, `account.product` from `Products.keys`, and
+  `account.whatsapp` from `PhoneNumber.SPEC_PATTERN`, `account.address` from `PublicAddress.SPEC_PATTERN` (the
+  same rule with uppercase and surrounding spaces allowed, since the API trims and lowercases), with
+  every rule's code named `account.address.invalid` in its `x-codes`; being reserved or taken is the
+  API's alone, `account.product` from `Products.keys`, and
   `account.logo.content_type` and `account.logo.size` from `LogoFiles`' rules.
 - `ChangeAccountDetailsRequest`'s `whatsapp` is a `Change<String?>`, so the spec marks it nullable and
   `Fields.change` lets it be cleared; `name` is a `Change<String>`, so `null` is refused there as

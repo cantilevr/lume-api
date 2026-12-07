@@ -45,7 +45,7 @@ sequenceDiagram
   D->>D: cellar:sheets:remove, Cellar on, claim under the account
   D->>UC: execute(command)
   UC->>St: removeSheet(account, wine, version)
-  St->>Repo: find(wine), compare versions
+  St->>Repo: lock(wine), compare versions
   St->>St: wine.removeSheet()
   opt it had a sheet
     St->>Repo: update(wine), raising the version

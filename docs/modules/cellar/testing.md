@@ -21,14 +21,17 @@ classDiagram
 ```
 
 - `aWine()` creates its item through `CatalogueApi`, in the same fixture command, as `WineStore`
-  does, then the wine. Every argument has a default: a draft with no facts, and the item's defaults.
+  does, then the wine. Every argument has a default: `facts` none at all (no producer, region, grapes,
+  vintage or alcohol), `name` and `notes` none, `offers` none, `status` `DRAFT`, and `sheet` none.
   `cellar`'s fixtures use `catalogue`'s `Api`, never its fixtures.
 - `aPublishedWine()` is complete: a producer, a region, one grape, 13.5%, a name and a 750 ml offer,
   published. The public endpoints' tests start from it.
 - `anImport()` defaults to `RUNNING`, with one file and no wines.
 - `FakeWineAgent` replaces the model in every test: it answers one complete draft by default;
   `answers(drafts)` sets what it answers, and `failsTimes(n)` fails the next `n` calls, for the three
-  tries and `UNREADABLE`. The real adapter's own test comes with the model's choice.
+  tries and `UNREADABLE`. `OpenRouterWineAgent`'s own test runs against a WireMock server answering as
+  OpenRouter does: the request it sends for each kind of file, an answer it reads, one it can't, and a
+  timeout.
 - `cellar`'s test resources hold four small sample files, an XLSX, a CSV, a PDF and a JPEG, so the
   import's and the sheet's tests put real bytes in the fake file store and `FileType.detect` reads
   them as it would in production.

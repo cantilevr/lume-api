@@ -17,8 +17,8 @@ answers 200 with the wine.
 ## The command
 
 `RemovePhoto.Command : Command<WineView>, ForAccount`, with the account, the wine and the version. It
-calls `WineStore.removePhoto`, which calls `CatalogueApi.removePhoto` and raises the wine's version
-when the item had a photo.
+calls `WineStore.removePhoto`, which locks the wine, calls `CatalogueApi.removePhoto`, and raises the
+wine's version when its `ItemChange` says the item had a photo.
 
 When something changed, it publishes `WineChanged`, which reaches the account's streams.
 
@@ -47,7 +47,7 @@ sequenceDiagram
   D->>D: cellar:photos:remove, Cellar on, claim under the account
   D->>UC: execute(command)
   UC->>St: removePhoto(account, wine, version)
-  St->>Repo: find(wine), compare versions
+  St->>Repo: lock(wine), compare versions
   St->>Cat: removePhoto(account, wine)
   opt the item had a photo
     St->>Repo: update(wine), raising the version

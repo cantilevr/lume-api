@@ -16,9 +16,9 @@ before, so each is written the same way every time.
 | Parameter | Rule |
 |---|---|
 | `field` | `producer`, `region` or `grape` |
-| `prefix` | What's typed so far. A blank prefix, or one over 120 characters, answers no values |
+| `prefix` | What's typed so far, required. A blank prefix, or one over 120 characters, answers no values. `%`, `_` and `\` are matched as themselves |
 
-It answers `{"values": [...]}`: at most 10 distinct values that start with the prefix, case and
+It answers `{"values": [...]}`: at most 10 distinct values, one spelling each, that start with the prefix, case and
 accents ignored, from every wine of the account, draft or published, in `cellar.pt_primary`'s order.
 
 ## The query
@@ -31,3 +31,25 @@ calls `WineReader.suggest`.
 | Status | Code | When |
 |---|---|---|
 | 400 | `request.malformed`, field `field`: `request.field.malformed` | Not one of the three, or left out |
+| 400 | `request.malformed`, field `prefix`: `request.field.malformed` | Left out |
+
+## The flow
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant C as Console
+  participant D as Dispatcher
+  participant UC as Suggest
+  participant Rd as WineReader
+  participant Repo as WineRepository
+  C->>D: GET .../cellar/suggestions?field=grape&prefix=tin, through WineController
+  D->>D: cellar:wines:list, Cellar on, never claimed
+  D->>UC: execute(query)
+  alt the prefix is blank or over 120 characters
+    UC-->>C: 200, no values
+  end
+  UC->>Rd: suggest(account, field, prefix)
+  Rd->>Repo: suggest(field, the prefix with like's wildcards escaped)
+  UC-->>C: 200, at most 10 values
+```

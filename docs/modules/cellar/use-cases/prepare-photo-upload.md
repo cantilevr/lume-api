@@ -35,5 +35,21 @@ It answers 200 with `url`, `key` and `expiresAt`, 10 minutes ahead, as preparing
 
 ## The flow
 
-As preparing a logo (see `account/use-cases/prepare-logo-upload.md`), through `FileIntake` with the
-photo's rules.
+```mermaid
+sequenceDiagram
+  autonumber
+  participant C as Console
+  participant D as Dispatcher
+  participant UC as PreparePhotoUpload
+  participant FI as FileIntake
+  participant FS as FileStore
+  C->>D: POST .../wines/[wineId]/photo/upload, through WineFileController
+  D->>D: cellar:photos:upload, Cellar on, never claimed
+  D->>UC: execute(query)
+  UC->>FI: prepareUpload(account, CatalogueApi.photoRules, contentType, size)
+  alt wrong type or too large
+    UC-->>C: 422, on contentType or size
+  end
+  FI->>FS: signUpload(a pending key, the type's media type, 10 minutes)
+  UC-->>C: 200, url, key and expiresAt
+```

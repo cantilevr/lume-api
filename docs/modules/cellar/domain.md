@@ -17,7 +17,7 @@ classDiagram
     +Instant createdAt
     +Long version
     +add(item, account, facts, now)$ Wine
-    +changeFacts(facts) Boolean
+    +changeFacts(facts, item) Boolean
     +changeSheet(key) Boolean
     +removeSheet() Boolean
     +publish(item) Boolean
@@ -48,6 +48,11 @@ classDiagram
     DRAFT
     PUBLISHED
   }
+  class ImportId {
+    <<value class>>
+    +UUID value
+    +new(clock)$ ImportId
+  }
   class Import {
     +ImportId id
     +AccountId account
@@ -59,8 +64,8 @@ classDiagram
     +Instant? finishedAt
     +Long version
     +start(id, account, files, now)$ Import
-    +finish(wines, now)
-    +fail(failure, now)
+    +finish(wines, now) Boolean
+    +fail(failure, now) Boolean
   }
   class ImportFailure {
     <<enum>>
@@ -115,19 +120,24 @@ Each change answers whether anything changed, so the service saves only when it 
 - **A wine starts as a draft, and a draft may be incomplete,** so an import can save what it read and
   leave the gaps for the seller.
 - **`publish(item)`** refuses with `cellar.wine.incomplete`, with `missing`, the fields missing,
-  when any of these is: a producer, a region, at least one grape, the alcohol, a name, at least one
-  offer. The vintage may stay empty: Tawny Ports, Rubies and most sparkling wines carry none.
+  when any of these is, in this order and spelled so: `producer`, `region`, `grapes`, `alcohol`,
+  `name`, `offers`. The vintage may stay empty: Tawny Ports, Rubies and most sparkling wines carry
+  none. Console translates each.
   - The domain can't read `catalogue`'s item, so the service passes a `WineItem`, with only what the
-    rule needs, mapped from `CatalogueApi`'s answer.
+    rule needs, mapped from `CatalogueApi`'s answer, or from the `ItemInput` being saved.
   - `missing(item)` answers the same list without refusing, so a draft's view can show it.
-  - A published wine stays complete: a change that would leave it incomplete is refused the same way.
+  - `changeFacts(facts, item)` refuses the same way a change that would leave a published wine
+    incomplete, the item being the one about to be saved.
 - **`unpublish`** turns a published wine back into a draft: it leaves the shared link, and keeps
   everything. A seller hides a sold-out wine this way, since stock isn't kept.
-- **`WineOffers.check(offers)`:** every offer on a wine has a quantity in millilitres. A bottle of
-  750 ml is 1 unit, a case of six is 6 units, a glass is 150 ml. An offer without a quantity, or in
-  grams, is refused with `cellar.offer.not_wine`. The service checks it before calling `catalogue`.
+- **`WineOffers.check(offers)`** guards that every offer on a wine has a quantity in millilitres. A
+  bottle of 750 ml is 1 unit, a case of six is 6 units, a glass is 150 ml. Every way in builds a wine's
+  offers from `volumeMl`, so a failing check is a bug, not a refusal.
 - **`Producer` and `Region`** are trimmed, up to 120 characters; blank is none. **`Grape`** is trimmed,
-  1 to 120 characters. A wine's grapes are distinct, in the seller's order. All three are free text;
+  1 to 120 characters. A wine has at most 10 grapes, `cellar.grapes.too_many`, distinct in the
+  seller's order: two are the same when they match trimmed, lowercased and without accents (Unicode
+  NFD, marks removed), refused with `cellar.grapes.duplicate`. The database's unique index, in
+  `cellar.pt_primary`, is the last word: its violation is the same refusal (see `persistence.md`). All three are free text;
   the suggestions come from what the account has typed before.
 - **`Vintage.of(raw, today)`** takes a year from 1800 to `today`, the clock's year, which the service
   passes in, since the domain has no clock. So 2207 typed for 2007 is refused, with
@@ -135,6 +145,7 @@ Each change answers whether anything changed, so the service saves only when it 
 - **`Alcohol`** is kept in tenths of a percent, from 0 to 250 (0.0% to 25.0%), so 13.5% is `135`.
   Alcohol-free wines are 0.
 - **The technical sheet** is a PDF. `changeSheet(key)` sets it, and `removeSheet()` clears it.
-- **`Import`** stays in `cellar`, since what it makes is wines. It starts `RUNNING`, and ends either
+- **`Import`** stays in `cellar`, since what it makes is wines. `finish` and `fail` answer false, and
+  change nothing, when it's no longer running. It starts `RUNNING`, and ends either
   `DONE`, with the draft wines it made, or `FAILED`, with why: `UNREADABLE`, the model failed three
   times, or `NO_WINES`, it answered but found none. `finish` with no wines fails it as `NO_WINES`.

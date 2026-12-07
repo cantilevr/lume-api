@@ -52,7 +52,7 @@ Every field refusal of adding a wine, but `version`'s, and:
 | 400 | `request.malformed`, field `version`: `request.field.malformed` | No version |
 | 422 | `request.invalid`, field `offers[i].id`: `catalogue.offer.not_found` | An offer id the wine doesn't have |
 | 422 | `cellar.wine.incomplete`, with `missing` | The wine is published, and the change would leave it incomplete |
-| 409 | `conflict.stale` | The wine changed since that version |
+| 409 | `conflict.stale` | The wine changed since that version; a save of the same wine at the same time waits for the first, then gets this |
 | 404 | `cellar.wine.not_found` | No wine with that id in the account |
 
 ## The flow
@@ -72,21 +72,19 @@ sequenceDiagram
   D->>D: cellar:wines:change, Cellar on, claim under the account
   D->>UC: execute(command)
   UC->>St: change(account, wine, 4, facts, item)
-  St->>Repo: find(wine), compare versions
+  St->>Repo: lock(wine), held until the transaction ends, compare versions
   St->>St: WineOffers.check(offers), wine.changeFacts(facts)
   alt published, and the change leaves it incomplete
     St-->>D: 422 cellar.wine.incomplete, nothing saved
   end
   St->>Cat: change(account, wine, item)
-  Cat->>DB: the item, its offers and texts
-  St->>Repo: update(wine) where version = 4, now 5
-  alt the version moved on
-    St-->>D: 409 conflict.stale, nothing saved
-  end
+  Cat->>DB: the item, its offers and texts, if they changed
+  Cat-->>St: ItemChange
   opt the facts or the item changed
+    St->>Repo: update(wine), version 4 to 5
     St->>P: publish(WineChanged), stored in the same transaction
   end
   St->>DB: commit
   St-->>UC: WineRecord
-  UC-->>C: 200, the wine, version 5
+  UC-->>C: 200, the wine, version 5, or 4 if nothing changed
 ```

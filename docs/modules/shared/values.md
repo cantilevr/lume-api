@@ -12,6 +12,27 @@ classDiagram
     +UUID value
     +new(clock)$ PersonId
   }
+  class ItemId {
+    <<value class>>
+    +UUID value
+    +new(clock)$ ItemId
+  }
+  class OfferId {
+    <<value class>>
+    +UUID value
+    +new(clock)$ OfferId
+  }
+  class Money {
+    +Long cents
+    +Currency currency
+    +of(cents, currency)$ Money
+    +euros(cents)$ Money
+  }
+  class Currency {
+    <<enum>>
+    EUR
+  }
+  Money --> Currency
   class Email {
     <<value class>>
     +String value
@@ -30,6 +51,7 @@ classDiagram
     ACCOUNT
     IDENTITY
     NOTIFICATION
+    CATALOGUE
     CELLAR
     MENU
     and the other products
@@ -43,6 +65,14 @@ classDiagram
   `CommandId`.
 - An id's `toString()` prints its kind and its UUID, such as `account:0193...`: the class name without
   `Id`, in kebab-case. JSON, jOOQ, paths and URLs use `.value` (see `patterns/logging.md`).
+- `ItemId` and `OfferId` are `catalogue`'s, in `shared` because other modules point at them: a
+  product's own entity at its item (`cellar`'s wine), and later Orders and Stock at an offer.
+- **`Money`** is whole cents and a currency, as `patterns/money.md` says. `Currency` lists only `EUR`
+  for now, so another currency is refused where the JSON is read, as any unknown enum value.
+  `Money.of` refuses nothing else: whether an amount may be zero or negative is each use's rule, such
+  as an offer's price above zero. In JSON it's `{"cents": 1250, "currency": "EUR"}`, both required;
+  its spec schema is `money`, declared by `platform`. In Postgres it's a `bigint` and a `char(3)`,
+  mapped by each repository.
 - `Email.of` trims and lowercases, then refuses: blank with `email.required`, over 254 characters
   with `email.too_long` (`max`: 254), and anything not shaped `local@domain.tld` with
   `email.invalid`. Its `toString()` prints `Email(***)`.

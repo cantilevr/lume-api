@@ -120,6 +120,9 @@ holds every query to it.
   machinery from the permission's module, through `ProductGate`, an interface in `platform` that
   `account` implements.
 - A request is refused with a 403 and `product.off`. A use case started by a listener is
-  skipped quietly.
+  skipped quietly. A product's job goes only through the accounts with that product on
+  (`AccountDirectory.openAccountsWith`), so it's never refused.
+- A product's use case that names no account, such as a public page found by its address, isn't
+  checked by the machinery; the use case checks the product itself.
 - The base modules belong to no product, and always run.
 - A closed account refuses everything but the export and reopening (see `retention.md`).

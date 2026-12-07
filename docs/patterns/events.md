@@ -32,7 +32,7 @@ How modules react to each other: what an event holds, and how it's published, de
       override val header: EventHeader,
       val import: ImportId,
   ) : AccountEvent(header) {
-      override val subject = Subject("import", import.value)
+      override val subject = Subject(Module.CELLAR, "import", import.value)
   }
   ```
 

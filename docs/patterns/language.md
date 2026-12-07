@@ -47,6 +47,9 @@ A dish, from Menu, as the example of an owner.
 - Deleting what owns texts deletes them and their translations, in the same transaction.
 - A translation's language must be one of the account's languages, set in its settings. That's checked in
   the domain when writing; there is no foreign key to `account`.
-- A missing translation falls back to the account's main language, the first in its settings.
+- A missing translation falls back to the account's main language, the first in its settings, then to
+  any language the text has, so a text that exists always shows.
+- Until accounts have language settings, which the Cellar release doesn't add, every account's
+  languages are Portuguese, its main one, and English.
 - Removing a language from the account keeps its translations, hidden; adding it back shows them
   again.

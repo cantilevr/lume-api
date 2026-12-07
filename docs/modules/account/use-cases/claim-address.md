@@ -16,7 +16,7 @@ one stop working.
 
 | Request field | Type | Rule |
 |---|---|---|
-| `address` | Text | Trimmed and lowercased; 3 to 40 lowercase letters, digits and hyphens, not starting or ending with a hyphen; not one of lume's own words |
+| `address` | Text | Trimmed and lowercased; 3 to 40 lowercase letters, digits and single hyphens, not starting or ending with one; not one of lume's own words (see `domain.md`) |
 
 No `version`: claiming states a fact, whatever the account looked like. It answers 200 with the
 account, the same view as getting it, with `address`.
@@ -66,7 +66,7 @@ sequenceDiagram
   D->>D: account:address:claim, claim under the account
   D->>UC: execute(command)
   UC->>St: claimAddress(account, address)
-  St->>Repo: find(account)
+  St->>Repo: lock(account), until the transaction ends
   St->>St: account.claimAddress(address)
   opt it changed
     St->>Repo: update(account): upsert public_address on account_id

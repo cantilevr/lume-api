@@ -140,5 +140,6 @@ classDiagram
   which `own` answers for any `PersonActor`, and which the public spec publishes (see
   `web/openapi.md`). The catalogue refuses to start when a role permission is
   also a person, admin or system permission, since no role ever holds those.
-- A product's use case without an account is refused with `product.off`.
+- A product's use case without an account, such as Cellar's public queries, which name an address,
+  has no product check from the machinery: the use case makes it itself (see `command/dispatcher.md`).
 - `identity` provides `PermissionGate`, and `account` provides `ProductGate`.

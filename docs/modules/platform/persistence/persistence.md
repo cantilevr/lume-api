@@ -143,3 +143,8 @@ left only where no table of ours is involved: transaction settings (`set_config`
   `flyway_schema_history`. `timestamptz` is `Instant`; a record's `NOT NULL` column is non-null.
 - The generated files aren't formatted or linted: ktlint and detekt leave out `**/jooq/**`.
 - Only `platform` uses `platform`'s classes, as only a module uses its own; Konsist checks both.
+- **A unique constraint that is a rule.** Where a constraint enforces something a person can
+  break, such as an address another account already has, the repository catches Spring's
+  `DuplicateKeyException` for that constraint, by its name, and throws the module's refusal with the
+  exception as its cause. It's an answer, not a failure hidden: any other violation is rethrown as a
+  bug. The constraint's name is a constant beside the repository, and a test triggers it.

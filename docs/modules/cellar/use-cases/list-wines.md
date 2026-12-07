@@ -19,12 +19,14 @@ vintage and id, case and accents ignored. Each comes whole, with its offers and 
 | `status` | `DRAFT` or `PUBLISHED`; both when left out |
 | `producer`, `region`, `grape` | An exact value, case and accents ignored |
 
-It answers `WineResponsePage`. No `?sort=`: the list has one order.
+It answers `WineResponsePage`. No `?sort=`: the list has one order, producer, region, vintage and id,
+empty values last.
 
 ## The query
 
-`ListWines.Query : Query<Page<WineView>>, ForAccount`, with the account, the `PageRequest` and the
-filters. It calls `WineReader.page`, which reads the page in `cellar` and the items in one
+`ListWines.Query : Query<Page<WineView>>, ForAccount`, with the account, the `PageRequest` and a
+`WineQuery`, the filters. With `?count=`, the total is `WineRepository.count(query)`. It calls
+`WineReader.page`, which reads the page in `cellar` and the items in one
 `CatalogueApi.getAll`, then builds each `WineView` with its sheet's URL.
 
 ## Refusals

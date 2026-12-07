@@ -15,7 +15,8 @@ seller's name, logo and WhatsApp, and the producers, regions and grapes of their
 
 ## The query
 
-`GetSeller.Query : Query<SellerView>`, with the address. It isn't `ForAccount`, so the dispatcher
+`GetSeller.Query : Query<SellerView>`, with the address as typed in the link, a `String`:
+`AccountApi.byAddress` reads it, so an invalid address is a 404, never a 422. It isn't `ForAccount`, so the dispatcher
 makes no product check; `SellerReader.resolve` does.
 
 ```mermaid
@@ -26,7 +27,7 @@ classDiagram
     +execute(Query) SellerView
   }
   class GetSeller_Query {
-    +PublicAddress address
+    +String address
   }
   GetSeller ..> GetSeller_Query
   GetSeller --> SellerReader

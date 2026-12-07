@@ -15,10 +15,10 @@ The API is one Spring Modulith application, made of modules:
   product on before its module is built. A test fails if a module has no entry, or a base module's
   entry has no module; a product's entry may have none yet.
 - `shared`: the values the modules share to talk about the business: the ids (`AccountId`,
-  `PersonId`, `VenueId`, `MagicLinkId`), `Email`, `Language`, `Module`, `Money`, and the codes they refuse with.
+  `PersonId`, `VenueId`, `MagicLinkId`, `ItemId`, `OfferId`), `Email`, `Language`, `Module`, `Money`, and the codes they refuse with.
   It depends on nothing.
 - `platform`: the machinery every use case runs in, one sub-package per concern: `command`,
-  `security`, `event`, `error`, `web`, `persistence`, `files`, `jobs`, `observability`, and `testing`
+  `security`, `event`, `error`, `web`, `persistence`, `files`, `jobs`, `live`, `observability`, and `testing`
   in the test sources. It holds no product's rules, and depends only on `shared`.
 - Modules depend on `shared` and `platform`; `platform` on `shared`; `shared` on nothing. Where
   `platform` needs a module's answer, it declares an interface that module implements.

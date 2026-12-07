@@ -48,7 +48,7 @@ erDiagram
 | Table | Notes |
 |---|---|
 | `catalogue.item` | The standard policy and history trigger |
-| `catalogue.offer` | `(account_id, item_id)` references the item `on delete cascade`; `(account_id, item_id, position)` is unique. Check constraints: the quantity's amount and unit are both set or both empty, the amount above 0, units 1 or more, the price above 0. Two offers being the same is the domain's rule, not a constraint, since a label is a text's id |
+| `catalogue.offer` | `(account_id, item_id)` references the item `on delete cascade`; `(account_id, item_id, position)` is unique, `deferrable initially deferred`. Check constraints: the quantity's amount and unit are both set or both empty, the amount above 0, units 1 or more, the price above 0. Two offers being the same is the domain's rule, not a constraint, since a label is a text's id |
 | `catalogue.text`, `catalogue.translation` | As `patterns/language.md` says. A translation references its text `on delete cascade`; `(account_id, text_id, language)` is unique |
 
 - Every table has `account_id`, so `platform`'s `afterMigrate.sql` gives each the standard policy and
@@ -79,8 +79,9 @@ classDiagram
   every translation.
 - `update(item)` matches the version and raises it, answering false, writing nothing, when it moved
   on. It writes the offers as a set: rows whose id is still there are updated, new ids inserted,
-  missing ids deleted, so an offer's id lasts as long as the offer. A text that changed has its
-  translations rewritten; a text set to none is deleted.
+  missing ids deleted with their label's text, so an offer's id lasts as long as the offer. The
+  `position` constraint is `deferrable initially deferred`, so offers can swap places within one
+  update. A text that changed has its translations rewritten; a text set to none is deleted.
 - `delete(id)` deletes the item, its offers through the cascade, and every text it owns (its name,
   description and every offer's label) in the same transaction.
 - `photoKeys` answers every item's photo in the account, for the sweep.

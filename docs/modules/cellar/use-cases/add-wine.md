@@ -3,7 +3,8 @@
 ## What it does
 
 The seller adds a wine, as a draft. It may be incomplete: anything left empty is listed in `missing`
-until it's filled in. Its item is created in `catalogue`, in the same transaction, with the wine's id.
+until it's filled in. Its item is created in `catalogue`, in the same transaction, and the wine takes
+the item's id.
 
 ## Who
 
@@ -16,12 +17,12 @@ until it's filled in. Its item is created in `catalogue`, in the same transactio
 | Request field | Type | Rule |
 |---|---|---|
 | `producer`, `region` | Text, or `null` | Trimmed, up to 120 characters; blank is none |
-| `grapes` | List of text | Each trimmed, 1 to 120 characters; no grape twice, case and accents ignored |
+| `grapes` | List of text | At most 10, each trimmed, 1 to 120 characters; no grape twice, case and accents ignored |
 | `vintage` | Number, or `null` | A year from 1800 to this year |
 | `alcohol` | Number, or `null` | Tenths of a percent, 0 to 250 |
-| `name` | `{pt, en}`, or `null` | Each up to 120 characters |
-| `notes` | `{pt, en}`, or `null` | Each up to 2,000 characters |
-| `offers` | List | Each `volumeMl` above 0, `units` 1 or more, `price` above 0, an optional `label` `{pt, en}`, and no `id`. No two alike |
+| `name` | `{pt, en}`, or `null` | Each trimmed, up to 120 characters |
+| `notes` | `{pt, en}`, or `null` | Each trimmed, up to 2,000 characters |
+| `offers` | List | At most 20, each `volumeMl` above 0, `units` 1 or more, `price` above 0, an optional `label` `{pt, en}` up to 40 characters each, and no `id`. No two alike |
 
 It answers 201 with the wine, `WineResponse`, `DRAFT`.
 
@@ -57,9 +58,13 @@ classDiagram
 | 422 | `request.invalid`, field `producer` or `region`: `cellar.producer.too_long`, `cellar.region.too_long` | Over 120 characters |
 | 422 | `request.invalid`, field `grapes[i]`: `cellar.grape.required`, `cellar.grape.too_long` | Blank, or over 120 characters |
 | 422 | `request.invalid`, field `grapes`: `cellar.grapes.duplicate` | The same grape twice |
+| 422 | `request.invalid`, field `grapes`: `cellar.grapes.too_many`, with `max` 10 | Over 10 |
+| 422 | `request.invalid`, field `offers`: `catalogue.offers.too_many`, with `max` 20 | Over 20 |
+| 422 | `request.invalid`, field `offers[i].label.<language>`: `catalogue.label.too_long` | Over 40 characters |
+| 422 | `request.invalid`, field `offers[i].id`: `catalogue.offer.not_found` | An offer sent with an id: a new wine has none |
 | 422 | `request.invalid`, field `vintage`: `cellar.vintage.invalid` | Before 1800, or after this year |
 | 422 | `request.invalid`, field `alcohol`: `cellar.alcohol.invalid` | Under 0 or over 250 |
-| 422 | `request.invalid`, field `name.<language>`, `notes.<language>`: `catalogue.name.too_long`, `catalogue.description.too_long` | Too long |
+| 422 | `request.invalid`, field `name.<language>`, `notes.<language>`: `catalogue.name.too_long`, `catalogue.description.too_long` | Too long. `catalogue` names the description's field `description`; the use case puts it on `notes` |
 | 422 | `request.invalid`, field `offers[i].<field>`: `catalogue.quantity.invalid`, `catalogue.offer.units_invalid`, `catalogue.offer.price_invalid` | Volume, units or price out of range |
 | 422 | `request.invalid`, field `offers`: `catalogue.offer.duplicate` | Two offers alike |
 
