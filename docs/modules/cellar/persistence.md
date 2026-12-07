@@ -45,7 +45,7 @@ erDiagram
 | `cellar.wine_grape` | Its primary key is `(account_id, id)`, `id` defaulting to `uuidv7()`, as every customer table's, which the history trigger needs. `(account_id, wine_id)` references the wine `on delete cascade`; `(account_id, wine_id, position)` is unique; and `(account_id, wine_id, grape collate cellar.pt_primary)` is unique, as the index `wine_grape_grape_key`, whose violation is `cellar.grapes.duplicate` |
 | `cellar.import` | The standard policy and history trigger. A check constraint keeps `finished_at` set exactly when the status isn't `RUNNING` |
 
-- `wine.id` is the `listing` listing's id. There's no foreign key, since it's another schema.
+- `wine.id` is its listing's id. There's no foreign key, since it's another schema.
 - **`cellar.pt_primary`** is a nondeterministic ICU collation, `pt-u-ks-level1`, created by `cellar`'s
   migration, as `account.pt_primary` is: text compares as Portuguese does, case and accents ignored.
   The list's order, the suggestions' prefix (`like 'tin%' collate cellar.pt_primary`, which Postgres
