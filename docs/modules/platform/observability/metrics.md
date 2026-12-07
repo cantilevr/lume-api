@@ -56,9 +56,11 @@ classDiagram
   rethrown. Only the pod holding the lock runs the body, so only its gauge moves: an alert reads the
   latest across pods.
 - `Jobs` registers `lume.job.interval` at startup for every job with a schedule, in seconds, from
-  `JobInterval`: for a cron, the longest gap between its runs over the next 8 days, in its `zone` (the
-  JVM's when it has none), so an uneven or weekly schedule shows its longest gap; for `fixedRate` or
-  `fixedDelay`, their duration. A method with several `@Scheduled`, or a lock name on several methods,
-  takes the longest gap between all their runs. Settings (`${...}`) are read first, as `retry-events`'
-  `lume.events.retry-cron` is. A job that is off (`"-"`), or a lock with no schedule, has no interval,
-  so no alert reads it as stopped.
+  `JobInterval`. For crons, it is the longest gap between their runs from now until each has run past 8
+  days ahead, in each cron's `zone` (the JVM's when it has none): an uneven or weekly schedule shows its
+  longest gap, and several crons on one method, or one lock name on several methods, are merged into one
+  list of runs first. A `fixedRate` or `fixedDelay`, read as Spring reads it (`5m`, `PT5M`, or a number
+  in its `timeUnit`), gives its duration; beside other schedules, the shortest fixed one wins, as no gap
+  can be longer. Settings (`${...}`) are read first, as `retry-events`' `lume.events.retry-cron` is. A
+  job that is off (`"-"`), or a lock with no schedule, has no interval, so no alert reads it as stopped.
+  Every daily job sets `zone = "UTC"`, so a clock change never shows as a 23 or 25-hour gap.

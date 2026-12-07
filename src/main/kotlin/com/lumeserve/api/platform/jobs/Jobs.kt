@@ -76,7 +76,7 @@ class Jobs(
                 interval.of(schedules.flatten(), now)?.let { job to it }
             }.forEach { (job, every) ->
                 Gauge
-                    .builder("lume.job.interval") { every.seconds.toDouble() }
+                    .builder("lume.job.interval") { every.toMillis() / MILLIS_PER_SECOND }
                     .tag("job", job)
                     .baseUnit("seconds")
                     .register(meters)
@@ -191,5 +191,6 @@ class Jobs(
         const val DONE = "done"
         const val FAILED = "failed"
         const val NANOS_PER_MILLI = 1_000_000L
+        const val MILLIS_PER_SECOND = 1_000.0
     }
 }
