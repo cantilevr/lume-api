@@ -13,7 +13,7 @@ How the API's code is written, and which tool enforces each rule. What every lum
 | Format | ktlint's official Kotlin style, with a 100-character line, through Spotless. The generated jOOQ classes are left out, as they are from detekt |
 | Lint | detekt, with its defaults and the rules below. The 2.0 pre-release until 2.0 is out: 1.23 can't run on JDK 25. A constructor may take up to 10 parameters (`LongParameterList`), so an entity can mirror its row. A class, file or object may hold up to 20 functions (`TooManyFunctions`), so a step can be its own small named helper; `LongMethod` and `CyclomaticComplexMethod` keep each one short |
 | Structure | Konsist, and Spring Modulith's verification |
-| Image | A multi-stage `Dockerfile` in the repo, built for linux/amd64 and linux/arm64 into one manifest: Gradle builds the jar once, on `eclipse-temurin:25-jdk` on the build's own platform, and it runs on `eclipse-temurin:25-jre`, built per platform, as a non-root user |
+| Image | A multi-stage `Dockerfile` in the repo, built for linux/arm64 only, the Hetzner server's platform, natively on GitHub's arm64 runner (`ubuntu-24.04-arm`): Gradle builds the jar on `eclipse-temurin:25-jdk`, and it runs on `eclipse-temurin:25-jre`, as a non-root user |
 | Tests | JUnit 6, Spring's test support, Kotest's assertions, Testcontainers (see `patterns/testing.md`) |
 
 The exact versions are set when the repo is, and kept current by Renovate.

@@ -98,7 +98,7 @@ Only the use case's own behaviour:
   see `modules/platform/web/openapi.md`, "The clients"). CI then packs each client, as publishing
   would, without publishing it.
 - CI builds the arm64 image, the one production runs, and `scripts/check-image.sh lume-api:arm64
-  arm64` starts it, under QEMU, against a fresh Postgres and waits for its readiness to be `UP`. The
-  amd64 image is built only on release.
+  arm64` starts it, on an arm64 runner, against a fresh Postgres and waits for its readiness to be
+  `UP`. Releases build the same arm64 image, and no other.
 - Every pull request runs all of these on GitHub Actions, and merging needs every check green.
 - No retries. A flaky test is a bug, fixed or removed the same day.
