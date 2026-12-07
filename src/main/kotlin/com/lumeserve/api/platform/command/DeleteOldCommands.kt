@@ -13,7 +13,7 @@ class DeleteOldCommands(
     private val log: CommandLog,
     private val clock: Clock,
 ) {
-    @Scheduled(cron = "0 15 3 * * *")
+    @Scheduled(cron = "0 15 3 * * *", zone = "UTC")
     @SchedulerLock(name = "delete-old-commands")
     fun run(): Int? {
         val before = clock.instant().minus(KEPT)

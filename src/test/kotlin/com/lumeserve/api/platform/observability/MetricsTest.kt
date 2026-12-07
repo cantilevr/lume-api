@@ -18,6 +18,7 @@ import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.PersonId
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
@@ -65,6 +66,23 @@ class MetricsTest(
         metrics shouldContain "process_cpu_usage"
         metrics shouldContain "hikaricp_connections_active"
         metrics shouldContain "logback_events_total"
+    }
+
+    @Test
+    fun `every job that runs shows a day as its interval`() {
+        // given
+        val jobs = jobsIn("lume_job_last_success_seconds") - RETRY_EVENTS_OFF_IN_TESTS
+
+        // when
+        val intervals =
+            scrape()
+                .lines()
+                .filter { it.startsWith("lume_job_interval_seconds{") }
+
+        // then
+        jobs shouldBe DAILY_JOBS
+        intervals shouldContainExactlyInAnyOrder
+            jobs.map { """lume_job_interval_seconds{job="$it"} 86400.0""" }
     }
 
     @Test
@@ -132,4 +150,23 @@ class MetricsTest(
     ): R = CurrentCall(by, null, clock.instant()).around { dispatcher.ask(query) }
 
     private fun aPerson() = PersonActor(PersonId(UUID.randomUUID()), SessionId(UUID.randomUUID()))
+
+    private fun jobsIn(metric: String): Set<String> =
+        scrape()
+            .lines()
+            .filter { it.startsWith("$metric{") }
+            .map { it.substringAfter("job=\"").substringBefore("\"") }
+            .toSet()
+
+    private companion object {
+        const val RETRY_EVENTS_OFF_IN_TESTS = "retry-events"
+        val DAILY_JOBS =
+            setOf(
+                "sweep-dead-links",
+                "sweep-ended-sessions",
+                "sweep-unused-logos",
+                "delete-old-commands",
+                "delete-delivered-events",
+            )
+    }
 }

@@ -7,6 +7,7 @@ import io.micrometer.tracing.Tracer
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.support.StaticListableBeanFactory
+import org.springframework.mock.env.MockEnvironment
 import org.springframework.scheduling.annotation.Scheduled
 import java.time.Clock
 
@@ -16,7 +17,8 @@ class JobsStartupTest {
         // given
         val beans = StaticListableBeanFactory()
         beans.addBean("unlockedJob", UnlockedJob())
-        val jobs = Jobs(Clock.systemUTC(), SimpleMeterRegistry(), beans, Tracer.NOOP)
+        val jobs =
+            Jobs(Clock.systemUTC(), SimpleMeterRegistry(), beans, Tracer.NOOP, MockEnvironment())
 
         // when
         val refused = shouldThrow<IllegalStateException> { jobs.afterSingletonsInstantiated() }
@@ -30,7 +32,8 @@ class JobsStartupTest {
         // given
         val beans = StaticListableBeanFactory()
         beans.addBean("twiceJob", TwiceJob())
-        val jobs = Jobs(Clock.systemUTC(), SimpleMeterRegistry(), beans, Tracer.NOOP)
+        val jobs =
+            Jobs(Clock.systemUTC(), SimpleMeterRegistry(), beans, Tracer.NOOP, MockEnvironment())
 
         // when
         val refused = shouldThrow<IllegalStateException> { jobs.afterSingletonsInstantiated() }
@@ -44,7 +47,8 @@ class JobsStartupTest {
         // given
         val beans = StaticListableBeanFactory()
         beans.addBean("placeholderJob", PlaceholderJob())
-        val jobs = Jobs(Clock.systemUTC(), SimpleMeterRegistry(), beans, Tracer.NOOP)
+        val jobs =
+            Jobs(Clock.systemUTC(), SimpleMeterRegistry(), beans, Tracer.NOOP, MockEnvironment())
 
         // when
         val refused = shouldThrow<IllegalStateException> { jobs.afterSingletonsInstantiated() }

@@ -18,6 +18,7 @@ import org.springframework.beans.factory.ListableBeanFactory
 import org.springframework.beans.factory.SmartInitializingSingleton
 import org.springframework.core.annotation.AnnotatedElementUtils
 import org.springframework.core.annotation.Order
+import org.springframework.core.env.Environment
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 import org.springframework.util.ClassUtils
@@ -34,14 +35,16 @@ class Jobs(
     private val meters: MeterRegistry,
     private val beans: ListableBeanFactory,
     private val tracer: Tracer,
+    environment: Environment,
 ) : SmartInitializingSingleton {
     private val log = LoggerFactory.getLogger(Jobs::class.java)
+    private val interval = JobInterval(environment)
 
     @Volatile private var lastSuccess: Map<String, AtomicLong> = emptyMap()
 
     override fun afterSingletonsInstantiated() {
         val methods = jobMethods()
-        val unlocked = methods.filter { it.isScheduled && it.lock == null }
+        val unlocked = methods.filter { it.schedules.isNotEmpty() && it.lock == null }
         check(unlocked.isEmpty()) {
             "Every @Scheduled method needs @SchedulerLock, or it runs on every pod: " +
                 unlocked.joinToString { "${it.method.declaringClass.name}.${it.method.name}" }
@@ -61,6 +64,23 @@ class Jobs(
                 .baseUnit("seconds")
                 .register(meters)
         }
+        registerIntervals(methods)
+    }
+
+    private fun registerIntervals(methods: List<JobMethod>) {
+        val now = clock.instant()
+        methods
+            .mapNotNull { method -> method.lock?.let { it.name to method.schedules } }
+            .groupBy({ it.first }, { it.second })
+            .mapNotNull { (job, schedules) ->
+                interval.of(schedules.flatten(), now)?.let { job to it }
+            }.forEach { (job, every) ->
+                Gauge
+                    .builder("lume.job.interval") { every.toMillis() / MILLIS_PER_SECOND }
+                    .tag("job", job)
+                    .baseUnit("seconds")
+                    .register(meters)
+            }
     }
 
     @Around("@annotation(lock)")
@@ -156,15 +176,14 @@ class Jobs(
                 JobMethod(
                     it,
                     AnnotatedElementUtils
-                        .findMergedRepeatableAnnotations(it, Scheduled::class.java)
-                        .isNotEmpty(),
+                        .findMergedRepeatableAnnotations(it, Scheduled::class.java),
                     AnnotatedElementUtils.findMergedAnnotation(it, SchedulerLock::class.java),
                 )
-            }.filter { it.isScheduled || it.lock != null }
+            }.filter { it.schedules.isNotEmpty() || it.lock != null }
 
     private data class JobMethod(
         val method: Method,
-        val isScheduled: Boolean,
+        val schedules: Set<Scheduled>,
         val lock: SchedulerLock?,
     )
 
@@ -172,5 +191,6 @@ class Jobs(
         const val DONE = "done"
         const val FAILED = "failed"
         const val NANOS_PER_MILLI = 1_000_000L
+        const val MILLIS_PER_SECOND = 1_000.0
     }
 }

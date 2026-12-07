@@ -13,9 +13,13 @@ classDiagram
   class ClockConfig {
     +clock() Clock
   }
+  class JobInterval {
+    +of(schedules, now) Duration?
+  }
   Jobs ..> SchedulerLock : wraps every method with
   Jobs ..> CurrentCall : sets SystemActor and now
   Jobs ..> AccountDirectory : implemented by account
+  Jobs ..> JobInterval : each job's longest gap
 ```
 
 - A job is a method in a module's `adapter/job/`, with `@Scheduled` and ShedLock's
@@ -26,7 +30,7 @@ classDiagram
 - `Jobs` is an aspect around every `@SchedulerLock` method. It binds `CurrentCall` around the body:
   `SystemActor`, no command id, and the clock's now as `occurredAt`. The body's commands are checked
   like anyone's, so System needs each one's permission. It also times the run and keeps its last
-  success (see `observability/metrics.md`).
+  success and its interval (see `observability/metrics.md`).
 - Each run is a trace of its own and writes one line, with `actor` and `job` in its context (see
   `observability/logging.md`). A job may return the items it handled, as `Int?`, which the line
   shows as `count`; ShedLock can't lock a method returning a primitive, since a skipped run returns

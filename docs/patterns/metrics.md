@@ -40,6 +40,7 @@ Our own:
 | `lume.event.stuck` | Gauge | `listener` | Events that have failed 10 times or more, counted from the registry |
 | `lume.job.run` | Timer | `job`, `outcome`: done, failed | `Jobs` |
 | `lume.job.last_success` | Gauge | `job` | `Jobs`: when each job last succeeded |
+| `lume.job.interval` | Gauge | `job` | `Jobs`: the longest gap between a job's runs, from its schedule |
 | `lume.outside.call` | Timer | `service`, `operation`, `outcome`: done, failed | `OutsideCalls`, beside its line |
 
 Not measured: business figures, such as sign-ins or accounts created.
@@ -63,6 +64,6 @@ Grafana Cloud's free tier holds 10,000 series. To stay well under it:
 | Errors rising | `http.server.requests`, status 5xx |
 | An event can't be delivered | `lume.event.stuck` |
 | A job failed | `lume.job.run`, outcome failed |
-| A job stopped running | `lume.job.last_success`, the latest across pods (only the pod holding the lock moves it), older than twice the job's interval |
+| A job stopped running | `lume.job.last_success`, the latest across pods (only the pod holding the lock moves it), older than twice `lume.job.interval` |
 | Database getting full or busy | The database's metrics |
 | A free tier running out | Grafana's and Sentry's own usage figures |
