@@ -162,7 +162,7 @@ classDiagram
     +String id
     +String producer
     +String name
-    +String region
+    +String? region
     +List~String~ grapes
     +Int? vintage
     +Int alcohol
