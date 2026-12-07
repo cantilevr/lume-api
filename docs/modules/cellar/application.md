@@ -51,7 +51,6 @@ classDiagram
     <<ReadOnly>>
     +get(@InAccount account, id) WineRecord
     +page(@InAccount account, request, query) Page~WineRecord~
-    +importPage(@InAccount account, import, request) Page~WineRecord~
     +published(@InAccount account, id) WineRecord
     +filters(@InAccount account) WineFilters
     +suggest(@InAccount account, field, prefix) List~String~
@@ -62,7 +61,6 @@ classDiagram
     +String? producer
     +String? region
     +String? grape
-    +Set~ListingId~? ids
   }
   class WineRecord {
     +Wine wine
@@ -86,7 +84,11 @@ classDiagram
   }
   class ImportReader {
     <<ReadOnly>>
-    +get(@InAccount account, id) Import
+    +get(@InAccount account, id) ImportRecord
+  }
+  class ImportRecord {
+    +Import import
+    +List~WineRecord~ wines
   }
   class WineDraft {
     +String? producer
@@ -111,6 +113,7 @@ classDiagram
   class WineRepository {
     <<interface>>
     +find(id) Wine?
+    +findAll(ids) List~Wine~
     +lock(id) Wine?
     +page(request, query) Page~Wine~
     +count(query) Long
@@ -143,6 +146,8 @@ classDiagram
   ImportStore --> ImportRepository
   ImportStore ..> WineStore : addDrafts, in finish's transaction
   ImportReader --> ImportRepository
+  ImportReader --> WineRepository : findAll
+  ImportReader ..> ListingApi : getAll
   WineAgent ..> WineDraft
   ImportStore ..> EventPublisher : ImportStarted, ImportFinished
 ```
@@ -186,12 +191,15 @@ classDiagram
 - **`suggest(field, prefix)`** answers the producers, regions or grapes the account has typed before
   that start with the prefix, ignoring case and accents, so a seller types each the same way every
   time. `page` sorts by producer, region, vintage and id, case and accents ignored, empty values last
-  (see `persistence.md`). `WineQuery` holds the list's filters, and `ids`, which keeps only those
-  wines: `importPage` passes the ids the import holds, so the wines know nothing of imports.
+  (see `persistence.md`). `WineQuery` holds the list's filters.
 - **`SellerReader.resolve(address)`** holds no transaction of its own: it calls `AccountApi.byAddress`,
   outside any account, with the address as typed in the link, then `AccountApi.get`, each in its own.
   It answers none when no account has the address or the account has Cellar off. The public use cases
   refuse none with 404 `cellar.seller.not_found`, then read inside the account it names.
+- **`ImportReader.get`** answers the import with its wines, whole, in one read-only transaction: the
+  wines whose ids it holds, through `WineRepository.findAll`, and their listings through
+  `ListingApi.getAll`, in the wine list's order. A wine removed since isn't there. The import keeps
+  the ids; the wines know nothing of imports. An import makes 200 wines at most, so they come unpaged.
 - **`WineAgent`** is the port to the AI model that reads a seller's files; see below.
 - `CellarPermissions` is an `object`, made a bean beside it. The anonymous actor holds
   `SELLERS_VIEW`, `CATALOGUE_LIST` and `CATALOGUE_VIEW`; the system `FILES_SWEEP`, `IMPORTS_RUN` and
@@ -331,7 +339,7 @@ classDiagram
   class ImportView {
     +ImportId id
     +ImportStatus status
-    +List~ListingId~ wines
+    +List~WineView~ wines
     +ImportFailure? failure
   }
   WineView --> OfferView

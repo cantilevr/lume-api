@@ -44,7 +44,6 @@ is refused with `product.off` while the account has Cellar off.
 | [Start an import](use-cases/start-import.md) | Command | `POST /accounts/{accountId}/cellar/imports` | `cellar:imports:start` |
 | [Run an import](use-cases/run-import.md) | Command | None: the listener `cellar:run-import`, on `ImportStarted` | `cellar:imports:run`, system |
 | [Get an import](use-cases/get-import.md) | Query | `GET /accounts/{accountId}/cellar/imports/{importId}` | `cellar:imports:view` |
-| [List an import's wines](use-cases/list-import-wines.md) | Query | `GET /accounts/{accountId}/cellar/imports/{importId}/wines` | `cellar:imports:view` |
 
 - Changing a wine is a `PUT` of the whole form: its facts, name, tasting notes and offers, since the
   seller edits them in one go.

@@ -27,7 +27,6 @@ classDiagram
     +POST /accounts/[accountId]/cellar/imports/upload
     +POST /accounts/[accountId]/cellar/imports
     +GET /accounts/[accountId]/cellar/imports/[importId]
-    +GET /accounts/[accountId]/cellar/imports/[importId]/wines
   }
   class SellerController {
     +GET /cellar/sellers/[address]
@@ -145,7 +144,7 @@ classDiagram
   class ImportResponse {
     +String id
     +String status
-    +List~String~ wines
+    +List~WineResponse~ wines
     +String? failure
   }
   class SellerResponse {
@@ -194,13 +193,14 @@ classDiagram
 | Prepare an upload | 200, `UploadResponse`, which moves from `account`'s web adapter to `platform`'s, so both modules answer the one schema |
 | Start an import | 202, `ImportResponse` |
 | Get an import | `ImportResponse` |
-| List an import's wines | `WineResponsePage`, from `?after=`, `?limit=` and `?count=`, in the wine list's order |
 | Get a seller | `SellerResponse` |
 | List a seller's wines | `PageResponse<PublicWineResponse>`, from `?after=` and `?limit=`; filters `?producer=`, `?region=`, `?grape=` |
 | Get a seller's wine | `PublicWineResponse` |
 
 - **The list answers whole wines,** the same response as getting one: Console's list shows the offers
   and what's missing.
+- **`ImportResponse.wines`** are the drafts it made, whole, as listing the wines answers each, in the
+  list's order, unpaged: 200 at most. Starting an import answers none yet.
 - **`failure`** is a code Console translates: `cellar.import.unreadable` when the model failed three
   times, `cellar.import.no_wines` when it found none.
 - **The public endpoints answer in one language,** the first of the account's languages that

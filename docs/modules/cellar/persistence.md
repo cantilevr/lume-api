@@ -69,6 +69,7 @@ classDiagram
   class WineRepository {
     <<interface>>
     +find(id) Wine?
+    +findAll(ids) List~Wine~
     +lock(id) Wine?
     +page(request, query) Page~Wine~
     +count(query) Long
@@ -97,8 +98,8 @@ classDiagram
 
 - `find` and `page` read each wine with its grapes, in `position` order. `lock` reads it after
   selecting its row `for update`. `page` and `count` take a `WineQuery`, its status and its exact
-  producer, region or grape, compared in `cellar.pt_primary`, and its `ids`, as `id = any(...)`: an
-  import's 200 at most.
+  producer, region or grape, compared in `cellar.pt_primary`. `findAll(ids)` reads the wines with those ids,
+  with their grapes, in the list's order, for an import's wines: 200 at most.
 - `update(wine)` matches the version and raises it, answering false, writing nothing, when it moved
   on. The store calls it whenever the wine or its listing changed, since the wine's version guards its
   listing. It rewrites the wine's grapes only when they changed, deleting the old rows and inserting the
