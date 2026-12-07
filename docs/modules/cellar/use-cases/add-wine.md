@@ -22,7 +22,7 @@ the item's id.
 | `alcohol` | Number, or `null` | Tenths of a percent, 0 to 250 |
 | `name` | `{pt, en}`, or `null` | Each trimmed, up to 120 characters |
 | `notes` | `{pt, en}`, or `null` | Each trimmed, up to 2,000 characters |
-| `offers` | List | At most 20, each `volumeMl` above 0, `units` 1 or more, `price` above 0, an optional `label` `{pt, en}` up to 40 characters each, and no `id`. No two alike |
+| `offers` | List | At most 20, each `volumeMl` above 0, `units` 1 or more, `price` above 0, an optional `label` `{pt, en}` up to 80 characters each, and no `id`. No two alike |
 
 It answers 201 with the wine, `WineResponse`, `DRAFT`.
 
@@ -60,7 +60,7 @@ classDiagram
 | 422 | `request.invalid`, field `grapes`: `cellar.grapes.duplicate` | The same grape twice |
 | 422 | `request.invalid`, field `grapes`: `cellar.grapes.too_many`, with `max` 10 | Over 10 |
 | 422 | `request.invalid`, field `offers`: `catalogue.offers.too_many`, with `max` 20 | Over 20 |
-| 422 | `request.invalid`, field `offers[i].label.<language>`: `catalogue.label.too_long` | Over 40 characters |
+| 422 | `request.invalid`, field `offers[i].label.<language>`: `catalogue.label.too_long` | Over 80 characters |
 | 422 | `request.invalid`, field `offers[i].id`: `catalogue.offer.not_found` | An offer sent with an id: a new wine has none |
 | 422 | `request.invalid`, field `vintage`: `cellar.vintage.invalid` | Before 1800, or after this year |
 | 422 | `request.invalid`, field `alcohol`: `cellar.alcohol.invalid` | Under 0 or over 250 |

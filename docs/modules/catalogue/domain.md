@@ -58,7 +58,7 @@ Each change answers whether anything changed, so the service saves only when it 
   text with none at all is none. Its limit is the field's, passed in with its code:
   - a name up to 120 characters per language, `catalogue.name.too_long`;
   - a description up to 2,000, `catalogue.description.too_long`;
-  - an offer's label up to 40, `catalogue.label.too_long`.
+  - an offer's label up to 80, `catalogue.label.too_long`.
 
   `in(language)` answers the text in that language, or else in Portuguese, the account's main
   language, or else in any language it has, so a text that exists always shows. It's stored in the

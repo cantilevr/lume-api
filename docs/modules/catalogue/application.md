@@ -26,7 +26,7 @@ classDiagram
   class CatalogueRules {
     +NAME_MAX 120
     +DESCRIPTION_MAX 2000
-    +LABEL_MAX 40
+    +LABEL_MAX 80
     +OFFERS_MAX 20
     +codes CatalogueCodes
   }
@@ -149,7 +149,7 @@ classDiagram
 | `ITEM_NOT_FOUND` | `catalogue.item.not_found` | None |
 | `NAME_TOO_LONG` | `catalogue.name.too_long` | `max`: 120 |
 | `DESCRIPTION_TOO_LONG` | `catalogue.description.too_long` | `max`: 2000 |
-| `LABEL_TOO_LONG` | `catalogue.label.too_long` | `max`: 40 |
+| `LABEL_TOO_LONG` | `catalogue.label.too_long` | `max`: 80 |
 | `OFFERS_TOO_MANY` | `catalogue.offers.too_many` | `max`: 20 |
 | `OFFER_NOT_FOUND` | `catalogue.offer.not_found` | None |
 | `OFFER_DUPLICATE` | `catalogue.offer.duplicate` | None |
