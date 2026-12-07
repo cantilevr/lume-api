@@ -10,6 +10,7 @@ classDiagram
   class AccountApi {
     <<interface>>
     +get(accountId) AccountSummary
+    +byAddress(address) AccountId?
   }
   class AccountSummary {
     +AccountId id
@@ -17,6 +18,7 @@ classDiagram
     +String? logoUrl
     +String? whatsapp
     +Set~Module~ products
+    +String? address
   }
   AccountApi ..> AccountSummary
 ```
@@ -24,6 +26,10 @@ classDiagram
 `AccountApi` and `AccountSummary` are what other modules see. `AccountApiImpl`, in `application/api/`,
 implements it,
 with `platform`'s `ProductGate` and `AccountDirectory`.
+
+`byAddress(address)` answers the account with that public address, or none, and runs outside any
+account, since its callers, such as Cellar's public endpoints, have none yet. It reads
+`account.public_address`, the one table readable across accounts, like `identity`'s `membership`.
 
 ## Services, ports, permissions, errors and the Api's implementation
 
@@ -42,6 +48,8 @@ classDiagram
     LOGO_CHANGE
     LOGO_REMOVE
     LOGOS_SWEEP
+    ADDRESS_CLAIM
+    STREAM_OPEN
   }
   class AccountStore {
     <<Transactional>>
@@ -50,6 +58,7 @@ classDiagram
     +changeDetails(@InAccount id, version, name, whatsapp) Account
     +changeLogo(@InAccount id, version, logo) Account
     +removeLogo(@InAccount id, version) Account
+    +claimAddress(@InAccount id, address) Account
     +turnOn(@InAccount id, product)
     +turnOff(@InAccount id, product)
   }
@@ -62,6 +71,7 @@ classDiagram
     +idsOf(person) List~AccountId~ @OutsideAccount
     +page(request) Page~Account~ @EveryAccount
     +ownersOf(accounts) Map~AccountId, List~Email~~ @OutsideAccount
+    +byAddress(address) AccountId? @OutsideAccount
   }
   class AccountAccess {
     +permissionsOf(actor, account) Set~Permission~
@@ -133,6 +143,12 @@ classDiagram
   than that, so it's kept until a later sweep. A logo replaced or removed is swept in the next run,
   since its file is usually older. `delete(keys)` deletes each in turn. Pending files are under
   `pending/`, so never listed here; R2's lifecycle rule deletes them.
+- `OpenStream` answers what the controller needs to register the stream with `platform`'s `Streams`:
+  the account and the person. Every role holds `STREAM_OPEN`, since anyone using Console in an account
+  sees its changes.
+- `claimAddress` carries no version: claiming an address states a fact, whatever the account looked
+  like. It writes only when the address changed, and a unique violation on the address is refused
+  with `account.address.taken`, on the field `address`.
 - `get` refuses a missing account with `account.account.not_found`; `find` answers none.
 - `AccountPermissions` is an `object`, made a bean by `AccountPermissionsConfig` beside it. The
   admin holds `OWNERS_INVITE`, `PRODUCTS_TURN_ON`, `PRODUCTS_TURN_OFF` and `ACCOUNTS_LIST`; every
@@ -165,6 +181,9 @@ nothing from `application/`. `AccountPermissions` is in `application/permission/
 | `LOGO_WRONG_TYPE` | `account.logo.wrong_type` | `allowed`: the types |
 | `LOGO_TOO_LARGE` | `account.logo.too_large` | `max`: 2097152, in bytes |
 | `LOGO_NOT_UPLOADED` | `account.logo.not_uploaded` | None |
+| `ADDRESS_INVALID` | `account.address.invalid` | None |
+| `ADDRESS_RESERVED` | `account.address.reserved` | None |
+| `ADDRESS_TAKEN` | `account.address.taken` | None |
 
 ## Views
 
@@ -178,6 +197,7 @@ classDiagram
     +String? logoUrl
     +String? whatsapp
     +Set~Module~ products
+    +String? address
     +Set~Permission~ permissions
     +Long version
   }

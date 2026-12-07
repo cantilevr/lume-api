@@ -55,6 +55,6 @@ classDiagram
   refusals. `ProblemHandler` answers it as a 422 with its code, like `Refused` (see
   `platform/error/errors.md`).
 - `Module.key` is the lowercase name, such as `restaurant-apps`. `isProduct` marks the products; the
-  others (`account`, `identity`, `notification`) always run. It lists every product in
+  others (`account`, `identity`, `notification`, `catalogue`) always run. It lists every product in
   `lume-backlog`'s Product lines: team, menu, cellar, floor, reservations, orders, kitchen, payments,
   invoicing, stock, crm, delivery, analytics and restaurant-apps. In JSON a module is its key.

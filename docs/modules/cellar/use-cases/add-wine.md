@@ -1,0 +1,100 @@
+# Add a wine
+
+## What it does
+
+The seller adds a wine, as a draft. It may be incomplete: anything left empty is listed in `missing`
+until it's filled in. Its item is created in `catalogue`, in the same transaction, with the wine's id.
+
+## Who
+
+`cellar:wines:add`, held by `OWNER`.
+
+## The endpoint
+
+`POST /accounts/{accountId}/cellar/wines`, with `Idempotency-Key`.
+
+| Request field | Type | Rule |
+|---|---|---|
+| `producer`, `region` | Text, or `null` | Trimmed, up to 120 characters; blank is none |
+| `grapes` | List of text | Each trimmed, 1 to 120 characters; no grape twice, case and accents ignored |
+| `vintage` | Number, or `null` | A year from 1800 to this year |
+| `alcohol` | Number, or `null` | Tenths of a percent, 0 to 250 |
+| `name` | `{pt, en}`, or `null` | Each up to 120 characters |
+| `notes` | `{pt, en}`, or `null` | Each up to 2,000 characters |
+| `offers` | List | Each `volumeMl` above 0, `units` 1 or more, `price` above 0, an optional `label` `{pt, en}`, and no `id`. No two alike |
+
+It answers 201 with the wine, `WineResponse`, `DRAFT`.
+
+## The command
+
+`AddWine.Command : Command<WineView>, ForAccount`.
+
+```mermaid
+classDiagram
+  class AddWine {
+    <<CommandUseCase>>
+    +permission WINES_ADD
+    +execute(Command) WineView
+  }
+  class AddWine_Command {
+    +AccountId account
+    +WineFacts facts
+    +ItemInput item
+  }
+  AddWine ..> AddWine_Command
+  AddWine --> WineStore
+  AddWine --> FileIntake : publicUrl, for the sheet
+  AddWine ..> WineView : WineView.from(record, sheetUrl)
+```
+
+`Vintage` is built with the clock's year by the controller, through `Fields`.
+
+## Refusals
+
+| Status | Code | When |
+|---|---|---|
+| 422 | `request.invalid`, field `version`: `request.field.unknown` | A version was sent |
+| 422 | `request.invalid`, field `producer` or `region`: `cellar.producer.too_long`, `cellar.region.too_long` | Over 120 characters |
+| 422 | `request.invalid`, field `grapes[i]`: `cellar.grape.required`, `cellar.grape.too_long` | Blank, or over 120 characters |
+| 422 | `request.invalid`, field `grapes`: `cellar.grapes.duplicate` | The same grape twice |
+| 422 | `request.invalid`, field `vintage`: `cellar.vintage.invalid` | Before 1800, or after this year |
+| 422 | `request.invalid`, field `alcohol`: `cellar.alcohol.invalid` | Under 0 or over 250 |
+| 422 | `request.invalid`, field `name.<language>`, `notes.<language>`: `catalogue.name.too_long`, `catalogue.description.too_long` | Too long |
+| 422 | `request.invalid`, field `offers[i].<field>`: `catalogue.quantity.invalid`, `catalogue.offer.units_invalid`, `catalogue.offer.price_invalid` | Volume, units or price out of range |
+| 422 | `request.invalid`, field `offers`: `catalogue.offer.duplicate` | Two offers alike |
+
+## The flow
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant C as Console
+  participant Ctl as WineController
+  participant D as Dispatcher
+  participant UC as AddWine
+  participant St as WineStore
+  participant Cat as CatalogueApi
+  participant Repo as WineRepository
+  participant P as EventPublisher
+  participant DB as Postgres
+  C->>Ctl: POST /accounts/[accountId]/cellar/wines, with Idempotency-Key
+  Ctl->>Ctl: Fields builds the facts and the item, collecting refusals
+  Ctl->>D: send(AddWine.Command)
+  D->>D: cellar:wines:add, Cellar on, claim under the account
+  D->>UC: execute(command)
+  UC->>St: add(account, facts, item)
+  St->>DB: open the transaction, in that account
+  St->>St: WineOffers.check(offers)
+  St->>Cat: create(account, item)
+  Cat->>DB: the item, its offers and texts
+  Cat-->>St: CatalogueItem, with its id
+  St->>St: Wine.add(item id, account, facts, now), a draft
+  St->>Repo: insert(wine)
+  St->>P: publish(WineAdded), stored in the same transaction
+  St->>DB: commit
+  St-->>UC: WineRecord
+  UC->>UC: WineView.from(record, sheetUrl), with missing
+  UC-->>D: the view
+  D->>DB: store the result, marked done
+  Ctl-->>C: 201
+```

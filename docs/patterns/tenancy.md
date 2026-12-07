@@ -10,7 +10,7 @@ holds every query to it.
 - Foreign keys between them include `account_id`, so a row can never point to another account's row.
 - Indexes start with `account_id`.
 - Unique constraints include `account_id`, unless something is deliberately unique across lume, such
-  as a Cellar seller's public address, or a command's id, the client's key (see
+  as an account's public address, or a command's id, the client's key (see
   `modules/platform/command/command-log.md`).
 - A product's data stays while the account is open, even when the product is turned off, and comes
   back when it's turned on again. It's deleted with the account.
@@ -91,6 +91,9 @@ holds every query to it.
   `account.account` has a `FOR SELECT` policy reading `app.admin` first, and insert, update and delete
   policies held to `id = (select platform.current_account())`. `account.account_product` writes its
   own `in_account`, as above.
+- `membership` and `public_address` are read across accounts. `public_address` is how a public
+  page finds its account, read only through `account`'s `byAddress`; its migration gives it
+  `across_accounts` as `identity`'s gives `membership`.
 - `membership` is read across accounts: it's `identity`'s access-control data, read across accounts
   by nature and only by `identity`, whose queries filter it themselves. Beside `in_account`,
   `identity`'s own migration gives it `across_accounts`, `for select using (true)`. Reads see every

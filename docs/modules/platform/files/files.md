@@ -50,6 +50,8 @@ classDiagram
     JPEG
     WEBP
     PDF
+    XLSX
+    CSV
     +String mediaType
     +String extension
     +SIGNATURE_LENGTH$ 16
@@ -77,9 +79,21 @@ classDiagram
   }
   FileRules ..> FileType
   FileRules ..> StoredFile
+  class FileIntake {
+    +prepareUpload(account, rules, contentType, size) Upload
+    +accept(account, module, pendingKey, rules, notUploaded) FileKey
+    +unused(account, module, current) List~FileKey~
+    +delete(keys)
+    +publicUrl(key) URI
+  }
+  FileIntake --> FileStore
+  FileIntake ..> FileRules
+  FileIntake ..> FileKeys
 ```
 
-- `FileType` recognises a file by its first bytes, never by its name or declared type. `ofMediaType`
+- `FileType` recognises a file by its first bytes, never by its name or declared type. An XLSX is a
+  ZIP's signature; a CSV has none, so a file that is no other type and whose first bytes are text is
+  taken as a CSV. `ofMediaType`
   finds the type an app declares, ignoring case and spaces, for checking it before an upload.
 - Each module declares the `FileRules` of its kinds of file, with the codes it refuses with.
   `checkDeclared` checks what an app declares before it uploads; `check` checks the stored file, its
@@ -125,3 +139,16 @@ classDiagram
   `GET`, an `IOException` while its first bytes are read. That read is outside the SDK's call
   timeout, bounded only by the socket's 30 seconds, but it's 16 bytes. Any other failure, such
   as a 403 for wrong credentials, is thrown as it is, and answered as a 500.
+- **`FileIntake`** is how a module takes in a kind of file, so modules don't each copy the logo's
+  code. It does what `account`'s `LogoFiles` describes, for any module and rules:
+  - `prepareUpload` checks what the app declares against the rules and signs a fresh pending key for
+    10 minutes;
+  - `accept` checks the pending key belongs to the account, the file's type and size against the
+    rules, and copies it under `accounts/<id>/<module>/`, refusing with the module's own
+    not-uploaded code;
+  - `unused` lists the module's prefix and answers every key not in `current` written a day or more
+    ago, and `delete` deletes them, for the module's daily sweep.
+
+  A module may accept a file under another's prefix with that module's rules: `cellar` accepts a
+  wine's photo under `catalogue`'s, with `CatalogueApi.photoRules`. `account`'s logo can move onto it
+  later.

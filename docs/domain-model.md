@@ -9,6 +9,11 @@ erDiagram
   PERSON ||--o{ MEMBERSHIP : holds
   PERSON ||--o{ MAGIC_LINK : "signs in with"
   PERSON ||--o{ SESSION : has
+  ACCOUNT ||--o{ ITEM : sells
+  ITEM ||--o{ OFFER : "sold as"
+  ITEM ||--o| WINE : "is, in cellar"
+  ACCOUNT ||--o{ IMPORT : runs
+  IMPORT ||--o{ WINE : drafted
 ```
 
 | Entity | Module | Columns |
@@ -19,8 +24,15 @@ erDiagram
 | Membership | `identity` | [identity: persistence](modules/identity/persistence.md) |
 | MagicLink | `identity` | [identity: persistence](modules/identity/persistence.md) |
 | Session | `identity` | [identity: persistence](modules/identity/persistence.md) |
+| Item | `catalogue` | [catalogue: persistence](modules/catalogue/persistence.md) |
+| Offer | `catalogue` | [catalogue: persistence](modules/catalogue/persistence.md) |
+| Wine | `cellar` | [cellar: persistence](modules/cellar/persistence.md) |
+| Import | `cellar` | [cellar: persistence](modules/cellar/persistence.md) |
 
 - A membership links a person to an account in another module: it holds the account's id, with no
   foreign key.
 - An account may have no members: it is opened before its owner is invited.
 - An account's logo is a file's key, not an entity.
+- A wine's id is its item's id: `cellar` points at `catalogue`'s item with no foreign key.
+- An account's public address is a column of its own table, `account.public_address`, readable across
+  accounts.

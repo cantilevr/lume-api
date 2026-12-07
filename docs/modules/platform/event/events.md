@@ -16,6 +16,7 @@ classDiagram
   }
   class AccountEvent {
     <<abstract>>
+    +Subject subject
   }
   Event <|-- AccountEvent
   class EventPublisher {
@@ -120,3 +121,6 @@ classDiagram
   after 5 minutes is delivered again. Its command's claim, then over a minute old, is taken over
   and runs again; a plain `Event`'s command has no claim. Outside calls must time out well under 5
   minutes.
+- An `AccountEvent` names the resource it changed with `subject`, a `Subject(kind, id)`, and
+  `EventPublisher.publish` also hands it to the account's open streams after the commit, outside the
+  registry (see `live/streams.md`).

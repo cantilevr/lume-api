@@ -9,6 +9,8 @@ Every module of the API, and how they connect. Each module's own docs are in its
 | [account](account/README.md) | A customer: its details and its products |
 | [identity](identity/README.md) | People, memberships, sign-in and permissions |
 | [notification](notification/README.md) | The messages the API sends people |
+| [catalogue](catalogue/README.md) | What an account sells: items and their offers |
+| [cellar](cellar/README.md) | The Cellar product: a seller's wines, the shared link and import |
 
 ## How they connect
 
@@ -19,6 +21,8 @@ flowchart BT
   identity["identity"]
   account["account"]
   notification["notification"]
+  catalogue["catalogue"]
+  cellar["cellar"]
   platform --> shared
   identity --> platform
   account --> platform
@@ -30,6 +34,9 @@ flowchart BT
   identity -. "implements PermissionGate" .-> platform
   account -. "implements ProductGate, AccountDirectory" .-> platform
   account -- "PermissionGate: granted" --> platform
+  catalogue --> platform
+  cellar -- "CatalogueApi: create, change, changePhoto, removePhoto, remove, get, getAll, photoRules" --> catalogue
+  cellar -- "AccountApi: byAddress, get" --> account
 ```
 
 A solid arrow is a call through the module's `Api`, or a use of `platform`. A dotted arrow from a

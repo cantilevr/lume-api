@@ -1,0 +1,57 @@
+# List the wines
+
+## What it does
+
+The seller reads their wines, drafts and published, a page at a time, sorted by producer, region,
+vintage and id, case and accents ignored. Each comes whole, with its offers and what it's `missing`.
+
+## Who
+
+`cellar:wines:list`, held by `OWNER`.
+
+## The endpoint
+
+`GET /accounts/{accountId}/cellar/wines`
+
+| Parameter | Rule |
+|---|---|
+| `after`, `limit`, `count` | As `patterns/paging.md` says |
+| `status` | `DRAFT` or `PUBLISHED`; both when left out |
+| `producer`, `region`, `grape` | An exact value, case and accents ignored |
+
+It answers `WineResponsePage`. No `?sort=`: the list has one order.
+
+## The query
+
+`ListWines.Query : Query<Page<WineView>>, ForAccount`, with the account, the `PageRequest` and the
+filters. It calls `WineReader.page`, which reads the page in `cellar` and the items in one
+`CatalogueApi.getAll`, then builds each `WineView` with its sheet's URL.
+
+## Refusals
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `request.malformed`, field `status`: `request.field.malformed` | Not `DRAFT` or `PUBLISHED` |
+| 422 | `request.invalid`, field `after` or `limit` | As `patterns/paging.md` says |
+
+## The flow
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant C as Console
+  participant D as Dispatcher
+  participant UC as ListWines
+  participant Rd as WineReader
+  participant Repo as WineRepository
+  participant Cat as CatalogueApi
+  C->>D: GET .../cellar/wines?status=DRAFT, through WineController
+  D->>D: cellar:wines:list, Cellar on, never claimed
+  D->>UC: execute(query)
+  UC->>Rd: page(account, request, filters)
+  Rd->>Repo: page(request, filters), with the grapes
+  Rd->>Cat: getAll(account, the page's ids), in the same read-only transaction
+  Rd-->>UC: Page of WineRecord
+  UC->>UC: WineView.from(record, sheetUrl), each
+  UC-->>C: 200, the page
+```

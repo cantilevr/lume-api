@@ -62,3 +62,6 @@ classDiagram
 | Retry events | `platform` | Every minute, `lume.events.retry-cron` | Failed deliveries that are due, returning how many (see `event/events.md`). Locked at least 30 seconds |
 | Delete delivered events | `platform` | Daily | Deliveries completed over 90 days ago, returning how many |
 | Sweep unused logos | `account` | Daily | Logo files that aren't their account's logo and were written a day or more ago, account by account |
+| Sweep unused photos | `catalogue` | Daily | Photo files no item points to, written a day or more ago, account by account |
+| Sweep unused Cellar files | `cellar` | Daily | Sheets no wine points to and finished imports' files, written a day or more ago, account by account |
+| Delete finished imports | `cellar` | Daily | Imports finished over 30 days ago, account by account, returning how many |

@@ -14,8 +14,8 @@ from).
 | `lume.email.from` | The sender | `lume <no-reply@lumeserve.com>` |
 | `lume.email.resend-api-key` | Resend's API key | SOPS |
 | `spring.mail.host`, `spring.mail.port` | The SMTP server, when the sender is `smtp` | Not set |
-| `lume.web.sign-in-url` | Console's sign-in page | `https://app.lumeserve.com/sign-in` |
-| `lume.web.allowed-origin` | The one origin CORS lets send the session cookie | `https://app.lumeserve.com` |
+| `lume.web.sign-in-url` | Console's sign-in page | `https://console.lumeserve.com/sign-in` |
+| `lume.web.allowed-origin` | The one origin CORS lets send the session cookie | `https://console.lumeserve.com` |
 | `lume.web.cookie-domain` | The session cookie's domain; unset, the cookie is host-only | `.lumeserve.com` |
 | `lume.files.bucket` | The public files bucket | `lume-files` |
 | `lume.files.endpoint` | R2's S3 address, `https://<account id>.eu.r2.cloudflarestorage.com`, the bucket being in the EU jurisdiction | Terraform's output |

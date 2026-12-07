@@ -10,6 +10,7 @@ classDiagram
     +FileKey? logo
     +PhoneNumber? whatsapp
     +Set~Module~ products
+    +PublicAddress? address
     +Instant openedAt
     +Long version
     +open(id, name, now)$ Account
@@ -18,6 +19,7 @@ classDiagram
     +removeLogo() Boolean
     +turnOn(product) Boolean
     +turnOff(product) Boolean
+    +claimAddress(address) Boolean
     +turnedOn Set~Module~
     +turnedOff Set~Module~
   }
@@ -31,8 +33,14 @@ classDiagram
     +String international
     +of(raw)$ PhoneNumber
   }
+  class PublicAddress {
+    <<value class>>
+    +String value
+    +of(raw)$ PublicAddress
+  }
   Account --> AccountName
   Account --> PhoneNumber
+  Account --> PublicAddress
 ```
 
 Each change answers whether anything changed, so the service saves only when it did.
@@ -54,3 +62,11 @@ Each change answers whether anything changed, so the service saves only when it 
 - `turnedOn` and `turnedOff` are the products turned on and off since the account was loaded, which
   the repository writes. A product turned off and on again is in neither.
 - `Products.keys` is every product's key, in `Module`'s order.
+- **`PublicAddress`** is the account's address on its public links, such as Cellar's
+  `cellar.lumeserve.com/<address>`, and later Menu's. One per account, used by every product.
+  `PublicAddress.of` trims and lowercases, then accepts 3 to 40 characters of lowercase letters,
+  digits and hyphens, not starting or ending with a hyphen, refused with `account.address.invalid`.
+  lume's own words (`www`, `api`, `admin`, `console`, `cellar`...) are refused with
+  `account.address.reserved`.
+- `claimAddress(address)` sets the address, answering whether it changed. Claiming a new one ends the
+  old one. Being unique across lume is the database's to check, refused as `account.address.taken`.

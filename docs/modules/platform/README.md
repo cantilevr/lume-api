@@ -16,7 +16,8 @@ implements. Drawn as Foundation builds it.
 | `web` | [Paging](web/paging.md) | `PageRequest`, `Cursor`, `Page`, `PageResponse`, `PageSchemas` |
 | `web` | [Changes](web/changes.md) | `Change`, for partial updates |
 | `persistence` | [Persistence](persistence/persistence.md) | The command log, event registry and job lock tables |
-| `files` | [Files](files/files.md) | `FileStore`, `FileKey`, file types, rules and keys |
+| `files` | [Files](files/files.md) | `FileStore`, `FileKey`, file types, rules and keys, `FileIntake` |
+| `live` | [Streams](live/streams.md) | `Streams`, and how account events reach them |
 | `jobs` | [Jobs and the clock](jobs/jobs.md) | Jobs, `AccountDirectory`, the clock, and Foundation's jobs |
 | `observability` | [Logging](observability/logging.md) | The log context, the request line, masking, outside calls |
 | `observability` | [Tracing](observability/tracing.md) | The trace id header, observations, and traces through events |

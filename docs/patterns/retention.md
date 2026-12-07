@@ -28,6 +28,7 @@ written with that module. The API's own data:
 | Undelivered events | Until delivered |
 | Magic links | A day after dying: being used, cancelled or expired, or going a day without being issued |
 | Sessions | 30 days after ending |
+| Cellar's imports | 30 days after finishing. The seller's files a day after the import finishes, by `cellar`'s daily sweep |
 
 ## Closing an account
 

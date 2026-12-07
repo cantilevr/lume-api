@@ -1,0 +1,98 @@
+# cellar: persistence
+
+The tables, their policies, and the repositories that read and write them.
+
+## Tables
+
+```mermaid
+erDiagram
+  WINE ||--o{ WINE_GRAPE : "made from"
+  WINE {
+    uuid account_id PK
+    uuid id PK "the item's id, no foreign key"
+    text producer "or none"
+    text region "or none"
+    smallint vintage "or none"
+    smallint alcohol "tenths, 0 to 250, or none"
+    text sheet_key "the file's key in R2, or none"
+    text status "DRAFT or PUBLISHED"
+    timestamptz created_at
+    bigint version
+  }
+  WINE_GRAPE {
+    uuid account_id PK
+    uuid wine_id PK, FK
+    smallint position PK "the seller's order"
+    text grape "1 to 120 characters"
+  }
+  IMPORT {
+    uuid account_id PK
+    uuid id PK
+    text_array file_keys "1 to 10"
+    text status "RUNNING, DONE or FAILED"
+    uuid_array wine_ids "the drafts it made"
+    text failure "UNREADABLE or NO_WINES, or none"
+    timestamptz started_at
+    timestamptz finished_at "or none"
+    bigint version
+  }
+```
+
+| Table | Notes |
+|---|---|
+| `cellar.wine` | The standard policy and history trigger. Check constraints for the alcohol's range, the vintage from 1800, and the status. An index on `(account_id, producer collate cellar.pt_primary, region collate cellar.pt_primary, vintage, id)` serves the list's order |
+| `cellar.wine_grape` | `(account_id, wine_id)` references the wine `on delete cascade`; `(account_id, wine_id, grape collate cellar.pt_primary)` is unique, so one wine can't hold a grape twice written two ways |
+| `cellar.import` | The standard policy and history trigger. A check constraint keeps `finished_at` set exactly when the status isn't `RUNNING` |
+
+- `wine.id` is the `catalogue` item's id. There's no foreign key, since it's another schema.
+- **`cellar.pt_primary`** is a nondeterministic ICU collation, `pt-u-ks-level1`, created by `cellar`'s
+  migration, as `account.pt_primary` is: text compares as Portuguese does, case and accents ignored.
+  The list's order, the suggestions' prefix (`like 'tin%' collate cellar.pt_primary`, which Postgres
+  allows from 18) and the grapes' uniqueness use it. After an ICU upgrade, the indexes using it are
+  rebuilt and the collation marked current, as for `account.pt_primary`.
+- **The wine list's order** is producer, region, vintage and id, all `cellar`'s own columns, since a
+  wine's name is `catalogue`'s and `cellar` can't join another module's tables. The public list is the
+  same, over published wines.
+- Suggestions and the public filters are `select distinct` over the account's wines and their grapes,
+  the public filters over published wines only. An account has hundreds of wines at most, so they
+  need no index of their own.
+
+## The repositories
+
+```mermaid
+classDiagram
+  class WineRepository {
+    <<interface>>
+    +find(id) Wine?
+    +page(request, status) Page~Wine~
+    +insert(wine)
+    +update(wine) Boolean
+    +delete(id)
+    +suggest(field, prefix) List~String~
+    +filters() WineFilters
+    +sheetKeys() Set~FileKey~
+  }
+  class ImportRepository {
+    <<interface>>
+    +find(id) Import?
+    +insert(import)
+    +update(import) Boolean
+    +runningFileKeys() Set~FileKey~
+    +deleteFinishedBefore(cutoff) Int
+  }
+  class JooqWineRepository
+  class JooqImportRepository
+  JooqWineRepository ..|> WineRepository
+  JooqImportRepository ..|> ImportRepository
+```
+
+- `find` and `page` read each wine with its grapes, in `position` order. `page` takes the status to
+  keep only published wines for the public list.
+- `update(wine)` matches the version and raises it, answering false, writing nothing, when it moved
+  on. It always writes the wine's row, even when only its item changed, since the wine's version
+  guards its item. It rewrites the wine's grapes only when they changed.
+- `sheetKeys` and `runningFileKeys` together are the files under `cellar`'s prefix in use, for the
+  daily sweep: a finished import's files are swept the next day, since the seller's files aren't kept
+  once they're read.
+- `deleteFinishedBefore(cutoff)` deletes the imports that finished before the cutoff, for the daily
+  cleanup. Its rows keep the keys of files already swept, which point at nothing.

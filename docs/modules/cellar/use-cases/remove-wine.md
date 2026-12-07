@@ -1,0 +1,68 @@
+# Remove a wine
+
+## What it does
+
+The seller removes a wine, draft or published, with its item, offers and texts. Its photo and sheet
+are left for the daily sweeps.
+
+## Who
+
+`cellar:wines:remove`, held by `OWNER`.
+
+## The endpoint
+
+`DELETE /accounts/{accountId}/cellar/wines/{wineId}?version=7`, with `Idempotency-Key`. It answers 204.
+
+## The command
+
+`RemoveWine.Command : Command<Unit>, ForAccount`.
+
+```mermaid
+classDiagram
+  class RemoveWine {
+    <<CommandUseCase>>
+    +permission WINES_REMOVE
+    +execute(Command) Unit
+  }
+  class RemoveWine_Command {
+    +AccountId account
+    +ItemId wine
+    +Long version
+  }
+  RemoveWine ..> RemoveWine_Command
+  RemoveWine --> WineStore
+```
+
+## Refusals
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `request.malformed`, field `version`: `request.field.malformed` | No `?version=` |
+| 409 | `conflict.stale` | The wine changed since that version |
+| 404 | `cellar.wine.not_found` | No wine with that id in the account |
+
+## The flow
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant C as Console
+  participant D as Dispatcher
+  participant UC as RemoveWine
+  participant St as WineStore
+  participant Repo as WineRepository
+  participant Cat as CatalogueApi
+  participant P as EventPublisher
+  participant DB as Postgres
+  C->>D: DELETE .../cellar/wines/[wineId]?version=7, through WineController
+  D->>D: cellar:wines:remove, Cellar on, claim under the account
+  D->>UC: execute(command)
+  UC->>St: remove(account, wine, version)
+  St->>Repo: find(wine), compare versions
+  St->>Repo: delete(wine), where the version matches, its grapes by the cascade
+  St->>Cat: remove(account, wine)
+  Cat->>DB: the item, its offers and texts
+  St->>P: publish(WineRemoved), stored in the same transaction
+  St->>DB: commit
+  D-->>C: 204
+```
