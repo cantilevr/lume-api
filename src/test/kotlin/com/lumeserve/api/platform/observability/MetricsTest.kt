@@ -18,6 +18,7 @@ import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.PersonId
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
@@ -65,6 +66,19 @@ class MetricsTest(
         metrics shouldContain "process_cpu_usage"
         metrics shouldContain "hikaricp_connections_active"
         metrics shouldContain "logback_events_total"
+    }
+
+    @Test
+    fun `each daily job shows a day as its interval`() {
+        // when
+        val intervals =
+            scrape()
+                .lines()
+                .filter { it.startsWith("lume_job_interval_seconds{") }
+
+        // then
+        intervals shouldContainAll
+            DAILY_JOBS.map { """lume_job_interval_seconds{job="$it"} 86400.0""" }
     }
 
     @Test
@@ -132,4 +146,15 @@ class MetricsTest(
     ): R = CurrentCall(by, null, clock.instant()).around { dispatcher.ask(query) }
 
     private fun aPerson() = PersonActor(PersonId(UUID.randomUUID()), SessionId(UUID.randomUUID()))
+
+    private companion object {
+        val DAILY_JOBS =
+            listOf(
+                "sweep-dead-links",
+                "sweep-ended-sessions",
+                "sweep-unused-logos",
+                "delete-old-commands",
+                "delete-delivered-events",
+            )
+    }
 }

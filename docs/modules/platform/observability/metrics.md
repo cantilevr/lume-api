@@ -22,7 +22,7 @@ classDiagram
     +useCaseWithoutErrorTag() MeterFilter
   }
   EventMetrics ..> MeterRegistry : registers lume.event.stuck
-  Jobs ..> MeterRegistry : lume.job.run, lume.job.last_success
+  Jobs ..> MeterRegistry : lume.job.run, lume.job.last_success, lume.job.interval
   Listening ..> MeterRegistry : lume.event.delivery
   OutsideCalls ..> MeterRegistry : lume.outside.call
   UseCaseObservations ..> ObservationRegistry : lume.use_case
@@ -55,3 +55,10 @@ classDiagram
 - `lume.job.run` is tagged `done` when the body returns and `failed` when it throws; the failure is
   rethrown. Only the pod holding the lock runs the body, so only its gauge moves: an alert reads the
   latest across pods.
+- `Jobs` registers `lume.job.interval` at startup for every job with a schedule, in seconds, from
+  `JobInterval`: for a cron, the longest gap between its runs over the next 8 days, in its `zone` (the
+  JVM's when it has none), so an uneven or weekly schedule shows its longest gap; for `fixedRate` or
+  `fixedDelay`, their duration. A method with several `@Scheduled`, or a lock name on several methods,
+  takes the longest gap between all their runs. Settings (`${...}`) are read first, as `retry-events`'
+  `lume.events.retry-cron` is. A job that is off (`"-"`), or a lock with no schedule, has no interval,
+  so no alert reads it as stopped.
