@@ -14,17 +14,17 @@ classDiagram
     +failsTimes(n)
     +read(files) List~WineDraft~
   }
-  WineBuilder ..> CatalogueApi : create, in the same fixture command
+  WineBuilder ..> ListingApi : create, in the same fixture command
   WineBuilder ..> WineRepository : insert
   WineBuilder ..> ImportRepository : insert
   FakeWineAgent ..|> WineAgent
 ```
 
-- `aWine()` creates its item through `CatalogueApi`, in the same fixture command, as `WineStore`
+- `aWine()` creates its listing through `ListingApi`, in the same fixture command, as `WineStore`
   does, then the wine. Every argument has a default: `facts` none at all (no producer, region, grapes,
   vintage or alcohol), `name` and `notes` none, `offers` none, `status` `DRAFT`, and `sheet` none.
-  `cellar`'s fixtures use `catalogue`'s `Api`, never its fixtures.
-- `aPublishedWine()` is complete: a producer, a region, one grape, 13.5%, a name and a 750 ml offer,
+  `cellar`'s fixtures use `listing`'s `Api`, never its fixtures.
+- `aPublishedWine()` has every fact: a producer, a region, one grape, 13.5%, a name and a 750 ml offer,
   published. The public endpoints' tests start from it.
 - `anImport()` defaults to `RUNNING`, with one file and no wines.
 - `FakeWineAgent` replaces the model in every test: it answers one complete draft by default;

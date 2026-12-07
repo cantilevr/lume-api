@@ -33,7 +33,7 @@ classDiagram
   like anyone's, so System needs each one's permission. It also times the run and keeps its last
   success and its interval (see `observability/metrics.md`).
 - Each run is a trace of its own and writes one line, with `actor` and `job` in its context (see
-  `observability/logging.md`). A job may return the items it handled, as `Int?`, which the line
+  `observability/logging.md`). A job may return the listings it handled, as `Int?`, which the line
   shows as `count`; ShedLock can't lock a method returning a primitive, since a skipped run returns
   `null`. A failed run's line is its ERROR, and the failure is rethrown. `JobsConfig` gives the
   scheduler `LoggedFailures` as its error handler, which skips a failure `Jobs` has written and logs
@@ -64,6 +64,6 @@ classDiagram
 | Retry events | `platform` | Every minute, `lume.events.retry-cron` | Failed deliveries that are due, returning how many (see `event/events.md`). Locked at least 30 seconds |
 | Delete delivered events | `platform` | Daily | Deliveries completed over 90 days ago, returning how many |
 | Sweep unused logos | `account` | Daily | Logo files that aren't their account's logo and were written a day or more ago, account by account |
-| Sweep unused photos | `catalogue` | Daily | Photo files no item points to, written a day or more ago, account by account |
+| Sweep unused photos | `listing` | Daily | Photo files no listing points to, written a day or more ago, account by account |
 | Sweep unused Cellar files | `cellar` | Daily | Sheets no wine points to and finished imports' files, written a day or more ago, account by account |
 | Delete finished imports | `cellar` | Daily | Imports finished over 30 days ago, account by account, returning how many |

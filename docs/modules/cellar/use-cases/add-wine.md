@@ -3,8 +3,8 @@
 ## What it does
 
 The seller adds a wine, as a draft. It may be incomplete: anything left empty is listed in `missing`
-until it's filled in. Its item is created in `catalogue`, in the same transaction, and the wine takes
-the item's id.
+until it's filled in. Its listing is created in `listing`, in the same transaction, and the wine takes
+the listing's id.
 
 ## Who
 
@@ -40,7 +40,7 @@ classDiagram
   class AddWine_Command {
     +AccountId account
     +WineFacts facts
-    +ItemInput item
+    +ListingInput listing
   }
   AddWine ..> AddWine_Command
   AddWine --> WineStore
@@ -59,14 +59,14 @@ classDiagram
 | 422 | `request.invalid`, field `grapes[i]`: `cellar.grape.required`, `cellar.grape.too_long` | Blank, or over 120 characters |
 | 422 | `request.invalid`, field `grapes`: `cellar.grapes.duplicate` | The same grape twice |
 | 422 | `request.invalid`, field `grapes`: `cellar.grapes.too_many`, with `max` 10 | Over 10 |
-| 422 | `request.invalid`, field `offers`: `catalogue.offers.too_many`, with `max` 20 | Over 20 |
-| 422 | `request.invalid`, field `offers[i].label.<language>`: `catalogue.label.too_long` | Over 80 characters |
-| 422 | `request.invalid`, field `offers[i].id`: `catalogue.offer.not_found` | An offer sent with an id: a new wine has none |
+| 422 | `request.invalid`, field `offers`: `listing.offers.too_many`, with `max` 20 | Over 20 |
+| 422 | `request.invalid`, field `offers[i].label.<language>`: `listing.label.too_long` | Over 80 characters |
+| 422 | `request.invalid`, field `offers[i].id`: `listing.offer.not_found` | An offer sent with an id: a new wine has none |
 | 422 | `request.invalid`, field `vintage`: `cellar.vintage.invalid` | Before 1800, or after this year |
 | 422 | `request.invalid`, field `alcohol`: `cellar.alcohol.invalid` | Under 0 or over 250 |
-| 422 | `request.invalid`, field `name.<language>`, `notes.<language>`: `catalogue.name.too_long`, `catalogue.description.too_long` | Too long. `catalogue` names the description's field `description`; the use case puts it on `notes` |
-| 422 | `request.invalid`, field `offers[i].<field>`: `catalogue.quantity.invalid`, `catalogue.offer.units_invalid`, `catalogue.offer.price_invalid` | Volume, units or price out of range |
-| 422 | `request.invalid`, field `offers`: `catalogue.offer.duplicate` | Two offers alike |
+| 422 | `request.invalid`, field `name.<language>`, `notes.<language>`: `listing.name.too_long`, `listing.description.too_long` | Too long. `listing` names the description's field `description`; the use case puts it on `notes` |
+| 422 | `request.invalid`, field `offers[i].<field>`: `listing.quantity.invalid`, `listing.offer.units_invalid`, `listing.offer.price_invalid` | Volume, units or price out of range |
+| 422 | `request.invalid`, field `offers`: `listing.offer.duplicate` | Two offers alike |
 
 ## The flow
 
@@ -78,22 +78,22 @@ sequenceDiagram
   participant D as Dispatcher
   participant UC as AddWine
   participant St as WineStore
-  participant Cat as CatalogueApi
+  participant Cat as ListingApi
   participant Repo as WineRepository
   participant P as EventPublisher
   participant DB as Postgres
   C->>Ctl: POST /accounts/[accountId]/cellar/wines, with Idempotency-Key
-  Ctl->>Ctl: Fields builds the facts and the item, collecting refusals
+  Ctl->>Ctl: Fields builds the facts and the listing, collecting refusals
   Ctl->>D: send(AddWine.Command)
   D->>D: cellar:wines:add, Cellar on, claim under the account
   D->>UC: execute(command)
-  UC->>St: add(account, facts, item)
+  UC->>St: add(account, facts, listing)
   St->>DB: open the transaction, in that account
   St->>St: WineOffers.check(offers)
-  St->>Cat: create(account, item)
-  Cat->>DB: the item, its offers and texts
-  Cat-->>St: CatalogueItem, with its id
-  St->>St: Wine.add(item id, account, facts, now), a draft
+  St->>Cat: create(account, listing)
+  Cat->>DB: the listing, its offers and texts
+  Cat-->>St: ListingDetails, with its id
+  St->>St: Wine.add(listing id, account, facts, now), a draft
   St->>Repo: insert(wine)
   St->>P: publish(WineAdded), stored in the same transaction
   St->>DB: commit

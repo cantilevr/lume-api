@@ -26,8 +26,8 @@ empty values last.
 
 `ListWines.Query : Query<Page<WineView>>, ForAccount`, with the account, the `PageRequest` and a
 `WineQuery`, the filters. With `?count=`, the total is `WineRepository.count(query)`. It calls
-`WineReader.page`, which reads the page in `cellar` and the items in one
-`CatalogueApi.getAll`, then builds each `WineView` with its sheet's URL.
+`WineReader.page`, which reads the page in `cellar` and the listings in one
+`ListingApi.getAll`, then builds each `WineView` with its sheet's URL.
 
 ## Refusals
 
@@ -46,7 +46,7 @@ sequenceDiagram
   participant UC as ListWines
   participant Rd as WineReader
   participant Repo as WineRepository
-  participant Cat as CatalogueApi
+  participant Cat as ListingApi
   C->>D: GET .../cellar/wines?status=DRAFT, through WineController
   D->>D: cellar:wines:list, Cellar on, never claimed
   D->>UC: execute(query)

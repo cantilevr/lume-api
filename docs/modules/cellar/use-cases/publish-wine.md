@@ -3,7 +3,8 @@
 ## What it does
 
 The seller publishes a draft, so it shows on the shared link. Only a complete wine is published:
-a producer, a region, at least one grape, the alcohol, a name and at least one offer. Publishing a
+a producer, the alcohol, a name and at least one offer. The region, grapes and vintage may stay
+empty. Publishing a
 published wine changes nothing.
 
 ## Who
@@ -28,7 +29,7 @@ classDiagram
   }
   class PublishWine_Command {
     +AccountId account
-    +ItemId wine
+    +ListingId wine
     +Long version
   }
   PublishWine ..> PublishWine_Command
@@ -53,7 +54,7 @@ sequenceDiagram
   participant D as Dispatcher
   participant UC as PublishWine
   participant St as WineStore
-  participant Cat as CatalogueApi
+  participant Cat as ListingApi
   participant Repo as WineRepository
   participant P as EventPublisher
   C->>D: PUT .../wines/[wineId]/published, through WineController
@@ -62,7 +63,7 @@ sequenceDiagram
   UC->>St: publish(account, wine, version)
   St->>Repo: lock(wine), compare versions
   St->>Cat: get(account, wine)
-  St->>St: wine.publish(WineItem from the item)
+  St->>St: wine.publish(WineListing from the listing)
   alt incomplete
     St-->>D: cellar.wine.incomplete, with missing
   end

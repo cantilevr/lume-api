@@ -1,4 +1,4 @@
-# catalogue: jobs
+# listing: jobs
 
 ```mermaid
 classDiagram
@@ -16,4 +16,4 @@ classDiagram
 
 - It works like `account`'s logo sweep: each command is claimed under its account with a fresh
   command id, and a command that fails fails the run; the accounts after it wait for the next day.
-- `catalogue` is a base module, so it sweeps every open account, Cellar on or off.
+- `listing` is a base module, so it sweeps every open account, Cellar on or off.

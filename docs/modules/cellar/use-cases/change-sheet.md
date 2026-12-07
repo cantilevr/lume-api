@@ -4,7 +4,7 @@
 
 The seller sets a wine's technical sheet to a PDF they uploaded. As changing the photo (see
 `change-photo.md`), but the file is accepted under `cellar`'s prefix with the sheet's rules, and set
-on the wine itself, not its item. The old sheet is left for `cellar`'s daily sweep.
+on the wine itself, not its listing. The old sheet is left for `cellar`'s daily sweep.
 
 ## Who
 

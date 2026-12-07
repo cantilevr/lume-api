@@ -85,7 +85,7 @@ sequenceDiagram
   end
 ```
 
-- `addDrafts` saves each draft as a `DRAFT` wine, with its item, and publishes a `WineAdded` for each,
+- `addDrafts` saves each draft as a `DRAFT` wine, with its listing, and publishes a `WineAdded` for each,
   after making it savable as `application.md` says: values that don't pass are left empty, offers
   without a volume or price left out, duplicates and anything over the limits dropped, only the first
   200 drafts kept.

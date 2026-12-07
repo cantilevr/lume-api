@@ -16,7 +16,7 @@ The seller reads one wine, draft or published, with everything the form shows an
 ## The query
 
 `GetWine.Query : Query<WineView>, ForAccount`, with the account and the wine. It calls
-`WineReader.get`, which reads the wine and `CatalogueApi.get` in one read-only transaction.
+`WineReader.get`, which reads the wine and `ListingApi.get` in one read-only transaction.
 
 ## Refusals
 
@@ -33,7 +33,7 @@ sequenceDiagram
   participant D as Dispatcher
   participant UC as GetWine
   participant Rd as WineReader
-  participant Cat as CatalogueApi
+  participant Cat as ListingApi
   C->>D: GET .../cellar/wines/[wineId], through WineController
   D->>D: cellar:wines:view, Cellar on, never claimed
   D->>UC: execute(query)

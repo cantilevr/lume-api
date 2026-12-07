@@ -3,7 +3,7 @@
 ## What it does
 
 The seller asks to upload a wine's photo. The API checks the declared type and size against
-`catalogue`'s photo rules, and answers with a presigned URL under a pending key of the account's. It
+`listing`'s photo rules, and answers with a presigned URL under a pending key of the account's. It
 writes nothing, and doesn't read the wine: changing the photo does.
 
 ## Who
@@ -24,14 +24,14 @@ It answers 200 with `url`, `key` and `expiresAt`, 10 minutes ahead, as preparing
 ## The query
 
 `PreparePhotoUpload.Query : Query<Upload>, ForAccount`. It calls
-`FileIntake.prepareUpload(account, CatalogueApi.photoRules, contentType, size)`.
+`FileIntake.prepareUpload(account, ListingApi.photoRules, contentType, size)`.
 
 ## Refusals
 
 | Status | Code | When |
 |---|---|---|
-| 422 | `request.invalid`, field `contentType`: `catalogue.photo.wrong_type` | Not PNG, JPEG or WebP |
-| 422 | `request.invalid`, field `size`: `catalogue.photo.too_large` | Over 5 MB |
+| 422 | `request.invalid`, field `contentType`: `listing.photo.wrong_type` | Not PNG, JPEG or WebP |
+| 422 | `request.invalid`, field `size`: `listing.photo.too_large` | Over 5 MB |
 
 ## The flow
 
@@ -46,7 +46,7 @@ sequenceDiagram
   C->>D: POST .../wines/[wineId]/photo/upload, through WineFileController
   D->>D: cellar:photos:upload, Cellar on, never claimed
   D->>UC: execute(query)
-  UC->>FI: prepareUpload(account, CatalogueApi.photoRules, contentType, size)
+  UC->>FI: prepareUpload(account, ListingApi.photoRules, contentType, size)
   alt wrong type or too large
     UC-->>C: 422, on contentType or size
   end

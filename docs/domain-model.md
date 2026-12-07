@@ -9,9 +9,9 @@ erDiagram
   PERSON ||--o{ MEMBERSHIP : holds
   PERSON ||--o{ MAGIC_LINK : "signs in with"
   PERSON ||--o{ SESSION : has
-  ACCOUNT ||--o{ ITEM : sells
-  ITEM ||--o{ OFFER : "sold as"
-  ITEM ||--o| WINE : "is, in cellar"
+  ACCOUNT ||--o{ LISTING : sells
+  LISTING ||--o{ OFFER : "sold as"
+  LISTING ||--o| WINE : "is, in cellar"
   ACCOUNT ||--o{ IMPORT : runs
   IMPORT ||--o{ WINE : drafted
 ```
@@ -24,8 +24,8 @@ erDiagram
 | Membership | `identity` | [identity: persistence](modules/identity/persistence.md) |
 | MagicLink | `identity` | [identity: persistence](modules/identity/persistence.md) |
 | Session | `identity` | [identity: persistence](modules/identity/persistence.md) |
-| Item | `catalogue` | [catalogue: persistence](modules/catalogue/persistence.md) |
-| Offer | `catalogue` | [catalogue: persistence](modules/catalogue/persistence.md) |
+| Listing | `listing` | [listing: persistence](modules/listing/persistence.md) |
+| Offer | `listing` | [listing: persistence](modules/listing/persistence.md) |
 | Wine | `cellar` | [cellar: persistence](modules/cellar/persistence.md) |
 | Import | `cellar` | [cellar: persistence](modules/cellar/persistence.md) |
 
@@ -33,6 +33,6 @@ erDiagram
   foreign key.
 - An account may have no members: it is opened before its owner is invited.
 - An account's logo is a file's key, not an entity.
-- A wine's id is its item's id: `cellar` points at `catalogue`'s item with no foreign key.
+- A wine's id is its listing's id: `cellar` points at it with no foreign key, since it's another module's table.
 - An account's public address is a column of its own table, `account.public_address`, readable across
   accounts.

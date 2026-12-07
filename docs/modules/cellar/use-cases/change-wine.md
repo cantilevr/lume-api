@@ -30,10 +30,10 @@ classDiagram
   }
   class ChangeWine_Command {
     +AccountId account
-    +ItemId wine
+    +ListingId wine
     +Long version
     +WineFacts facts
-    +ItemInput item
+    +ListingInput listing
   }
   ChangeWine ..> ChangeWine_Command
   ChangeWine --> WineStore
@@ -50,7 +50,7 @@ Every field refusal of adding a wine, but `version`'s, and:
 | Status | Code | When |
 |---|---|---|
 | 400 | `request.malformed`, field `version`: `request.field.malformed` | No version |
-| 422 | `request.invalid`, field `offers[i].id`: `catalogue.offer.not_found` | An offer id the wine doesn't have |
+| 422 | `request.invalid`, field `offers[i].id`: `listing.offer.not_found` | An offer id the wine doesn't have |
 | 422 | `cellar.wine.incomplete`, with `missing` | The wine is published, and the change would leave it incomplete |
 | 409 | `conflict.stale` | The wine changed since that version; a save of the same wine at the same time waits for the first, then gets this |
 | 404 | `cellar.wine.not_found` | No wine with that id in the account |
@@ -64,23 +64,23 @@ sequenceDiagram
   participant D as Dispatcher
   participant UC as ChangeWine
   participant St as WineStore
-  participant Cat as CatalogueApi
+  participant Cat as ListingApi
   participant Repo as WineRepository
   participant P as EventPublisher
   participant DB as Postgres
   C->>D: PUT .../cellar/wines/[wineId], version 4, through WineController
   D->>D: cellar:wines:change, Cellar on, claim under the account
   D->>UC: execute(command)
-  UC->>St: change(account, wine, 4, facts, item)
+  UC->>St: change(account, wine, 4, facts, listing)
   St->>Repo: lock(wine), held until the transaction ends, compare versions
   St->>St: WineOffers.check(offers), wine.changeFacts(facts)
   alt published, and the change leaves it incomplete
     St-->>D: 422 cellar.wine.incomplete, nothing saved
   end
-  St->>Cat: change(account, wine, item)
-  Cat->>DB: the item, its offers and texts, if they changed
-  Cat-->>St: ItemChange
-  opt the facts or the item changed
+  St->>Cat: change(account, wine, listing)
+  Cat->>DB: the listing, its offers and texts, if they changed
+  Cat-->>St: ListingChange
+  opt the facts or the listing changed
     St->>Repo: update(wine), version 4 to 5
     St->>P: publish(WineChanged), stored in the same transaction
   end

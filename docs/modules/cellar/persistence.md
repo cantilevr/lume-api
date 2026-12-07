@@ -9,7 +9,7 @@ erDiagram
   WINE ||--o{ WINE_GRAPE : "made from"
   WINE {
     uuid account_id PK
-    uuid id PK "the item's id, no foreign key"
+    uuid id PK "the listing's id, no foreign key"
     text producer "or none"
     text region "or none"
     smallint vintage "or none"
@@ -45,17 +45,17 @@ erDiagram
 | `cellar.wine_grape` | Its primary key is `(account_id, id)`, `id` defaulting to `uuidv7()`, as every customer table's, which the history trigger needs. `(account_id, wine_id)` references the wine `on delete cascade`; `(account_id, wine_id, position)` is unique; and `(account_id, wine_id, grape collate cellar.pt_primary)` is unique, as the index `wine_grape_grape_key`, whose violation is `cellar.grapes.duplicate` |
 | `cellar.import` | The standard policy and history trigger. A check constraint keeps `finished_at` set exactly when the status isn't `RUNNING` |
 
-- `wine.id` is the `catalogue` item's id. There's no foreign key, since it's another schema.
+- `wine.id` is the `listing` listing's id. There's no foreign key, since it's another schema.
 - **`cellar.pt_primary`** is a nondeterministic ICU collation, `pt-u-ks-level1`, created by `cellar`'s
   migration, as `account.pt_primary` is: text compares as Portuguese does, case and accents ignored.
   The list's order, the suggestions' prefix (`like 'tin%' collate cellar.pt_primary`, which Postgres
   allows from 18) and the grapes' uniqueness use it. After an ICU upgrade, the indexes using it are
   rebuilt and the collation marked current, as for `account.pt_primary`.
 - **The wine list's order** is producer, region, vintage (oldest first) and id, all `cellar`'s own
-  columns, since a wine's name is `catalogue`'s and `cellar` can't join another module's tables. A
+  columns, since a wine's name is `listing`'s and `cellar` can't join another module's tables. A
   draft's empty producer, region or vintage sorts last, and the cursor carries it as `null` (see
-  `platform/web/paging.md`). The public list is the same, over published wines, where only the vintage
-  can be empty.
+  `platform/web/paging.md`). The public list is the same, over published wines, where the region and
+  vintage can be empty.
 - Suggestions and the public filters are `select distinct` over the account's wines and their grapes,
   the public filters over published wines only, each in `cellar.pt_primary`'s order. Values the
   collation holds equal ("Douro", "douro") come once, as the spelling of the most recently created
@@ -99,8 +99,8 @@ classDiagram
   selecting its row `for update`. `page` and `count` take a `WineQuery`, its status and its exact
   producer, region or grape, compared in `cellar.pt_primary`.
 - `update(wine)` matches the version and raises it, answering false, writing nothing, when it moved
-  on. The store calls it whenever the wine or its item changed, since the wine's version guards its
-  item. It rewrites the wine's grapes only when they changed, deleting the old rows and inserting the
+  on. The store calls it whenever the wine or its listing changed, since the wine's version guards its
+  listing. It rewrites the wine's grapes only when they changed, deleting the old rows and inserting the
   new, so the `position` constraint never holds two rows at once. A violation of
   `wine_grape_grape_key` is refused as `cellar.grapes.duplicate`.
 - `delete(id, version)` deletes the wine where its version matches, answering false when it doesn't.

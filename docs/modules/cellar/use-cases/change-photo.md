@@ -3,7 +3,7 @@
 ## What it does
 
 The seller sets a wine's photo to a file they uploaded. The API checks the file itself, copies it
-under `catalogue`'s prefix and sets it on the wine's item. The old photo is left for `catalogue`'s
+under `listing`'s prefix and sets it on the wine's listing. The old photo is left for `listing`'s
 daily sweep.
 
 ## Who
@@ -34,12 +34,12 @@ classDiagram
   }
   class ChangePhoto_Command {
     +AccountId account
-    +ItemId wine
+    +ListingId wine
     +Long version
     +FileKey pendingKey
   }
   ChangePhoto ..> ChangePhoto_Command
-  ChangePhoto --> FileIntake : accept, under catalogue's prefix
+  ChangePhoto --> FileIntake : accept, under listing's prefix
   ChangePhoto --> WineStore
 ```
 
@@ -47,9 +47,9 @@ classDiagram
 
 | Status | Code | When |
 |---|---|---|
-| 422 | `request.invalid`, field `key`: `catalogue.photo.not_uploaded` | Nothing at the key, a key of another shape or account, or a file replaced while it was checked |
-| 422 | `request.invalid`, field `key`: `catalogue.photo.wrong_type` | Not really a PNG, JPEG or WebP |
-| 422 | `request.invalid`, field `key`: `catalogue.photo.too_large` | Over 5 MB |
+| 422 | `request.invalid`, field `key`: `listing.photo.not_uploaded` | Nothing at the key, a key of another shape or account, or a file replaced while it was checked |
+| 422 | `request.invalid`, field `key`: `listing.photo.wrong_type` | Not really a PNG, JPEG or WebP |
+| 422 | `request.invalid`, field `key`: `listing.photo.too_large` | Over 5 MB |
 | 409 | `conflict.stale` | The wine changed since that version |
 | 404 | `cellar.wine.not_found` | No wine with that id in the account |
 | 503 | `server.unavailable` | R2 didn't answer. The claim is released, so a retry runs it again |
@@ -65,18 +65,18 @@ sequenceDiagram
   participant FI as FileIntake
   participant FS as FileStore
   participant St as WineStore
-  participant Cat as CatalogueApi
+  participant Cat as ListingApi
   participant P as EventPublisher
   C->>D: PUT .../wines/[wineId]/photo, through WineFileController
   D->>D: cellar:photos:change, Cellar on, claim under the account
   D->>UC: execute(command)
-  UC->>FI: accept(account, catalogue, pendingKey, photoRules), outside any transaction
-  FI->>FS: describe, check, copy to accounts/[id]/catalogue/[uuid].[ext]
+  UC->>FI: accept(account, listing, pendingKey, photoRules), outside any transaction
+  FI->>FS: describe, check, copy to accounts/[id]/listing/[uuid].[ext]
   FI-->>UC: the final key
   UC->>St: changePhoto(account, wine, version, key)
   St->>St: lock the wine, compare versions
   St->>Cat: changePhoto(account, wine, key)
-  Cat-->>St: ItemChange
+  Cat-->>St: ListingChange
   St->>St: update the wine, raising its version
   St->>P: publish(WineChanged), stored in the same transaction
   St-->>UC: WineRecord

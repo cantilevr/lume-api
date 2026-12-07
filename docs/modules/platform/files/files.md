@@ -171,7 +171,7 @@ classDiagram
   - `publicUrl` is `FileStore.publicUrl`, for a public file.
 
   A module may accept a file under another's prefix with that module's rules: `cellar` accepts a
-  wine's photo under `catalogue`'s, with `CatalogueApi.photoRules`. `account`'s logo stays on
+  wine's photo under `listing`'s, with `ListingApi.photoRules`. `account`'s logo stays on
   `LogoFiles` in this release; moving it is a task of its own.
 - **Private files** are under `private/`. lume-infra keeps them from the public address: a Cloudflare
   rule refuses every request for `files.lumeserve.com/private/*`. They're read only by the API,

@@ -2,7 +2,7 @@
 
 ## What it does
 
-The seller removes a wine's photo. Its file is left for `catalogue`'s daily sweep. Removing a photo
+The seller removes a wine's photo. Its file is left for `listing`'s daily sweep. Removing a photo
 the wine doesn't have writes nothing, but a stale version is still refused.
 
 ## Who
@@ -17,8 +17,8 @@ answers 200 with the wine.
 ## The command
 
 `RemovePhoto.Command : Command<WineView>, ForAccount`, with the account, the wine and the version. It
-calls `WineStore.removePhoto`, which locks the wine, calls `CatalogueApi.removePhoto`, and raises the
-wine's version when its `ItemChange` says the item had a photo.
+calls `WineStore.removePhoto`, which locks the wine, calls `ListingApi.removePhoto`, and raises the
+wine's version when its `ListingChange` says the listing had a photo.
 
 When something changed, it publishes `WineChanged`, which reaches the account's streams.
 
@@ -39,7 +39,7 @@ sequenceDiagram
   participant D as Dispatcher
   participant UC as RemovePhoto
   participant St as WineStore
-  participant Cat as CatalogueApi
+  participant Cat as ListingApi
   participant Repo as WineRepository
   participant P as EventPublisher
   participant DB as Postgres
@@ -49,7 +49,7 @@ sequenceDiagram
   UC->>St: removePhoto(account, wine, version)
   St->>Repo: lock(wine), compare versions
   St->>Cat: removePhoto(account, wine)
-  opt the item had a photo
+  opt the listing had a photo
     St->>Repo: update(wine), raising the version
     St->>P: publish(WineChanged), stored in the same transaction
   end

@@ -1,4 +1,4 @@
-# catalogue: persistence
+# listing: persistence
 
 The tables, their policies, and the repository that reads and writes them.
 
@@ -6,12 +6,12 @@ The tables, their policies, and the repository that reads and writes them.
 
 ```mermaid
 erDiagram
-  ITEM ||--o{ OFFER : "sold as"
-  ITEM |o--o| TEXT : "name_text_id"
-  ITEM |o--o| TEXT : "description_text_id"
+  LISTING ||--o{ OFFER : "sold as"
+  LISTING |o--o| TEXT : "name_text_id"
+  LISTING |o--o| TEXT : "description_text_id"
   OFFER |o--o| TEXT : "label_text_id"
   TEXT ||--o{ TRANSLATION : "one per language"
-  ITEM {
+  LISTING {
     uuid account_id PK
     uuid id PK
     uuid name_text_id FK "or none"
@@ -23,7 +23,7 @@ erDiagram
   OFFER {
     uuid account_id PK
     uuid id PK
-    uuid item_id FK
+    uuid listing_id FK
     smallint position "the seller's order"
     uuid label_text_id FK "or none"
     integer quantity_amount "or none"
@@ -47,9 +47,9 @@ erDiagram
 
 | Table | Notes |
 |---|---|
-| `catalogue.item` | The standard policy and history trigger |
-| `catalogue.offer` | `(account_id, item_id)` references the item `on delete cascade`; `(account_id, item_id, position)` is unique, `deferrable initially deferred`. Check constraints: the quantity's amount and unit are both set or both empty, the amount above 0, units 1 or more, the price above 0. Two offers being the same is the domain's rule, not a constraint, since a label is a text's id |
-| `catalogue.text`, `catalogue.translation` | As `patterns/language.md` says. A translation references its text `on delete cascade`; `(account_id, text_id, language)` is unique |
+| `listing.listing` | The standard policy and history trigger |
+| `listing.offer` | `(account_id, listing_id)` references the listing `on delete cascade`; `(account_id, listing_id, position)` is unique, `deferrable initially deferred`. Check constraints: the quantity's amount and unit are both set or both empty, the amount above 0, units 1 or more, the price above 0. Two offers being the same is the domain's rule, not a constraint, since a label is a text's id |
+| `listing.text`, `listing.translation` | As `patterns/language.md` says. A translation references its text `on delete cascade`; `(account_id, text_id, language)` is unique |
 
 - Every table has `account_id`, so `platform`'s `afterMigrate.sql` gives each the standard policy and
   the history trigger.
@@ -62,26 +62,26 @@ erDiagram
 
 ```mermaid
 classDiagram
-  class ItemRepository {
+  class ListingRepository {
     <<interface>>
-    +find(id) Item?
-    +findAll(ids) List~Item~
-    +insert(item)
-    +update(item) Boolean
+    +find(id) Listing?
+    +findAll(ids) List~Listing~
+    +insert(listing)
+    +update(listing) Boolean
     +delete(id)
     +photoKeys() Set~FileKey~
   }
-  class JooqItemRepository
-  JooqItemRepository ..|> ItemRepository
+  class JooqListingRepository
+  JooqListingRepository ..|> ListingRepository
 ```
 
-- `find` and `findAll` read the items with their offers, in `position` order, and their texts with
+- `find` and `findAll` read the listings with their offers, in `position` order, and their texts with
   every translation.
-- `update(item)` matches the version and raises it, answering false, writing nothing, when it moved
+- `update(listing)` matches the version and raises it, answering false, writing nothing, when it moved
   on. It writes the offers as a set: rows whose id is still there are updated, new ids inserted,
   missing ids deleted with their label's text, so an offer's id lasts as long as the offer. The
   `position` constraint is `deferrable initially deferred`, so offers can swap places within one
   update. A text that changed has its translations rewritten; a text set to none is deleted.
-- `delete(id)` deletes the item, its offers through the cascade, and every text it owns (its name,
+- `delete(id)` deletes the listing, its offers through the cascade, and every text it owns (its name,
   description and every offer's label) in the same transaction.
-- `photoKeys` answers every item's photo in the account, for the sweep.
+- `photoKeys` answers every listing's photo in the account, for the sweep.

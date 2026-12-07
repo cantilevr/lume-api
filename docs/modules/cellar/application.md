@@ -36,8 +36,8 @@ classDiagram
   class WineStore {
     <<Transactional>>
     -Clock clock
-    +add(@InAccount account, facts, item) WineRecord
-    +change(@InAccount account, id, version, facts, item) WineRecord
+    +add(@InAccount account, facts, listing) WineRecord
+    +change(@InAccount account, id, version, facts, listing) WineRecord
     +remove(@InAccount account, id, version)
     +publish(@InAccount account, id, version) WineRecord
     +unpublish(@InAccount account, id, version) WineRecord
@@ -45,7 +45,7 @@ classDiagram
     +removePhoto(@InAccount account, id, version) WineRecord
     +changeSheet(@InAccount account, id, version, key) WineRecord
     +removeSheet(@InAccount account, id, version) WineRecord
-    +addDrafts(@InAccount account, drafts) List~ItemId~
+    +addDrafts(@InAccount account, drafts) List~ListingId~
   }
   class WineReader {
     <<ReadOnly>>
@@ -64,7 +64,7 @@ classDiagram
   }
   class WineRecord {
     +Wine wine
-    +CatalogueItem item
+    +ListingDetails listing
   }
   class SellerReader {
     +resolve(address String) Seller?
@@ -131,11 +131,11 @@ classDiagram
   }
   WineStore --> WineRepository
   WineStore ..> EventPublisher : WineAdded, WineChanged, WinePublished, WineUnpublished, WineRemoved
-  WineStore ..> CatalogueApi : create, change, changePhoto, removePhoto, remove
+  WineStore ..> ListingApi : create, change, changePhoto, removePhoto, remove
   WineStore ..> WineOffers : check
   WineReader --> WineRepository
   WineReader --> ImportRepository : runningFileKeys
-  WineReader ..> CatalogueApi : get, getAll
+  WineReader ..> ListingApi : get, getAll
   SellerReader ..> AccountApi : byAddress, get
   SellerReader --> Seller
   ImportStore --> ImportRepository
@@ -145,31 +145,31 @@ classDiagram
   ImportStore ..> EventPublisher : ImportStarted, ImportFinished
 ```
 
-- **`WineRecord`** pairs a wine with its item, so every view is built from one value.
-- **A wine's version guards its item too.** Every change to an item goes through `WineStore`, which
+- **`WineRecord`** pairs a wine with its listing, so every view is built from one value.
+- **A wine's version guards its listing too.** Every change to a listing goes through `WineStore`, which
   first loads the wine with `lock`, holding its row until the transaction ends, and refuses another
   version with `conflict.stale`. A second save of the same wine waits for the first, then finds the
-  version moved on. So the client sees one `version`, the wine's, and `catalogue`'s own version check
+  version moved on. So the client sees one `version`, the wine's, and `listing`'s own version check
   can't lose.
-- **Only a change that changes something is written.** `CatalogueApi` answers an `ItemChange`, and the
+- **Only a change that changes something is written.** `ListingApi` answers an `ListingChange`, and the
   wine's own change answers whether its facts changed. When either did, the store writes the wine's
   row, raising its version, and publishes its event; when neither did, it writes nothing and publishes
   nothing, but a stale version is still refused.
 - **Every change to a wine publishes an event,** each with `Subject(Module.CELLAR, "wine", id)`:
-  `WineAdded` (one per draft an import makes, too), `WineChanged` (its facts, item, photo or sheet),
+  `WineAdded` (one per draft an import makes, too), `WineChanged` (its facts, listing, photo or sheet),
   `WinePublished`, `WineUnpublished` and `WineRemoved`. No module listens to them; they reach the
   account's streams, so another tab or another owner sees the change.
-- **`change`** applies the facts with `wine.changeFacts(facts, item)`, the `WineItem` built from the
-  incoming `ItemInput`, so a published wine the change would leave incomplete is refused before
-  anything is written. Then it calls `CatalogueApi.change`.
-- **`CatalogueApi`'s refusals** name its input's fields; the use case puts them on the request's own,
+- **`change`** applies the facts with `wine.changeFacts(facts, listing)`, the `WineListing` built from the
+  incoming `ListingInput`, so a published wine the change would leave incomplete is refused before
+  anything is written. Then it calls `ListingApi.change`.
+- **`ListingApi`'s refusals** name its input's fields; the use case puts them on the request's own,
   `description` becoming `notes`.
 - **`WineOffers.check`** is a guard, not a refusal: a wine's offers are always built in millilitres,
   from `volumeMl`, so an offer without one is a bug, failing loudly.
-- **`remove`** deletes the wine where its version matches, then its item. Its photo and sheet are left
+- **`remove`** deletes the wine where its version matches, then its listing. Its photo and sheet are left
   for the sweeps.
 - **Photos and sheets** are accepted by the use case with `platform`'s `FileIntake` before the store
-  is called: the photo public under `catalogue`'s prefix, with `CatalogueApi.photoRules`; the sheet
+  is called: the photo public under `listing`'s prefix, with `ListingApi.photoRules`; the sheet
   public under `cellar`'s, with the sheet's rules, PDF up to 10 MB (10485760 bytes), with
   `cellar.sheet.wrong_type`, `too_large` and `not_uploaded`.
 - **Import files are private,** under `private/accounts/<id>/cellar/`: a seller's price list is
@@ -272,7 +272,7 @@ The views several use cases answer with.
 ```mermaid
 classDiagram
   class WineView {
-    +ItemId id
+    +ListingId id
     +String? producer
     +TranslatedText? name
     +String? region
@@ -306,7 +306,7 @@ classDiagram
     +List~String~ grapes
   }
   class PublicWineView {
-    +ItemId id
+    +ListingId id
     +String producer
     +String name
     +String region
@@ -328,7 +328,7 @@ classDiagram
   class ImportView {
     +ImportId id
     +ImportStatus status
-    +List~ItemId~ wines
+    +List~ListingId~ wines
     +ImportFailure? failure
   }
   WineView --> OfferView
@@ -338,7 +338,7 @@ classDiagram
 
 - **`missing`** lists what keeps a draft from being published, so Console shows it before the seller
   tries.
-- **The tasting notes are the item's description.**
+- **The tasting notes are the listing's description.**
 - **The public views are in one language,** chosen by the request's `Accept-Language`: its languages in
   order of `q`, each matched by its primary tag (`pt-PT` is `pt`), the first that is one of the
   account's, otherwise Portuguese. Each text is `TranslatedText.in(language)`, so it falls back to
@@ -356,19 +356,19 @@ sequenceDiagram
   participant C as Console
   participant W as ChangeWine
   participant S as WineStore
-  participant Cat as CatalogueApi
+  participant Cat as ListingApi
   participant P as EventPublisher
   participant DB as Postgres
   Seller->>C: saves the wine's form
   C->>W: PUT /accounts/[accountId]/cellar/wines/[wineId], version 4
-  W->>S: change(account, id, 4, facts, item)
+  W->>S: change(account, id, 4, facts, listing)
   S->>DB: load the wine
   S->>S: WineOffers.check(offers), wine.changeFacts(facts)
   alt published, and the change leaves it incomplete
     S-->>W: 422 cellar.wine.incomplete, with the fields
   end
-  S->>Cat: change(account, id, item)
-  Cat->>DB: load the item, apply, update
+  S->>Cat: change(account, id, listing)
+  Cat->>DB: load the listing, apply, update
   S->>DB: update the wine where version = 4, now 5
   alt the version moved on
     S-->>W: 409 conflict.stale, nothing saved

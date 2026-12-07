@@ -12,10 +12,10 @@ classDiagram
     +UUID value
     +new(clock)$ PersonId
   }
-  class ItemId {
+  class ListingId {
     <<value class>>
     +UUID value
-    +new(clock)$ ItemId
+    +new(clock)$ ListingId
   }
   class OfferId {
     <<value class>>
@@ -51,7 +51,7 @@ classDiagram
     ACCOUNT
     IDENTITY
     NOTIFICATION
-    CATALOGUE
+    LISTING
     CELLAR
     MENU
     and the other products
@@ -65,8 +65,8 @@ classDiagram
   `CommandId`.
 - An id's `toString()` prints its kind and its UUID, such as `account:0193...`: the class name without
   `Id`, in kebab-case. JSON, jOOQ, paths and URLs use `.value` (see `patterns/logging.md`).
-- `ItemId` and `OfferId` are `catalogue`'s, in `shared` because other modules point at them: a
-  product's own entity at its item (`cellar`'s wine), and later Orders and Stock at an offer.
+- `ListingId` and `OfferId` are `listing`'s, in `shared` because other modules point at them: a
+  product's own entity at its listing (`cellar`'s wine), and later Orders and Stock at an offer.
 - **`Money`** is whole cents and a currency, as `patterns/money.md` says. `Currency` lists only `EUR`
   for now, so another currency is refused where the JSON is read, as any unknown enum value.
   `Money.of` refuses nothing else: whether an amount may be zero or negative is each use's rule, such
@@ -85,6 +85,6 @@ classDiagram
   refusals. `ProblemHandler` answers it as a 422 with its code, like `Refused` (see
   `platform/error/errors.md`).
 - `Module.key` is the lowercase name, such as `restaurant-apps`. `isProduct` marks the products; the
-  others (`account`, `identity`, `notification`, `catalogue`) always run. It lists every product in
+  others (`account`, `identity`, `notification`, `listing`) always run. It lists every product in
   `lume-backlog`'s Product lines: team, menu, cellar, floor, reservations, orders, kitchen, payments,
   invoicing, stock, crm, delivery, analytics and restaurant-apps. In JSON a module is its key.

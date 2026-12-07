@@ -5,7 +5,7 @@ The rules: the wine, the import and their value types. Pure Kotlin.
 ```mermaid
 classDiagram
   class Wine {
-    +ItemId item
+    +ListingId listing
     +AccountId account
     +Producer? producer
     +Region? region
@@ -16,13 +16,13 @@ classDiagram
     +WineStatus status
     +Instant createdAt
     +Long version
-    +add(item, account, facts, now)$ Wine
-    +changeFacts(facts, item) Boolean
+    +add(listing, account, facts, now)$ Wine
+    +changeFacts(facts, listing) Boolean
     +changeSheet(key) Boolean
     +removeSheet() Boolean
-    +publish(item) Boolean
+    +publish(listing) Boolean
     +unpublish() Boolean
-    +missing(item) List~String~
+    +missing(listing) List~String~
   }
   class WineFacts {
     +Producer? producer
@@ -31,7 +31,7 @@ classDiagram
     +Vintage? vintage
     +Alcohol? alcohol
   }
-  class WineItem {
+  class WineListing {
     +Boolean named
     +List~WineOffer~ offers
   }
@@ -58,7 +58,7 @@ classDiagram
     +AccountId account
     +List~FileKey~ files
     +ImportStatus status
-    +List~ItemId~ wines
+    +List~ListingId~ wines
     +ImportFailure? failure
     +Instant startedAt
     +Instant? finishedAt
@@ -105,8 +105,8 @@ classDiagram
   }
   Wine --> WineFacts
   Wine --> WineStatus
-  Wine ..> WineItem : publish, missing
-  WineItem --> WineOffer
+  Wine ..> WineListing : publish, missing
+  WineListing --> WineOffer
   WineOffers ..> WineOffer
   Import --> ImportStatus
   Import --> ImportFailure
@@ -115,19 +115,25 @@ classDiagram
 
 Each change answers whether anything changed, so the service saves only when it did.
 
-- **A wine's id is its item's id**, so one wine has one id in both modules. `cellar` points at the
-  item by id, with no foreign key, since they're in different schemas.
+- **A wine's id is its listing's id**, so one wine has one id in both modules. `cellar` points at the
+  listing by id, with no foreign key, since they're in different schemas.
 - **A wine starts as a draft, and a draft may be incomplete,** so an import can save what it read and
   leave the gaps for the seller.
-- **`publish(item)`** refuses with `cellar.wine.incomplete`, with `missing`, the fields missing,
-  when any of these is, in this order and spelled so: `producer`, `region`, `grapes`, `alcohol`,
-  `name`, `offers`. The vintage may stay empty: Tawny Ports, Rubies and most sparkling wines carry
-  none. Console translates each.
-  - The domain can't read `catalogue`'s item, so the service passes a `WineItem`, with only what the
-    rule needs, mapped from `CatalogueApi`'s answer, or from the `ItemInput` being saved.
-  - `missing(item)` answers the same list without refusing, so a draft's view can show it.
-  - `changeFacts(facts, item)` refuses the same way a change that would leave a published wine
-    incomplete, the item being the one about to be saved.
+- **`publish(listing)`** refuses with `cellar.wine.incomplete`, with `missing`, the fields missing,
+  when any of these is, in this order and spelled so: `producer`, `alcohol`, `name`, `offers`.
+  Console translates each. The rest may stay empty on a published wine:
+  - the vintage, since Tawny and Ruby Ports and most sparkling wines carry none;
+  - the region, since a table wine (`Vinho`) or a blend across regions has none;
+  - the grapes, since old-vine field blends and many producers don't list them.
+
+  A wine with no region or grapes shows on the shared link, and under no filter for them.
+
+  The domain can't read the wine's listing, which is `listing`'s, so the service passes a
+  `WineListing`, with only what the rule needs, mapped from `ListingApi`'s answer, or from the
+  `ListingInput` being saved.
+  - `missing(listing)` answers the same list without refusing, so a draft's view can show it.
+  - `changeFacts(facts, listing)` refuses the same way a change that would leave a published wine
+    incomplete, the listing being the one about to be saved.
 - **`unpublish`** turns a published wine back into a draft: it leaves the shared link, and keeps
   everything. A seller hides a sold-out wine this way, since stock isn't kept.
 - **`WineOffers.check(offers)`** guards that every offer on a wine has a quantity in millilitres. A

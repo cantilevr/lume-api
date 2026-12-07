@@ -4,7 +4,7 @@
 that module's own: `anAccount()` in `account`; `aPerson()`, `anOwner(account)`,
 `makeOwner(account, person)`, `removeMembership(account, person)`, `aRequestedLink(person)`,
 `cancelLink(link)` and `signedIn(person)` in `identity`; `FakeEmailSender` in `notification`;
-`anItem()` in `catalogue`; `aWine()`, `aPublishedWine()`, `anImport()` and `FakeWineAgent` in `cellar`.
+`aListing()` in `listing`; `aWine()`, `aPublishedWine()`, `anImport()` and `FakeWineAgent` in `cellar`.
 
 ```mermaid
 classDiagram

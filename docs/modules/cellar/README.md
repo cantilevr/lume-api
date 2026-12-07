@@ -1,7 +1,7 @@
 # cellar
 
 The Cellar product: a seller's wines, shown to buyers through a shared link, and read in from the
-seller's own files by an import. A wine is a `catalogue` item with what makes it a wine: its
+seller's own files by an import. A wine is a `listing` listing with what makes it a wine: its
 producer, region, grapes, vintage, alcohol and technical sheet, and whether it's published.
 
 | Part | Holds |
@@ -55,9 +55,9 @@ is refused with `product.off` while the account has Cellar off.
 
 | Module | Function | For |
 |---|---|---|
-| `catalogue` | `create`, `change`, `changePhoto`, `removePhoto`, `remove` | Each wine's item, in the wine's transaction |
-| `catalogue` | `get`, `getAll` | Reading each wine's item |
-| `catalogue` | `photoRules` | Preparing and accepting a wine's photo |
+| `listing` | `create`, `change`, `changePhoto`, `removePhoto`, `remove` | Each wine's listing, in the wine's transaction |
+| `listing` | `get`, `getAll` | Reading each wine's listing |
+| `listing` | `photoRules` | Preparing and accepting a wine's photo |
 | `account` | `byAddress(address)` | The public endpoints: the account behind an address |
 | `account` | `get(accountId)` | The seller's name, logo, WhatsApp and products |
 | `platform` | `FileIntake` | Photos, sheets and import files |
@@ -67,7 +67,7 @@ is refused with `product.off` while the account has Cellar off.
 | Event | When | Heard by |
 |---|---|---|
 | `WineAdded` | A wine is added, by the seller or as an import's draft | Console, through the account's stream |
-| `WineChanged` | A wine's facts, item, photo or sheet change | Console, through the account's stream |
+| `WineChanged` | A wine's facts, listing, photo or sheet change | Console, through the account's stream |
 | `WinePublished` | A wine is published | Console, through the account's stream |
 | `WineUnpublished` | A wine goes back to a draft | Console, through the account's stream |
 | `WineRemoved` | A wine is removed | Console, through the account's stream |

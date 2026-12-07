@@ -107,7 +107,7 @@ classDiagram
   or sheet are a `DELETE` with `?version=`, as `patterns/requests.md` says.
 - **One request type per kind of file,** `PreparePhotoUploadRequest`, `PrepareSheetUploadRequest` and
   `PrepareImportUploadRequest`, since each class is one schema in the spec and each refers to its own
-  rules: `catalogue.photo.content_type` and `catalogue.photo.size`, `cellar.sheet.*` and
+  rules: `listing.photo.content_type` and `listing.photo.size`, `cellar.sheet.*` and
   `cellar.import.*`, built from each kind's `FileRules`. `FileRequest`'s `key` is plain text.
 - **`StartImportRequest`** takes 1 to 10 pending keys, each prepared on its own with `imports/upload`.
 
@@ -217,6 +217,6 @@ classDiagram
   maximum, this year, is the API's alone), `cellar.alcohol` (`minimum` 0, `maximum` 250), each with
   its own code in `x-codes` (`cellar.vintage.invalid`, `cellar.alcohol.invalid`), and the sheet's and
   import's file schemas. The request's `name`, `notes`, offers' `label`, `units` and `volumeMl` refer
-  to `catalogue`'s schemas, which `catalogue` declares, and `price` to `money`.
-- A controller lists among its refusals the `catalogue` codes its use cases can answer, from
-  `CatalogueApi.rules.codes`.
+  to `listing`'s schemas, which `listing` declares, and `price` to `money`.
+- A controller lists among its refusals the `listing` codes its use cases can answer, from
+  `ListingApi.rules.codes`.

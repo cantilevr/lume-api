@@ -1,11 +1,11 @@
-# catalogue: domain
+# listing: domain
 
-The rules: the item, its offers and their value types. Pure Kotlin.
+The rules: the listing, its offers and their value types. Pure Kotlin.
 
 ```mermaid
 classDiagram
-  class Item {
-    +ItemId id
+  class Listing {
+    +ListingId id
     +AccountId account
     +TranslatedText? name
     +TranslatedText? description
@@ -13,7 +13,7 @@ classDiagram
     +List~Offer~ offers
     +Instant createdAt
     +Long version
-    +create(id, account, name, description, offers, now)$ Item
+    +create(id, account, name, description, offers, now)$ Listing
     +rename(name) Boolean
     +changeDescription(description) Boolean
     +changeOffers(offers) Boolean
@@ -43,27 +43,27 @@ classDiagram
     +of(values, max, tooLong)$ TranslatedText?
     +in(language) String?
   }
-  Item "1" --> "*" Offer
-  Item --> TranslatedText
+  Listing "1" --> "*" Offer
+  Listing --> TranslatedText
   Offer --> Quantity
   Quantity --> Unit
 ```
 
 Each change answers whether anything changed, so the service saves only when it did.
 
-- **An item may have no name and no offers.** Whether that's enough is the product's rule: a draft
+- **A listing may have no name and no offers.** Whether that's enough is the product's rule: a draft
   wine may lack both. What a product shows publicly is its own decision too, so draft or published is
   kept by the product, not here.
 - **`TranslatedText`** is one text per language. Each text is trimmed, and a blank one dropped, so a
   text with none at all is none. Its limit is the field's, passed in with its code:
-  - a name up to 120 characters per language, `catalogue.name.too_long`;
-  - a description up to 2,000, `catalogue.description.too_long`;
-  - an offer's label up to 80, `catalogue.label.too_long`.
+  - a name up to 120 characters per language, `listing.name.too_long`;
+  - a description up to 2,000, `listing.description.too_long`;
+  - an offer's label up to 80, `listing.label.too_long`.
 
   `in(language)` answers the text in that language, or else in Portuguese, the account's main
   language, or else in any language it has, so a text that exists always shows. It's stored in the
   module's `text` and `translation` tables.
-- **An offer** is one way the item is sold, at one price:
+- **An offer** is one way the listing is sold, at one price:
 
   | Sold as | Label | Quantity | Units |
   |---|---|---|---|
@@ -75,18 +75,18 @@ Each change answers whether anything changed, so the service saves only when it 
 
   - The label is what people see, translated, and names the way it's sold. The quantity is the
     measure, which Stock and Orders will read. So the label stays on the offer, never on the quantity.
-  - `units` is 1 or more, refused with `catalogue.offer.units_invalid`.
-  - The price is `Money`, VAT included, above zero, refused with `catalogue.offer.price_invalid`.
-  - Two offers on one item can't have the same label, quantity and units:
-    `catalogue.offer.duplicate`, on the field `offers`. Two labels are the same when every language's
+  - `units` is 1 or more, refused with `listing.offer.units_invalid`.
+  - The price is `Money`, VAT included, above zero, refused with `listing.offer.price_invalid`.
+  - Two offers on one listing can't have the same label, quantity and units:
+    `listing.offer.duplicate`, on the field `offers`. Two labels are the same when every language's
     text is the same, case and accents ignored.
-  - An item has at most 20 offers: `catalogue.offers.too_many`, with `max`.
+  - A listing has at most 20 offers: `listing.offers.too_many`, with `max`.
 - **An offer's id lasts as long as the offer.** Orders and Stock will point at it. `changeOffers`
-  takes every offer with its id: the ones it's given are kept, ones the item doesn't have are refused
-  with `catalogue.offer.not_found`, on `offers[i].id`, and the ones left out are dropped. The service
+  takes every offer with its id: the ones it's given are kept, ones the listing doesn't have are refused
+  with `listing.offer.not_found`, on `offers[i].id`, and the ones left out are dropped. The service
   gives a new offer its id, `OfferId.new(clock)`, before calling the domain, which has no clock.
 - **Refusals name the input's field,** `name`, `description`, `offers`, `offers[i].label.pt`, so the
   product's use case can put them on its own request's fields: `cellar` sends the description as
   `notes`.
-- **`Quantity`** is above zero, in millilitres or grams, refused with `catalogue.quantity.invalid`.
+- **`Quantity`** is above zero, in millilitres or grams, refused with `listing.quantity.invalid`.
 - `changePhoto(key)` sets the photo's key, and `removePhoto()` clears it.

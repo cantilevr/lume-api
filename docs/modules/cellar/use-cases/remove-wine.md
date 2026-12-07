@@ -2,7 +2,7 @@
 
 ## What it does
 
-The seller removes a wine, draft or published, with its item, offers and texts. Its photo and sheet
+The seller removes a wine, draft or published, with its listing, offers and texts. Its photo and sheet
 are left for the daily sweeps.
 
 ## Who
@@ -26,7 +26,7 @@ classDiagram
   }
   class RemoveWine_Command {
     +AccountId account
-    +ItemId wine
+    +ListingId wine
     +Long version
   }
   RemoveWine ..> RemoveWine_Command
@@ -51,7 +51,7 @@ sequenceDiagram
   participant UC as RemoveWine
   participant St as WineStore
   participant Repo as WineRepository
-  participant Cat as CatalogueApi
+  participant Cat as ListingApi
   participant P as EventPublisher
   participant DB as Postgres
   C->>D: DELETE .../cellar/wines/[wineId]?version=7, through WineController
@@ -61,7 +61,7 @@ sequenceDiagram
   St->>Repo: lock(wine), compare versions
   St->>Repo: delete(wine, version), its grapes by the cascade
   St->>Cat: remove(account, wine)
-  Cat->>DB: the item, its offers and texts
+  Cat->>DB: the listing, its offers and texts
   St->>P: publish(WineRemoved), stored in the same transaction
   St->>DB: commit
   D-->>C: 204
