@@ -55,5 +55,3 @@ clients don't load Geist, so they show the system font it falls back to.
 | Under it | If the button doesn't work, copy this address into your browser: | Se o botão não funcionar, copie este endereço para o navegador: |
 | Safety | If you weren't expecting this, ignore this email. | Se não estava à espera deste email, ignore-o. |
 | Footer | lume · You got this email because you were given access to an account on lume. | lume · Recebeu este email porque recebeu um convite para uma conta no lume. |
-
-Design: [sign-in](https://claude.ai/artifact/ACp8zsHfLyQ9AFe7f12HUs#email-sign-in), [invite](https://claude.ai/artifact/ACp8zsHfLyQ9AFe7f12HUs#email-invite).
