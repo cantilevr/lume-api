@@ -12,7 +12,7 @@ class UnusedLogoSweep(
     private val dispatcher: Dispatcher,
     private val accounts: AccountDirectory,
 ) {
-    @Scheduled(cron = "0 15 4 * * *", zone = "UTC")
+    @Scheduled(cron = "\${lume.logos.sweep-unused-cron:0 15 4 * * *}", zone = "UTC")
     @SchedulerLock(name = "sweep-unused-logos")
     fun run() {
         accounts.openAccounts().forEach { dispatcher.send(SweepUnusedLogos.Command(it)) }

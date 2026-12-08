@@ -5,8 +5,17 @@ lume:
   web:
     sign-in-url: https://app.lumeserve.test/sign-in
     allowed-origin: https://app.lumeserve.test
+  commands:
+    delete-old-cron: "-"
   events:
     retry-cron: "-"
+    delete-delivered-cron: "-"
+  links:
+    sweep-dead-cron: "-"
+  sessions:
+    sweep-ended-cron: "-"
+  logos:
+    sweep-unused-cron: "-"
   admin:
     api-key-hash: 3cfd82b572d4a0782a4cd5ddca2cd035107762a3859fdf82e66125e14a01f628
 

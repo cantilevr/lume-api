@@ -2,6 +2,7 @@ package com.lumeserve.api.platform.observability
 
 import com.lumeserve.api.platform.command.Dispatcher
 import com.lumeserve.api.platform.command.Query
+import com.lumeserve.api.platform.jobs.Jobs
 import com.lumeserve.api.platform.security.CurrentCall
 import com.lumeserve.api.platform.security.PersonActor
 import com.lumeserve.api.platform.security.SessionId
@@ -18,16 +19,19 @@ import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.PersonId
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
-import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry
+import io.micrometer.tracing.Tracer
 import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.ListableBeanFactory
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT
 import org.springframework.boot.test.web.server.LocalManagementPort
 import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.context.annotation.Import
+import org.springframework.mock.env.MockEnvironment
 import java.time.Clock
 import java.util.UUID
 
@@ -45,6 +49,7 @@ class MetricsTest(
     private val dispatcher: Dispatcher,
     private val gates: TestGates,
     private val clock: Clock,
+    private val beans: ListableBeanFactory,
 ) {
     private val public = Http(port)
     private val management = Http(managementPort)
@@ -69,20 +74,16 @@ class MetricsTest(
     }
 
     @Test
-    fun `every job that runs shows a day as its interval`() {
+    fun `every daily job shows a day as its interval, from its cron's default`() {
         // given
-        val jobs = jobsIn("lume_job_last_success_seconds") - RETRY_EVENTS_OFF_IN_TESTS
+        val jobs = jobsIn("lume_job_last_success_seconds") - RETRY_EVENTS
 
         // when
-        val intervals =
-            scrape()
-                .lines()
-                .filter { it.startsWith("lume_job_interval_seconds{") }
+        val intervals = intervalsFromDefaults()
 
         // then
         jobs shouldBe DAILY_JOBS
-        intervals shouldContainExactlyInAnyOrder
-            jobs.map { """lume_job_interval_seconds{job="$it"} 86400.0""" }
+        intervals shouldBe jobs.associateWith { 86_400.0 } + (RETRY_EVENTS to 60.0)
     }
 
     @Test
@@ -151,6 +152,15 @@ class MetricsTest(
 
     private fun aPerson() = PersonActor(PersonId(UUID.randomUUID()), SessionId(UUID.randomUUID()))
 
+    private fun intervalsFromDefaults(): Map<String, Double> {
+        val meters = SimpleMeterRegistry()
+        Jobs(clock, meters, beans, Tracer.NOOP, MockEnvironment()).afterSingletonsInstantiated()
+        return meters
+            .find("lume.job.interval")
+            .gauges()
+            .associate { it.id.getTag("job").orEmpty() to it.value() }
+    }
+
     private fun jobsIn(metric: String): Set<String> =
         scrape()
             .lines()
@@ -159,7 +169,7 @@ class MetricsTest(
             .toSet()
 
     private companion object {
-        const val RETRY_EVENTS_OFF_IN_TESTS = "retry-events"
+        const val RETRY_EVENTS = "retry-events"
         val DAILY_JOBS =
             setOf(
                 "sweep-dead-links",

@@ -196,9 +196,10 @@ classDiagram
   `EventRows` reads a delivery's row in the registry by its event, and fails or completes it at a
   given attempt or moment. `EventBench` hands a test all four. The events tests import them,
   with `TestGates`, `CommandRows` and `Spans`, as `EventTests`, and so share one context.
-- Every test context runs the jobs' schedules, so the tests turn off Retry events' every-minute
-  schedule and slow Modulith's staleness check to daily (`src/test/resources/config/application.yaml`):
-  it still runs once as each context starts. A test runs a job itself, on its target, past the
+- Scheduling is on in every test context, so the tests turn off every job's schedule (each job's
+  cron setting is `-`) and slow Modulith's staleness check to daily (`src/test/resources/config/application.yaml`):
+  it still runs once as each context starts. `JobsOffInTestsTest` checks that the context schedules
+  no job. A test runs a job itself, on its target, past the
   lock: two runs in one test would otherwise fall inside the lock's minimum.
 - `TestStreamClient` opens a real stream in a web test, with a session's cookie, and reads its
   messages: `next()` waits up to a second for one, and `nothingWithin(duration)` checks none came. The

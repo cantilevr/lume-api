@@ -41,6 +41,10 @@ classDiagram
 - `Jobs` runs inside ShedLock's lock, so a pod that doesn't get the lock never runs the body and
   records nothing. Both advisors' orders are in `JobsOrder`, ShedLock's `LOCK` first and `Jobs`' `RUN`
   right after it, and a test checks that ShedLock's advisor comes before `Jobs` on a job's proxy.
+- A job's cron is a setting with its time as the default, `lume.<what it keeps>.<what it does>-cron`
+  after its lock's name, as `retry-events` reads `lume.events.retry-cron` (see `configuration.md`).
+  The tests set each to `-`, Spring's disabled cron, so no job fires on its own schedule while they
+  run; a job's test runs it itself (see `patterns/testing.md`).
 - When the API starts, `Jobs` refuses to start it if a `@Scheduled` method has no `@SchedulerLock`,
   since that job would run on every pod, or if a lock's name isn't a plain string: no `${...}` or
   `#{...}`, which ShedLock would expand in the lock but not in the metrics.
@@ -60,12 +64,12 @@ classDiagram
 
 | Job | Lives in | Runs | Does |
 |---|---|---|---|
-| Delete dead links | `identity` | Daily | Links used, cancelled or expired over a day ago, or never issued and requested over two days ago, returning how many |
-| Delete ended sessions | `identity` | Daily | Sessions ended, or expired unused, over 30 days ago, returning how many |
-| Delete old commands | `platform` | Daily | Command log rows over 90 days old, with their results, account by account, returning how many. It sends no command |
+| Delete dead links | `identity` | Daily at 03:45 UTC, `lume.links.sweep-dead-cron` | Links used, cancelled or expired over a day ago, or never issued and requested over two days ago, returning how many |
+| Delete ended sessions | `identity` | Daily at 04:00 UTC, `lume.sessions.sweep-ended-cron` | Sessions ended, or expired unused, over 30 days ago, returning how many |
+| Delete old commands | `platform` | Daily at 03:15 UTC, `lume.commands.delete-old-cron` | Command log rows over 90 days old, with their results, account by account, returning how many. It sends no command |
 | Retry events | `platform` | Every minute, `lume.events.retry-cron` | Failed deliveries that are due, returning how many (see `event/events.md`). Locked at least 30 seconds |
-| Delete delivered events | `platform` | Daily | Deliveries completed over 90 days ago, returning how many |
-| Sweep unused logos | `account` | Daily | Logo files that aren't their account's logo and were written a day or more ago, account by account |
+| Delete delivered events | `platform` | Daily at 03:30 UTC, `lume.events.delete-delivered-cron` | Deliveries completed over 90 days ago, returning how many |
+| Sweep unused logos | `account` | Daily at 04:15 UTC, `lume.logos.sweep-unused-cron` | Logo files that aren't their account's logo and were written a day or more ago, account by account |
 | Sweep unused photos | `listing` | Daily | Photo files no listing points to, written a day or more ago, account by account |
 | Sweep unused Cellar files | `cellar` | Daily | Sheets no wine points to and finished imports' files, written a day or more ago, account by account |
 | Delete finished imports | `cellar` | Daily | Imports finished over 30 days ago, account by account, returning how many |

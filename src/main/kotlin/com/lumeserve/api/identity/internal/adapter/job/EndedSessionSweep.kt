@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component
 class EndedSessionSweep(
     private val dispatcher: Dispatcher,
 ) {
-    @Scheduled(cron = "0 0 4 * * *", zone = "UTC")
+    @Scheduled(cron = "\${lume.sessions.sweep-ended-cron:0 0 4 * * *}", zone = "UTC")
     @SchedulerLock(name = "sweep-ended-sessions")
     fun run(): Int? = dispatcher.send(DeleteEndedSessions.Command)
 }
