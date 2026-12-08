@@ -1,6 +1,6 @@
 import { codeLookup, refusalCheck } from "@cantilevr/lume-api-mutator";
 import * as schemas from "./generated/api.zod.ts";
-import { codesOf, fieldsOf, refusalCodes } from "./generated/extras.ts";
+import { codesOf, fieldsOf, refusalCodes, refusalsOf } from "./generated/extras.ts";
 
 export * from "./generated/api.ts";
 export * from "./generated/extras.ts";
@@ -15,6 +15,6 @@ export {
   type Settings,
 } from "@cantilevr/lume-api-mutator";
 
-export const codeOf = codeLookup(schemas, fieldsOf, codesOf);
+export const codeOf = codeLookup(schemas, fieldsOf, codesOf, refusalsOf);
 
 export const isRefusal = refusalCheck(refusalCodes);
