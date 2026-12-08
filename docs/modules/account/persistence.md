@@ -13,6 +13,7 @@ erDiagram
     text name "1 to 80 characters"
     text logo_key "the file's key in R2, or none"
     text whatsapp "international form, or none"
+    text[] languages "pt or en, one or two, the first the main one"
     timestamptz opened_at
     bigint version
   }
@@ -45,6 +46,8 @@ erDiagram
   `reindex index account.account_by_name` and the collation marked current with
   `alter collation account.pt_primary refresh version`, or the list's pages may skip or repeat an
   account.
+- `languages` is a `text[]`, `not null default '{pt}'`, so the accounts opened before it have
+  Portuguese alone. A check constraint holds it to one or two of `pt` and `en`, each once.
 - The logo is stored as its key, and its URL built from it, so moving the files behind another address
   rewrites no rows.
 
@@ -82,7 +85,7 @@ classDiagram
   account with that address, for `byAddress`.
 - `insert` writes the account, its address when it has one, and its product rows, each turned on when the account opened.
 - `update(account, now)` writes only what changed. The account's row is written only when its name,
-  logo or WhatsApp changed, where the version matches, raising it; it answers false, writing nothing,
+  logo, WhatsApp or languages changed, where the version matches, raising it; it answers false, writing nothing,
   when the version moved on, even when the row already holds the same details. Product rows are
   inserted for the account's `turnedOn`, turned on at `now`, and deleted for its `turnedOff`:
   only what this account turned on or off since it was loaded, so a product another writer turned on

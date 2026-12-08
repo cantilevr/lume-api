@@ -67,6 +67,7 @@ classDiagram
 | 422 | `request.invalid`, field `name.<language>`, `notes.<language>`: `listing.name.too_long`, `listing.description.too_long` | Too long. `listing` names the description's field `description`; the use case puts it on `notes` |
 | 422 | `request.invalid`, field `offers[i].<field>`: `listing.quantity.invalid`, `listing.offer.units_invalid`, `listing.offer.price_invalid` | Volume, units or price out of range |
 | 422 | `request.invalid`, field `offers`: `listing.offer.duplicate` | Two offers alike |
+| 422 | `request.invalid`, field `name.<language>`, `notes.<language>`, `offers[i].label.<language>`: `listing.language.unused` | A text in a language the account doesn't have |
 
 ## The flow
 

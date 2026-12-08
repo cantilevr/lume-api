@@ -13,6 +13,7 @@ classDiagram
     +PUT /accounts/[accountId]/logo
     +DELETE /accounts/[accountId]/logo
     +PUT /accounts/[accountId]/address
+    +PUT /accounts/[accountId]/languages
     +GET /accounts/[accountId]/stream
   }
   class AdminAccountController {
@@ -52,6 +53,10 @@ classDiagram
   class ClaimAddressRequest {
     +String address
   }
+  class ChangeLanguagesRequest {
+    +Long version
+    +List~String~ languages
+  }
   class AccountResponse {
     +String id
     +String name
@@ -59,6 +64,7 @@ classDiagram
     +String? whatsapp
     +String? address
     +List~String~ products
+    +List~String~ languages
     +List~String~ permissions
     +Long version
   }
@@ -109,6 +115,8 @@ classDiagram
 
 - `PUT /accounts/{accountId}/address` takes `ClaimAddressRequest`, whose `address` refers to
   `account.address` in the spec, and answers 200 with `AccountResponse`.
+- `PUT /accounts/{accountId}/languages` takes `ChangeLanguagesRequest`, whose `languages` refers to
+  `languages` in the spec, and answers 200 with `AccountResponse`.
 - `GET /accounts/{accountId}/stream` answers `text/event-stream`, described in the spec as a string of
   that media type, so the client doesn't try to read it as JSON (see `platform/live/streams.md`).
 
@@ -123,6 +131,7 @@ classDiagram
   the admin spec, from `?after=`, `?limit=` and `?count=` through `PageRequest.of`. Its `owners` are
   emails, each referring to the spec's `email`; its `products` keys, sorted, each referring to
   `account.product`.
+- `AccountResponse` sends `languages` as their keys, in the account's order, the first its main one.
 - `AccountResponse` sends `products` as their keys and `permissions` as theirs, each sorted; its
   `permissions` refer to the spec's `Permission` enum.
 

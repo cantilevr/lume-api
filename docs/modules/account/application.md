@@ -19,6 +19,7 @@ classDiagram
     +String? whatsapp
     +Set~Module~ products
     +String? address
+    +Languages languages
   }
   AccountApi ..> AccountSummary
 ```
@@ -51,6 +52,7 @@ classDiagram
     LOGO_REMOVE
     LOGOS_SWEEP
     ADDRESS_CLAIM
+    LANGUAGES_CHANGE
     STREAM_OPEN
   }
   class AccountStore {
@@ -61,6 +63,7 @@ classDiagram
     +changeLogo(@InAccount id, version, logo) Account
     +removeLogo(@InAccount id, version) Account
     +claimAddress(@InAccount id, address) Account
+    +changeLanguages(@InAccount id, version, languages) Account
     +turnOn(@InAccount id, product)
     +turnOff(@InAccount id, product)
   }
@@ -157,6 +160,8 @@ classDiagram
   between waits instead of making the update lose its version. It writes only when the address
   changed. The repository turns a violation of `public_address_address_key` into
   `account.address.taken`, on the field `address` (see `platform/persistence/persistence.md`).
+- `changeLanguages` reads and checks the version as `changeDetails` does, and writes only when the
+  languages changed, order included.
 - `get` refuses a missing account with `account.account.not_found`; `find` answers none.
 - `AccountPermissions` is an `object`, made a bean by `AccountPermissionsConfig` beside it. The
   admin holds `OWNERS_INVITE`, `PRODUCTS_TURN_ON`, `PRODUCTS_TURN_OFF` and `ACCOUNTS_LIST`; every
@@ -208,6 +213,7 @@ classDiagram
     +String? whatsapp
     +Set~Module~ products
     +String? address
+    +Languages languages
     +Set~Permission~ permissions
     +Long version
   }

@@ -53,9 +53,9 @@ erDiagram
 
 - Every table has `account_id`, so `platform`'s `afterMigrate.sql` gives each the standard policy and
   the history trigger.
-- **The account's languages** are Portuguese and English, Portuguese first, until the release that
-  brings an account's settings lets it choose. A translation's language is one of them, and a missing
-  one falls back to Portuguese.
+- **A translation's language** is `pt` or `en`, as `language`'s check says. Whether it's one of the
+  account's is the domain's to check when writing (see `domain.md`); one in a language the account
+  removed stays, hidden.
 - The photo is stored as its key, and its URL built from it, like the logo.
 
 ## The repository

@@ -27,7 +27,7 @@ With `Accept-Language`. It answers `PublicWineResponsePage`, with `Content-Langu
 filters and the languages `Accept-Language` accepts, in its order. Like getting a seller, it isn't
 `ForAccount`: `SellerReader.resolve` finds the account and checks Cellar is on. It then reads
 `WineReader.page` in that account, with `WineQuery(status = PUBLISHED)`, and picks the language as
-`application.md`'s views say: each text falls back to Portuguese, then to any language it has.
+`application.md`'s views say: each text falls back to the account's main language, then to any language it has.
 
 ## Refusals
 

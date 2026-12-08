@@ -12,7 +12,7 @@ it, as `permissions`.
 ## The endpoint
 
 `GET /accounts/{accountId}`. It answers 200 with `id`, `name`, `logoUrl`, `whatsapp`, `products`,
-`permissions` and `version`. `permissions` are the caller's in this account, spelled out and limited to
+`languages`, `permissions` and `version`. `permissions` are the caller's in this account, spelled out and limited to
 the products that are on (see `AccountAccess` in `application.md`).
 
 ## The query

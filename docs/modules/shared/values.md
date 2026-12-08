@@ -46,6 +46,14 @@ classDiagram
     +String key
     +of(raw)$ Language
   }
+  class Languages {
+    +List~Language~ values
+    +Language main
+    +DEFAULT$ Languages
+    +of(values)$ Languages
+    +has(language) Boolean
+  }
+  Languages --> Language
   class Module {
     <<enum>>
     ACCOUNT
@@ -78,6 +86,9 @@ classDiagram
   `email.invalid`. Its `toString()` prints `Email(***)`.
 - `Language.of` takes `pt` or `en`. It refuses null or blank with `language.required`, and anything
   else with `language.invalid`. In JSON a language is its key.
+- **`Languages`** are an account's languages, in its order: one or two, each once. The first is its
+  `main` language. `Languages.of` refuses none with `languages.required` and a language twice with
+  `languages.duplicate`; `DEFAULT` is Portuguese alone. In JSON they're a list of keys.
 - A value type holds only its own rules, such as `Email.MAX`; the web describes them for the spec
   (see `platform/web/openapi.md`). Their codes are `const val`s in `SharedErrors`, and a test checks
   each matches the name openapi.md's table gives the rule.

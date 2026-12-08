@@ -9,8 +9,8 @@ job.
 classDiagram
   class ListingApi {
     <<interface>>
-    +create(account, input) ListingDetails
-    +change(account, listing, input) ListingChange
+    +create(account, input, languages) ListingDetails
+    +change(account, listing, input, languages) ListingChange
     +changePhoto(account, listing, key) ListingChange
     +removePhoto(account, listing) ListingChange
     +remove(account, listing)
@@ -72,6 +72,10 @@ classDiagram
 - **`change` replaces the listing as given.** Offers sent with an id keep it, offers without one are new,
   and offers left out are removed. An id the listing doesn't have is refused with
   `listing.offer.not_found`.
+- **`create` and `change` take the account's `Languages`** from the product, which reads them from
+  `AccountApi`: `listing` reads no other module. A text in another language is refused, and one the
+  listing had in a language the account no longer has is kept (see `domain.md`). `ListingDetails`
+  holds every translation, hidden ones included; the apps show the account's languages only.
 - **`change` takes no version.** The product's own entity guards its listing: every change to a listing
   goes through the product's store, which updates its own row with the version check in the same
   transaction. The listing's `version` still rises on every change, as every entity's does.
@@ -105,8 +109,8 @@ classDiagram
   class ListingStore {
     <<Transactional>>
     -Clock clock
-    +create(@InAccount account, input) Listing
-    +change(@InAccount account, id, input) ListingChange
+    +create(@InAccount account, input, languages) Listing
+    +change(@InAccount account, id, input, languages) ListingChange
     +changePhoto(@InAccount account, id, key) ListingChange
     +removePhoto(@InAccount account, id) ListingChange
     +remove(@InAccount account, id)
@@ -149,6 +153,7 @@ classDiagram
 | `NAME_TOO_LONG` | `listing.name.too_long` | `max`: 120 |
 | `DESCRIPTION_TOO_LONG` | `listing.description.too_long` | `max`: 2000 |
 | `LABEL_TOO_LONG` | `listing.label.too_long` | `max`: 80 |
+| `LANGUAGE_UNUSED` | `listing.language.unused` | `language`: the language sent, which isn't the account's |
 | `OFFERS_TOO_MANY` | `listing.offers.too_many` | `max`: 20 |
 | `OFFER_NOT_FOUND` | `listing.offer.not_found` | None |
 | `OFFER_DUPLICATE` | `listing.offer.duplicate` | None |

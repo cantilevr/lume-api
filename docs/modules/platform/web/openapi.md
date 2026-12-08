@@ -36,6 +36,7 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   | `PersonName` | `identity.person.name` | `minLength: 1`, `maxLength: 80` |
   | `Email` | `email` | `format: email`, `maxLength: 254` |
   | `Language` | `language` | `enum: [pt, en]` |
+  | `Languages` | `languages` | `array` of `language`, `minItems: 1`, `maxItems: 2`, `uniqueItems: true`; codes `languages.required` and `languages.duplicate` |
   | `Products`, a product's key | `account.product` | `enum`: every product's key, in `Module`'s order |
   | `PhoneNumber`, as an account's WhatsApp contact | `account.whatsapp` | `pattern`: international form, as `PhoneNumber` defines it, spaces allowed |
   | `PublicAddress` | `account.address` | `pattern`: 3 to 40 letters, digits and single hyphens, surrounding spaces allowed; every code `account.address.invalid` |

@@ -138,6 +138,7 @@ classDiagram
   WineStore ..> EventPublisher : WineAdded, WineChanged, WinePublished, WineUnpublished, WineRemoved
   WineStore ..> ListingApi : create, change, changePhoto, removePhoto, remove
   WineStore ..> WineOffers : check
+  WineStore ..> AccountApi : get, for the account's languages
   WineReader --> WineRepository
   WineReader --> ImportRepository : runningFileKeys
   WineReader ..> ListingApi : get, getAll
@@ -192,6 +193,9 @@ classDiagram
   that start with the prefix, ignoring case and accents, so a seller types each the same way every
   time. `page` sorts by producer, region, vintage and id, case and accents ignored, empty values last
   (see `persistence.md`). `WineQuery` holds the list's filters.
+- **`WineStore` passes the account's languages to `ListingApi`,** read with `AccountApi.get` in the
+  same transaction, so a wine's texts are only in the account's languages (see `listing`'s
+  `domain.md`).
 - **`SellerReader.resolve(address)`** holds no transaction of its own: it calls `AccountApi.byAddress`,
   outside any account, with the address as typed in the link, then `AccountApi.get`, each in its own.
   It answers none when no account has the address or the account has Cellar off. The public use cases
@@ -250,7 +254,8 @@ sequenceDiagram
   - the grapes keep their first of each, case and accents ignored, and the first 10;
   - an offer with no `volumeMl` or `cents`, or with a value that doesn't pass, is left out; `units`
     left empty is 1; offers alike keep the first, and the first 20;
-  - `name` and `notes` are written in Portuguese, and a `label` too: the seller translates them;
+  - `name` and `notes` are written in the account's main language, and a `label` too: the seller
+    translates them, when the account has two;
   - `alcohol` is in tenths of a percent, as the domain keeps it;
   - only the first 200 drafts are kept.
 
@@ -309,7 +314,7 @@ classDiagram
     +String name
     +String? logoUrl
     +String? whatsapp
-    +Language language
+    +Languages languages
     +WineFilters filters
   }
   class WineFilters {
@@ -353,8 +358,9 @@ classDiagram
 - **The tasting notes are the listing's description.**
 - **The public views are in one language,** chosen by the request's `Accept-Language`: its languages in
   order of `q`, each matched by its primary tag (`pt-PT` is `pt`), the first that is one of the
-  account's, otherwise Portuguese. Each text is `TranslatedText.in(language)`, so it falls back to
-  Portuguese, then to any language it has. They hold only published wines, whose name always exists.
+  account's, otherwise the account's main one. So a seller with one language answers in it whatever
+  is asked. Each text is `TranslatedText.in(language, main)`, so it falls back to the main language,
+  then to any language it has. They hold only published wines, whose name always exists.
 - **The technical sheet is public, like the photo,** since buyers download it from the shared link.
 
 ## Two flows

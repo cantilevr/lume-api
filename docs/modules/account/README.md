@@ -29,6 +29,7 @@ the export and closing join it with their releases.
 | [Change the logo](use-cases/change-logo.md) | Command | `PUT /accounts/{accountId}/logo` | `account:logo:change`, `OWNER` |
 | [Remove the logo](use-cases/remove-logo.md) | Command | `DELETE /accounts/{accountId}/logo` | `account:logo:remove`, `OWNER` |
 | [Open the stream](use-cases/open-stream.md) | Query | `GET /accounts/{accountId}/stream` | `account:stream:open`, `OWNER` |
+| [Change the languages](use-cases/change-languages.md) | Command | `PUT /accounts/{accountId}/languages` | `account:languages:change`, `OWNER` |
 | [Claim the address](use-cases/claim-address.md) | Command | `PUT /accounts/{accountId}/address` | `account:address:claim`, `OWNER` |
 | [Sweep unused logos](use-cases/sweep-unused-logos.md) | Command | None: a daily job | `account:logos:sweep`, system |
 
@@ -39,7 +40,7 @@ its file doesn't repeat.
 
 | Through | Function | Called by |
 |---|---|---|
-| `AccountApi` | `get(accountId)`: name, logo URL, WhatsApp, products, address | `notification`, to name the account in the invite email; `cellar`, for a seller's page |
+| `AccountApi` | `get(accountId)`: name, logo URL, WhatsApp, products, address, languages | `notification`, to name the account in the invite email; `cellar`, for a seller's page and the languages a wine's texts may be in |
 | `AccountApi` | `byAddress(address)`: the account with that public address | `cellar`'s public endpoints |
 | `ProductGate` | `hasProduct(accountId, product)` | The dispatcher's product check |
 | `AccountDirectory` | `openAccounts()`, `openAccountsWith(product)` | Jobs that go account by account; a product's jobs, through the accounts with it on |

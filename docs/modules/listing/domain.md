@@ -13,10 +13,10 @@ classDiagram
     +List~Offer~ offers
     +Instant createdAt
     +Long version
-    +create(id, account, name, description, offers, now)$ Listing
-    +rename(name) Boolean
-    +changeDescription(description) Boolean
-    +changeOffers(offers) Boolean
+    +create(id, account, name, description, offers, languages, now)$ Listing
+    +rename(name, languages) Boolean
+    +changeDescription(description, languages) Boolean
+    +changeOffers(offers, languages) Boolean
     +changePhoto(key) Boolean
     +removePhoto() Boolean
   }
@@ -41,7 +41,9 @@ classDiagram
   class TranslatedText {
     +Map~Language, String~ values
     +of(values, max, tooLong)$ TranslatedText?
-    +in(language) String?
+    +in(language, main) String?
+    +languages Set~Language~
+    +keeping(old, languages) TranslatedText?
   }
   Listing "1" --> "*" Offer
   Listing --> TranslatedText
@@ -60,9 +62,14 @@ Each change answers whether anything changed, so the service saves only when it 
   - a description up to 2,000, `listing.description.too_long`;
   - an offer's label up to 80, `listing.label.too_long`.
 
-  `in(language)` answers the text in that language, or else in Portuguese, the account's main
+  `in(language, main)` answers the text in that language, or else in `main`, the account's main
   language, or else in any language it has, so a text that exists always shows. It's stored in the
   module's `text` and `translation` tables.
+- **A text is in the account's languages.** `create` and every change take the account's `Languages`,
+  and refuse a text in another with `listing.language.unused`, on its language's field, such as
+  `name.en`. A change keeps what the listing had in a language the account no longer has, hidden:
+  `keeping(old, languages)` is the new text with the old one's other languages added back, so removing
+  English from an account and adding it back loses nothing.
 - **An offer** is one way the listing is sold, at one price:
 
   | Sold as | Label | Quantity | Units |

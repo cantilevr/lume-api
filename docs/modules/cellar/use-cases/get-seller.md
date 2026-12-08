@@ -3,7 +3,7 @@
 ## What it does
 
 A buyer opens a seller's shared link. The API answers what the page's header and filters need: the
-seller's name, logo and WhatsApp, and the producers, regions and grapes of their published wines.
+seller's name, logo, WhatsApp and languages, and the producers, regions and grapes of their published wines.
 
 ## Who
 

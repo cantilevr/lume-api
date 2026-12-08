@@ -11,6 +11,7 @@ classDiagram
     +PhoneNumber? whatsapp
     +Set~Module~ products
     +PublicAddress? address
+    +Languages languages
     +Instant openedAt
     +Long version
     +open(id, name, now)$ Account
@@ -20,6 +21,7 @@ classDiagram
     +turnOn(product) Boolean
     +turnOff(product) Boolean
     +claimAddress(address) Boolean
+    +changeLanguages(languages) Boolean
     +turnedOn Set~Module~
     +turnedOff Set~Module~
   }
@@ -70,5 +72,8 @@ Each change answers whether anything changed, so the service saves only when it 
   `Module`'s key, and `www`, `api`, `admin`, `app`, `console`, `files`, `help`, `status`, `mail`,
   `static` and `assets`, in `PublicAddress.RESERVED`. `PublicAddress.parse(raw)` answers none instead
   of refusing, for finding an account by an address typed in a link.
+- **`languages`** are the account's languages, `shared`'s `Languages`: the languages its content is
+  written in, the first its main one. An account opens with `Languages.DEFAULT`, Portuguese alone.
+  `changeLanguages(languages)` sets them, order included, answering whether they changed.
 - `claimAddress(address)` sets the address, answering whether it changed. Claiming a new one ends the
   old one. Being unique across lume is the database's to check, refused as `account.address.taken`.

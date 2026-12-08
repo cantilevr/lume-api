@@ -98,8 +98,8 @@ classDiagram
   malformed, as for any request. A field left empty clears what's there, since changing is a `PUT` of
   the whole wine, not a `PATCH`.
 - **`name`, `notes` and `label`** are a `TranslatedText`: `{"pt": "...", "en": "..."}`. A language left
-  out or blank is dropped; a key other than an account's language is refused with
-  `language.invalid`.
+  out or blank is dropped. A key that isn't `pt` or `en` is refused with `language.invalid`, and one
+  the account doesn't have with `listing.language.unused`, since Console shows only the account's.
 - **`alcohol`** is in tenths of a percent, as the domain keeps it: `135` is 13.5%.
 - **`OfferRequest`** has `volumeMl`, which `cellar` maps to `Quantity(volumeMl, ML)`, since a wine's
   offers are always in millilitres. An offer without an `id` is new; one with an id keeps it.
@@ -151,7 +151,7 @@ classDiagram
     +String name
     +String? logoUrl
     +String? whatsapp
-    +String language
+    +List~String~ languages
     +FiltersResponse filters
   }
   class FiltersResponse {
@@ -205,10 +205,10 @@ classDiagram
 - **`failure`** is a code Console translates: `cellar.import.unreadable` when the model failed three
   times, `cellar.import.no_wines` when it found none.
 - **The public endpoints answer in one language,** the first of the account's languages that
-  `Accept-Language` accepts, otherwise Portuguese. They say which with `Content-Language`, and send
+  `Accept-Language` accepts, otherwise the account's main one. They say which with `Content-Language`, and send
   `Vary: Accept-Language`.
-- **`SellerResponse.language`** is the seller's main language, `pt` until accounts have language
-  settings (see `patterns/language.md`): lume-cellar writes the cart's message to the seller in it.
+- **`SellerResponse.languages`** are the seller's languages, the main one first: lume-cellar shows its
+  language switch only when there are two, and writes the cart's message to the seller in the first.
 - **The public filters match exactly,** in `cellar.pt_primary`: lume-cellar sends back a value from
   `SellerResponse.filters`.
 - The endpoints that accept a file (the photo, the sheet, starting an import) list
