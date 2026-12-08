@@ -122,12 +122,14 @@ classDiagram
 - `TestDatabase` also imports `notification`'s `FakeEmailSender`, since every Spring test imports
   it: the test configuration sets `lume.email.sender` to `fake`, so no context has a real sender,
   and the listener that emails a requested link always finds the fake.
-- Each Spring context keeps its own connection pools, and the container allows 100 connections, so
-  tests keep at most 2 idle connections per pool (`spring.datasource.hikari.minimum-idle`, set on the
-  test task), and a new test class reuses an existing context's imports where it can, such as `WebFixtures`.
+- Each Spring context keeps its own connection pools, and contexts start in parallel. The container
+  allows 500 connections (`max_connections`, set in `TestDatabase`), tests keep at most 2 idle
+  connections per pool (`spring.datasource.hikari.minimum-idle`, set on the test task), and a new test
+  class reuses an existing context's imports where it can, such as `WebFixtures`.
 - Tests log the cluster's JSON lines (`logging.structured.format.console`, set on the test task). A
   test reads its own lines with Spring Boot's `OutputCaptureExtension` and `LogLines`, finding them
-  by the response's trace id or the job's name.
+  by the response's trace id or the job's name, and is `@Isolated`, since the capture is the JVM's one
+  `System.out`.
 - `LeakingController` logs and throws an email and a phone number, for the masking tests.
 - `WebFixtures` is the one set of imports the web tests share, so they share one Spring context.
   `ThrowingFilter` fails inside the filter chain, for `/fixture/filter-boom`; `MdcProbe`, the

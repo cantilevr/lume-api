@@ -217,4 +217,40 @@ object StructuralRules {
 
     private fun kebab(name: String): String =
         name.replace(Regex("(?<=[a-z0-9])(?=[A-Z])"), "-").lowercase()
+
+    fun sharedStateWithoutIsolated(scope: KoScope): List<String> {
+        val classes = scope.classes(includeNested = true, includeLocal = false)
+        val clocks = classes.flatMap(::testClockNames).toSet()
+        val isolated = classes.filter { it.hasAnnotationWithName("Isolated") }.mapNotNull { it.fullyQualifiedName }
+        return classes
+            .filter { movesClock(it, clocks) || readsCapturedOutput(it) }
+            .map { it.fullyQualifiedName ?: it.name }
+            .filterNot { name -> isolated.any { name == it || name.startsWith("$it.") } }
+    }
+
+    private fun testClockNames(declaration: KoClassDeclaration): List<String> =
+        declaration.primaryConstructor
+            ?.parameters
+            .orEmpty()
+            .filter { it.type.name == "TestClock" }
+            .map { it.name } +
+            declaration
+                .properties(includeNested = false)
+                .filter { it.type?.name == "TestClock" }
+                .map { it.name }
+
+    private fun movesClock(
+        declaration: KoClassDeclaration,
+        clocks: Set<String>,
+    ): Boolean {
+        val moves = Regex("""\b(${clocks.joinToString("|") { Regex.escape(it) }})\.(advance|set)\(""")
+        return clocks.isNotEmpty() &&
+            declaration.functions(includeNested = false, includeLocal = false).any { moves.containsMatchIn(it.text) }
+    }
+
+    private fun readsCapturedOutput(declaration: KoClassDeclaration): Boolean =
+        declaration.annotations.any { it.name == "ExtendWith" && "OutputCaptureExtension" in it.text } ||
+            declaration
+                .functions(includeNested = false, includeLocal = false)
+                .any { function -> function.parameters.any { it.type.name == "CapturedOutput" } }
 }

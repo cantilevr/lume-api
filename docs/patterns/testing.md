@@ -11,7 +11,7 @@ What the API's tests are, how they're written, and what holds them.
 | Web | One endpoint's mapping: path, JSON in and out, status, the problem body | The real Spring context, through HTTP |
 | Adapter | One outside service's adapter, its real requests and answers | A stand-in for the service: WireMock for an HTTP API, S3Mock (`adobe/s3mock`) for S3 storage, Mailpit (`axllent/mailpit`) for SMTP |
 | Database | The checks in `tenancy.md`: policies, views, functions | The migrated database |
-| Architecture | Konsist's rules, and Spring Modulith's check that modules use each other only through their `Api` and events | The compiled code |
+| Architecture | Konsist's rules, over the code and over the tests, and Spring Modulith's check that modules use each other only through their `Api` and events | The compiled code |
 
 Use case tests carry the weight. Web tests stay thin.
 
@@ -47,7 +47,14 @@ Use case tests carry the weight. Web tests stay thin.
 
 - Ports to outside services are faked in use case tests: `FakeEmailSender` keeps what was sent,
   `FakeFileStore` keeps files in memory. A test looks up its own recipient or key.
+- Tests run in parallel, classes and their methods alike (`junit-platform.properties`).
 - `TestClock` replaces the clock. A test that moves it is marked `@Isolated`, so it runs alone.
+- A test that reads captured output (Spring Boot's `OutputCaptureExtension`) is `@Isolated` too: the
+  capture swaps the JVM's one `System.out`, so it would see other tests' lines.
+- A test that counts everything of a kind, such as every account, is `@Isolated`, since other tests
+  add to it. Review keeps this one.
+- A Konsist rule over the tests fails a class that moves `TestClock` or reads captured output without
+  `@Isolated` on itself or a class it's nested in.
 - Ids stay random; tests read them from results.
 - A test that expects a listener to act waits for what the listener does to the test's own data,
   with `eventually` (Awaitility). No sleeps. Not Spring Modulith's `Scenario`: its `publish` skips
