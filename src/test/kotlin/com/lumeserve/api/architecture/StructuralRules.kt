@@ -227,7 +227,7 @@ object StructuralRules {
                     it.hasAnnotationWithName("Isolated")
                 }.mapNotNull { it.fullyQualifiedName }
         return classes
-            .filter { movesClock(it, clocks) || readsCapturedOutput(it) }
+            .filter { movesClock(it, clocks) || readsCapturedOutput(it) || readsSentry(it) }
             .map { it.fullyQualifiedName ?: it.name }
             .filterNot { name -> isolated.any { name == it || name.startsWith("$it.") } }
     }
@@ -262,4 +262,10 @@ object StructuralRules {
             declaration
                 .functions(includeNested = false, includeLocal = false)
                 .any { function -> function.parameters.any { it.type.name == "CapturedOutput" } }
+
+    private fun readsSentry(declaration: KoClassDeclaration): Boolean =
+        declaration.primaryConstructor
+            ?.parameters
+            .orEmpty()
+            .any { it.type.name == "SentryEvents" }
 }

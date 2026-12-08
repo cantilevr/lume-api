@@ -136,7 +136,8 @@ classDiagram
   outermost filter, keeps what each request left in the MDC; `Spans` keeps every exported span,
   flushing the tracer before it answers.
 - `SentryEvents`, given as Sentry's transport with a DSN that goes nowhere, keeps every event Sentry
-  would send, after `beforeSend`, with its JSON.
+  would send, after `beforeSend`, with its JSON. A test that reads it is `@Isolated`, since Sentry's
+  hub is the JVM's one.
 - `UseCaseTest` starts the Spring context, with `TestUseCases`. `send` and `ask` bind `CurrentCall`
   to the given actor, `by`, as `CallFilter` would, and go through the real dispatcher. `send` takes
   the moment too, now by default, and the command id, as a client's `Idempotency-Key`: a fresh UUIDv7

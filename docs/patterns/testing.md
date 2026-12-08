@@ -53,8 +53,10 @@ Use case tests carry the weight. Web tests stay thin.
   capture swaps the JVM's one `System.out`, so it would see other tests' lines.
 - A test that counts everything of a kind, such as every account, is `@Isolated`, since other tests
   add to it. Review keeps this one.
-- A Konsist rule over the tests fails a class that moves `TestClock` or reads captured output without
-  `@Isolated` on itself or a class it's nested in.
+- A test that reads Sentry's events (`SentryEvents`) is `@Isolated` too: Sentry's hub is the JVM's
+  one, and a context starting beside it sets it up again.
+- A Konsist rule over the tests fails a class that moves `TestClock`, reads captured output or reads
+  Sentry's events without `@Isolated` on itself or a class it's nested in.
 - Ids stay random; tests read them from results.
 - A test that expects a listener to act waits for what the listener does to the test's own data,
   with `eventually` (Awaitility). No sleeps. Not Spring Modulith's `Scenario`: its `publish` skips
