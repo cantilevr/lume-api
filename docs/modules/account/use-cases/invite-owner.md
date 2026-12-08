@@ -108,7 +108,7 @@ sequenceDiagram
   participant Id as IdentityApi
   participant Repo as AccountRepository
   participant DB as Postgres
-  C->>Ctl: POST /admin/invites, with X-Api-Key
+  C->>Ctl: POST /admin/invites, with Lume-Api-Key
   Ctl->>Ctl: Fields builds the value types, collecting refusals
   Ctl->>D: send(InviteOwner.Command)
   D->>G: allows(AdminActor, no account, account:owners:invite)

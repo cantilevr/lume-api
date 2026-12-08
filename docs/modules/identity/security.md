@@ -47,14 +47,14 @@ classDiagram
 
 | Credentials | Filter | Actor |
 |---|---|---|
-| `X-Api-Key`, on `/admin/...` | `ApiKeyFilter`, comparing its SHA-256 hash with `ApiKeyHash` | `AdminActor` |
+| `Lume-Api-Key`, on `/admin/...` | `ApiKeyFilter`, comparing its SHA-256 hash with `ApiKeyHash` | `AdminActor` |
 | The `lume_session` cookie, or `Authorization: Bearer` | `SessionFilter`, finding the active session by the token's hash | `PersonActor`, with its person and session |
-| `X-Api-Key`, anywhere else | `StrayApiKeyFilter`, refusing it with a 401, `auth.required` | None |
+| `Lume-Api-Key`, anywhere else | `StrayApiKeyFilter`, refusing it with a 401, `auth.required` | None |
 | None | | `AnonymousActor` |
 
 - `SecurityConfig` sets two chains: `/admin/...` takes only the key, and everything else takes a session
   or nothing. On `/admin/...` a missing or wrong key is refused with a 401, `auth.required`, and a
-  session is ignored; anywhere else, a request sending `X-Api-Key` is refused the same way, whatever
+  session is ignored; anywhere else, a request sending `Lume-Api-Key` is refused the same way, whatever
   the key. Both chains are stateless, with no CSRF, login or logout. The filters are built by
   `SecurityConfig`, not declared as components, so they aren't also servlet filters on every
   request. It also sets CORS, on everything else only, so no browser origin can call `/admin/...`,

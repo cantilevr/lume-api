@@ -20,12 +20,12 @@ class AdminKeyTest(
     @Nested
     inner class `On admin` {
         @Test
-        fun `the admin key makes the caller the admin actor`() {
+        fun `the admin key in Lume-Api-Key makes the caller the admin actor`() {
             // given
             val key = AdminKey.VALUE
 
             // when
-            val response = call(AdminCallController.PATH, key)
+            val response = call(AdminCallController.PATH, key, header = "Lume-Api-Key")
 
             // then
             val seen =
@@ -73,6 +73,18 @@ class AdminKeyTest(
             // then
             response.refused(AdminCallController.PATH)
         }
+
+        @Test
+        fun `the key in X-Api-Key alone is refused with auth required`() {
+            // given
+            val key = AdminKey.VALUE
+
+            // when
+            val response = call(AdminCallController.PATH, key, header = "X-Api-Key")
+
+            // then
+            response.refused(AdminCallController.PATH)
+        }
     }
 
     @Nested
@@ -105,11 +117,12 @@ class AdminKeyTest(
     private fun call(
         path: String,
         key: String?,
+        header: String = AdminKey.HEADER,
     ): RestTestClient.ResponseSpec =
         client
             .get()
             .uri(path)
-            .headers { headers -> key?.let { headers.set(AdminKey.HEADER, it) } }
+            .headers { headers -> key?.let { headers.set(header, it) } }
             .exchange()
 
     private fun RestTestClient.ResponseSpec.refused(path: String) {

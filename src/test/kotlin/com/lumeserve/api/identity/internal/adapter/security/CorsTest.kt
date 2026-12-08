@@ -103,7 +103,7 @@ class CorsTest(
         }
 
         @ParameterizedTest
-        @ValueSource(strings = ["x-api-key", "lume-occurred-at", "authorization"])
+        @ValueSource(strings = ["lume-api-key", "lume-occurred-at", "authorization"])
         fun `a preflight sending any other header isn't allowed it`(header: String) {
             // when
             val response = preflight(PATH, CONSOLE, "POST", "content-type, $header")
@@ -120,7 +120,7 @@ class CorsTest(
         @Test
         fun `a preflight sending only other headers is refused`() {
             // when
-            val response = preflight(PATH, CONSOLE, "POST", "x-api-key")
+            val response = preflight(PATH, CONSOLE, "POST", "lume-api-key")
 
             // then
             response.refusedCors()

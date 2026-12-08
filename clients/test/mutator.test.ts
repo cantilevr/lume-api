@@ -95,14 +95,14 @@ afterEach(() => {
 
 describe("Every request", () => {
   it("goes to the configured address, with the configured headers and credentials included", async () => {
-    admin.configure({ baseUrl: "https://api.test", headers: { "X-Api-Key": "k" } });
+    admin.configure({ baseUrl: "https://api.test", headers: { "Lume-Api-Key": "k" } });
     answering(json(201, invited));
 
     await settle(admin.inviteOwner(invite));
 
     expect(sent(0).url).toBe("https://api.test/admin/invites");
     expect(sent(0).init.credentials).toBe("include");
-    expect(sent(0).headers.get("X-Api-Key")).toBe("k");
+    expect(sent(0).headers.get("Lume-Api-Key")).toBe("k");
   });
 
   it("answers the data itself", async () => {
