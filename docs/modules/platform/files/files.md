@@ -22,6 +22,7 @@ classDiagram
   class FilesSettings {
     <<lume.files>>
     +String bucket
+    +String privateBucket
     +URI endpoint
     +String accessKeyId
     +String secretAccessKey
@@ -74,15 +75,15 @@ classDiagram
     +Instant expiresAt
   }
   class FileKeys {
-    +pending(account)$ FileKey
-    +final(account, module, type)$ FileKey
-    +pendingPrefix(account)$ String
+    +pending(account, visibility)$ FileKey
+    +final(account, module, type, visibility)$ FileKey
+    +pendingPrefix(account, visibility)$ String
     +prefix(account, module)$ String
   }
   FileRules ..> FileType
   FileRules ..> StoredFile
   class FileIntake {
-    +prepareUpload(account, rules, contentType, size) Upload
+    +prepareUpload(account, rules, contentType, size, visibility) Upload
     +accept(account, module, pendingKey, rules, visibility) FileKey
     +acceptAll(account, module, pendingKeys, rules, visibility) List~FileKey~
     +unused(account, module, current, visibility) List~FileKey~
@@ -116,8 +117,9 @@ classDiagram
   field, since that differs by use case (`contentType`, `size`, `key` or `keys[2]`).
 - Keys are `pending/accounts/<accountId>/<uuid>` until accepted, then `accounts/<accountId>/<module>/<uuid>.<ext>`, so an
   account's files are one prefix. The UUID is a random (v4) one, so a public key can't be guessed;
-  `<module>` is the `Module`'s key, and `<ext>` the type's extension (`png`, `jpg`, `webp`, `pdf`, `xlsx`, `csv`). A private file's key starts
-  with `private/`: `private/accounts/<accountId>/<module>/<uuid>.<ext>`.
+  `<module>` is the `Module`'s key, and `<ext>` the type's extension (`png`, `jpg`, `webp`, `pdf`,
+  `xlsx`, `csv`). A private file's key starts with `private/`, pending ones too:
+  `private/pending/accounts/<accountId>/<uuid>`, then `private/accounts/<accountId>/<module>/<uuid>.<ext>`.
   `pendingPrefix` and `prefix` give the two prefixes, for checking a key's owner and for `list`.
 - `publicUrl(key)` is the configured base address, `lume.files.public-base-url`, plus the key. The base
   is `https://files.lumeserve.com`, the public bucket's custom domain in Cloudflare.
@@ -158,9 +160,9 @@ classDiagram
   `InvalidValue` with the rules' codes, and the use case wraps it in a field error on its own field,
   as `LogoFiles`' callers do:
   - `prepareUpload` checks what the app declares against the rules (`wrongType`, `tooLarge`) and signs
-    a fresh pending key for 10 minutes;
+    a fresh pending key for 10 minutes, a private one for a private file;
   - `accept` refuses with the rules' `notUploaded` a key that isn't exactly the account's pending
-    prefix and a UUID, nothing at the key, or a file replaced while it was checked; then checks the
+    prefix for that visibility and a UUID, nothing at the key, or a file replaced while it was checked; then checks the
     file's type and size, and copies it under the module's prefix, public or private, as its real
     type;
   - `acceptAll` accepts several files at once, each on its own virtual thread, so 10 files take about
@@ -173,9 +175,13 @@ classDiagram
   A module may accept a file under another's prefix with that module's rules: `cellar` accepts a
   wine's photo under `listing`'s, with `ListingApi.photoRules`. `account`'s logo stays on
   `LogoFiles` in this release; moving it is a task of its own.
-- **Private files** are under `private/`. lume-infra keeps them from the public address: a Cloudflare
-  rule refuses every request for `files.lumeserve.com/private/*`. They're read only by the API,
-  through `read`, or through a short-lived signed link it hands out after checking permission.
+- **Private files are in a bucket of their own,** `lume.files.private-bucket`, with no public address,
+  so no rule at the edge has to keep them hidden. `R2FileStore` sends every call for a key starting
+  with `private/` to it, and every other to the public bucket, so a module names a file by its key
+  alone; a copy never crosses buckets, since a private file is uploaded to a private pending key.
+  lume-infra makes the bucket, with the same credentials and the same CORS rule for Console's
+  uploads. Private files are read only by the API, through `read`, or through a short-lived signed
+  link it hands out after checking permission.
 - **`read(key, maxSize)`** reads a whole file, up to `maxSize`, for the API's own use, such as an
   import's reader. A file over `maxSize` is a bug, since every file read was accepted under rules with
   a smaller limit. It goes through `OutsideCalls` as `get_object`.

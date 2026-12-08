@@ -64,7 +64,7 @@ sequenceDiagram
   participant D as Dispatcher
   participant UC as ChangeWine
   participant St as WineStore
-  participant Cat as ListingApi
+  participant LA as ListingApi
   participant Repo as WineRepository
   participant P as EventPublisher
   participant DB as Postgres
@@ -77,9 +77,9 @@ sequenceDiagram
   alt published, and the change leaves it incomplete
     St-->>D: 422 cellar.wine.incomplete, nothing saved
   end
-  St->>Cat: change(account, wine, listing)
-  Cat->>DB: the listing, its offers and texts, if they changed
-  Cat-->>St: ListingChange
+  St->>LA: change(account, wine, listing, languages)
+  LA->>DB: the listing, its offers and texts, if they changed
+  LA-->>St: ListingChange
   opt the facts or the listing changed
     St->>Repo: update(wine), version 4 to 5
     St->>P: publish(WineChanged), stored in the same transaction

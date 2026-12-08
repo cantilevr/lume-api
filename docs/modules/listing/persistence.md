@@ -70,6 +70,7 @@ classDiagram
     +update(listing) Boolean
     +delete(id)
     +photoKeys() Set~FileKey~
+    +nameOnlyIn(languages) List~ListingId~
   }
   class JooqListingRepository
   JooqListingRepository ..|> ListingRepository
@@ -77,6 +78,8 @@ classDiagram
 
 - `find` and `findAll` read the listings with their offers, in `position` order, and their texts with
   every translation.
+- `nameOnlyIn(languages)` answers the listings whose name has a translation in those languages and
+  none in any other, one query over `translation`.
 - `update(listing)` matches the version and raises it, answering false, writing nothing, when it moved
   on. It writes the offers as a set: rows whose id is still there are updated, new ids inserted,
   missing ids deleted with their label's text, so an offer's id lasts as long as the offer. The

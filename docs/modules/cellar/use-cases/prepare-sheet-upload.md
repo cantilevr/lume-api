@@ -40,7 +40,7 @@ sequenceDiagram
   C->>D: POST .../wines/[wineId]/sheet/upload, through WineFileController
   D->>D: cellar:sheets:upload, Cellar on, never claimed
   D->>UC: execute(query)
-  UC->>FI: prepareUpload(account, sheetRules, contentType, size)
+  UC->>FI: prepareUpload(account, sheetRules, contentType, size, PUBLIC)
   FI->>FS: signUpload(a pending key, application/pdf, 10 minutes)
   UC-->>C: 200, url, key and expiresAt
 ```

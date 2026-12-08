@@ -71,6 +71,7 @@ classDiagram
     <<enum>>
     UNREADABLE
     NO_WINES
+    TOO_MUCH
   }
   class ImportStatus {
     <<enum>>
@@ -129,7 +130,8 @@ Each change answers whether anything changed, so the service saves only when it 
   A wine with no region or grapes shows on the shared link, and under no filter for them.
 
   The domain can't read the wine's listing, which is `listing`'s, so the service passes a
-  `WineListing`, with only what the rule needs, mapped from `ListingApi`'s answer, or from the
+  `WineListing`, with only what the rule needs: `named`, whether the name has a text in one of the
+  account's languages, and the offers; mapped from `ListingApi`'s answer, or from the
   `ListingInput` being saved.
   - `missing(listing)` answers the same list without refusing, so a draft's view can show it.
   - `changeFacts(facts, listing)` refuses the same way a change that would leave a published wine
@@ -143,8 +145,8 @@ Each change answers whether anything changed, so the service saves only when it 
   1 to 120 characters. A wine has at most 10 grapes, `cellar.grapes.too_many`, distinct in the
   seller's order: two are the same when they match trimmed, lowercased and without accents (Unicode
   NFD, marks removed), refused with `cellar.grapes.duplicate`. The database's unique index, in
-  `cellar.pt_primary`, is the last word: its violation is the same refusal (see `persistence.md`). All three are free text;
-  the suggestions come from what the account has typed before.
+  `cellar.pt_primary`, is the last word: its violation is the same refusal (see `persistence.md`).
+  All three are free text; the suggestions come from what the account has typed before.
 - **`Vintage.of(raw, today)`** takes a year from 1800 to `today`, the clock's year, which the service
   passes in, since the domain has no clock. So 2207 typed for 2007 is refused, with
   `cellar.vintage.invalid`.
@@ -154,4 +156,5 @@ Each change answers whether anything changed, so the service saves only when it 
 - **`Import`** stays in `cellar`, since what it makes is wines. `finish` and `fail` answer false, and
   change nothing, when it's no longer running. It starts `RUNNING`, and ends either
   `DONE`, with the draft wines it made, or `FAILED`, with why: `UNREADABLE`, the model failed three
-  times, or `NO_WINES`, it answered but found none. `finish` with no wines fails it as `NO_WINES`.
+  times, `NO_WINES`, it answered but found none, or `TOO_MUCH`, the files held more text than the
+  model reads. `finish` with no wines fails it as `NO_WINES`.

@@ -3,7 +3,8 @@
 ## What it does
 
 Reads a started import's files through the AI model and saves what it finds as draft wines, then
-marks the import done; or, when the model fails three times or finds no wines, marks it failed. Either
+marks the import done; or, when the files hold too much text, the model fails three times or it finds
+no wines, marks it failed. Either
 way it publishes `ImportFinished`, which reaches the account's streams.
 
 ## Who
@@ -58,6 +59,9 @@ sequenceDiagram
   alt not RUNNING
     UC-->>D: done, nothing to do
   end
+  alt over 200,000 characters of text
+    UC->>St: fail(account, import, TOO_MUCH), without asking the model
+  end
   loop up to 3 times, outside any transaction, 60 seconds each
     UC->>Ag: read(the import's files)
     Ag->>Ag: FileStore.read each file, then ask the model
@@ -91,9 +95,15 @@ sequenceDiagram
   200 drafts kept.
 - `finish` and `fail` lock the import and do nothing when it's no longer `RUNNING`, so a second
   delivery, or the daily job failing a stuck import, can't finish it twice.
+- The listener runs on `cellar`'s own executor, `imports`, 2 threads, so a run never holds the
+  threads every other event's listener shares (see `application.md`).
 - The model is asked outside any transaction, so a slow answer holds no connection. Three tries of 60
-  seconds stay well under the event's 5 minutes before another delivery takes over.
+  seconds take about 3 minutes, under the 5 minutes after which a delivery still running is taken
+  over; a delivery taken over anyway finds the command claimed, and is retried until the import is
+  finished.
 - Only the model's failures count as tries: a timeout, an error answer, or an answer that isn't the
   JSON asked for. A failure that isn't the model's, such as the database or R2 not answering, fails
-  the command; the event's delivery retries it later. An import still running after an hour is failed
-  by `DeleteFinishedImports`.
+  the command, not the import: its claim is released, and the event's next delivery runs it again
+  from the start. An import still running after an hour is failed by `DeleteFinishedImports`.
+- When `finish` is rolled back, the `fail` after it is still the command's one writing transaction,
+  since the rolled-back one marked nothing written.

@@ -24,7 +24,7 @@ It answers 200 with `url`, `key` and `expiresAt`, 10 minutes ahead, as preparing
 ## The query
 
 `PreparePhotoUpload.Query : Query<Upload>, ForAccount`. It calls
-`FileIntake.prepareUpload(account, ListingApi.photoRules, contentType, size)`.
+`FileIntake.prepareUpload(account, ListingApi.photoRules, contentType, size, PUBLIC)`.
 
 ## Refusals
 
@@ -46,7 +46,7 @@ sequenceDiagram
   C->>D: POST .../wines/[wineId]/photo/upload, through WineFileController
   D->>D: cellar:photos:upload, Cellar on, never claimed
   D->>UC: execute(query)
-  UC->>FI: prepareUpload(account, ListingApi.photoRules, contentType, size)
+  UC->>FI: prepareUpload(account, ListingApi.photoRules, contentType, size, PUBLIC)
   alt wrong type or too large
     UC-->>C: 422, on contentType or size
   end

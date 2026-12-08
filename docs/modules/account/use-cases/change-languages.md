@@ -5,7 +5,9 @@
 An owner sets the languages the account's content is written in, such as its wines' names and tasting
 notes: Portuguese, English, or both, and which comes first, the main one. The apps show a language
 switch only when there are two. Removing a language keeps its translations, hidden; adding it back
-shows them again (see `patterns/language.md`).
+shows them again (see `patterns/language.md`). A change publishes `LanguagesChanged`, which reaches
+the account's streams and `cellar`, which unpublishes the wines a removed language leaves without a
+name.
 
 ## Who
 
@@ -79,6 +81,7 @@ sequenceDiagram
   St->>St: account.changeLanguages(languages)
   opt they changed
     St->>Repo: update(account), where the version matches, raising it
+    St->>St: publish(LanguagesChanged, the languages removed), stored in the same transaction
   end
   St->>DB: commit
   UC-->>C: 200, the account

@@ -16,6 +16,7 @@ classDiagram
     +remove(account, listing)
     +get(account, listing) ListingDetails
     +getAll(account, listings) List~ListingDetails~
+    +nameOnlyIn(account, languages) List~ListingId~
     +photoRules FileRules
     +rules ListingRules
   }
@@ -95,6 +96,9 @@ classDiagram
 - **Its refusals inside a transaction** are `Refused` with field errors named after the input's fields
   (see `domain.md`). A listing whose version moved on while it was locked by its product can't happen;
   `update` answering false is a bug, failing loudly.
+- **`nameOnlyIn(account, languages)`** answers the listings whose name has a text in those languages
+  and in no other, so a product finds what a language's removal leaves without a name: `cellar`
+  unpublishes those wines (see `cellar`'s `application.md`).
 - **`getAll`** answers the listings in the order asked; an id with no listing is a bug, failing loudly,
   since a product only asks for listings it points at.
 
@@ -119,6 +123,7 @@ classDiagram
     <<ReadOnly>>
     +get(@InAccount account, id) Listing
     +getAll(@InAccount account, ids) List~Listing~
+    +nameOnlyIn(@InAccount account, languages) List~ListingId~
     +photosInUse(@InAccount account) Set~FileKey~
   }
   class ListingRepository {
@@ -126,8 +131,10 @@ classDiagram
     +find(id) Listing?
     +findAll(ids) List~Listing~
     +insert(listing)
-    +update(listing)
+    +update(listing) Boolean
     +delete(id)
+    +photoKeys() Set~FileKey~
+    +nameOnlyIn(languages) List~ListingId~
   }
   class ListingApiImpl
   ListingApiImpl ..|> ListingApi
@@ -149,7 +156,7 @@ classDiagram
 
 | Constant | Code | Params |
 |---|---|---|
-| `ITEM_NOT_FOUND` | `listing.not_found` | None |
+| `LISTING_NOT_FOUND` | `listing.not_found` | None |
 | `NAME_TOO_LONG` | `listing.name.too_long` | `max`: 120 |
 | `DESCRIPTION_TOO_LONG` | `listing.description.too_long` | `max`: 2000 |
 | `LABEL_TOO_LONG` | `listing.label.too_long` | `max`: 80 |

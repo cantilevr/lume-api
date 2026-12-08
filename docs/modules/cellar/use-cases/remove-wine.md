@@ -51,7 +51,7 @@ sequenceDiagram
   participant UC as RemoveWine
   participant St as WineStore
   participant Repo as WineRepository
-  participant Cat as ListingApi
+  participant LA as ListingApi
   participant P as EventPublisher
   participant DB as Postgres
   C->>D: DELETE .../cellar/wines/[wineId]?version=7, through WineController
@@ -60,8 +60,8 @@ sequenceDiagram
   UC->>St: remove(account, wine, version)
   St->>Repo: lock(wine), compare versions
   St->>Repo: delete(wine, version), its grapes by the cascade
-  St->>Cat: remove(account, wine)
-  Cat->>DB: the listing, its offers and texts
+  St->>LA: remove(account, wine)
+  LA->>DB: the listing, its offers and texts
   St->>P: publish(WineRemoved), stored in the same transaction
   St->>DB: commit
   D-->>C: 204

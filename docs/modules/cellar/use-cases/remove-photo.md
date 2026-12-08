@@ -39,7 +39,7 @@ sequenceDiagram
   participant D as Dispatcher
   participant UC as RemovePhoto
   participant St as WineStore
-  participant Cat as ListingApi
+  participant LA as ListingApi
   participant Repo as WineRepository
   participant P as EventPublisher
   participant DB as Postgres
@@ -48,7 +48,7 @@ sequenceDiagram
   D->>UC: execute(command)
   UC->>St: removePhoto(account, wine, version)
   St->>Repo: lock(wine), compare versions
-  St->>Cat: removePhoto(account, wine)
+  St->>LA: removePhoto(account, wine)
   opt the listing had a photo
     St->>Repo: update(wine), raising the version
     St->>P: publish(WineChanged), stored in the same transaction

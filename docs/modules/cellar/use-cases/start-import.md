@@ -48,6 +48,7 @@ classDiagram
 | 422 | `request.invalid`, field `keys`: `cellar.import.too_many_files`, with `max` 10 | Over 10 |
 | 422 | `request.invalid`, field `keys[i]`: `cellar.import.not_uploaded` | Nothing at the key, a key of another shape or account, or a file replaced while it was checked |
 | 422 | `request.invalid`, field `keys[i]`: `cellar.import.wrong_type`, `cellar.import.too_large` | Not really one of the six types, or over 10 MB |
+| 409 | `cellar.import.running` | The account has an import running; Console shows it instead |
 | 503 | `server.unavailable` | R2 didn't answer. The claim is released, so a retry runs it again |
 
 ## The flow
@@ -72,6 +73,9 @@ sequenceDiagram
   end
   UC->>St: start(account, the final keys)
   St->>DB: insert the import, RUNNING
+  alt another import of the account is running
+    St-->>C: 409 cellar.import.running, the files left for the sweep
+  end
   St->>P: publish(ImportStarted), stored with it
   St->>DB: commit
   UC-->>C: 202, the import
@@ -79,4 +83,4 @@ sequenceDiagram
 
 Every file is checked before any is saved, and every refusal is reported, each on its `keys[i]`: one
 refused refuses the import, and the files already copied are left for the sweep. The files are
-private, under `private/accounts/<id>/cellar/`.
+private, in the private bucket, under `private/accounts/<id>/cellar/`.

@@ -54,7 +54,7 @@ sequenceDiagram
   participant D as Dispatcher
   participant UC as PublishWine
   participant St as WineStore
-  participant Cat as ListingApi
+  participant LA as ListingApi
   participant Repo as WineRepository
   participant P as EventPublisher
   C->>D: PUT .../wines/[wineId]/published, through WineController
@@ -62,7 +62,7 @@ sequenceDiagram
   D->>UC: execute(command)
   UC->>St: publish(account, wine, version)
   St->>Repo: lock(wine), compare versions
-  St->>Cat: get(account, wine)
+  St->>LA: get(account, wine)
   St->>St: wine.publish(WineListing from the listing)
   alt incomplete
     St-->>D: cellar.wine.incomplete, with missing

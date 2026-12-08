@@ -54,3 +54,9 @@ its file doesn't repeat.
 | `accountsOf(person)` | Listing a person's accounts |
 | `ownersOf(accountIds)` | Listing every account: each one's owners' emails, in one query |
 | `PermissionGate.granted(actor, accountId)`, through `platform` | Answering an account with what its caller may do in it |
+
+## What it publishes
+
+| Event | When | Heard by |
+|---|---|---|
+| `LanguagesChanged` | An owner changes the account's languages; it names those removed | `cellar`'s listener `cellar:unpublish-unnamed`; Console, through the account's stream |

@@ -67,6 +67,7 @@ classDiagram
 | 422 | `request.invalid`, field `name.<language>`, `notes.<language>`: `listing.name.too_long`, `listing.description.too_long` | Too long. `listing` names the description's field `description`; the use case puts it on `notes` |
 | 422 | `request.invalid`, field `offers[i].<field>`: `listing.quantity.invalid`, `listing.offer.units_invalid`, `listing.offer.price_invalid` | Volume, units or price out of range |
 | 422 | `request.invalid`, field `offers`: `listing.offer.duplicate` | Two offers alike |
+| 422 | `request.invalid`, field `name.<language>`, `notes.<language>`, `offers[i].label.<language>`: `language.invalid` | A key that isn't `pt` or `en` |
 | 422 | `request.invalid`, field `name.<language>`, `notes.<language>`, `offers[i].label.<language>`: `listing.language.unused` | A text in a language the account doesn't have |
 
 ## The flow
@@ -79,7 +80,7 @@ sequenceDiagram
   participant D as Dispatcher
   participant UC as AddWine
   participant St as WineStore
-  participant Cat as ListingApi
+  participant LA as ListingApi
   participant Repo as WineRepository
   participant P as EventPublisher
   participant DB as Postgres
@@ -91,9 +92,9 @@ sequenceDiagram
   UC->>St: add(account, facts, listing)
   St->>DB: open the transaction, in that account
   St->>St: WineOffers.check(offers)
-  St->>Cat: create(account, listing)
-  Cat->>DB: the listing, its offers and texts
-  Cat-->>St: ListingDetails, with its id
+  St->>LA: create(account, listing, languages)
+  LA->>DB: the listing, its offers and texts
+  LA-->>St: ListingDetails, with its id
   St->>St: Wine.add(listing id, account, facts, now), a draft
   St->>Repo: insert(wine)
   St->>P: publish(WineAdded), stored in the same transaction

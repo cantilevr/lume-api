@@ -5,19 +5,21 @@
 Deletes an account's imports that finished 30 days ago or more (see `patterns/retention.md`). Their
 change rows stay with the command log, and their files went at the first sweep after they finished.
 It also fails, as `UNREADABLE`, an import still running an hour after it started, so none stays
-running for ever, such as one whose run was skipped while Cellar was off.
+running for ever, such as one whose run was skipped because Cellar was turned off before it ran.
 
 ## Who
 
 `cellar:imports:delete`, held only by the `SystemActor`. Sent by `FinishedImportCleanup`, a daily job,
-once per open account; skipped quietly for an account with Cellar off.
+once per open account, Cellar on or off: a job's command isn't checked for the product (see
+`patterns/tenancy.md`).
 
 ## The command
 
 `DeleteFinishedImports.Command : Command<Int>, ForAccount`, answering how many it deleted. It calls
-`ImportStore.deleteFinished(account)`, which deletes through `ImportRepository.deleteFinishedBefore`
-with the clock's now less 30 days, then `ImportStore.failStuck(account)`, which fails the imports
-started over an hour ago that are still running.
+`ImportStore.cleanUp(account)`, its one writing transaction, which deletes through
+`ImportRepository.deleteFinishedBefore` with the clock's now less 30 days, then fails, as
+`UNREADABLE`, the imports `runningSince` finds started over an hour ago and still running, publishing
+`ImportFinished` for each.
 
 ## Refusals
 
@@ -35,13 +37,12 @@ sequenceDiagram
   participant St as ImportStore
   participant Repo as ImportRepository
   J->>J: holding its lock, Jobs runs it as the SystemActor
-  J->>Dir: openAccountsWith(cellar)
+  J->>Dir: openAccounts(), Cellar on or off
   loop each account
     J->>D: send(DeleteFinishedImports.Command)
     D->>UC: execute(command), claimed under the account
-    UC->>St: deleteFinished(account)
+    UC->>St: cleanUp(account), one transaction
     St->>Repo: deleteFinishedBefore(now less 30 days)
-    UC->>St: failStuck(account)
     St->>Repo: runningSince(now less 1 hour), then fail each as UNREADABLE, with ImportFinished
   end
 ```

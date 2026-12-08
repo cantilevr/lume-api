@@ -33,7 +33,7 @@ sequenceDiagram
   participant D as Dispatcher
   participant UC as GetWine
   participant Rd as WineReader
-  participant Cat as ListingApi
+  participant LA as ListingApi
   C->>D: GET .../cellar/wines/[wineId], through WineController
   D->>D: cellar:wines:view, Cellar on, never claimed
   D->>UC: execute(query)
@@ -41,7 +41,7 @@ sequenceDiagram
   alt no such wine
     Rd-->>C: 404 cellar.wine.not_found
   end
-  Rd->>Cat: get(account, wine)
+  Rd->>LA: get(account, wine)
   UC->>UC: WineView.from(record, sheetUrl)
   UC-->>C: 200, the wine
 ```

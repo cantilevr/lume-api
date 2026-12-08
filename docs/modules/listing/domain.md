@@ -41,7 +41,7 @@ classDiagram
   class TranslatedText {
     +Map~Language, String~ values
     +of(values, max, tooLong)$ TranslatedText?
-    +in(language, main) String?
+    +in(language, languages) String?
     +languages Set~Language~
     +keeping(old, languages) TranslatedText?
   }
@@ -62,9 +62,9 @@ Each change answers whether anything changed, so the service saves only when it 
   - a description up to 2,000, `listing.description.too_long`;
   - an offer's label up to 80, `listing.label.too_long`.
 
-  `in(language, main)` answers the text in that language, or else in `main`, the account's main
-  language, or else in any language it has, so a text that exists always shows. It's stored in the
-  module's `text` and `translation` tables.
+  `in(language, languages)` answers the text in that language, or else in the account's other
+  languages, in their order, the main one first; none when it has none of them. A text in a language
+  the account no longer has never shows. It's stored in the module's `text` and `translation` tables.
 - **A text is in the account's languages.** `create` and every change take the account's `Languages`,
   and refuse a text in another with `listing.language.unused`, on its language's field, such as
   `name.en`. A change keeps what the listing had in a language the account no longer has, hidden:

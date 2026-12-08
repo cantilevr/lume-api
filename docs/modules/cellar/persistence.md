@@ -32,7 +32,7 @@ erDiagram
     text_array file_keys "1 to 10"
     text status "RUNNING, DONE or FAILED"
     uuid_array wine_ids "the drafts it made"
-    text failure "UNREADABLE or NO_WINES, or none"
+    text failure "UNREADABLE, NO_WINES or TOO_MUCH, or none"
     timestamptz started_at
     timestamptz finished_at "or none"
     bigint version
@@ -43,7 +43,7 @@ erDiagram
 |---|---|
 | `cellar.wine` | The standard policy and history trigger. Check constraints for the alcohol's range, the vintage from 1800, and the status. An index on `(account_id, producer collate cellar.pt_primary nulls last, region collate cellar.pt_primary nulls last, vintage nulls last, id)` serves the list's order |
 | `cellar.wine_grape` | Its primary key is `(account_id, id)`, `id` defaulting to `uuidv7()`, as every customer table's, which the history trigger needs. `(account_id, wine_id)` references the wine `on delete cascade`; `(account_id, wine_id, position)` is unique; and `(account_id, wine_id, grape collate cellar.pt_primary)` is unique, as the index `wine_grape_grape_key`, whose violation is `cellar.grapes.duplicate` |
-| `cellar.import` | The standard policy and history trigger. A check constraint keeps `finished_at` set exactly when the status isn't `RUNNING` |
+| `cellar.import` | The standard policy and history trigger. A check constraint keeps `finished_at` set exactly when the status isn't `RUNNING`. A unique index on `(account_id) where status = 'RUNNING'`, `import_running_key`, keeps one import running per account; its violation is `cellar.import.running` |
 
 - `wine.id` is its listing's id. There's no foreign key, since it's another schema.
 - **`cellar.pt_primary`** is a nondeterministic ICU collation, `pt-u-ks-level1`, created by `cellar`'s
@@ -97,9 +97,10 @@ classDiagram
 ```
 
 - `find` and `page` read each wine with its grapes, in `position` order. `lock` reads it after
-  selecting its row `for update`. `page` and `count` take a `WineQuery`, its status and its exact
-  producer, region or grape, compared in `cellar.pt_primary`. `findAll(ids)` reads the wines with those ids,
+  selecting its row `for update`. `page` and `count` take a `WineQuery`, its status, its whole
+  producer, region or grape, compared in `cellar.pt_primary`, and its ids. `findAll(ids)` reads the wines with those ids,
   with their grapes, in the list's order, for an import's wines: 200 at most.
+- `ImportRepository.insert` turns a violation of `import_running_key` into `cellar.import.running`.
 - `update(wine)` matches the version and raises it, answering false, writing nothing, when it moved
   on. The store calls it whenever the wine or its listing changed, since the wine's version guards its
   listing. It rewrites the wine's grapes only when they changed, deleting the old rows and inserting the

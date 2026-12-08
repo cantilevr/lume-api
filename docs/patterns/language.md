@@ -50,7 +50,9 @@ A dish, from Menu, as the example of an owner.
   then. Most accounts have one, so the apps show a language switch only when there are two.
 - A translation's language must be one of the account's languages. The module that writes texts is
   given them by its caller and checks it in the domain; there is no foreign key to `account`.
-- A missing translation falls back to the account's main language, then to any language the text has,
-  so a text that exists always shows.
+- A missing translation falls back to the account's other language, when it has two. A text with none
+  in the account's languages shows nothing: a translation in a removed language never shows.
 - Removing a language from the account keeps its translations, hidden: the apps don't show them, a
-  change to a text keeps them, and adding the language back shows them again.
+  change to a text keeps them, and adding the language back shows them again. `account` publishes
+  `LanguagesChanged`, naming the languages removed, so a product whose text must show, such as a
+  published wine's name, deals with what's left without one.

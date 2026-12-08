@@ -42,6 +42,7 @@ is refused with `product.off` while the account has Cellar off.
 | [Get a seller's wine](use-cases/get-seller-wine.md) | Query | `GET /cellar/sellers/{address}/wines/{wineId}` | `cellar:catalogue:view`, anonymous |
 | [Prepare an import upload](use-cases/prepare-import-upload.md) | Query | `POST /accounts/{accountId}/cellar/imports/upload` | `cellar:imports:upload` |
 | [Start an import](use-cases/start-import.md) | Command | `POST /accounts/{accountId}/cellar/imports` | `cellar:imports:start` |
+| [Unpublish the unnamed wines](use-cases/unpublish-unnamed.md) | Command | None: the listener `cellar:unpublish-unnamed`, on `account`'s `LanguagesChanged` | `cellar:wines:unpublish-unnamed`, system |
 | [Run an import](use-cases/run-import.md) | Command | None: the listener `cellar:run-import`, on `ImportStarted` | `cellar:imports:run`, system |
 | [Get an import](use-cases/get-import.md) | Query | `GET /accounts/{accountId}/cellar/imports/{importId}` | `cellar:imports:view` |
 
@@ -57,9 +58,11 @@ is refused with `product.off` while the account has Cellar off.
 |---|---|---|
 | `listing` | `create`, `change`, `changePhoto`, `removePhoto`, `remove` | Each wine's listing, in the wine's transaction |
 | `listing` | `get`, `getAll` | Reading each wine's listing |
+| `listing` | `nameOnlyIn` | Unpublishing the wines a removed language leaves without a name |
 | `listing` | `photoRules` | Preparing and accepting a wine's photo |
 | `account` | `byAddress(address)` | The public endpoints: the account behind an address |
-| `account` | `get(accountId)` | The seller's name, logo, WhatsApp and products |
+| `account` | `get(accountId)` | The seller's name, logo, WhatsApp, products and languages |
+| `account` | `LanguagesChanged`, an event | Unpublishing the wines a removed language leaves without a name |
 | `platform` | `FileIntake` | Photos, sheets and import files |
 
 ## What it publishes

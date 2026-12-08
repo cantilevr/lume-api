@@ -9,7 +9,9 @@ a day or more ago are deleted.
 ## Who
 
 `cellar:files:sweep`, held only by the `SystemActor`. Sent by `UnusedCellarFileSweep`, a daily job,
-once per open account with Cellar on (`AccountDirectory.openAccountsWith`).
+once per open account, Cellar on or off (`AccountDirectory.openAccounts`): a job's command isn't
+checked for the product (see `patterns/tenancy.md`), so a seller's private files go even while Cellar
+is off.
 
 ## The command
 

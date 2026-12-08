@@ -144,6 +144,7 @@ classDiagram
   class ImportResponse {
     +String id
     +String status
+    +String startedAt
     +List~WineResponse~ wines
     +String? failure
   }
@@ -195,7 +196,7 @@ classDiagram
 | Start an import | 202, `ImportResponse` |
 | Get an import | `ImportResponse` |
 | Get a seller | `SellerResponse` |
-| List a seller's wines | `PageResponse<PublicWineResponse>`, from `?after=` and `?limit=`; filters `?producer=`, `?region=`, `?grape=` |
+| List a seller's wines | `PageResponse<PublicWineResponse>`, from `?after=` and `?limit=`; filters `?producer=`, `?region=`, `?grape=`, and `?ids=`, up to 30, for the cart |
 | Get a seller's wine | `PublicWineResponse` |
 
 - **The list answers whole wines,** the same response as getting one: Console's list shows the offers
@@ -203,14 +204,17 @@ classDiagram
 - **`ImportResponse.wines`** are the drafts it made, whole, as listing the wines answers each, in the
   list's order, unpaged: 200 at most. Starting an import answers none yet.
 - **`failure`** is a code Console translates: `cellar.import.unreadable` when the model failed three
-  times, `cellar.import.no_wines` when it found none.
+  times, `cellar.import.no_wines` when it found none, `cellar.import.too_much` when the files held
+  more than 200,000 characters of text.
+- **`startedAt`** is when the import started, so Console tells a seller when a run is taking longer
+  than usual.
 - **The public endpoints answer in one language,** the first of the account's languages that
   `Accept-Language` accepts, otherwise the account's main one. They say which with `Content-Language`, and send
   `Vary: Accept-Language`.
 - **`SellerResponse.languages`** are the seller's languages, the main one first: lume-cellar shows its
   language switch only when there are two, and writes the cart's message to the seller in the first.
-- **The public filters match exactly,** in `cellar.pt_primary`: lume-cellar sends back a value from
-  `SellerResponse.filters`.
+- **The public filters match a whole value, case and accents ignored,** in `cellar.pt_primary`:
+  lume-cellar sends back a value from `SellerResponse.filters`.
 - The endpoints that accept a file (the photo, the sheet, starting an import) list
   `server.unavailable` among their codes, since they call R2.
 - The public endpoints are in the `public` spec, so lume-cellar uses `@cantilevr/lume-api-client`,

@@ -69,7 +69,7 @@ sequenceDiagram
   D->>UC: execute(query), never claimed
   UC->>LF: prepareUpload(account, contentType, size)
   LF->>LF: check the logo's FileRules against what was declared
-  LF->>LF: FileKeys.pending(account)
+  LF->>LF: FileKeys.pending(account, PUBLIC)
   LF->>FS: signUpload(key, the type's media type, 10 minutes)
   FS-->>LF: the URL, signed in memory
   LF-->>UC: Upload

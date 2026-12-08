@@ -161,7 +161,9 @@ classDiagram
   changed. The repository turns a violation of `public_address_address_key` into
   `account.address.taken`, on the field `address` (see `platform/persistence/persistence.md`).
 - `changeLanguages` reads and checks the version as `changeDetails` does, and writes only when the
-  languages changed, order included.
+  languages changed, order included. When it writes, it publishes `LanguagesChanged`, with
+  `Subject(Module.ACCOUNT, "account", id)` and the languages removed, none when only the order or an
+  added language changed. `cellar` hears it, to unpublish the wines left without a name.
 - `get` refuses a missing account with `account.account.not_found`; `find` answers none.
 - `AccountPermissions` is an `object`, made a bean by `AccountPermissionsConfig` beside it. The
   admin holds `OWNERS_INVITE`, `PRODUCTS_TURN_ON`, `PRODUCTS_TURN_OFF` and `ACCOUNTS_LIST`; every

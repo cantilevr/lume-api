@@ -65,7 +65,7 @@ sequenceDiagram
   participant FI as FileIntake
   participant FS as FileStore
   participant St as WineStore
-  participant Cat as ListingApi
+  participant LA as ListingApi
   participant P as EventPublisher
   C->>D: PUT .../wines/[wineId]/photo, through WineFileController
   D->>D: cellar:photos:change, Cellar on, claim under the account
@@ -75,8 +75,8 @@ sequenceDiagram
   FI-->>UC: the final key
   UC->>St: changePhoto(account, wine, version, key)
   St->>St: lock the wine, compare versions
-  St->>Cat: changePhoto(account, wine, key)
-  Cat-->>St: ListingChange
+  St->>LA: changePhoto(account, wine, key)
+  LA-->>St: ListingChange
   St->>St: update the wine, raising its version
   St->>P: publish(WineChanged), stored in the same transaction
   St-->>UC: WineRecord

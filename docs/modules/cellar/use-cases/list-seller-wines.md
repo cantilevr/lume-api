@@ -17,6 +17,7 @@ filtered by producer, region or grape. Each wine comes in one language.
 |---|---|
 | `after`, `limit` | As `patterns/paging.md` says |
 | `producer`, `region`, `grape` | A value from the seller's filters, matched case and accents ignored |
+| `ids` | Up to 30 wine ids, repeated (`?ids=a&ids=b`): only those wines, for the cart |
 
 With `Accept-Language`. It answers `PublicWineResponsePage`, with `Content-Language` and
 `Vary: Accept-Language`.
@@ -26,8 +27,9 @@ With `Accept-Language`. It answers `PublicWineResponsePage`, with `Content-Langu
 `ListSellerWines.Query : Query<Page<PublicWineView>>`, with the address, the `PageRequest`, the
 filters and the languages `Accept-Language` accepts, in its order. Like getting a seller, it isn't
 `ForAccount`: `SellerReader.resolve` finds the account and checks Cellar is on. It then reads
-`WineReader.page` in that account, with `WineQuery(status = PUBLISHED)`, and picks the language as
-`application.md`'s views say: each text falls back to the account's main language, then to any language it has.
+`WineReader.page` in that account, with `WineQuery(status = PUBLISHED, ids)`, and picks the language as
+`application.md`'s views say: each text falls back to the account's other language, and a text in a
+language the account removed never shows.
 
 ## Refusals
 
@@ -35,3 +37,9 @@ filters and the languages `Accept-Language` accepts, in its order. Like getting 
 |---|---|---|
 | 404 | `cellar.seller.not_found` | As getting a seller |
 | 422 | `request.invalid`, field `after` or `limit` | As `patterns/paging.md` says |
+| 422 | `request.invalid`, field `ids`: `cellar.ids.too_many`, with `max` 30 | Over 30 ids |
+| 400 | `request.malformed`, field `ids[i]`: `request.field.malformed` | An id that isn't a UUID |
+
+- **`ids`** reads the cart's wines in one call, today's prices included. 30 is the cart's own limit
+  of lines, so a whole cart fits within the default page of 50. A wine removed, unpublished or of
+  another seller is left out, so the cart drops it; the ids combine with the filters like any other.

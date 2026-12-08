@@ -23,8 +23,9 @@ its own.
 ## The query
 
 `PrepareImportUpload.Query : Query<Upload>, ForAccount`. It calls `FileIntake.prepareUpload` with the
-import's `FileRules`, which `cellar` declares. The pending key is the same as for any file; the import
-copies it to a private key when it starts.
+import's `FileRules`, which `cellar` declares, and `PRIVATE`: the seller uploads straight to the
+private bucket, under `private/pending/accounts/<id>/`, and the import copies it to its private key
+when it starts.
 
 ## Refusals
 
@@ -46,7 +47,7 @@ sequenceDiagram
   C->>D: POST .../cellar/imports/upload, through ImportController
   D->>D: cellar:imports:upload, Cellar on, never claimed
   D->>UC: execute(query)
-  UC->>FI: prepareUpload(account, importRules, contentType, size)
+  UC->>FI: prepareUpload(account, importRules, contentType, size, PRIVATE)
   FI->>FS: signUpload(a pending key, the type's media type, 10 minutes)
   UC-->>C: 200, url, key and expiresAt
 ```
