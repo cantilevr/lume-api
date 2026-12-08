@@ -114,7 +114,7 @@ classDiagram
   Modulith's staleness check, every minute on every pod, marks one that has stayed so for 5 minutes
   `FAILED`, for Retry events to pick up. The check isn't a job, so it has no `lume.job` metrics.
 - `DeleteDeliveredEvents` deletes `COMPLETED` deliveries completed over 90 days ago, returning how
-  many.
+  many. Its schedule is `lume.events.delete-delivered-cron`, daily at 03:30 UTC unless set.
 
 ## Known limits
 

@@ -12,7 +12,7 @@ classDiagram
 
 | Job | Runs | Sends |
 |---|---|---|
-| `UnusedLogoSweep` | Daily at 04:15 UTC, after identity's sweeps, holding the lock `sweep-unused-logos`, as the `SystemActor` | [`SweepUnusedLogos`](use-cases/sweep-unused-logos.md), once per open account, in turn |
+| `UnusedLogoSweep` | Daily at 04:15 UTC (`lume.logos.sweep-unused-cron`), after identity's sweeps, holding the lock `sweep-unused-logos`, as the `SystemActor` | [`SweepUnusedLogos`](use-cases/sweep-unused-logos.md), once per open account, in turn |
 
 - Each command is claimed under its account with a fresh command id, so a run that completes logs
   one `account:logos:sweep` per account, deleted with the rest after 90 days.

@@ -26,6 +26,11 @@ from).
 | `sentry.release` | The image's git commit | `SENTRY_RELEASE`, set in the image |
 | `management.opentelemetry.tracing.export.otlp.endpoint` | Where traces go; unset, they go nowhere | Alloy, in the cluster, from LUME-77 |
 | `lume.events.retry-cron` | Retry events' schedule; unset, every minute. The tests set `-`, which turns it off, and run the job themselves | Not set |
+| `lume.commands.delete-old-cron` | Delete old commands' schedule; unset, daily at 03:15 UTC. The tests set `-` | Not set |
+| `lume.events.delete-delivered-cron` | Delete delivered events' schedule; unset, daily at 03:30 UTC. The tests set `-` | Not set |
+| `lume.links.sweep-dead-cron` | Delete dead links' schedule; unset, daily at 03:45 UTC. The tests set `-` | Not set |
+| `lume.sessions.sweep-ended-cron` | Delete ended sessions' schedule; unset, daily at 04:00 UTC. The tests set `-` | Not set |
+| `lume.logos.sweep-unused-cron` | Sweep unused logos' schedule; unset, daily at 04:15 UTC. The tests set `-` | Not set |
 | `lume.streams.timeout`, `lume.streams.heartbeat` | How long a stream lives, and how often it's pinged; unset, 30 minutes and 30 seconds. Tests set a short timeout | Not set |
 | `lume.agent.base-url` | The AI model's OpenAI-compatible API, for imports (see `modules/cellar/application.md`) | `https://openrouter.ai/api/v1` |
 | `lume.agent.api-key` | OpenRouter's API key | SOPS |

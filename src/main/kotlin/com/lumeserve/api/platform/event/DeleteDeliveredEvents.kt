@@ -11,7 +11,7 @@ class DeleteDeliveredEvents(
     private val deliveries: EventDeliveries,
     private val clock: Clock,
 ) {
-    @Scheduled(cron = "0 30 3 * * *", zone = "UTC")
+    @Scheduled(cron = "\${lume.events.delete-delivered-cron:0 30 3 * * *}", zone = "UTC")
     @SchedulerLock(name = "delete-delivered-events")
     fun run(): Int? = deliveries.deleteDelivered(clock.instant().minus(KEPT))
 
