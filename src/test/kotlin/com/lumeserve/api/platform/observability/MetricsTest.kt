@@ -19,10 +19,12 @@ import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.PersonId
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry
+import io.micrometer.prometheusmetrics.PrometheusConfig
+import io.micrometer.prometheusmetrics.PrometheusMeterRegistry
 import io.micrometer.tracing.Tracer
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.ListableBeanFactory
@@ -74,16 +76,21 @@ class MetricsTest(
     }
 
     @Test
-    fun `every daily job shows a day as its interval, from its cron's default`() {
+    fun `each job's interval is scraped from its cron's default, a day for the daily ones`() {
         // given
         val jobs = jobsIn("lume_job_last_success_seconds") - RETRY_EVENTS
 
         // when
-        val intervals = intervalsFromDefaults()
+        val intervals =
+            scrapeFromDefaults()
+                .lines()
+                .filter { it.startsWith("lume_job_interval_seconds{") }
 
         // then
         jobs shouldBe DAILY_JOBS
-        intervals shouldBe jobs.associateWith { 86_400.0 } + (RETRY_EVENTS to 60.0)
+        intervals shouldContainExactlyInAnyOrder
+            jobs.map { """lume_job_interval_seconds{job="$it"} 86400.0""" } +
+            """lume_job_interval_seconds{job="$RETRY_EVENTS"} 60.0"""
     }
 
     @Test
@@ -152,13 +159,10 @@ class MetricsTest(
 
     private fun aPerson() = PersonActor(PersonId(UUID.randomUUID()), SessionId(UUID.randomUUID()))
 
-    private fun intervalsFromDefaults(): Map<String, Double> {
-        val meters = SimpleMeterRegistry()
+    private fun scrapeFromDefaults(): String {
+        val meters = PrometheusMeterRegistry(PrometheusConfig.DEFAULT)
         Jobs(clock, meters, beans, Tracer.NOOP, MockEnvironment()).afterSingletonsInstantiated()
-        return meters
-            .find("lume.job.interval")
-            .gauges()
-            .associate { it.id.getTag("job").orEmpty() to it.value() }
+        return meters.scrape()
     }
 
     private fun jobsIn(metric: String): Set<String> =

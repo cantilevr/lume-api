@@ -198,8 +198,9 @@ classDiagram
   with `TestGates`, `CommandRows` and `Spans`, as `EventTests`, and so share one context.
 - Scheduling is on in every test context, so the tests turn off every job's schedule (each job's
   cron setting is `-`) and slow Modulith's staleness check to daily (`src/test/resources/config/application.yaml`):
-  it still runs once as each context starts. `JobsOffInTestsTest` checks that the context schedules
-  no job. A test runs a job itself, on its target, past the
+  it still runs once as each context starts. `JobsOffInTestsTest` checks that every job's schedule
+  in the context reads as off, and `MetricsTest` scrapes each job's `lume_job_interval_seconds` from
+  its cron's default. A test runs a job itself, on its target, past the
   lock: two runs in one test would otherwise fall inside the lock's minimum.
 - `TestStreamClient` opens a real stream in a web test, with a session's cookie, and reads its
   messages: `next()` waits up to a second for one, and `nothingWithin(duration)` checks none came. The

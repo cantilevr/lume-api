@@ -4,35 +4,36 @@ import com.lumeserve.api.platform.command.Dispatcher
 import com.lumeserve.api.platform.testing.UseCaseTest
 import com.lumeserve.api.platform.testing.fixtures.TestClock
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.maps.shouldNotBeEmpty
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.ListableBeanFactory
 import org.springframework.core.annotation.AnnotatedElementUtils
-import org.springframework.scheduling.config.ScheduledTaskHolder
+import org.springframework.core.env.Environment
+import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.util.ClassUtils
 import org.springframework.util.ReflectionUtils
 
 class JobsOffInTestsTest(
     dispatcher: Dispatcher,
-    clock: TestClock,
-    private val schedulers: List<ScheduledTaskHolder>,
+    private val clock: TestClock,
     private val beans: ListableBeanFactory,
+    private val environment: Environment,
 ) : UseCaseTest(dispatcher, clock) {
     @Test
     fun `no job is scheduled while the tests run`() {
         // given
-        val jobs = jobMethods()
+        val jobs = scheduledJobs()
 
         // when
-        val scheduled = schedulers.flatMap { it.scheduledTasks }.map { it.task.toString() }
+        val running = jobs.filterValues { JobInterval(environment).of(it, clock.instant()) != null }
 
         // then
         jobs.shouldNotBeEmpty()
-        scheduled.filter { it in jobs }.shouldBeEmpty()
+        running.keys.shouldBeEmpty()
     }
 
-    private fun jobMethods(): Set<String> =
+    private fun scheduledJobs(): Map<String, Set<Scheduled>> =
         beans.beanDefinitionNames
             .mapNotNull { beans.getType(it, false) }
             .flatMap {
@@ -41,6 +42,8 @@ class JobsOffInTestsTest(
                         ClassUtils.getUserClass(it),
                     ).asList()
             }.filter { AnnotatedElementUtils.hasAnnotation(it, SchedulerLock::class.java) }
-            .map { "${it.declaringClass.name}.${it.name}" }
-            .toSet()
+            .associate {
+                "${it.declaringClass.simpleName}.${it.name}" to
+                    AnnotatedElementUtils.findMergedRepeatableAnnotations(it, Scheduled::class.java)
+            }.filterValues { it.isNotEmpty() }
 }
