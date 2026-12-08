@@ -100,6 +100,21 @@ Only the use case's own behaviour:
   as a change. Each release stores both files. It fails on a breaking change. A deliberate one, such as removing an endpoint no app version calls any more (see
   `requests.md`), goes through with the `breaking-change` label on the pull request, and is a major
   version.
+- When an integration branch rebases onto `main`, its head has no release, and nothing merges to make
+  one. `release.yml` is then run by hand (Actions, "release", "Run workflow"; or
+  `gh workflow run release.yml -f branch=<integration branch>`). It takes only an integration branch
+  that exists (`<a>/<b>`, not a task branch, a Renovate branch, a tag or a commit), resolves its head
+  once, and releases that commit as a merge into the branch would: the version from the same
+  comparison with the latest release, the image, the release with both spec files, the clients, and
+  the version recorded in `lume-infra` under the head commit's subject, the last merged pull request's
+  title. Its release notes
+  read `Rebuild of <branch> at <short sha> (<bump>)`. A major needs the run's `major` input, as a
+  merge needs the label, and it refuses without it. It refuses a head that already carries a release
+  tag. Each refusal comes before anything is built. Once the head is tagged, dispatching again is
+  refused. Tagging is the release job's last step (`gh release create`), and the clients and record
+  jobs, which run after it, hold no refusal: when either fails, "Re-run failed jobs" on that run
+  re-runs only the failed one, at the same version and commit. If `gh release create` itself fails
+  after making the tag, delete that release and its tag, then dispatch again.
 
 ## Running
 
