@@ -1,3 +1,5 @@
+select pg_advisory_xact_lock(hashtext('lume.afterMigrate'));
+
 grant usage on schema ${flyway:defaultSchema} to lume_app;
 grant select, insert, update, delete on all tables in schema ${flyway:defaultSchema} to lume_app;
 grant usage on all sequences in schema ${flyway:defaultSchema} to lume_app;

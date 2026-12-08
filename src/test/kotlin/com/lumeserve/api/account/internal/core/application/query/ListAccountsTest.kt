@@ -26,6 +26,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.parallel.Isolated
 import org.springframework.context.annotation.Import
 import java.text.Collator
 import java.time.Clock
@@ -144,6 +145,19 @@ class ListAccountsTest(
         }
 
         @Test
+        fun `refuses a cursor from another list`() {
+            // given
+            val foreign = Cursor.encode("added", emptyMap(), listOf("x"), UUID.randomUUID())
+
+            // when / then
+            shouldThrow<Invalid> { list(PageRequest(foreign, 50, false)) }
+        }
+    }
+
+    @Nested
+    @Isolated
+    inner class Total {
+        @Test
         fun `answers the total only when asked`() {
             // given
             accounts.anAccount()
@@ -155,15 +169,6 @@ class ListAccountsTest(
             // then
             counted.total shouldBe rows.idsEvery().size.toLong()
             uncounted.total.shouldBeNull()
-        }
-
-        @Test
-        fun `refuses a cursor from another list`() {
-            // given
-            val foreign = Cursor.encode("added", emptyMap(), listOf("x"), UUID.randomUUID())
-
-            // when / then
-            shouldThrow<Invalid> { list(PageRequest(foreign, 50, false)) }
         }
     }
 

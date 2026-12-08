@@ -12,6 +12,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import org.junit.jupiter.api.parallel.Isolated
 import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.context.annotation.Import
@@ -20,6 +21,7 @@ import java.time.Duration
 
 @ExtendWith(OutputCaptureExtension::class)
 @Import(EventTests::class)
+@Isolated
 class EventRetryTest(
     dispatcher: Dispatcher,
     private val clock: TestClock,

@@ -10,10 +10,12 @@ import io.kotest.matchers.longs.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import io.micrometer.core.instrument.MeterRegistry
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.parallel.Isolated
 import org.springframework.context.annotation.Import
 import java.time.Clock
 
 @Import(EventTests::class)
+@Isolated
 class EventMetricsTest(
     dispatcher: Dispatcher,
     private val clock: Clock,

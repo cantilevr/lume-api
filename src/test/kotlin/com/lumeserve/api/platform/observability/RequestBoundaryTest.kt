@@ -16,6 +16,7 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import org.junit.jupiter.api.parallel.Isolated
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT
 import org.springframework.boot.test.system.CapturedOutput
@@ -30,6 +31,7 @@ import java.util.UUID
 @SpringBootTest(webEnvironment = RANDOM_PORT)
 @Import(WebFixtures::class)
 @ExtendWith(OutputCaptureExtension::class)
+@Isolated
 class RequestBoundaryTest(
     @LocalServerPort port: Int,
     private val probe: MdcProbe,

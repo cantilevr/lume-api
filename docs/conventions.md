@@ -56,6 +56,7 @@ The exact versions are set when the repo is, and kept current by Renovate.
 | An id's `toString()` prints its kind and its UUID | `patterns/logging.md` | Konsist |
 | No metric tag ends in `_id` | `patterns/metrics.md` | `MetricTagGuard`, at startup |
 | Every `@Scheduled` method has `@SchedulerLock`, whose name is a plain string | `modules/platform/jobs/jobs.md` | `Jobs`, at startup |
+| A test that moves `TestClock`, reads captured output, reads Sentry's events or attaches a `ListAppender` is `@Isolated` | `patterns/testing.md` | Konsist |
 | The committed `openapi.json` is the one the code generates | `patterns/testing.md` | A test |
 | The committed jOOQ classes are the ones the migrations generate | `modules/platform/persistence/persistence.md` | A test |
 

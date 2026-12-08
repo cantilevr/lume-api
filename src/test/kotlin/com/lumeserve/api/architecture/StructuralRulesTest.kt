@@ -13,6 +13,12 @@ class StructuralRulesTest {
         rule.check(Konsist.scopeFromProduction()).shouldBeEmpty()
     }
 
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("testRules")
+    fun `the tests follow the rule`(rule: Rule) {
+        rule.check(Konsist.scopeFromTest()).shouldBeEmpty()
+    }
+
     class Rule(
         private val name: String,
         val check: (KoScope) -> List<String>,
@@ -59,6 +65,15 @@ class StructuralRulesTest {
                 Rule(
                     "transactions are opened by @Transactional, never TransactionTemplate",
                     StructuralRules::transactionTemplatesOutsidePlatform,
+                ),
+            )
+
+        @JvmStatic
+        fun testRules(): List<Rule> =
+            listOf(
+                Rule(
+                    "a test that moves TestClock or touches the JVM's logs or Sentry runs alone, @Isolated",
+                    StructuralRules::sharedStateWithoutIsolated,
                 ),
             )
     }
