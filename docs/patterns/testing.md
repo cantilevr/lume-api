@@ -100,6 +100,15 @@ Only the use case's own behaviour:
   as a change. Each release stores both files. It fails on a breaking change. A deliberate one, such as removing an endpoint no app version calls any more (see
   `requests.md`), goes through with the `breaking-change` label on the pull request, and is a major
   version.
+- When an integration branch rebases onto `main`, its head has no release, and nothing merges to make
+  one. `release.yml` is then run by hand (Actions, "release", "Run workflow"; or
+  `gh workflow run release.yml -f branch=<integration branch>`) with the branch, never `main`. It
+  releases the branch's head as a merge into it would: the version from the same comparison with the
+  latest release, the image, the release with both spec files, the clients, and the version recorded
+  in `lume-infra`. Its release notes read `Rebuild of <branch> at <short sha> (<bump>)`, and it records
+  the version under the head commit's subject, the last merged pull request's title. A major needs the
+  run's `breaking-change` input, as a merge needs the label, and it refuses without it. It refuses a
+  head that already carries a release tag.
 
 ## Running
 

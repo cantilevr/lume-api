@@ -201,7 +201,9 @@ beside Orval's configuration and shared by both packages.
 ### Publishing
 
 Each client is published to GitHub Packages (`npm.pkg.github.com`) when a pull request merges into
-the integration branch, by `release.yml`, at lume-api's version for that merge (doc-6, Versions).
+the integration branch, by `release.yml`, at lume-api's version for that merge (doc-6, Versions). A
+release run by hand on an integration branch after it rebases (see `patterns/testing.md`, "The
+contract") picks and publishes them the same way.
 Each client is compared with its own latest version on GitHub Packages, not with lume-api's latest
 release, so a publish that failed is caught up by the next merge. A merge publishes a client when:
 
