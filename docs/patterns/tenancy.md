@@ -76,6 +76,9 @@ holds every query to it.
   `record_change`, to every such table but `platform.command` and `platform.command_change`, and
   but partitions, which take it from their parent, where it isn't attached yet (see `commands.md`).
   A test fails on a table with `account_id` that lacks it. A module has no `afterMigrate.sql` of its own.
+- `afterMigrate.sql` runs in one transaction that first takes a Postgres advisory lock
+  (`pg_advisory_xact_lock`), so two runs at once, from instances or test contexts starting together,
+  wait for each other instead of granting over each other.
 - A customer table without `account_id`, which is only `account.account`, has its policies and the
   history trigger written in its own migration.
 - A table with `account_id` may write its own `in_account` in its migration, to be read across

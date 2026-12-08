@@ -221,7 +221,11 @@ object StructuralRules {
     fun sharedStateWithoutIsolated(scope: KoScope): List<String> {
         val classes = scope.classes(includeNested = true, includeLocal = false)
         val clocks = classes.flatMap(::testClockNames).toSet()
-        val isolated = classes.filter { it.hasAnnotationWithName("Isolated") }.mapNotNull { it.fullyQualifiedName }
+        val isolated =
+            classes
+                .filter {
+                    it.hasAnnotationWithName("Isolated")
+                }.mapNotNull { it.fullyQualifiedName }
         return classes
             .filter { movesClock(it, clocks) || readsCapturedOutput(it) }
             .map { it.fullyQualifiedName ?: it.name }
@@ -243,13 +247,18 @@ object StructuralRules {
         declaration: KoClassDeclaration,
         clocks: Set<String>,
     ): Boolean {
-        val moves = Regex("""\b(${clocks.joinToString("|") { Regex.escape(it) }})\.(advance|set)\(""")
+        val moves =
+            Regex("""\b(${clocks.joinToString("|") { Regex.escape(it) }})\.(advance|set)\(""")
         return clocks.isNotEmpty() &&
-            declaration.functions(includeNested = false, includeLocal = false).any { moves.containsMatchIn(it.text) }
+            declaration.functions(includeNested = false, includeLocal = false).any {
+                moves.containsMatchIn(it.text)
+            }
     }
 
     private fun readsCapturedOutput(declaration: KoClassDeclaration): Boolean =
-        declaration.annotations.any { it.name == "ExtendWith" && "OutputCaptureExtension" in it.text } ||
+        declaration.annotations.any {
+            it.name == "ExtendWith" && "OutputCaptureExtension" in it.text
+        } ||
             declaration
                 .functions(includeNested = false, includeLocal = false)
                 .any { function -> function.parameters.any { it.type.name == "CapturedOutput" } }

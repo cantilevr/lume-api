@@ -66,4 +66,5 @@ class TracingTest(
     }
 }
 
-private fun SpanData.isFor(path: String) = name.contains(path) || attributes.asMap().values.any { it.toString() == path }
+private fun SpanData.isFor(path: String) =
+    name.contains(path) || attributes.asMap().values.any { it.toString() == path }
