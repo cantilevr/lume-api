@@ -222,7 +222,7 @@
     "securitySchemes" : {
       "adminKey" : {
         "in" : "header",
-        "name" : "X-Api-Key",
+        "name" : "Lume-Api-Key",
         "type" : "apiKey"
       }
     }

@@ -112,7 +112,7 @@ sequenceDiagram
 
 ## The admin key
 
-- The admin client sends one API key, in `X-Api-Key`. The API holds only its hash, as a secret in the
+- The admin client sends one API key, in `Lume-Api-Key`. The API holds only its hash, as a secret in the
   cluster, given through `lume-infra`.
 - `/admin/...` accepts only the key, and the key opens nothing else.
 - A leaked key is replaced by generating a new one, changing the secret and redeploying.
