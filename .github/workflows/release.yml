@@ -40,7 +40,7 @@ jobs:
         run: |
           if [ "$EVENT" = workflow_dispatch ]; then
             branch=$INPUT_BRANCH
-            if ! [[ $branch =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] || [[ $branch == refs/* || $branch == lume-* ]]; then
+            if ! [[ $branch =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] || [[ $branch == refs/* || $branch == lume-* || $branch == renovate/* ]]; then
               echo "::error::$branch isn't an integration branch: give one such as cellar/catalogue or chore/<what-it-does>."
               exit 1
             fi

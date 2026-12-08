@@ -103,13 +103,16 @@ Only the use case's own behaviour:
 - When an integration branch rebases onto `main`, its head has no release, and nothing merges to make
   one. `release.yml` is then run by hand (Actions, "release", "Run workflow"; or
   `gh workflow run release.yml -f branch=<integration branch>`). It takes only an integration branch
-  that exists (`<a>/<b>`, not a task branch, a tag or a commit), resolves its head once, and releases
-  that commit as a merge into the branch would: the version from the same comparison with the latest
-  release, the image, the release with both spec files, the clients, and the version recorded in
-  `lume-infra` under the head commit's subject, the last merged pull request's title. Its release notes
+  that exists (`<a>/<b>`, not a task branch, a Renovate branch, a tag or a commit), resolves its head
+  once, and releases that commit as a merge into the branch would: the version from the same
+  comparison with the latest release, the image, the release with both spec files, the clients, and
+  the version recorded in `lume-infra` under the head commit's subject, the last merged pull request's
+  title. Its release notes
   read `Rebuild of <branch> at <short sha> (<bump>)`. A major needs the run's `major` input, as a
   merge needs the label, and it refuses without it. It refuses a head that already carries a release
-  tag. Each refusal comes before anything is built.
+  tag. Each refusal comes before anything is built. Once the head is tagged, dispatching again is
+  refused, so a clients or record job that failed after a manual run is recovered with "Re-run failed
+  jobs" on that run.
 
 ## Running
 
