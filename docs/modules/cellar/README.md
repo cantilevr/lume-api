@@ -37,6 +37,7 @@ is refused with `product.off` while the account has Cellar off.
 | [Remove the technical sheet](use-cases/remove-sheet.md) | Command | `DELETE /accounts/{accountId}/cellar/wines/{wineId}/sheet` | `cellar:sheets:remove` |
 | [Sweep unused files](use-cases/sweep-unused-files.md) | Command | None: a daily job | `cellar:files:sweep`, system |
 | [Delete finished imports](use-cases/delete-finished-imports.md) | Command | None: a daily job | `cellar:imports:delete`, system |
+| [List the sellers](use-cases/list-sellers.md) | Query | `GET /cellar/sellers` | `cellar:sellers:list`, anonymous |
 | [Get a seller](use-cases/get-seller.md) | Query | `GET /cellar/sellers/{address}` | `cellar:sellers:view`, anonymous |
 | [List a seller's wines](use-cases/list-seller-wines.md) | Query | `GET /cellar/sellers/{address}/wines` | `cellar:catalogue:list`, anonymous |
 | [Get a seller's wine](use-cases/get-seller-wine.md) | Query | `GET /cellar/sellers/{address}/wines/{wineId}` | `cellar:catalogue:view`, anonymous |

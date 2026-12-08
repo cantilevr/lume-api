@@ -25,6 +25,7 @@ classDiagram
     SHEETS_CHANGE
     SHEETS_REMOVE
     FILES_SWEEP
+    SELLERS_LIST
     SELLERS_VIEW
     CATALOGUE_LIST
     CATALOGUE_VIEW
@@ -217,7 +218,7 @@ classDiagram
   the ids; the wines know nothing of imports. An import makes 200 wines at most, so they come unpaged.
 - **`WineAgent`** is the port to the AI model that reads a seller's files; see below.
 - `CellarPermissions` is an `object`, made a bean beside it. The anonymous actor holds
-  `SELLERS_VIEW`, `CATALOGUE_LIST` and `CATALOGUE_VIEW`; the system `FILES_SWEEP`, `IMPORTS_RUN`,
+  `SELLERS_LIST`, `SELLERS_VIEW`, `CATALOGUE_LIST` and `CATALOGUE_VIEW`; the system `FILES_SWEEP`, `IMPORTS_RUN`,
   `IMPORTS_DELETE` and `WINES_UNPUBLISH_UNNAMED`; the rest are role permissions.
 
 ## Running an import

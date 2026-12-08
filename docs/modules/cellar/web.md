@@ -29,6 +29,7 @@ classDiagram
     +GET /accounts/[accountId]/cellar/imports/[importId]
   }
   class SellerController {
+    +GET /cellar/sellers
     +GET /cellar/sellers/[address]
     +GET /cellar/sellers/[address]/wines
     +GET /cellar/sellers/[address]/wines/[wineId]
@@ -211,6 +212,8 @@ classDiagram
 - **The public endpoints answer in one language,** the first of the account's languages that
   `Accept-Language` accepts, otherwise the account's main one. They say which with `Content-Language`, and send
   `Vary: Accept-Language`.
+- **`GET /cellar/sellers`** answers `PageResponse<String>`, `SellerAddressPage` in the spec: the
+  addresses, from `?after=` and `?limit=`, up to 200 a page.
 - **`SellerResponse.languages`** are the seller's languages, the main one first: lume-cellar shows its
   language switch only when there are two, and writes the cart's message to the seller in the first.
 - **The public filters match a whole value, case and accents ignored,** in `cellar.pt_primary`:
