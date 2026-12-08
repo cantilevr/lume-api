@@ -470,6 +470,7 @@ describe("codeOf", () => {
     ["an empty email", { person: { email: "  " } }, "email.required"],
     ["a missing email", { person: {} }, "email.required"],
     ["an unknown language", { person: { ...valid.person, language: "fr" } }, "language.invalid"],
+    ["a blank language", { person: { ...valid.person, language: " " } }, "language.invalid"],
     [
       "a name of the wrong type",
       { person: { ...valid.person, name: 5 } },
@@ -478,6 +479,16 @@ describe("codeOf", () => {
     ["a missing person", {}, "request.field.malformed"],
   ])("gives %s its lume code", (_, request, code) => {
     expect(codesOf(request)).toEqual([code]);
+  });
+
+  describe("where the endpoint requires the field", () => {
+    const change = app.schemas.ChangeMeBody;
+
+    it.each(["", " "])("gives a blank language %j language.required", (language) => {
+      const issues = change.safeParse({ language }, { reportInput: true }).error!.issues;
+
+      expect(issues.map((issue) => app.codeOf(issue, change))).toEqual(["language.required"]);
+    });
   });
 
   describe("with codes its schema names", () => {
