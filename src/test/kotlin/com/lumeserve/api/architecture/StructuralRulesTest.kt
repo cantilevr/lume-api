@@ -72,7 +72,7 @@ class StructuralRulesTest {
         fun testRules(): List<Rule> =
             listOf(
                 Rule(
-                    "a test that moves TestClock, reads captured output or reads Sentry's events runs alone, @Isolated",
+                    "a test that moves TestClock or touches the JVM's logs or Sentry runs alone, @Isolated",
                     StructuralRules::sharedStateWithoutIsolated,
                 ),
             )

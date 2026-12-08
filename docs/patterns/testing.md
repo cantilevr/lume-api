@@ -39,24 +39,25 @@ Use case tests carry the weight. Web tests stay thin.
   Migrations run on each Spring context's start, and only the first changes anything. They run as
   `lume_owner`; tests connect as `lume_app`, so the policies apply.
 - Each test makes its own world: its own accounts and people, fresh ids, random emails. Nothing is
-  deleted between tests, and tests run in parallel. Row-level security keeps them apart.
-- A test never asserts a total across accounts. A test of something that spans accounts, such as
-  listing them or a job's sweep, checks only its own rows.
+  deleted between tests, and tests run in parallel, classes and their methods alike
+  (`junit-platform.properties`). Row-level security keeps them apart.
+- A test of something that spans accounts, such as listing them or a job's sweep, checks only its
+  own rows. A test that must count everything of a kind, such as the accounts' total or the stuck
+  events' gauge, is `@Isolated`, since other tests add to it.
 
 ## Outside services, time and listeners
 
 - Ports to outside services are faked in use case tests: `FakeEmailSender` keeps what was sent,
   `FakeFileStore` keeps files in memory. A test looks up its own recipient or key.
-- Tests run in parallel, classes and their methods alike (`junit-platform.properties`).
 - `TestClock` replaces the clock. A test that moves it is marked `@Isolated`, so it runs alone.
 - A test that reads captured output (Spring Boot's `OutputCaptureExtension`) is `@Isolated` too: the
   capture swaps the JVM's one `System.out`, so it would see other tests' lines.
-- A test that counts everything of a kind, such as every account, is `@Isolated`, since other tests
-  add to it. Review keeps this one.
 - A test that reads Sentry's events (`SentryEvents`) is `@Isolated` too: Sentry's hub is the JVM's
   one, and a context starting beside it sets it up again.
-- A Konsist rule over the tests fails a class that moves `TestClock`, reads captured output or reads
-  Sentry's events without `@Isolated` on itself or a class it's nested in.
+- A test that attaches a Logback `ListAppender` is `@Isolated` too: loggers are the JVM's.
+- A Konsist rule over the tests fails a test class that moves `TestClock`, reads captured output,
+  reads Sentry's events or attaches a `ListAppender` without `@Isolated` on itself or a class it's
+  nested in. It reads each class's own text, so a helper elsewhere that moves the clock is review's.
 - Ids stay random; tests read them from results.
 - A test that expects a listener to act waits for what the listener does to the test's own data,
   with `eventually` (Awaitility). No sleeps. Not Spring Modulith's `Scenario`: its `publish` skips

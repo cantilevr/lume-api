@@ -23,6 +23,14 @@ object StructuralRules {
                 """\bDate\(\s*\)""",
             ).joinToString("|"),
         )
+    private val sharedState =
+        listOf(
+            """\bTestClock\s*\)\s*\.\s*(advance|set)\b""",
+            """\bOutputCaptureExtension\b""",
+            """\bCapturedOutput\b""",
+            """\bSentryEvents\b""",
+            """\bListAppender\b""",
+        ).map(::Regex)
     private val readOnly = Regex("""readOnly\s*=\s*true""")
     private val mappings =
         setOf(
@@ -219,15 +227,17 @@ object StructuralRules {
         name.replace(Regex("(?<=[a-z0-9])(?=[A-Z])"), "-").lowercase()
 
     fun sharedStateWithoutIsolated(scope: KoScope): List<String> {
-        val classes = scope.classes(includeNested = true, includeLocal = false)
+        val classes =
+            scope
+                .classes(includeNested = true, includeLocal = false)
+                .filter { it.containingFile.name.endsWith("Test") }
         val clocks = classes.flatMap(::testClockNames).toSet()
         val isolated =
             classes
-                .filter {
-                    it.hasAnnotationWithName("Isolated")
-                }.mapNotNull { it.fullyQualifiedName }
+                .filter { it.hasAnnotationWithName("Isolated") }
+                .mapNotNull { it.fullyQualifiedName }
         return classes
-            .filter { movesClock(it, clocks) || readsCapturedOutput(it) || readsSentry(it) }
+            .filter { touchesSharedState(ownText(it), clocks) }
             .map { it.fullyQualifiedName ?: it.name }
             .filterNot { name -> isolated.any { name == it || name.startsWith("$it.") } }
     }
@@ -241,31 +251,30 @@ object StructuralRules {
             declaration
                 .properties(includeNested = false)
                 .filter { it.type?.name == "TestClock" }
-                .map { it.name }
-
-    private fun movesClock(
-        declaration: KoClassDeclaration,
-        clocks: Set<String>,
-    ): Boolean {
-        val moves =
-            Regex("""\b(${clocks.joinToString("|") { Regex.escape(it) }})\.(advance|set)\(""")
-        return clocks.isNotEmpty() &&
-            declaration.functions(includeNested = false, includeLocal = false).any {
-                moves.containsMatchIn(it.text)
-            }
-    }
-
-    private fun readsCapturedOutput(declaration: KoClassDeclaration): Boolean =
-        declaration.annotations.any {
-            it.name == "ExtendWith" && "OutputCaptureExtension" in it.text
-        } ||
+                .map { it.name } +
             declaration
                 .functions(includeNested = false, includeLocal = false)
-                .any { function -> function.parameters.any { it.type.name == "CapturedOutput" } }
+                .flatMap { it.parameters }
+                .filter { it.type.name == "TestClock" }
+                .map { it.name }
 
-    private fun readsSentry(declaration: KoClassDeclaration): Boolean =
-        declaration.primaryConstructor
-            ?.parameters
-            .orEmpty()
-            .any { it.type.name == "SentryEvents" }
+    private fun ownText(declaration: KoClassDeclaration): String =
+        declaration
+            .classes(includeNested = false)
+            .fold(declaration.text) { text, nested -> text.replace(nested.text, "") }
+
+    private fun touchesSharedState(
+        text: String,
+        clocks: Set<String>,
+    ): Boolean = movesClock(text, clocks) || sharedState.any { it.containsMatchIn(text) }
+
+    private fun movesClock(
+        text: String,
+        clocks: Set<String>,
+    ): Boolean {
+        if (clocks.isEmpty()) return false
+        val names = clocks.joinToString("|") { Regex.escape(it) }
+        return Regex("""\b($names)\s*\??\s*\.\s*(advance|set)\b|\b($names)::(advance|set)\b""")
+            .containsMatchIn(text)
+    }
 }

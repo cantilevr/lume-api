@@ -32,7 +32,7 @@ object TestPostgres {
     val container: PostgreSQLContainer by lazy {
         PostgreSQLContainer("postgres:18-alpine")
             .withDatabaseName("lume")
-            .withCommand("postgres", "-c", "max_connections=$MAX_CONNECTIONS")
+            .withCommand("postgres", "-c", "fsync=off", "-c", "max_connections=$MAX_CONNECTIONS")
             .withCopyFileToContainer(
                 MountableFile.forClasspathResource("database/roles.sql"),
                 "/docker-entrypoint-initdb.d/roles.sql",
