@@ -111,8 +111,10 @@ Only the use case's own behaviour:
   read `Rebuild of <branch> at <short sha> (<bump>)`. A major needs the run's `major` input, as a
   merge needs the label, and it refuses without it. It refuses a head that already carries a release
   tag. Each refusal comes before anything is built. Once the head is tagged, dispatching again is
-  refused, so a clients or record job that failed after a manual run is recovered with "Re-run failed
-  jobs" on that run.
+  refused. Tagging is the release job's last step (`gh release create`), and the clients and record
+  jobs, which run after it, hold no refusal: when either fails, "Re-run failed jobs" on that run
+  re-runs only the failed one, at the same version and commit. If `gh release create` itself fails
+  after making the tag, delete that release and its tag, then dispatch again.
 
 ## Running
 
