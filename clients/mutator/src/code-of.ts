@@ -12,34 +12,53 @@ type Fields = Record<string, Record<string, string>>;
 
 type Codes = Record<string, Record<string, string>>;
 
+type Refusals = Record<string, readonly string[]>;
+
+type Body = { fields: Record<string, string>; refusals: readonly string[] };
+
 const MALFORMED = "request.field.malformed";
 
 export function codeLookup<Schemas extends Record<string, unknown>>(
   schemas: Schemas,
   fieldsOf: Fields,
   codesOf: Codes = {},
+  refusalsOf: Refusals = {},
 ) {
-  const bySchema = new Map<unknown, Record<string, string>>(
-    Object.entries(fieldsOf).map(([name, fields]) => [schemas[name], fields]),
+  const bySchema = new Map<unknown, Body>(
+    Object.entries(fieldsOf).map(([name, fields]) => [
+      schemas[name],
+      { fields, refusals: refusalsOf[operationOf(name)] ?? [] },
+    ]),
   );
   return (issue: Issue, schema: Schemas[keyof Schemas]): string => {
-    const fields = bySchema.get(schema);
-    if (!fields) throw new Error("codeOf was given a schema that isn't a request body");
-    return codeIn(issue, fields, codesOf);
+    const body = bySchema.get(schema);
+    if (!body) throw new Error("codeOf was given a schema that isn't a request body");
+    return codeIn(issue, body, codesOf);
   };
 }
 
-function codeIn(issue: Issue, fields: Record<string, string>, codesOf: Codes): string {
+function codeIn(issue: Issue, body: Body, codesOf: Codes): string {
   if (issue.code === "invalid_union") {
     const chosen = issue.errors?.find((option) => option[0]?.expected !== "null")?.[0];
     if (!chosen) return MALFORMED;
-    return codeIn({ ...chosen, path: [...issue.path, ...chosen.path] }, fields, codesOf);
+    return codeIn({ ...chosen, path: [...issue.path, ...chosen.path] }, body, codesOf);
   }
-  const value = fields[keyOf(issue.path)];
+  const value = body.fields[keyOf(issue.path)];
   if (!value) return MALFORMED;
   const rule = ruleOf(issue);
   if (!rule) return MALFORMED;
+  const code = codeFor(value, rule, codesOf);
+  if (rule !== "required" || body.refusals.includes(code)) return code;
+  const invalid = codeFor(value, "invalid", codesOf);
+  return body.refusals.includes(invalid) ? invalid : code;
+}
+
+function codeFor(value: string, rule: string, codesOf: Codes): string {
   return codesOf[value]?.[rule] ?? `${value}.${rule}`;
+}
+
+function operationOf(body: string): string {
+  return `${body[0]!.toLowerCase()}${body.slice(1, -"Body".length)}`;
 }
 
 function ruleOf(issue: Issue): string | undefined {

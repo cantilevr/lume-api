@@ -153,7 +153,13 @@ beside Orval's configuration and shared by both packages.
   schemas.InviteOwnerBody)` for `person.name` gives `identity.person.name.too_long`. A required field
   left out, or sent empty, gives `<schema>.required`; a field with no value type,
   `request.field.malformed`. A code the schema names in `x-codes` replaces the rule's: `extras.ts`
-  writes them as `codesOf`, by schema, which `codeOf` reads. An app parses with Zod's `reportInput: true`, since only an issue that
+  writes them as `codesOf`, by schema, which `codeOf` reads. `codeOf` gives a `required` code only
+  where the body's operation answers it, by `refusalsOf` (`InviteOwnerBody` is `inviteOwner`'s);
+  where it doesn't, and answers the field's `invalid` code, it gives that. So a blank `language`
+  gives `language.required` in `ChangeMeBody`, as change-my-language answers, and `language.invalid`
+  in `InviteOwnerBody`, where a language left out is Portuguese and a blank one is refused; a blank
+  `whatsapp` in `ChangeAccountDetailsBody` gives `account.whatsapp.invalid`, as `PhoneNumber.of`
+  answers. An app parses with Zod's `reportInput: true`, since only an issue that
   carries its input tells an empty email from an invalid one, and trims text before checking it,
   since Zod's `min(1)` takes a value of spaces the API refuses as `<schema>.required`.
 - `codeOf` reads fields at the top of a request, or in an object that's always sent. Zod reports a
@@ -193,7 +199,7 @@ beside Orval's configuration and shared by both packages.
     `codesOf["account.logo.size"].too_large` is `account.logo.too_large`.
 - A test reads each client's exports back against its spec file: a function per operation, a Zod
   schema per request, `Permission`, `permissionOf`, `ownPermissions`, `refusalsOf`, `refusalCodes`
-  and `fieldsOf`. The mutator's tests check `codeOf` with `codesOf`.
+  and `fieldsOf`. The mutator's tests check `codeOf` with `codesOf` and `refusalsOf`.
   The mutator's tests run it against a stubbed `fetch`, with fake timers.
 - What the client doesn't do: each app has its own sentence for each code, and shows a failure its
   own way.
