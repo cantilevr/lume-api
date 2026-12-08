@@ -170,7 +170,8 @@ classDiagram
 - **Every change to a wine publishes an event,** each with `Subject(Module.CELLAR, "wine", id)`:
   `WineAdded` (one per draft an import makes, too), `WineChanged` (its facts, listing, photo or sheet),
   `WinePublished`, `WineUnpublished` and `WineRemoved`. No module listens to them; they reach the
-  account's streams, so another tab or another owner sees the change.
+  account's streams, so another tab or another owner sees the change. The streams and `subject`
+  come with Cellar's Import milestone; before it, the events carry no `subject`.
 - **`change`** applies the facts with `wine.changeFacts(facts, listing)`, the `WineListing` built from the
   incoming `ListingInput`, so a published wine the change would leave incomplete is refused before
   anything is written. Then it calls `ListingApi.change`.

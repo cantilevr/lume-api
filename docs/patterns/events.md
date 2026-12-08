@@ -25,7 +25,7 @@ How modules react to each other: what an event holds, and how it's published, de
   ```
 
   An `AccountEvent` also names the resource it changed, its `subject`, which the account's streams
-  send devices (see `live-updates.md`):
+  send devices (see `live-updates.md`); both come with Cellar's Import milestone:
 
   ```kotlin
   data class ImportFinished(
