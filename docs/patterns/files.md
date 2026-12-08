@@ -44,7 +44,7 @@ sequenceDiagram
   the sweep does.
 - When R2 doesn't answer, the request answers 503 `server.unavailable`, and a command's claim is
   released, so the client's retry runs it again.
-- The bucket allows uploads from `app.lumeserve.com` through CORS.
+- The bucket allows uploads from `console.lumeserve.com` through CORS.
 - The size isn't enforced at upload time: the presigned URL signs the type, not the size. The
   command's check catches a file that's too large.
 

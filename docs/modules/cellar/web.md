@@ -1,0 +1,234 @@
+# cellar: web
+
+The controllers, and the request and response types they translate. Each controller builds a command or
+query, with `Fields` collecting refusals, and sends it through the dispatcher.
+
+```mermaid
+classDiagram
+  class WineController {
+    +POST /accounts/[accountId]/cellar/wines
+    +GET /accounts/[accountId]/cellar/wines
+    +GET /accounts/[accountId]/cellar/wines/[wineId]
+    +PUT /accounts/[accountId]/cellar/wines/[wineId]
+    +DELETE /accounts/[accountId]/cellar/wines/[wineId]
+    +PUT /accounts/[accountId]/cellar/wines/[wineId]/published
+    +DELETE /accounts/[accountId]/cellar/wines/[wineId]/published
+    +GET /accounts/[accountId]/cellar/suggestions
+  }
+  class WineFileController {
+    +POST /accounts/[accountId]/cellar/wines/[wineId]/photo/upload
+    +PUT /accounts/[accountId]/cellar/wines/[wineId]/photo
+    +DELETE /accounts/[accountId]/cellar/wines/[wineId]/photo
+    +POST /accounts/[accountId]/cellar/wines/[wineId]/sheet/upload
+    +PUT /accounts/[accountId]/cellar/wines/[wineId]/sheet
+    +DELETE /accounts/[accountId]/cellar/wines/[wineId]/sheet
+  }
+  class ImportController {
+    +POST /accounts/[accountId]/cellar/imports/upload
+    +POST /accounts/[accountId]/cellar/imports
+    +GET /accounts/[accountId]/cellar/imports/[importId]
+  }
+  class SellerController {
+    +GET /cellar/sellers
+    +GET /cellar/sellers/[address]
+    +GET /cellar/sellers/[address]/wines
+    +GET /cellar/sellers/[address]/wines/[wineId]
+  }
+```
+
+## Requests
+
+```mermaid
+classDiagram
+  class AddWineRequest {
+    +String? producer
+    +String? region
+    +List~String~ grapes
+    +Int? vintage
+    +Int? alcohol
+    +Map~String,String~? name
+    +Map~String,String~? notes
+    +List~OfferRequest~ offers
+  }
+  class ChangeWineRequest {
+    +Long version
+    +String? producer
+    +String? region
+    +List~String~ grapes
+    +Int? vintage
+    +Int? alcohol
+    +Map~String,String~? name
+    +Map~String,String~? notes
+    +List~OfferRequest~ offers
+  }
+  class OfferRequest {
+    +String? id
+    +Map~String,String~? label
+    +Int volumeMl
+    +Int units
+    +Money price
+  }
+  class VersionRequest {
+    +Long version
+  }
+  class FileRequest {
+    +Long version
+    +String key
+  }
+  class PreparePhotoUploadRequest {
+    +String contentType
+    +Long size
+  }
+  class PrepareSheetUploadRequest {
+    +String contentType
+    +Long size
+  }
+  class PrepareImportUploadRequest {
+    +String contentType
+    +Long size
+  }
+  class StartImportRequest {
+    +List~String~ keys
+  }
+  AddWineRequest --> OfferRequest
+  ChangeWineRequest --> OfferRequest
+```
+
+- **`AddWineRequest` and `ChangeWineRequest` are the whole form,** the same fields, with `version`
+  only in the second: a version sent when adding is an unknown field, and one missing when changing is
+  malformed, as for any request. A field left empty clears what's there, since changing is a `PUT` of
+  the whole wine, not a `PATCH`.
+- **`name`, `notes` and `label`** are a `TranslatedText`: `{"pt": "...", "en": "..."}`. A language left
+  out or blank is dropped. A key that isn't `pt` or `en` is refused with `language.invalid`, and one
+  the account doesn't have with `listing.language.unused`, since Console shows only the account's.
+- **`alcohol`** is in tenths of a percent, as the domain keeps it: `135` is 13.5%.
+- **`OfferRequest`** has `volumeMl`, which `cellar` maps to `Quantity(volumeMl, ML)`, since a wine's
+  offers are always in millilitres. An offer without an `id` is new; one with an id keeps it.
+- **Publishing** is a `PUT` with `VersionRequest`. Unpublishing, removing a wine and removing its photo
+  or sheet are a `DELETE` with `?version=`, as `patterns/requests.md` says.
+- **One request type per kind of file,** `PreparePhotoUploadRequest`, `PrepareSheetUploadRequest` and
+  `PrepareImportUploadRequest`, since each class is one schema in the spec and each refers to its own
+  rules: `listing.photo.content_type` and `listing.photo.size`, `cellar.sheet.*` and
+  `cellar.import.*`, built from each kind's `FileRules`. `FileRequest`'s `key` is plain text.
+- **`StartImportRequest`** takes 1 to 10 pending keys, each prepared on its own with `imports/upload`.
+
+## Responses
+
+```mermaid
+classDiagram
+  class WineResponse {
+    +String id
+    +String? producer
+    +Map~String,String~? name
+    +String? region
+    +List~String~ grapes
+    +Int? vintage
+    +Int? alcohol
+    +Map~String,String~? notes
+    +List~OfferResponse~ offers
+    +String? photoUrl
+    +String? sheetUrl
+    +String status
+    +List~String~ missing
+    +Long version
+  }
+  class OfferResponse {
+    +String id
+    +Map~String,String~? label
+    +Int volumeMl
+    +Int units
+    +Money price
+  }
+  class SuggestionsResponse {
+    +List~String~ values
+  }
+  class ImportResponse {
+    +String id
+    +String status
+    +String startedAt
+    +List~WineResponse~ wines
+    +String? failure
+  }
+  class SellerResponse {
+    +String name
+    +String? logoUrl
+    +String? whatsapp
+    +List~String~ languages
+    +FiltersResponse filters
+  }
+  class FiltersResponse {
+    +List~String~ producers
+    +List~String~ regions
+    +List~String~ grapes
+  }
+  class PublicWineResponse {
+    +String id
+    +String producer
+    +String name
+    +String? region
+    +List~String~ grapes
+    +Int? vintage
+    +Int alcohol
+    +String? notes
+    +List~PublicOfferResponse~ offers
+    +String? photoUrl
+    +String? sheetUrl
+  }
+  class PublicOfferResponse {
+    +String id
+    +String? label
+    +Int volumeMl
+    +Int units
+    +Money price
+  }
+  WineResponse --> OfferResponse
+  SellerResponse --> FiltersResponse
+  PublicWineResponse --> PublicOfferResponse
+```
+
+| Endpoint | Answers |
+|---|---|
+| Add a wine | 201, `WineResponse` |
+| Change a wine, publish, unpublish, change or remove the photo or sheet | 200, `WineResponse` |
+| Remove a wine | 204 |
+| List the wines | `PageResponse<WineResponse>`, `WineResponsePage` in the spec, from `?after=`, `?limit=` and `?count=`; filters `?status=`, `?producer=`, `?region=`, `?grape=`. One order, so no `?sort=` |
+| Suggest | `SuggestionsResponse`, from `?field=` (`producer`, `region` or `grape`) and `?prefix=`: at most 10 values; none for a blank prefix, in `cellar.pt_primary`'s order |
+| Prepare an upload | 200, `UploadResponse`, which moves from `account`'s web adapter to `platform`'s, so both modules answer the one schema |
+| Start an import | 202, `ImportResponse` |
+| Get an import | `ImportResponse` |
+| Get a seller | `SellerResponse` |
+| List a seller's wines | `PageResponse<PublicWineResponse>`, from `?after=` and `?limit=`; filters `?producer=`, `?region=`, `?grape=`, and `?ids=`, up to 50, for the cart |
+| Get a seller's wine | `PublicWineResponse` |
+
+- **The list answers whole wines,** the same response as getting one: Console's list shows the offers
+  and what's missing.
+- **`ImportResponse.wines`** are the drafts it made, whole, as listing the wines answers each, in the
+  list's order, unpaged: 200 at most. Starting an import answers none yet.
+- **`failure`** is a code Console translates: `cellar.import.unreadable` when the model failed three
+  times, `cellar.import.no_wines` when it found none, `cellar.import.too_much` when the files held
+  more than 200,000 characters of text.
+- **`startedAt`** is when the import started, so Console tells a seller when a run is taking longer
+  than usual.
+- **The public endpoints answer in one language,** the first of the account's languages that
+  `Accept-Language` accepts, otherwise the account's main one. They say which with `Content-Language`, and send
+  `Vary: Accept-Language`.
+- **`GET /cellar/sellers`** answers `PageResponse<String>`, `SellerAddressPage` in the spec: the
+  addresses, from `?after=` and `?limit=`, up to 200 a page.
+- **`SellerResponse.languages`** are the seller's languages, the main one first: lume-cellar shows its
+  language switch only when there are two, and writes the cart's message to the seller in the first.
+- **The public filters match a whole value, case and accents ignored,** in `cellar.pt_primary`:
+  lume-cellar sends back a value from `SellerResponse.filters`.
+- The endpoints that accept a file (the photo, the sheet, starting an import) list
+  `server.unavailable` among their codes, since they call R2.
+- The public endpoints are in the `public` spec, so lume-cellar uses `@cantilevr/lume-api-client`,
+  like Console. lume-cellar renders its pages on its own server and calls the API from there, which
+  also gives WhatsApp's link previews a page to read; browsers never call the API from
+  `cellar.lumeserve.com`, so CORS stays as it is.
+- `CellarValueSchemas` declares the module's schemas from the domain's rules: `cellar.producer`,
+  `cellar.region` and `cellar.grape` (`maxLength` 120), `cellar.vintage` (`minimum` 1800 only: its
+  maximum, this year, is the API's alone), `cellar.alcohol` (`minimum` 0, `maximum` 250), each with
+  its own code in `x-codes` (`cellar.vintage.invalid`, `cellar.alcohol.invalid`), and the sheet's and
+  import's file schemas. The request's `name`, `notes`, offers' `label`, `units` and `volumeMl` refer
+  to `listing`'s schemas, which `listing` declares, and `price` to `money`.
+- A controller lists among its refusals the `listing` codes its use cases can answer, from
+  `ListingApi.rules.codes`.

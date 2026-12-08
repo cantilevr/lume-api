@@ -3,7 +3,8 @@
 `platform`'s part of the test fixtures: the machinery's. Each module's builders and fakes live in
 that module's own: `anAccount()` in `account`; `aPerson()`, `anOwner(account)`,
 `makeOwner(account, person)`, `removeMembership(account, person)`, `aRequestedLink(person)`,
-`cancelLink(link)` and `signedIn(person)` in `identity`; `FakeEmailSender` in `notification`.
+`cancelLink(link)` and `signedIn(person)` in `identity`; `FakeEmailSender` in `notification`;
+`aListing()` in `listing`; `aWine()`, `aPublishedWine()`, `anImport()` and `FakeWineAgent` in `cellar`.
 
 ```mermaid
 classDiagram
@@ -46,6 +47,11 @@ classDiagram
   UseCaseTest ..> Dispatcher : sends with CurrentCall bound to the actor
   TestClock --|> Clock
   FakeFileStore ..|> FileStore
+  class TestStreamClient {
+    +open(account, session) TestStream
+    +next() StreamMessage
+    +nothingWithin(duration)
+  }
   class TestModule {
     <<test sources>>
     widget and widget_part tables, with account_id
@@ -194,3 +200,7 @@ classDiagram
   schedule and slow Modulith's staleness check to daily (`src/test/resources/config/application.yaml`):
   it still runs once as each context starts. A test runs a job itself, on its target, past the
   lock: two runs in one test would otherwise fall inside the lock's minimum.
+- `TestStreamClient` opens a real stream in a web test, with a session's cookie, and reads its
+  messages: `next()` waits up to a second for one, and `nothingWithin(duration)` checks none came. The
+  streams' tests use it: a commit sends a `change`, a rollback sends nothing, and a stream closes when `Streams` stops, in a context of its own, so stopping `Streams` doesn't stop it for every other web test; the
+  timeout's test sets `lume.streams.timeout` short.

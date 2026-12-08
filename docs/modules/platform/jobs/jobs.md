@@ -9,6 +9,7 @@ classDiagram
   class AccountDirectory {
     <<interface>>
     +openAccounts() List~AccountId~
+    +openAccountsWith(product) List~AccountId~
   }
   class ClockConfig {
     +clock() Clock
@@ -28,11 +29,11 @@ classDiagram
   machinery commands run on, not an account's data. The lock's name is the job's name, in its metrics
   and logs.
 - `Jobs` is an aspect around every `@SchedulerLock` method. It binds `CurrentCall` around the body:
-  `SystemActor`, no command id, and the clock's now as `occurredAt`. The body's commands are checked
+  `SystemActor`, no command id, the clock's now as `occurredAt`, and the lock's name as `job`. The body's commands are checked
   like anyone's, so System needs each one's permission. It also times the run and keeps its last
   success and its interval (see `observability/metrics.md`).
 - Each run is a trace of its own and writes one line, with `actor` and `job` in its context (see
-  `observability/logging.md`). A job may return the items it handled, as `Int?`, which the line
+  `observability/logging.md`). A job may return how many things it handled, as `Int?`, which the line
   shows as `count`; ShedLock can't lock a method returning a primitive, since a skipped run returns
   `null`. A failed run's line is its ERROR, and the failure is rethrown. `JobsConfig` gives the
   scheduler `LoggedFailures` as its error handler, which skips a failure `Jobs` has written and logs
@@ -52,7 +53,10 @@ classDiagram
   little drift between the pods skips its runs.
 - `ClockConfig` is the one place the real clock is made: the system clock in UTC, ticking in whole
   microseconds (see `patterns/time.md`). Tests replace it with `TestClock`.
-- `account` provides `AccountDirectory`.
+- `account` provides `AccountDirectory`. A product's job asks `openAccountsWith(product)`, the open
+  accounts with it on, ordered by id, or `openAccounts()` for housekeeping that runs whatever the
+  product's state, as `cellar`'s sweeps do. A job's command isn't checked for the product, so the
+  dispatcher never refuses it with `product.off`.
 
 | Job | Lives in | Runs | Does |
 |---|---|---|---|
@@ -62,3 +66,6 @@ classDiagram
 | Retry events | `platform` | Every minute, `lume.events.retry-cron` | Failed deliveries that are due, returning how many (see `event/events.md`). Locked at least 30 seconds |
 | Delete delivered events | `platform` | Daily | Deliveries completed over 90 days ago, returning how many |
 | Sweep unused logos | `account` | Daily | Logo files that aren't their account's logo and were written a day or more ago, account by account |
+| Sweep unused photos | `listing` | Daily | Photo files no listing points to, written a day or more ago, account by account |
+| Sweep unused Cellar files | `cellar` | Daily | Sheets no wine points to and finished imports' files, written a day or more ago, account by account |
+| Delete finished imports | `cellar` | Daily | Imports finished over 30 days ago, account by account, returning how many |

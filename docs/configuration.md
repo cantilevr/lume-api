@@ -14,17 +14,24 @@ from).
 | `lume.email.from` | The sender | `lume <no-reply@lumeserve.com>` |
 | `lume.email.resend-api-key` | Resend's API key | SOPS |
 | `spring.mail.host`, `spring.mail.port` | The SMTP server, when the sender is `smtp` | Not set |
-| `lume.web.sign-in-url` | Console's sign-in page | `https://app.lumeserve.com/sign-in` |
-| `lume.web.allowed-origin` | The one origin CORS lets send the session cookie | `https://app.lumeserve.com` |
+| `lume.web.sign-in-url` | Console's sign-in page | `https://console.lumeserve.com/sign-in` |
+| `lume.web.allowed-origin` | The one origin CORS lets send the session cookie | `https://console.lumeserve.com` |
 | `lume.web.cookie-domain` | The session cookie's domain; unset, the cookie is host-only | `.lumeserve.com` |
 | `lume.files.bucket` | The public files bucket | `lume-files` |
+| `lume.files.private-bucket` | The private files bucket, with no public address: a seller's import files | `lume-files-private` |
 | `lume.files.endpoint` | R2's S3 address, `https://<account id>.eu.r2.cloudflarestorage.com`, the bucket being in the EU jurisdiction | Terraform's output |
-| `lume.files.access-key-id`, `lume.files.secret-access-key` | The bucket's R2 keys | Terraform's Secret |
+| `lume.files.access-key-id`, `lume.files.secret-access-key` | The buckets' R2 keys | Terraform's Secret |
 | `lume.files.public-base-url` | Where public files are read | `https://files.lumeserve.com` |
 | `sentry.dsn`, `sentry.environment` | Where errors go, and the environment's name | Terraform's Secret; `production` |
 | `sentry.release` | The image's git commit | `SENTRY_RELEASE`, set in the image |
 | `management.opentelemetry.tracing.export.otlp.endpoint` | Where traces go; unset, they go nowhere | Alloy, in the cluster, from LUME-77 |
 | `lume.events.retry-cron` | Retry events' schedule; unset, every minute. The tests set `-`, which turns it off, and run the job themselves | Not set |
+| `lume.streams.timeout`, `lume.streams.heartbeat` | How long a stream lives, and how often it's pinged; unset, 30 minutes and 30 seconds. Tests set a short timeout | Not set |
+| `lume.agent.base-url` | The AI model's OpenAI-compatible API, for imports (see `modules/cellar/application.md`) | `https://openrouter.ai/api/v1` |
+| `lume.agent.api-key` | OpenRouter's API key | SOPS |
+| `lume.agent.model` | The model imports use. It must read images, for label photos | A free vision model on OpenRouter, such as NVIDIA's Nemotron Nano VL, its exact id set in `lume-infra` |
+| `lume.agent.timeout` | How long one call to the model may take; unset, 60 seconds | Not set |
+| `lume.agent.max-characters` | The most text one import sends the model, every file's together; unset, 200,000 | Not set |
 | `logging.structured.format.console` | `logstash` for JSON lines; unset, Spring's readable text | `logstash`, set in the image |
 
 In the end-to-end tests the files settings point at RustFS, the email at Mailpit, the admin key's hash

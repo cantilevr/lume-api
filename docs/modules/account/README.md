@@ -28,6 +28,9 @@ the export and closing join it with their releases.
 | [Prepare a logo upload](use-cases/prepare-logo-upload.md) | Query | `POST /accounts/{accountId}/logo/upload` | `account:logo:upload`, `OWNER` |
 | [Change the logo](use-cases/change-logo.md) | Command | `PUT /accounts/{accountId}/logo` | `account:logo:change`, `OWNER` |
 | [Remove the logo](use-cases/remove-logo.md) | Command | `DELETE /accounts/{accountId}/logo` | `account:logo:remove`, `OWNER` |
+| [Open the stream](use-cases/open-stream.md) | Query | `GET /accounts/{accountId}/stream` | `account:stream:open`, `OWNER` |
+| [Change the languages](use-cases/change-languages.md) | Command | `PUT /accounts/{accountId}/languages` | `account:languages:change`, `OWNER` |
+| [Claim the address](use-cases/claim-address.md) | Command | `PUT /accounts/{accountId}/address` | `account:address:claim`, `OWNER` |
 | [Sweep unused logos](use-cases/sweep-unused-logos.md) | Command | None: a daily job | `account:logos:sweep`, system |
 
 Every use case can also be refused with the machinery's own codes, listed in `platform`'s errors, which
@@ -37,9 +40,10 @@ its file doesn't repeat.
 
 | Through | Function | Called by |
 |---|---|---|
-| `AccountApi` | `get(accountId)`: name, logo URL, WhatsApp, products | `notification`, to name the account in the invite email |
+| `AccountApi` | `get(accountId)`: name, logo URL, WhatsApp, products, address, languages | `notification`, to name the account in the invite email; `cellar`, for a seller's page and the languages a wine's texts may be in |
+| `AccountApi` | `byAddress(address)`: the account with that public address | `cellar`'s public endpoints |
 | `ProductGate` | `hasProduct(accountId, product)` | The dispatcher's product check |
-| `AccountDirectory` | `openAccounts()` | Jobs that go account by account |
+| `AccountDirectory` | `openAccounts()`, `openAccountsWith(product)` | Jobs that go account by account; a product's jobs, through the accounts with it on |
 
 ## What it needs from `identity`
 
@@ -50,3 +54,9 @@ its file doesn't repeat.
 | `accountsOf(person)` | Listing a person's accounts |
 | `ownersOf(accountIds)` | Listing every account: each one's owners' emails, in one query |
 | `PermissionGate.granted(actor, accountId)`, through `platform` | Answering an account with what its caller may do in it |
+
+## What it publishes
+
+| Event | When | Heard by |
+|---|---|---|
+| `LanguagesChanged` | An owner changes the account's languages; it names those removed | `cellar`'s listener `cellar:unpublish-unnamed`; Console, through the account's stream |

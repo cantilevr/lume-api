@@ -24,6 +24,18 @@ How modules react to each other: what an event holds, and how it's published, de
   ) : AccountEvent(header)
   ```
 
+  An `AccountEvent` also names the resource it changed, its `subject`, which the account's streams
+  send devices (see `live-updates.md`); both come with Cellar's Import milestone:
+
+  ```kotlin
+  data class ImportFinished(
+      override val header: EventHeader,
+      val import: ImportId,
+  ) : AccountEvent(header) {
+      override val subject = Subject(Module.CELLAR, "import", import.value)
+  }
+  ```
+
   There is one header type, `EventHeader`:
 
   | Header field | For |

@@ -16,6 +16,7 @@ classDiagram
   }
   class AccountEvent {
     <<abstract>>
+    +Subject subject
   }
   Event <|-- AccountEvent
   class EventPublisher {
@@ -100,7 +101,10 @@ classDiagram
   service opens the writing transaction (see `command/command-log.md`). A listener isn't
   `@ApplicationModuleListener`, which opens one.
 - Listeners run on `EventsConfig`'s executor, `listeners`: 4 threads, fewer than the database's
-  connections, so a burst of events can't take the ones requests need. On shutdown it waits up to 20
+  connections, so a burst of events can't take the ones requests need. A listener whose work is
+  long, such as `cellar`'s import run, which waits minutes on the AI model, names an executor of its
+  own module's with `@Listener(name, executor = ...)`, so it never holds the 4 that every other
+  event waits on. On shutdown it waits up to 20
   seconds for the deliveries running.
 - `EventRetryJob` resubmits, through Modulith, the `FAILED` deliveries that are due: 1, 2, 4, 8...
   minutes after the start of the last attempt, capped hourly. Modulith marks each
@@ -120,3 +124,6 @@ classDiagram
   after 5 minutes is delivered again. Its command's claim, then over a minute old, is taken over
   and runs again; a plain `Event`'s command has no claim. Outside calls must time out well under 5
   minutes.
+- An `AccountEvent` names the resource it changed with `subject`, a `Subject(module, kind, id)`, in
+  `platform.event`; the test module's `WidgetAdded` gains one too. `EventPublisher.publish` also hands it to the account's open streams after the commit, outside the
+  registry (see `live/streams.md`).

@@ -12,6 +12,27 @@ classDiagram
     +UUID value
     +new(clock)$ PersonId
   }
+  class ListingId {
+    <<value class>>
+    +UUID value
+    +new(clock)$ ListingId
+  }
+  class OfferId {
+    <<value class>>
+    +UUID value
+    +new(clock)$ OfferId
+  }
+  class Money {
+    +Long cents
+    +Currency currency
+    +of(cents, currency)$ Money
+    +euros(cents)$ Money
+  }
+  class Currency {
+    <<enum>>
+    EUR
+  }
+  Money --> Currency
   class Email {
     <<value class>>
     +String value
@@ -25,11 +46,20 @@ classDiagram
     +String key
     +of(raw)$ Language
   }
+  class Languages {
+    +List~Language~ values
+    +Language main
+    +DEFAULT$ Languages
+    +of(values)$ Languages
+    +has(language) Boolean
+  }
+  Languages --> Language
   class Module {
     <<enum>>
     ACCOUNT
     IDENTITY
     NOTIFICATION
+    LISTING
     CELLAR
     MENU
     and the other products
@@ -43,11 +73,22 @@ classDiagram
   `CommandId`.
 - An id's `toString()` prints its kind and its UUID, such as `account:0193...`: the class name without
   `Id`, in kebab-case. JSON, jOOQ, paths and URLs use `.value` (see `patterns/logging.md`).
+- `ListingId` and `OfferId` are `listing`'s, in `shared` because other modules point at them: a
+  product's own entity at its listing (`cellar`'s wine), and later Orders and Stock at an offer.
+- **`Money`** is whole cents and a currency, as `patterns/money.md` says. `Currency` lists only `EUR`
+  for now, so another currency is refused where the JSON is read, as any unknown enum value.
+  `Money.of` refuses nothing else: whether an amount may be zero or negative is each use's rule, such
+  as an offer's price above zero. In JSON it's `{"cents": 1250, "currency": "EUR"}`, both required;
+  its spec schema is `money`, declared by `platform`. In Postgres it's a `bigint` and a `char(3)`,
+  mapped by each repository.
 - `Email.of` trims and lowercases, then refuses: blank with `email.required`, over 254 characters
   with `email.too_long` (`max`: 254), and anything not shaped `local@domain.tld` with
   `email.invalid`. Its `toString()` prints `Email(***)`.
 - `Language.of` takes `pt` or `en`. It refuses null or blank with `language.required`, and anything
   else with `language.invalid`. In JSON a language is its key.
+- **`Languages`** are an account's languages, in its order: one or two, each once. The first is its
+  `main` language. `Languages.of` refuses none with `languages.required` and a language twice with
+  `languages.duplicate`; `DEFAULT` is Portuguese alone. In JSON they're a list of keys.
 - A value type holds only its own rules, such as `Email.MAX`; the web describes them for the spec
   (see `platform/web/openapi.md`). Their codes are `const val`s in `SharedErrors`, and a test checks
   each matches the name openapi.md's table gives the rule.
@@ -55,6 +96,6 @@ classDiagram
   refusals. `ProblemHandler` answers it as a 422 with its code, like `Refused` (see
   `platform/error/errors.md`).
 - `Module.key` is the lowercase name, such as `restaurant-apps`. `isProduct` marks the products; the
-  others (`account`, `identity`, `notification`) always run. It lists every product in
+  others (`account`, `identity`, `notification`, `listing`) always run. It lists every product in
   `lume-backlog`'s Product lines: team, menu, cellar, floor, reservations, orders, kitchen, payments,
   invoicing, stock, crm, delivery, analytics and restaurant-apps. In JSON a module is its key.

@@ -1,0 +1,56 @@
+# Remove the technical sheet
+
+## What it does
+
+The seller removes a wine's technical sheet. Its file is left for `cellar`'s daily sweep. Removing a
+sheet the wine doesn't have writes nothing, but a stale version is still refused.
+
+## Who
+
+`cellar:sheets:remove`, held by `OWNER`.
+
+## The endpoint
+
+`DELETE /accounts/{accountId}/cellar/wines/{wineId}/sheet?version=7`, with `Idempotency-Key`. It
+answers 200 with the wine.
+
+## The command
+
+`RemoveSheet.Command : Command<WineView>, ForAccount`, with the account, the wine and the version. It
+calls `WineStore.removeSheet`.
+
+When something changed, it publishes `WineChanged`, which reaches the account's streams.
+
+## Refusals
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `request.malformed`, field `version`: `request.field.malformed` | No `?version=` |
+| 409 | `conflict.stale` | The wine changed since that version |
+| 404 | `cellar.wine.not_found` | No wine with that id in the account |
+
+## The flow
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant C as Console
+  participant D as Dispatcher
+  participant UC as RemoveSheet
+  participant St as WineStore
+  participant Repo as WineRepository
+  participant P as EventPublisher
+  participant DB as Postgres
+  C->>D: DELETE .../wines/[wineId]/sheet?version=7, through WineFileController
+  D->>D: cellar:sheets:remove, Cellar on, claim under the account
+  D->>UC: execute(command)
+  UC->>St: removeSheet(account, wine, version)
+  St->>Repo: lock(wine), compare versions
+  St->>St: wine.removeSheet()
+  opt it had a sheet
+    St->>Repo: update(wine), raising the version
+    St->>P: publish(WineChanged), stored in the same transaction
+  end
+  St->>DB: commit
+  UC-->>C: 200, the wine
+```

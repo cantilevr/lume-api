@@ -10,6 +10,8 @@ classDiagram
   class AccountApi {
     <<interface>>
     +get(accountId) AccountSummary
+    +byAddress(address) AccountId?
+    +addressesWith(product, page) Page~AccountAddress~
   }
   class AccountSummary {
     +AccountId id
@@ -17,13 +19,31 @@ classDiagram
     +String? logoUrl
     +String? whatsapp
     +Set~Module~ products
+    +String? address
+    +Languages languages
+  }
+  class AccountAddress {
+    +AccountId id
+    +String address
   }
   AccountApi ..> AccountSummary
+  AccountApi ..> AccountAddress
 ```
 
-`AccountApi` and `AccountSummary` are what other modules see. `AccountApiImpl`, in `application/api/`,
+`AccountApi`, `AccountSummary` and `AccountAddress` are what other modules see. `AccountApiImpl`, in `application/api/`,
 implements it,
 with `platform`'s `ProductGate` and `AccountDirectory`.
+
+`addressesWith(product, page)` answers a page of `AccountAddress`, an account's id and its public
+address, for the accounts with that product on that have an address, sorted by address. It's for a
+product's public index, such as Cellar's sitemap, and reads `public_address` and `account_product`
+`@EveryAccount`.
+
+`byAddress(address: String)` answers the account with that public address, or none, and runs outside any
+account, since its callers, such as Cellar's public endpoints, have none yet. It reads
+`account.public_address`, the one table readable across accounts, like `identity`'s `membership`.
+It takes the address as typed in the link and reads it through `PublicAddress.parse`, so a
+mixed-case address finds its account and an invalid one finds none, never a refusal.
 
 ## Services, ports, permissions, errors and the Api's implementation
 
@@ -42,6 +62,9 @@ classDiagram
     LOGO_CHANGE
     LOGO_REMOVE
     LOGOS_SWEEP
+    ADDRESS_CLAIM
+    LANGUAGES_CHANGE
+    STREAM_OPEN
   }
   class AccountStore {
     <<Transactional>>
@@ -50,6 +73,8 @@ classDiagram
     +changeDetails(@InAccount id, version, name, whatsapp) Account
     +changeLogo(@InAccount id, version, logo) Account
     +removeLogo(@InAccount id, version) Account
+    +claimAddress(@InAccount id, address) Account
+    +changeLanguages(@InAccount id, version, languages) Account
     +turnOn(@InAccount id, product)
     +turnOff(@InAccount id, product)
   }
@@ -58,10 +83,13 @@ classDiagram
     +get(@InAccount id) Account
     +find(@InAccount id) Account?
     +openIds() List~AccountId~ @EveryAccount
+    +openIdsWith(product) List~AccountId~ @EveryAccount
     +accountOwnedBy(email) AccountId? @OutsideAccount
     +idsOf(person) List~AccountId~ @OutsideAccount
     +page(request) Page~Account~ @EveryAccount
     +ownersOf(accounts) Map~AccountId, List~Email~~ @OutsideAccount
+    +byAddress(address) AccountId? @OutsideAccount
+    +addressesWith(product, request) Page~AccountAddress~ @EveryAccount
   }
   class AccountAccess {
     +permissionsOf(actor, account) Set~Permission~
@@ -80,6 +108,7 @@ classDiagram
     +ids() List~AccountId~
     +page(request) Page~Account~
     +count() Long
+    +findByAddress(address) AccountId?
     +insert(account)
     +update(account, now) Boolean
   }
@@ -87,6 +116,9 @@ classDiagram
     +get(accountId) AccountSummary
     +hasProduct(accountId, product) Boolean
     +openAccounts() List~AccountId~
+    +openAccountsWith(product) List~AccountId~
+    +byAddress(address) AccountId?
+    +addressesWith(product, page) Page~AccountAddress~
   }
   AccountStore --> AccountRepository
   AccountStore --> Clock
@@ -133,6 +165,18 @@ classDiagram
   than that, so it's kept until a later sweep. A logo replaced or removed is swept in the next run,
   since its file is usually older. `delete(keys)` deletes each in turn. Pending files are under
   `pending/`, so never listed here; R2's lifecycle rule deletes them.
+- `OpenStream` answers what the controller needs to register the stream with `platform`'s `Streams`:
+  the account and the person. Every role holds `STREAM_OPEN`, since anyone using Console in an account
+  sees its changes.
+- `claimAddress` carries no version: claiming an address states a fact, whatever the account looked
+  like. It loads the account with `lock`, as turning a product on does, so a details change in
+  between waits instead of making the update lose its version. It writes only when the address
+  changed. The repository turns a violation of `public_address_address_key` into
+  `account.address.taken`, on the field `address` (see `platform/persistence/persistence.md`).
+- `changeLanguages` reads and checks the version as `changeDetails` does, and writes only when the
+  languages changed, order included. When it writes, it publishes `LanguagesChanged`, with
+  `Subject(Module.ACCOUNT, "account", id)` and the languages removed, none when only the order or an
+  added language changed. `cellar` hears it, to unpublish the wines left without a name.
 - `get` refuses a missing account with `account.account.not_found`; `find` answers none.
 - `AccountPermissions` is an `object`, made a bean by `AccountPermissionsConfig` beside it. The
   admin holds `OWNERS_INVITE`, `PRODUCTS_TURN_ON`, `PRODUCTS_TURN_OFF` and `ACCOUNTS_LIST`; every
@@ -144,6 +188,8 @@ classDiagram
 - `AccountApiImpl.hasProduct` reads the account in its own read-only transaction on every request that
   needs the product check. That cost is accepted; there's no cache. An account that doesn't exist has
   no product.
+- `AccountApiImpl.openAccountsWith(product)` answers the open accounts with that product on, ordered by
+  id, through `openIdsWith(product)`, which reads `account_product` `@EveryAccount`.
 - `AccountApiImpl.openAccounts` answers every account through `openIds`, ordered by id. Closing comes
   with its release, and leaves closed accounts out.
 
@@ -165,6 +211,9 @@ nothing from `application/`. `AccountPermissions` is in `application/permission/
 | `LOGO_WRONG_TYPE` | `account.logo.wrong_type` | `allowed`: the types |
 | `LOGO_TOO_LARGE` | `account.logo.too_large` | `max`: 2097152, in bytes |
 | `LOGO_NOT_UPLOADED` | `account.logo.not_uploaded` | None |
+| `ADDRESS_INVALID` | `account.address.invalid` | None |
+| `ADDRESS_RESERVED` | `account.address.reserved` | None |
+| `ADDRESS_TAKEN` | `account.address.taken` | None |
 
 ## Views
 
@@ -178,6 +227,8 @@ classDiagram
     +String? logoUrl
     +String? whatsapp
     +Set~Module~ products
+    +String? address
+    +Languages languages
     +Set~Permission~ permissions
     +Long version
   }

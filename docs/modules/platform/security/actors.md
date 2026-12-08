@@ -33,6 +33,7 @@ classDiagram
     +Instant occurredAt
     +Actor? causedBy
     +CommandId? causedByCommand
+    +String? job
   }
   CurrentCall --> Actor
   class CallFilter {
@@ -60,7 +61,8 @@ classDiagram
   readable anywhere inside, unchangeable partway, and gone when the work ends, so it can never leak
   into another request.
 - `CurrentCall` is bound by `CallFilter` for a request, by `Listening` for a listener and by `Jobs`
-  for a job, and read wherever it's needed.
+  for a job, and read wherever it's needed. `job` is the job's lock name, set only by `Jobs`, so the
+  dispatcher knows a job's command, which it doesn't check for the product.
 - Spring Security's filters put the actor they found in its security context as an
   `ActorAuthentication`. With no credentials there is none, or Spring Security's own anonymous
   authentication, and the actor is `AnonymousActor`. Any other authentication is a bug: `CallFilter` throws,
@@ -140,5 +142,7 @@ classDiagram
   which `own` answers for any `PersonActor`, and which the public spec publishes (see
   `web/openapi.md`). The catalogue refuses to start when a role permission is
   also a person, admin or system permission, since no role ever holds those.
-- A product's use case without an account is refused with `product.off`.
+- A job's command has no product check: the job picks its accounts itself (see `patterns/tenancy.md`).
+- A product's use case without an account, such as Cellar's public queries, which name an address,
+  has no product check from the machinery: the use case makes it itself (see `command/dispatcher.md`).
 - `identity` provides `PermissionGate`, and `account` provides `ProductGate`.
