@@ -157,7 +157,9 @@ beside Orval's configuration and shared by both packages.
   where the body's operation answers it, by `refusalsOf` (`InviteOwnerBody` is `inviteOwner`'s);
   where it doesn't, and answers the field's `invalid` code, it gives that. So a blank `language`
   gives `language.required` in `ChangeMeBody`, as change-my-language answers, and `language.invalid`
-  in `InviteOwnerBody`, where a language left out is Portuguese and a blank one is refused. An app parses with Zod's `reportInput: true`, since only an issue that
+  in `InviteOwnerBody`, where a language left out is Portuguese and a blank one is refused; a blank
+  `whatsapp` in `ChangeAccountDetailsBody` gives `account.whatsapp.invalid`, as `PhoneNumber.of`
+  answers. An app parses with Zod's `reportInput: true`, since only an issue that
   carries its input tells an empty email from an invalid one, and trims text before checking it,
   since Zod's `min(1)` takes a value of spaces the API refuses as `<schema>.required`.
 - `codeOf` reads fields at the top of a request, or in an object that's always sent. Zod reports a

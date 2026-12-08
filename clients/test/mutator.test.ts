@@ -470,6 +470,7 @@ describe("codeOf", () => {
     ["an empty email", { person: { email: "  " } }, "email.required"],
     ["a missing email", { person: {} }, "email.required"],
     ["an unknown language", { person: { ...valid.person, language: "fr" } }, "language.invalid"],
+    ["an empty language", { person: { ...valid.person, language: "" } }, "language.invalid"],
     ["a blank language", { person: { ...valid.person, language: " " } }, "language.invalid"],
     [
       "a name of the wrong type",
@@ -488,6 +489,19 @@ describe("codeOf", () => {
       const issues = change.safeParse({ language }, { reportInput: true }).error!.issues;
 
       expect(issues.map((issue) => app.codeOf(issue, change))).toEqual(["language.required"]);
+    });
+  });
+
+  describe("where the endpoint never answers the field's required code", () => {
+    const details = app.schemas.ChangeAccountDetailsBody;
+
+    it.each(["", " "])("gives a blank whatsapp %j account.whatsapp.invalid", (whatsapp) => {
+      const issues = details.safeParse({ version: 1, whatsapp }, { reportInput: true }).error!
+        .issues;
+
+      expect(issues.map((issue) => app.codeOf(issue, details))).toEqual([
+        "account.whatsapp.invalid",
+      ]);
     });
   });
 
