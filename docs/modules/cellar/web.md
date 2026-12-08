@@ -197,7 +197,7 @@ classDiagram
 | Start an import | 202, `ImportResponse` |
 | Get an import | `ImportResponse` |
 | Get a seller | `SellerResponse` |
-| List a seller's wines | `PageResponse<PublicWineResponse>`, from `?after=` and `?limit=`; filters `?producer=`, `?region=`, `?grape=`, and `?ids=`, up to 30, for the cart |
+| List a seller's wines | `PageResponse<PublicWineResponse>`, from `?after=` and `?limit=`; filters `?producer=`, `?region=`, `?grape=`, and `?ids=`, up to 50, for the cart |
 | Get a seller's wine | `PublicWineResponse` |
 
 - **The list answers whole wines,** the same response as getting one: Console's list shows the offers

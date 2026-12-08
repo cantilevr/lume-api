@@ -200,7 +200,7 @@ classDiagram
 - **`suggest(field, prefix)`** answers the producers, regions or grapes the account has typed before
   that start with the prefix, ignoring case and accents, so a seller types each the same way every
   time. `page` sorts by producer, region, vintage and id, case and accents ignored, empty values last
-  (see `persistence.md`). `WineQuery` holds the list's filters, and the ids a cart asks for, 30 at most.
+  (see `persistence.md`). `WineQuery` holds the list's filters, and the ids a cart asks for, 50 at most.
 - **`WineStore` passes the account's languages to `ListingApi`,** read with `AccountApi.get` in the
   same transaction, so a wine's texts are only in the account's languages (see `listing`'s
   `domain.md`). It builds `WineListing` with them too: a wine is `named` when its name has a text in
@@ -480,7 +480,7 @@ sequenceDiagram
 | `GRAPE_TOO_LONG` | `cellar.grape.too_long` | `max`: 120 |
 | `GRAPES_DUPLICATE` | `cellar.grapes.duplicate` | None |
 | `GRAPES_TOO_MANY` | `cellar.grapes.too_many` | `max`: 10 |
-| `IDS_TOO_MANY` | `cellar.ids.too_many` | `max`: 30 |
+| `IDS_TOO_MANY` | `cellar.ids.too_many` | `max`: 50 |
 | `VINTAGE_INVALID` | `cellar.vintage.invalid` | `min`: 1800, `max`: this year |
 | `ALCOHOL_INVALID` | `cellar.alcohol.invalid` | `min`: 0, `max`: 250 |
 | `SHEET_WRONG_TYPE` | `cellar.sheet.wrong_type` | `allowed`: the types |

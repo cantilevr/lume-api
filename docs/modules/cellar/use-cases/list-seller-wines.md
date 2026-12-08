@@ -17,7 +17,7 @@ filtered by producer, region or grape. Each wine comes in one language.
 |---|---|
 | `after`, `limit` | As `patterns/paging.md` says |
 | `producer`, `region`, `grape` | A value from the seller's filters, matched case and accents ignored |
-| `ids` | Up to 30 wine ids, repeated (`?ids=a&ids=b`): only those wines, for the cart |
+| `ids` | Up to 50 wine ids, repeated (`?ids=a&ids=b`): only those wines, for the cart |
 
 With `Accept-Language`. It answers `PublicWineResponsePage`, with `Content-Language` and
 `Vary: Accept-Language`.
@@ -37,9 +37,9 @@ language the account removed never shows.
 |---|---|---|
 | 404 | `cellar.seller.not_found` | As getting a seller |
 | 422 | `request.invalid`, field `after` or `limit` | As `patterns/paging.md` says |
-| 422 | `request.invalid`, field `ids`: `cellar.ids.too_many`, with `max` 30 | Over 30 ids |
+| 422 | `request.invalid`, field `ids`: `cellar.ids.too_many`, with `max` 50 | Over 50 ids |
 | 400 | `request.malformed`, field `ids[i]`: `request.field.malformed` | An id that isn't a UUID |
 
-- **`ids`** reads the cart's wines in one call, today's prices included. 30 is the cart's own limit
-  of lines, so a whole cart fits within the default page of 50. A wine removed, unpublished or of
+- **`ids`** reads the cart's wines in one call, today's prices included. 50 is the cart's own limit
+  of lines, and the default page, so a whole cart comes in one page. A wine removed, unpublished or of
   another seller is left out, so the cart drops it; the ids combine with the filters like any other.
