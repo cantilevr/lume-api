@@ -44,7 +44,9 @@ class EventTracingTest(
             .getValue(name)
             .span
             ?.traceId() shouldBe traceId
-        val listening = spans.inTrace(traceId).single { it.name == WidgetListener.NAME }
-        listening.parentSpanId shouldBe checkNotNull(header.traceparent).split("-")[2]
+        eventually {
+            val listening = spans.inTrace(traceId).single { it.name == WidgetListener.NAME }
+            listening.parentSpanId shouldBe checkNotNull(header.traceparent).split("-")[2]
+        }
     }
 }
