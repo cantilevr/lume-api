@@ -102,13 +102,14 @@ Only the use case's own behaviour:
   version.
 - When an integration branch rebases onto `main`, its head has no release, and nothing merges to make
   one. `release.yml` is then run by hand (Actions, "release", "Run workflow"; or
-  `gh workflow run release.yml -f branch=<integration branch>`) with the branch, never `main`. It
-  releases the branch's head as a merge into it would: the version from the same comparison with the
-  latest release, the image, the release with both spec files, the clients, and the version recorded
-  in `lume-infra`. Its release notes read `Rebuild of <branch> at <short sha> (<bump>)`, and it records
-  the version under the head commit's subject, the last merged pull request's title. A major needs the
-  run's `breaking-change` input, as a merge needs the label, and it refuses without it. It refuses a
-  head that already carries a release tag.
+  `gh workflow run release.yml -f branch=<integration branch>`). It takes only an integration branch
+  that exists (`<a>/<b>`, not a task branch, a tag or a commit), resolves its head once, and releases
+  that commit as a merge into the branch would: the version from the same comparison with the latest
+  release, the image, the release with both spec files, the clients, and the version recorded in
+  `lume-infra` under the head commit's subject, the last merged pull request's title. Its release notes
+  read `Rebuild of <branch> at <short sha> (<bump>)`. A major needs the run's `major` input, as a
+  merge needs the label, and it refuses without it. It refuses a head that already carries a release
+  tag. Each refusal comes before anything is built.
 
 ## Running
 

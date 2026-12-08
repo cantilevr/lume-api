@@ -8,7 +8,7 @@ on:
         description: The integration branch whose head to release again, after it rebased
         required: true
         type: string
-      breaking-change:
+      major:
         description: Confirms a major version, when the head breaks the contract against the latest release
         required: false
         type: boolean
@@ -25,55 +25,73 @@ jobs:
     runs-on: ubuntu-24.04-arm
     outputs:
       version: ${{ steps.next.outputs.version }}
-      sha: ${{ steps.head.outputs.sha }}
-      branch: ${{ steps.head.outputs.branch }}
+      sha: ${{ steps.target.outputs.sha }}
+      branch: ${{ steps.target.outputs.branch }}
       title: ${{ steps.head.outputs.title }}
     steps:
-      - name: Refuse main
-        if: github.event_name == 'workflow_dispatch' && inputs.branch == 'main'
+      - id: target
+        name: The branch and commit to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          INPUT_BRANCH: ${{ inputs.branch }}
+          BASE_REF: ${{ github.base_ref }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
         run: |
-          echo "::error::main isn't released: run this on an integration branch."
-          exit 1
+          if [ "$EVENT" = workflow_dispatch ]; then
+            branch=$INPUT_BRANCH
+            if ! [[ $branch =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] || [[ $branch == refs/* || $branch == lume-* ]]; then
+              echo "::error::$branch isn't an integration branch: give one such as cellar/catalogue or chore/<what-it-does>."
+              exit 1
+            fi
+            if ! sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$branch" --jq 'select(.object.type == "commit") | .object.sha') || [ -z "$sha" ]; then
+              echo "::error::$GITHUB_REPOSITORY has no branch $branch."
+              exit 1
+            fi
+          else
+            branch=$BASE_REF
+            sha=$MERGE_SHA
+          fi
+          {
+            echo "branch=$branch"
+            echo "sha=$sha"
+          } >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.merge_commit_sha || format('refs/heads/{0}', inputs.branch) }}
+          ref: ${{ steps.target.outputs.sha }}
       - id: head
-        name: The commit to release
+        name: Its title and release notes
         env:
           EVENT: ${{ github.event_name }}
-          BRANCH: ${{ inputs.branch || github.base_ref }}
-          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          BRANCH: ${{ steps.target.outputs.branch }}
+          SHA: ${{ steps.target.outputs.sha }}
           PR: ${{ github.event.pull_request.number }}
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
           if [ "$EVENT" = workflow_dispatch ]; then
-            sha=$(git rev-parse HEAD)
-            title=$(git log -1 --format=%s)
-            tag=$(git ls-remote --tags origin 'refs/tags/v*' | awk -v sha="$sha" '$1 == sha { sub("^refs/tags/", "", $2); sub("\\^\\{\\}$", "", $2); print $2; exit }')
+            tag=$(git ls-remote --tags origin 'refs/tags/v*' | awk -v sha="$SHA" '$1 == sha { sub("^refs/tags/", "", $2); sub("\\^\\{\\}$", "", $2); print $2; exit }')
             if [ -n "$tag" ]; then
-              echo "::error::$BRANCH's head $sha is already released as $tag."
+              echo "::error::$BRANCH's head $SHA is already released as $tag."
               exit 1
             fi
-            notes="Rebuild of $BRANCH at ${sha:0:7}"
+            title=$(git log -1 --format=%s "$SHA")
+            notes="Rebuild of $BRANCH at ${SHA:0:7}"
           else
-            sha=$MERGE_SHA
             title=$PR_TITLE
             notes="#$PR $PR_TITLE"
           fi
           {
-            echo "sha=$sha"
-            echo "branch=$BRANCH"
             echo "title=$title"
             echo "notes=$notes"
           } >> "$GITHUB_OUTPUT"
       - id: next
         uses: ./.github/actions/version
       - name: Breaking changes need confirming
-        if: github.event_name == 'workflow_dispatch' && steps.next.outputs.bump == 'major' && !inputs.breaking-change
+        if: github.event_name == 'workflow_dispatch' && steps.next.outputs.bump == 'major' && !inputs.major
         env:
           REASON: ${{ steps.next.outputs.reason }}
         run: |
-          echo "::error::This head breaks the contract ($REASON). Run it again with breaking-change if that's deliberate."
+          echo "::error::This head breaks the contract ($REASON). Run it again with major if that's deliberate."
           exit 1
       - uses: ./.github/actions/emails
         with:
@@ -90,13 +108,13 @@ jobs:
           platforms: linux/arm64
           push: true
           build-args: |
-            REVISION=${{ steps.head.outputs.sha }}
+            REVISION=${{ steps.target.outputs.sha }}
           tags: |
             ghcr.io/${{ github.repository }}:${{ steps.next.outputs.version }}
-            ghcr.io/${{ github.repository }}:${{ steps.head.outputs.sha }}
+            ghcr.io/${{ github.repository }}:${{ steps.target.outputs.sha }}
           labels: |
             org.opencontainers.image.version=${{ steps.next.outputs.version }}
-            org.opencontainers.image.revision=${{ steps.head.outputs.sha }}
+            org.opencontainers.image.revision=${{ steps.target.outputs.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Release
@@ -105,7 +123,7 @@ jobs:
           VERSION: ${{ steps.next.outputs.version }}
           BUMP: ${{ steps.next.outputs.bump }}
           REASON: ${{ steps.next.outputs.reason }}
-          SHA: ${{ steps.head.outputs.sha }}
+          SHA: ${{ steps.target.outputs.sha }}
           NOTES: ${{ steps.head.outputs.notes }}
           EVENT: ${{ github.event_name }}
         run: |
