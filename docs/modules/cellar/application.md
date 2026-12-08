@@ -58,6 +58,7 @@ classDiagram
     +filters(@InAccount account) WineFilters
     +suggest(@InAccount account, field, prefix) List~String~
     +filesInUse(@InAccount account) Set~FileKey~
+    +withPublished(accounts) Set~AccountId~ @EveryAccount
   }
   class WineQuery {
     +WineStatus? status
@@ -216,6 +217,9 @@ classDiagram
   wines whose ids it holds, through `WineRepository.findAll`, and their listings through
   `ListingApi.getAll`, in the wine list's order. A wine removed since isn't there. The import keeps
   the ids; the wines know nothing of imports. An import makes 200 wines at most, so they come unpaged.
+- **`WineReader.withPublished(accounts)`** answers which of the given accounts have at least one
+  published wine, in one query over `cellar.wine` `@EveryAccount`. Only List the sellers reads across
+  accounts this way.
 - **`WineAgent`** is the port to the AI model that reads a seller's files; see below.
 - `CellarPermissions` is an `object`, made a bean beside it. The anonymous actor holds
   `SELLERS_LIST`, `SELLERS_VIEW`, `CATALOGUE_LIST` and `CATALOGUE_VIEW`; the system `FILES_SWEEP`, `IMPORTS_RUN`,

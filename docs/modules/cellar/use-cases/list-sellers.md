@@ -3,8 +3,9 @@
 ## What it does
 
 lume-cellar's sitemap index, `cellar.lumeserve.com/sitemap.xml`, points search engines at every
-seller's own sitemap. This answers what it needs: the public address of every account with Cellar on.
-The addresses are public already, on each seller's shared link.
+seller's own sitemap. This answers what it needs: the public address of every account with Cellar on
+and at least one published wine. Those sellers' pages are public already; an account still filling
+in its catalogue, with nothing published, isn't listed.
 
 ## Who
 
@@ -17,9 +18,10 @@ answers `PageResponse<String>`: the addresses, sorted, and `next`.
 
 ## The query
 
-`ListSellers.Query : Query<Page<String>>`, with the page request. It isn't `ForAccount`: it reads across
-accounts through `AccountApi.addressesWith(CELLAR, page)`, which answers addresses only, never an
-account's id.
+`ListSellers.Query : Query<Page<String>>`, with the page request. It isn't `ForAccount`: it reads a
+page across accounts through `AccountApi.addressesWith(CELLAR, page)`, keeps those
+`WineReader.withPublished` names, and answers their addresses, never an account's id. A page can hold
+fewer than `limit`, or none, and still have a `next`: the client reads on until `next` is empty.
 
 ```mermaid
 classDiagram
@@ -33,10 +35,8 @@ classDiagram
   }
   ListSellers ..> ListSellers_Query
   ListSellers ..> AccountApi : addressesWith(CELLAR, page)
+  ListSellers --> WineReader : withPublished(accounts)
 ```
-
-- A seller with no published wine is listed too: its sitemap then lists its catalogue alone. Reading
-  every account's wines to leave it out isn't worth it.
 
 ## Refusals
 
@@ -54,9 +54,11 @@ sequenceDiagram
   participant D as Dispatcher
   participant UC as ListSellers
   participant A as AccountApi
+  participant Rd as WineReader
   L->>D: GET /cellar/sellers?after=..., as the anonymous actor, through SellerController
   D->>D: cellar:sellers:list, held by everyone, and no product check without an account
   D->>UC: execute(query)
   UC->>A: addressesWith(CELLAR, page), across accounts
-  UC-->>L: 200, the addresses and next
+  UC->>Rd: withPublished(the page's accounts)
+  UC-->>L: 200, the addresses of those with a published wine, and next
 ```

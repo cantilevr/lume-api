@@ -11,7 +11,7 @@ classDiagram
     <<interface>>
     +get(accountId) AccountSummary
     +byAddress(address) AccountId?
-    +addressesWith(product, page) Page~String~
+    +addressesWith(product, page) Page~AccountAddress~
   }
   class AccountSummary {
     +AccountId id
@@ -22,16 +22,22 @@ classDiagram
     +String? address
     +Languages languages
   }
+  class AccountAddress {
+    +AccountId id
+    +String address
+  }
   AccountApi ..> AccountSummary
+  AccountApi ..> AccountAddress
 ```
 
-`AccountApi` and `AccountSummary` are what other modules see. `AccountApiImpl`, in `application/api/`,
+`AccountApi`, `AccountSummary` and `AccountAddress` are what other modules see. `AccountApiImpl`, in `application/api/`,
 implements it,
 with `platform`'s `ProductGate` and `AccountDirectory`.
 
-`addressesWith(product, page)` answers a page of the public addresses of the accounts with that
-product on, sorted by address, for a product's public index, such as Cellar's sitemap. It reads
-`public_address` and `account_product` `@EveryAccount`, and answers addresses only.
+`addressesWith(product, page)` answers a page of `AccountAddress`, an account's id and its public
+address, for the accounts with that product on that have an address, sorted by address. It's for a
+product's public index, such as Cellar's sitemap, and reads `public_address` and `account_product`
+`@EveryAccount`.
 
 `byAddress(address: String)` answers the account with that public address, or none, and runs outside any
 account, since its callers, such as Cellar's public endpoints, have none yet. It reads
@@ -83,7 +89,7 @@ classDiagram
     +page(request) Page~Account~ @EveryAccount
     +ownersOf(accounts) Map~AccountId, List~Email~~ @OutsideAccount
     +byAddress(address) AccountId? @OutsideAccount
-    +addressesWith(product, request) Page~String~ @EveryAccount
+    +addressesWith(product, request) Page~AccountAddress~ @EveryAccount
   }
   class AccountAccess {
     +permissionsOf(actor, account) Set~Permission~
@@ -112,7 +118,7 @@ classDiagram
     +openAccounts() List~AccountId~
     +openAccountsWith(product) List~AccountId~
     +byAddress(address) AccountId?
-    +addressesWith(product, page) Page~String~
+    +addressesWith(product, page) Page~AccountAddress~
   }
   AccountStore --> AccountRepository
   AccountStore --> Clock
