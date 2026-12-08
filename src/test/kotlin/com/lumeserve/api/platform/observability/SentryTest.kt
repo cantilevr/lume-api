@@ -11,6 +11,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.parallel.Isolated
 import org.slf4j.LoggerFactory
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT
@@ -23,6 +24,7 @@ import java.util.UUID
     properties = ["sentry.dsn=https://key@sentry.invalid/1"],
 )
 @Import(LeakingController::class, ThrowingFilter::class, SentryEvents::class, TestDatabase::class)
+@Isolated
 class SentryTest(
     @LocalServerPort port: Int,
     private val sentry: SentryEvents,

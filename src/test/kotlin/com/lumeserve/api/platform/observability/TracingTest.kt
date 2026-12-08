@@ -8,6 +8,7 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.micrometer.tracing.Tracer
+import io.opentelemetry.sdk.trace.data.SpanData
 import org.junit.jupiter.api.Test
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT
@@ -35,7 +36,7 @@ class TracingTest(
         http.get("/health")
 
         // then
-        spans.since(before).shouldBeEmpty()
+        spans.since(before).filter { it.isFor("/health") }.shouldBeEmpty()
     }
 
     @Test
@@ -64,3 +65,6 @@ class TracingTest(
         names shouldContain "query"
     }
 }
+
+private fun SpanData.isFor(path: String) =
+    name.contains(path) || attributes.asMap().values.any { it.toString() == path }

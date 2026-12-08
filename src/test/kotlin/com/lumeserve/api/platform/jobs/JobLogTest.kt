@@ -14,6 +14,7 @@ import io.kotest.matchers.string.shouldNotContain
 import io.micrometer.tracing.Tracer
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import org.junit.jupiter.api.parallel.Isolated
 import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.context.annotation.Import
@@ -25,6 +26,7 @@ import java.util.concurrent.TimeUnit
 
 @Import(TestGates::class, TestJobs::class)
 @ExtendWith(OutputCaptureExtension::class)
+@Isolated
 class JobLogTest(
     dispatcher: Dispatcher,
     clock: Clock,
