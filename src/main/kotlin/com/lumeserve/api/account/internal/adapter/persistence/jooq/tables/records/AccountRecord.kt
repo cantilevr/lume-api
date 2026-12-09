@@ -41,10 +41,6 @@ open class AccountRecord private constructor() : UpdatableRecordImpl<AccountReco
         set(value): Unit = set(5, value)
         get(): Long = get(5) as Long
 
-    open var languages: Array<String?>?
-        set(value): Unit = set(6, value)
-        get(): Array<String?>? = get(6) as Array<String?>?
-
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -54,14 +50,13 @@ open class AccountRecord private constructor() : UpdatableRecordImpl<AccountReco
     /**
      * Create a detached, initialised AccountRecord
      */
-    constructor(id: UUID, name: String, logoKey: String? = null, whatsapp: String? = null, openedAt: Instant, version: Long, languages: Array<String?>? = null): this() {
+    constructor(id: UUID, name: String, logoKey: String? = null, whatsapp: String? = null, openedAt: Instant, version: Long): this() {
         this.id = id
         this.name = name
         this.logoKey = logoKey
         this.whatsapp = whatsapp
         this.openedAt = openedAt
         this.version = version
-        this.languages = languages
         resetTouchedOnNotNull()
     }
 }

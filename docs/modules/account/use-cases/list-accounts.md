@@ -69,9 +69,9 @@ sequenceDiagram
   D->>UC: execute(query), never claimed
   UC->>Rd: page(request), across every account
   Rd->>TM: open a read-only transaction, @EveryAccount
-  TM->>DB: set app.account_id to outside, and app.admin, so account and account_product show every row
+  TM->>DB: set app.account_id to outside, and app.admin, so account, account_product and account_language show every row
   Rd->>Repo: page(request)
-  Repo->>DB: accounts with their products, where (name, id) after the cursor, limit plus one
+  Repo->>DB: accounts with their products and languages, where (name, id) after the cursor, limit plus one
   opt count=true
     Rd->>Repo: count()
   end

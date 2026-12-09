@@ -2,6 +2,7 @@ package com.lumeserve.api.account.internal.adapter.persistence
 
 import com.lumeserve.api.account.internal.adapter.persistence.jooq.tables.records.AccountRecord
 import com.lumeserve.api.account.internal.adapter.persistence.jooq.tables.references.ACCOUNT_
+import com.lumeserve.api.account.internal.adapter.persistence.jooq.tables.references.ACCOUNT_LANGUAGE
 import com.lumeserve.api.account.internal.adapter.persistence.jooq.tables.references.ACCOUNT_PRODUCT
 import com.lumeserve.api.account.internal.core.application.port.AccountRepository
 import com.lumeserve.api.account.internal.core.domain.Account
@@ -59,9 +60,18 @@ class JooqAccountRepository(
                         .from(ACCOUNT_PRODUCT)
                         .where(ACCOUNT_PRODUCT.ACCOUNT_ID.eq(ACCOUNT_.ID)),
                 ).`as`("products")
+        val languages =
+            DSL
+                .array(
+                    DSL
+                        .select(ACCOUNT_LANGUAGE.LANGUAGE)
+                        .from(ACCOUNT_LANGUAGE)
+                        .where(ACCOUNT_LANGUAGE.ACCOUNT_ID.eq(ACCOUNT_.ID))
+                        .orderBy(ACCOUNT_LANGUAGE.POSITION),
+                ).`as`("languages")
         val rows =
             db
-                .select(ACCOUNT_.asterisk(), products)
+                .select(ACCOUNT_.asterisk(), products, languages)
                 .from(ACCOUNT_)
                 .where(
                     after?.let {
@@ -69,7 +79,13 @@ class JooqAccountRepository(
                     } ?: DSL.noCondition(),
                 ).orderBy(BY_NAME, ACCOUNT_.ID)
                 .limit(request.limit + 1)
-                .fetch { row -> accountOf(row.into(ACCOUNT_), productsOf(row, products)) }
+                .fetch { row ->
+                    accountOf(
+                        row.into(ACCOUNT_),
+                        productsOf(row, products),
+                        languagesOf(row.get(languages)),
+                    )
+                }
         val items = rows.take(request.limit)
         val next = items.lastOrNull()?.takeIf { rows.size > items.size }?.let(::cursorAfter)
         return Page(items, next, total = null)
@@ -84,15 +100,11 @@ class JooqAccountRepository(
             .set(ACCOUNT_.NAME, account.name.value)
             .set(ACCOUNT_.LOGO_KEY, account.logo?.value)
             .set(ACCOUNT_.WHATSAPP, account.whatsapp?.international)
-            .set(
-                ACCOUNT_.LANGUAGES,
-                account.languages.values
-                    .map { it.key }
-                    .toTypedArray(),
-            ).set(ACCOUNT_.OPENED_AT, account.openedAt)
+            .set(ACCOUNT_.OPENED_AT, account.openedAt)
             .set(ACCOUNT_.VERSION, account.version)
             .execute()
         insertProducts(account.id, account.products, account.openedAt)
+        insertLanguages(account.id, account.languages)
     }
 
     override fun update(
@@ -156,6 +168,7 @@ class JooqAccountRepository(
     private fun accountOf(
         row: AccountRecord,
         products: Set<Module> = productsOf(row.id),
+        languages: Languages = languagesOf(row.id),
     ): Account =
         Account(
             AccountId(row.id),
@@ -163,9 +176,34 @@ class JooqAccountRepository(
             row.logoKey?.let(::FileKey),
             row.whatsapp?.let(PhoneNumber::of),
             products,
-            languagesOf(row.languages),
+            languages,
             row.openedAt,
             row.version,
+        )
+
+    private fun insertLanguages(
+        account: AccountId,
+        languages: Languages,
+    ) {
+        languages.values.forEachIndexed { index, language ->
+            db
+                .insertInto(ACCOUNT_LANGUAGE)
+                .set(ACCOUNT_LANGUAGE.ACCOUNT_ID, account.value)
+                .set(ACCOUNT_LANGUAGE.LANGUAGE, language.key)
+                .set(ACCOUNT_LANGUAGE.POSITION, (index + 1).toShort())
+                .execute()
+        }
+    }
+
+    private fun languagesOf(account: UUID): Languages =
+        languagesOf(
+            db
+                .select(ACCOUNT_LANGUAGE.LANGUAGE)
+                .from(ACCOUNT_LANGUAGE)
+                .where(ACCOUNT_LANGUAGE.ACCOUNT_ID.eq(account))
+                .orderBy(ACCOUNT_LANGUAGE.POSITION)
+                .fetch { (key) -> key }
+                .toTypedArray(),
         )
 
     private fun languagesOf(keys: Array<String?>?): Languages =

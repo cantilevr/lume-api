@@ -17,7 +17,7 @@ import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.MethodSource
+import org.junit.jupiter.params.provider.CsvSource
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import java.util.UUID
@@ -218,13 +218,13 @@ class AccountTablesTest(
     @Nested
     inner class History {
         @Test
-        fun `records the account's row and its products' rows under the account`() {
+        fun `records the account's row, its products' and its languages' under the account`() {
             // when
             val account = builder.anAccount(products = setOf(Module.CELLAR))
 
             // then
             commands.changes(account.id).map { it.table } shouldContainExactly
-                listOf("account.account", "account.account_product")
+                listOf("account.account", "account.account_product", "account.account_language")
             commands.changes(account.id).first().row shouldBe account.id.value
         }
     }
@@ -248,46 +248,51 @@ class AccountTablesTest(
     @Nested
     inner class Languages {
         @Test
-        fun `an account opened without languages has Portuguese alone`() {
-            // given
-            val account = AccountId(UUID.randomUUID())
-
+        fun `an account opens with Portuguese alone, as its first language`() {
             // when
-            rows.openIn(account, languages = null)
+            val account = builder.anAccount()
 
             // then
-            rows.languagesIn(account) shouldContainExactly listOf("pt")
+            rows.languagesIn(account.id) shouldContainExactly listOf("pt")
         }
 
-        @ParameterizedTest(name = "{0}")
-        @MethodSource(
-            "com.lumeserve.api.account.internal.adapter.persistence.AccountTablesTest#refusedLanguages",
+        @ParameterizedTest(name = "{0} at {1}")
+        @CsvSource(
+            "pt, 2, account_language_account_id_language_key",
+            "en, 1, account_language_account_id_position_key",
+            "en, 3, account_language_position_check",
+            "fr, 2, account_language_language_check",
         )
-        fun `the database refuses languages that aren't one or two of pt and en, each once`(
-            languages: String,
+        fun `the database refuses a language twice, one other than pt or en, or a third`(
+            language: String,
+            position: Int,
+            constraint: String,
         ) {
+            // given
+            val account = builder.anAccount()
+
             // when
-            val refused = shouldThrowAny { rows.openIn(AccountId(UUID.randomUUID()), languages) }
+            val refused =
+                shouldThrowAny { rows.addLanguageIn(account.id, account.id, language, position) }
 
             // then
-            refused.reason shouldContain "account_languages_check"
+            refused.reason shouldContain constraint
+        }
+
+        @Test
+        fun `a transaction in an account can't add a language to another account`() {
+            // given
+            val mine = builder.anAccount()
+            val theirs = builder.anAccount()
+
+            // when
+            val refused = shouldThrowAny { rows.addLanguageIn(mine.id, theirs.id, "en", 2) }
+
+            // then
+            refused.reason shouldContain "row-level security"
         }
     }
 
     private val Throwable.reason: String
         get() = generateSequence(this) { it.cause }.last().message.orEmpty()
-
-    companion object {
-        @JvmStatic
-        fun refusedLanguages(): List<String> =
-            listOf(
-                "{}",
-                "{pt,pt}",
-                "{fr}",
-                "{pt,en,pt}",
-                "{pt,NULL}",
-                "{{pt},{en}}",
-                "[0:1]={pt,pt}",
-            )
-    }
 }

@@ -8,12 +8,12 @@ The tables, their policies, and the repository that reads and writes them.
 erDiagram
   ACCOUNT ||--o{ ACCOUNT_PRODUCT : "has on"
   ACCOUNT ||--o| PUBLIC_ADDRESS : "is reached at"
+  ACCOUNT ||--|{ ACCOUNT_LANGUAGE : "is written in"
   ACCOUNT {
     uuid id PK
     text name "1 to 80 characters"
     text logo_key "the file's key in R2, or none"
     text whatsapp "international form, or none"
-    text[] languages "pt or en, one or two, the first the main one"
     timestamptz opened_at
     bigint version
   }
@@ -22,6 +22,12 @@ erDiagram
     uuid id PK
     text product "a product module's key"
     timestamptz turned_on_at
+  }
+  ACCOUNT_LANGUAGE {
+    uuid account_id PK, FK
+    uuid id PK
+    text language "pt or en"
+    smallint position "1, the main one, or 2"
   }
   PUBLIC_ADDRESS {
     uuid account_id PK, FK
@@ -35,7 +41,7 @@ erDiagram
 |---|---|
 | `account.account` | Its own `id` is the account, so it has no `account_id` column. It's on the list of tables without `account_id`, and its migration writes its policies: reading rows whose `id` is `app.account_id`, or every row for `app.admin`, checked first in a `CASE`; inserting, updating and deleting only the row whose `id` is `app.account_id`. The migration also attaches the history trigger, which takes the account from `current_account()`. An index on `(name collate account.pt_primary, id)` serves the list of every account |
 | `account.account_product` | One row per product on, deleted when the product is turned off. Its primary key is `(account_id, id)`, its `id` defaulting to `uuidv7()`, and `account_id` references `account.account`. `(account_id, product)` is unique, and a check constraint lists the product modules' keys; a test checks they're `Module`'s products. The history trigger is the standard one. Its own migration enables row-level security and writes its `in_account`, read across every account with the account's: its `using` lets every row through for `app.admin`, checked first in a `CASE`, and is otherwise the standard one; its `with check` is the standard one. Two restrictive policies hold update and delete to the standard check too, so no write reads `app.admin` |
-
+| `account.account_language` | One row per language the account is written in, its `position` 1 the main one, 2 the other. Its primary key is `(account_id, id)`, its `id` defaulting to `uuidv7()`, and `account_id` references `account.account`. A check constraint holds `language` to `pt` and `en`, and another `position` to 1 and 2; `(account_id, language)` and `(account_id, position)` are each unique, so no language is there twice and there's no third. That an account has a language at all, its position 1, is `Languages`' rule, not the database's: a table can't require rows of its own. Its migration gave every account opened before it Portuguese, at 1. Its policies and history trigger are `account_product`'s, since every read of an account, the admin's page of every account included, reads its languages |
 | `account.public_address` | At most one row per account: `account_id` is unique, and claiming a new address updates the row, so the old address is free at once. Its primary key is `(account_id, id)`, `id` defaulting to `uuidv7()`, as every customer table's, which the history trigger needs. `account_id` references `account.account`, and `address` is unique across lume, a deliberate exception (see `patterns/tenancy.md`), as the constraint `public_address_address_key`, whose violation is `account.address.taken`. It has the standard policy, and `across_accounts`, `for select using (true)`, written in its migration, as `identity`'s `membership` has: every address can be read, by `byAddress` `@OutsideAccount`, and writes stay in the account. The history trigger is the standard one. It has no `version`: it's part of the account, written by `AccountRepository` |
 
 - `account.pt_primary` is a nondeterministic ICU collation, `pt-u-ks-level1`, created by the account
@@ -46,8 +52,6 @@ erDiagram
   `reindex index account.account_by_name` and the collation marked current with
   `alter collation account.pt_primary refresh version`, or the list's pages may skip or repeat an
   account.
-- `languages` is a `text[]`, `not null default '{pt}'`, so the accounts opened before it have
-  Portuguese alone. A check constraint holds it to one or two of `pt` and `en`, each once.
 - The logo is stored as its key, and its URL built from it, so moving the files behind another address
   rewrites no rows.
 
@@ -72,21 +76,22 @@ classDiagram
 
 - `AccountRepository` is the port, in `application/port/`; `JooqAccountRepository` implements it with
   the classes jOOQ generates from the `account` schema.
-- `find` reads the account and its products. `lock` reads them too, after selecting the account's row
+- `find` reads the account, its products, and its languages in their positions' order. `lock` reads them too, after selecting the account's row
   `for update`, held until the transaction ends: every writer of an account's products loads it with
   `lock`, so two of them wait for each other instead of turning the same product on twice. `ids` reads every account's id, ordered by id, for the
   account directory.
 - `page(request)` reads a page of every account in one query, sorted by name in `account.pt_primary`
   and then id: where `(name, id)` is after the cursor's, `limit` plus one rows, each with its
-  products as an array from a sub-select. It decodes the cursor (sort `name`, no filters, one sort
+  products and its languages, by position, each as an array from a sub-select. It decodes the cursor (sort `name`, no filters, one sort
   value) and builds `next` from the last account's name and id. Only an `@EveryAccount` transaction
   sees every account. `count()` counts every account.
 - `find`, `lock` and `page` read the account's address too. `findByAddress(address)` answers the
   account with that address, for `byAddress`.
-- `insert` writes the account, its address when it has one, and its product rows, each turned on when the account opened.
+- `insert` writes the account, its address when it has one, its product rows, each turned on when the account opened, and a language row for each of its languages, in their order from 1.
 - `update(account, now)` writes only what changed. The account's row is written only when its name,
-  logo, WhatsApp or languages changed, where the version matches, raising it; it answers false, writing nothing,
-  when the version moved on, even when the row already holds the same details. Product rows are
+  logo, WhatsApp or languages changed, where the version matches, raising it, and its language rows
+  are replaced when its languages changed; it answers false, writing nothing, when the version moved
+  on, even when the row already holds the same details. Product rows are
   inserted for the account's `turnedOn`, turned on at `now`, and deleted for its `turnedOff`:
   only what this account turned on or off since it was loaded, so a product another writer turned on
   in between is kept. Turning a product on or off doesn't raise the account's version: it states a

@@ -1,6 +1,7 @@
 package com.lumeserve.api.account.testing
 
 import com.lumeserve.api.account.internal.adapter.persistence.jooq.tables.references.ACCOUNT_
+import com.lumeserve.api.account.internal.adapter.persistence.jooq.tables.references.ACCOUNT_LANGUAGE
 import com.lumeserve.api.account.internal.adapter.persistence.jooq.tables.references.ACCOUNT_PRODUCT
 import com.lumeserve.api.platform.command.EveryAccount
 import com.lumeserve.api.platform.command.InAccount
@@ -8,7 +9,6 @@ import com.lumeserve.api.platform.command.OutsideAccount
 import com.lumeserve.api.platform.testing.fixtures.module.FixtureCommand
 import com.lumeserve.api.shared.AccountId
 import org.jooq.DSLContext
-import org.jooq.impl.DSL
 import org.springframework.boot.test.context.TestComponent
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
@@ -66,39 +66,30 @@ class AccountRows(
     }
 
     @Transactional
-    fun openIn(
+    fun addLanguageIn(
         @InAccount account: AccountId,
-        languages: String?,
+        to: AccountId,
+        language: String,
+        position: Int,
     ): Int {
         command.logUnlessRunning(account)
-        val insert =
-            db
-                .insertInto(ACCOUNT_)
-                .set(ACCOUNT_.ID, account.value)
-                .set(ACCOUNT_.NAME, "Opened")
-                .set(ACCOUNT_.OPENED_AT, Instant.now())
-                .set(ACCOUNT_.VERSION, 0)
-        return (
-            languages?.let {
-                insert.set(
-                    ACCOUNT_.LANGUAGES,
-                    DSL.field("cast(? as text[])", ACCOUNT_.LANGUAGES.dataType, it),
-                )
-            }
-                ?: insert
-        ).execute()
+        return db
+            .insertInto(ACCOUNT_LANGUAGE)
+            .set(ACCOUNT_LANGUAGE.ACCOUNT_ID, to.value)
+            .set(ACCOUNT_LANGUAGE.LANGUAGE, language)
+            .set(ACCOUNT_LANGUAGE.POSITION, position.toShort())
+            .execute()
     }
 
     @Transactional(readOnly = true)
     fun languagesIn(
         @InAccount account: AccountId,
-    ): List<String?> =
+    ): List<String> =
         db
-            .select(ACCOUNT_.LANGUAGES)
-            .from(ACCOUNT_)
-            .fetchSingle(ACCOUNT_.LANGUAGES)
-            .orEmpty()
-            .toList()
+            .select(ACCOUNT_LANGUAGE.LANGUAGE)
+            .from(ACCOUNT_LANGUAGE)
+            .orderBy(ACCOUNT_LANGUAGE.POSITION)
+            .fetch { (language) -> checkNotNull(language) }
 
     @Transactional
     fun deleteIn(
