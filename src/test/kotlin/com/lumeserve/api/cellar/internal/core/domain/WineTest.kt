@@ -190,6 +190,15 @@ class WineTest {
         }
 
         @Test
+        fun `answers false when a complete published wine's facts are the same`() {
+            // given
+            val wine = aWine(facts, WineStatus.PUBLISHED)
+
+            // when, then
+            wine.changeFacts(facts, complete) shouldBe false
+        }
+
+        @Test
         fun `refuses a change that leaves a published wine incomplete, changing nothing`() {
             // given
             val wine = aWine(facts, WineStatus.PUBLISHED)
