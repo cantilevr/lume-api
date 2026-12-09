@@ -24,7 +24,7 @@ erDiagram
     uuid account_id PK
     uuid id PK
     uuid listing_id FK
-    smallint position "the seller's order"
+    smallint position "the seller's order, from 0"
     uuid label_text_id FK "or none"
     integer quantity_amount "or none"
     text quantity_unit "ML or G, or none"
@@ -34,7 +34,7 @@ erDiagram
   }
   TEXT {
     uuid account_id PK
-    uuid id PK
+    uuid id PK "the TranslatedText's id"
   }
   TRANSLATION {
     uuid account_id PK
@@ -47,9 +47,9 @@ erDiagram
 
 | Table | Notes |
 |---|---|
-| `listing.listing` | The standard policy and history trigger |
-| `listing.offer` | `(account_id, listing_id)` references the listing `on delete cascade`; `(account_id, listing_id, position)` is unique, `deferrable initially deferred`. Check constraints: the quantity's amount and unit are both set or both empty, the amount above 0, units 1 or more, the price above 0. Two offers being the same is the domain's rule, not a constraint, since a label is a text's id |
-| `listing.text`, `listing.translation` | As `patterns/language.md` says. A translation references its text `on delete cascade`; `(account_id, text_id, language)` is unique |
+| `listing.listing` | The standard policy and history trigger. Its name and description reference their texts by `(account_id, ..._text_id)`, without a cascade, each with an index for it |
+| `listing.offer` | `(account_id, listing_id)` references the listing `on delete cascade`; `(account_id, listing_id, position)` is unique (`offer_position_key`), `deferrable initially deferred`. `position` is the offer's index in the listing's list, from 0, never below. Its label references its text as the listing's name does. Check constraints: the quantity's amount and unit are both set or both empty (`offer_quantity_check`), the amount above 0, the unit `ML` or `G`, units 1 or more, the price above 0, the currency `EUR`. Two offers being the same is the domain's rule, not a constraint, since a label is a text's id |
+| `listing.text`, `listing.translation` | As `patterns/language.md` says. A text's id is its `TranslatedText`'s; a translation's comes from `uuidv7()`. A translation references its text `on delete cascade`; `(account_id, text_id, language)` is unique |
 
 - Every table has `account_id`, so `platform`'s `afterMigrate.sql` gives each the standard policy and
   the history trigger.
@@ -57,6 +57,8 @@ erDiagram
   account's is the domain's to check when writing (see `domain.md`); one in a language the account
   removed stays, hidden.
 - The photo is stored as its key, and its URL built from it, like the logo.
+- A text that's still used can't be deleted: the foreign keys to `text` have no cascade, so
+  whatever deletes a listing or an offer deletes its texts after it.
 
 ## The repository
 
@@ -64,8 +66,8 @@ erDiagram
 classDiagram
   class ListingRepository {
     <<interface>>
-    +find(id) Listing?
-    +findAll(ids) List~Listing~
+    +find(account, id) Listing?
+    +findAll(account, ids) List~Listing~
     +insert(listing)
     +update(listing) Boolean
     +delete(id)
@@ -76,8 +78,16 @@ classDiagram
   JooqListingRepository ..|> ListingRepository
 ```
 
+`find`, `findAll` and `insert` exist; `update` and `delete` come with changing and removing a listing,
+`photoKeys` with the photo sweep, and `nameOnlyIn` with the languages' removal.
+
+- `insert(listing)` writes each text and its translations, then the listing, then its offers, each
+  after its label, with `position` its index in the list.
+
 - `find` and `findAll` read the listings with their offers, in `position` order, and their texts with
-  every translation.
+  every translation: three queries, whatever the number of listings, each filtered by the account
+  it's given as well as held to it by the policies. `findAll` answers in the order
+  asked, and leaves out an id with no listing in the account; `ListingReader` decides what that means.
 - `nameOnlyIn(languages)` answers the listings whose name has a translation in those languages and
   none in any other, one query over `translation`.
 - `update(listing)` matches the version and raises it, answering false, writing nothing, when it moved

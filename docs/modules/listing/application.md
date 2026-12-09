@@ -128,8 +128,8 @@ classDiagram
   }
   class ListingRepository {
     <<interface>>
-    +find(id) Listing?
-    +findAll(ids) List~Listing~
+    +find(account, id) Listing?
+    +findAll(account, ids) List~Listing~
     +insert(listing)
     +update(listing) Boolean
     +delete(id)

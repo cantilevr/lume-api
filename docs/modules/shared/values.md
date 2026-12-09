@@ -22,6 +22,11 @@ classDiagram
     +UUID value
     +new(clock)$ OfferId
   }
+  class TextId {
+    <<value class>>
+    +UUID value
+    +new(clock)$ TextId
+  }
   class Money {
     +Long cents
     +Currency currency
@@ -75,6 +80,8 @@ classDiagram
   `Id`, in kebab-case. JSON, jOOQ, paths and URLs use `.value` (see `patterns/logging.md`).
 - `ListingId` and `OfferId` are `listing`'s, in `shared` because other modules point at them: a
   product's own entity at its listing (`cellar`'s wine), and later Orders and Stock at an offer.
+- `TextId` is `listing`'s too, a translated text's id. No other module points at a text: it's in
+  `shared` beside the other ids, so every id is made the same way in one place.
 - **`Money`** is whole cents and a currency, as `patterns/money.md` says. `Currency` lists only `EUR`
   for now, so another currency is refused where the JSON is read, as any unknown enum value.
   `Money.of` refuses nothing else: whether an amount may be zero or negative is each use's rule, such

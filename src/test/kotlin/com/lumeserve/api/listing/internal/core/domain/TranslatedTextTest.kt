@@ -5,16 +5,18 @@ import com.lumeserve.api.shared.Language
 import com.lumeserve.api.shared.Language.EN
 import com.lumeserve.api.shared.Language.PT
 import com.lumeserve.api.shared.Languages
+import com.lumeserve.api.shared.TextId
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import java.util.UUID
 
 class TranslatedTextTest {
     private fun text(vararg values: Pair<Language, String?>) =
-        TranslatedText.of(mapOf(*values), 10, "listing.name.too_long")
+        TranslatedText.of(TextId(UUID.randomUUID()), mapOf(*values), 10, "listing.name.too_long")
 
     @Nested
     inner class Of {
@@ -41,7 +43,13 @@ class TranslatedTextTest {
         fun `is none when every text is blank or missing`() {
             // when
             val blank = text(PT to " ", EN to null)
-            val missing = TranslatedText.of(null, 10, "listing.name.too_long")
+            val missing =
+                TranslatedText.of(
+                    TextId(UUID.randomUUID()),
+                    null,
+                    10,
+                    "listing.name.too_long",
+                )
 
             // then
             blank.shouldBeNull()
