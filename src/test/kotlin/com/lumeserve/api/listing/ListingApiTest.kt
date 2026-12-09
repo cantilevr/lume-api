@@ -284,6 +284,181 @@ class ListingApiTest(
         }
     }
 
+    @Nested
+    inner class Change {
+        @Test
+        fun `keeps an offer sent with its id, adds one sent without, drops the ones left out`() {
+            // given
+            val account = anAccount()
+            val listing =
+                create(
+                    account,
+                    NewListing(
+                        text(PT to "Tinto"),
+                        null,
+                        listOf(anOffer(), anOffer(volumeMl = 150)),
+                    ),
+                )
+            val (bottle, _) = listing.offers
+            val input =
+                ListingInput(
+                    text(PT to "Tinto"),
+                    null,
+                    listOf(
+                        OfferInput(
+                            null,
+                            text(PT to "Copo"),
+                            Quantity.of(100, QuantityUnit.ML),
+                            1,
+                            Money.euros(400),
+                        ),
+                        OfferInput(bottle.id, null, bottle.quantity, 1, Money.euros(1600)),
+                    ),
+                )
+
+            // when
+            val changed = change(account, listing.id, input)
+
+            // then
+            changed.changed shouldBe true
+            val offers = api.get(account, listing.id).offers
+            offers.map { it.price } shouldContainExactly listOf(Money.euros(400), Money.euros(1600))
+            offers[1].id shouldBe bottle.id
+            changed.listing.offers shouldContainExactly offers
+        }
+
+        @Test
+        fun `refuses an id the listing doesn't hold, on the offer's id`() {
+            // given
+            val account = anAccount()
+            val listing = create(account, aListing())
+            val theirs = create(anAccount(), aListing()).offers.single()
+            val input =
+                ListingInput(
+                    listing.name,
+                    null,
+                    listOf(OfferInput(theirs.id, null, theirs.quantity, 1, theirs.price)),
+                )
+
+            // when
+            val refused = shouldThrow<Invalid> { change(account, listing.id, input) }
+
+            // then
+            refused.errors shouldContainExactly
+                listOf(FieldError("offers[0].id", ErrorCode(ListingErrors.OFFER_NOT_FOUND)))
+        }
+
+        @Test
+        fun `keeps translations in languages the account no longer has`() {
+            // given
+            val account = anAccount()
+            val listing =
+                create(
+                    account,
+                    NewListing(
+                        text(PT to "Tinto", EN to "Red"),
+                        text(PT to "Seco", EN to "Dry"),
+                        emptyList(),
+                    ),
+                    BOTH,
+                )
+            val input = ListingInput(text(PT to "Rosé"), null, emptyList())
+
+            // when
+            change(account, listing.id, input, Languages.DEFAULT)
+
+            // then
+            val found = api.get(account, listing.id)
+            found.name shouldBe text(PT to "Rosé", EN to "Red")
+            found.description shouldBe text(EN to "Dry")
+        }
+
+        @Test
+        fun `answers unchanged when the listing is sent back as it is`() {
+            // given
+            val account = anAccount()
+            val listing = create(account, aListing())
+            val input =
+                ListingInput(
+                    listing.name,
+                    listing.description,
+                    listing.offers.map {
+                        OfferInput(
+                            it.id,
+                            it.label,
+                            it.quantity,
+                            it.units,
+                            it.price,
+                        )
+                    },
+                )
+
+            // when
+            val changed = change(account, listing.id, input)
+
+            // then
+            changed shouldBe ListingChange(listing, changed = false)
+        }
+
+        @Test
+        fun `refuses a listing that doesn't exist as not found`() {
+            // when
+            val refused =
+                shouldThrow<NotFound> {
+                    change(
+                        anAccount(),
+                        ListingId(UUID.randomUUID()),
+                        ListingInput(null, null, emptyList()),
+                    )
+                }
+
+            // then
+            refused.code.key shouldBe ListingErrors.LISTING_NOT_FOUND
+        }
+    }
+
+    @Nested
+    inner class Remove {
+        @Test
+        fun `removes the listing, so getting it is not found`() {
+            // given
+            val account = anAccount()
+            val listing = create(account, aListing())
+
+            // when
+            calls.inAccount(account) { api.remove(account, listing.id) }
+
+            // then
+            val refused = shouldThrow<NotFound> { api.get(account, listing.id) }
+            refused.code.key shouldBe ListingErrors.LISTING_NOT_FOUND
+        }
+
+        @Test
+        fun `refuses another account's listing as not found`() {
+            // given
+            val listing = create(anAccount(), aListing())
+            val account = anAccount()
+
+            // when
+            val refused =
+                shouldThrow<NotFound> {
+                    calls.inAccount(
+                        account,
+                    ) { api.remove(account, listing.id) }
+                }
+
+            // then
+            refused.code.key shouldBe ListingErrors.LISTING_NOT_FOUND
+        }
+    }
+
+    private fun change(
+        account: AccountId,
+        listing: ListingId,
+        input: ListingInput,
+        languages: Languages = Languages.DEFAULT,
+    ): ListingChange = calls.inAccount(account) { api.change(account, listing, input, languages) }
+
     private fun create(
         account: AccountId,
         listing: NewListing,

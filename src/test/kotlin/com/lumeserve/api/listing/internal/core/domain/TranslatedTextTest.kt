@@ -126,6 +126,76 @@ class TranslatedTextTest {
         }
     }
 
+    @Nested
+    inner class Keeping {
+        private val portuguese = Languages.of(listOf(PT))
+
+        @Test
+        fun `adds back the old text's languages the account no longer has, under the old id`() {
+            // given
+            val old = text(PT to "Tinto", EN to "Red").shouldNotBeNull()
+            val new = text(PT to "Rosé")
+
+            // when
+            val kept = TranslatedText.keeping(new, old, portuguese)
+
+            // then
+            kept.shouldNotBeNull()
+            kept.id shouldBe old.id
+            kept.values shouldBe mapOf(PT to "Rosé", EN to "Red")
+        }
+
+        @Test
+        fun `drops what the old text had in the account's languages`() {
+            // given
+            val old = text(PT to "Tinto", EN to "Red").shouldNotBeNull()
+            val new = text(EN to "Rosé")
+
+            // when
+            val kept = TranslatedText.keeping(new, old, Languages.of(listOf(PT, EN)))
+
+            // then
+            kept?.values shouldBe mapOf(EN to "Rosé")
+        }
+
+        @Test
+        fun `keeps only the hidden languages when the text is cleared`() {
+            // given
+            val old = text(PT to "Tinto", EN to "Red").shouldNotBeNull()
+
+            // when
+            val kept = TranslatedText.keeping(null, old, portuguese)
+
+            // then
+            kept?.id shouldBe old.id
+            kept?.values shouldBe mapOf(EN to "Red")
+        }
+
+        @Test
+        fun `is none when cleared with nothing hidden`() {
+            // given
+            val old = text(PT to "Tinto")
+
+            // when
+            val kept = TranslatedText.keeping(null, old, portuguese)
+
+            // then
+            kept.shouldBeNull()
+        }
+
+        @Test
+        fun `is the new text, with its own id, when there was none`() {
+            // given
+            val new = text(PT to "Tinto")
+
+            // when
+            val kept = TranslatedText.keeping(new, null, portuguese)
+
+            // then
+            kept shouldBe new
+        }
+    }
+
     companion object {
         private const val CODE = "listing.name.too_long"
 

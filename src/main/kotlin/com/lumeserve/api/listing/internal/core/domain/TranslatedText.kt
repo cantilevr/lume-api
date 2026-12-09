@@ -21,6 +21,17 @@ data class TranslatedText private constructor(
             .firstNotNullOfOrNull { values[it] }
 
     companion object {
+        fun keeping(
+            text: TranslatedText?,
+            old: TranslatedText?,
+            languages: Languages,
+        ): TranslatedText? {
+            val hidden = old?.values.orEmpty().filterKeys { !languages.has(it) }
+            val values = text?.values.orEmpty() + hidden
+            val id = old?.id ?: text?.id
+            return id?.takeIf { values.isNotEmpty() }?.let { TranslatedText(it, values) }
+        }
+
         fun of(
             id: TextId,
             values: Map<Language, String?>?,

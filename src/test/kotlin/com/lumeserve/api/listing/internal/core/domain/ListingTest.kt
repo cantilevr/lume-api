@@ -210,4 +210,172 @@ class ListingTest {
                 )
         }
     }
+
+    @Nested
+    inner class Change {
+        private val both = Languages.of(listOf(PT, EN))
+
+        private fun kept(
+            offer: Offer,
+            label: TranslatedText? = offer.label?.let { text(*it.values.toList().toTypedArray()) },
+            cents: Long = offer.price.cents,
+        ) = EditedOffer.Kept(
+            Offer.of(offer.id, label, offer.quantity, offer.units, Money.euros(cents)),
+        )
+
+        private fun added(offer: Offer) = EditedOffer.Added(offer)
+
+        private fun edit(
+            listing: Listing,
+            name: TranslatedText? = listing.name?.let { text(*it.values.toList().toTypedArray()) },
+            description: TranslatedText? = null,
+            offers: List<EditedOffer> = listing.offers.map { kept(it) },
+        ) = ListingEdit(name, description, offers)
+
+        @Test
+        fun `keeps an offer sent with its id, adds one sent without, drops the ones left out`() {
+            // given
+            val first = offer(cents = 1800)
+            val second = offer(quantity = Quantity.of(150, QuantityUnit.ML))
+            val listing = create(offers = listOf(first, second))
+            val glass = offer(label = text(PT to "Copo", max = Offer.LABEL_MAX))
+
+            // when
+            val changed =
+                listing.change(
+                    edit(listing, offers = listOf(added(glass), kept(first, cents = 2000))),
+                    portuguese,
+                )
+
+            // then
+            changed shouldBe true
+            listing.offers.map { it.id } shouldBe listOf(glass.id, first.id)
+            listing.offers[1].price shouldBe Money.euros(2000)
+        }
+
+        @Test
+        fun `answers false when nothing changes, though every text came with a new id`() {
+            // given
+            val listing =
+                create(
+                    description = text(PT to "Seco"),
+                    offers = listOf(offer(label = text(PT to "Copo", max = Offer.LABEL_MAX))),
+                )
+            val before = Triple(listing.name, listing.description, listing.offers)
+
+            // when
+            val changed =
+                listing.change(
+                    edit(listing, description = text(PT to "Seco")),
+                    portuguese,
+                )
+
+            // then
+            changed shouldBe false
+            Triple(listing.name, listing.description, listing.offers) shouldBe before
+        }
+
+        @Test
+        fun `keeps every text's translations in languages the account no longer has`() {
+            // given
+            val label = text(PT to "Copo", EN to "Glass", max = Offer.LABEL_MAX)
+            val listing =
+                create(
+                    name = text(PT to "Tinto", EN to "Red"),
+                    description = text(PT to "Seco", EN to "Dry"),
+                    offers = listOf(offer(label = label)),
+                    languages = both,
+                )
+            val nameId = listing.name?.id
+
+            // when
+            listing.change(
+                edit(
+                    listing,
+                    name = text(PT to "Rosé"),
+                    description = null,
+                    offers = listOf(kept(listing.offers[0], label = null)),
+                ),
+                portuguese,
+            )
+
+            // then
+            listing.name?.id shouldBe nameId
+            listing.name?.values shouldBe mapOf(PT to "Rosé", EN to "Red")
+            listing.description?.values shouldBe mapOf(EN to "Dry")
+            listing.offers[0].label?.values shouldBe mapOf(EN to "Glass")
+        }
+
+        @Test
+        fun `refuses an id the listing doesn't hold, and one sent twice, on the offer's id`() {
+            // given
+            val held = offer()
+            val listing = create(offers = listOf(held))
+            val stranger = offer(units = 2)
+
+            // when
+            val errors =
+                refusals {
+                    listing.change(
+                        edit(
+                            listing,
+                            offers = listOf(kept(held), kept(stranger), kept(held, cents = 99)),
+                        ),
+                        portuguese,
+                    )
+                }
+
+            // then
+            errors shouldBe
+                listOf(
+                    FieldError("offers[1].id", ErrorCode("listing.offer.not_found")),
+                    FieldError("offers[2].id", ErrorCode("listing.offer.repeated")),
+                    FieldError("offers", ErrorCode("listing.offer.duplicate")),
+                )
+            listing.offers shouldBe listOf(held)
+        }
+
+        @Test
+        fun `refuses everything wrong at once, changing nothing`() {
+            // given
+            val listing = create()
+            val before = Triple(listing.name, listing.description, listing.offers)
+
+            // when
+            val errors =
+                refusals {
+                    listing.change(
+                        edit(
+                            listing,
+                            name = text(PT to "Tinto", EN to "Red"),
+                            offers =
+                                listOf(
+                                    added(
+                                        offer(label = text(EN to "Glass", max = Offer.LABEL_MAX)),
+                                    ),
+                                    kept(offer()),
+                                ),
+                        ),
+                        portuguese,
+                    )
+                }
+
+            // then
+            errors shouldBe
+                listOf(
+                    FieldError(
+                        "name.en",
+                        ErrorCode("listing.language.unused"),
+                        mapOf("language" to "en"),
+                    ),
+                    FieldError(
+                        "offers[0].label.en",
+                        ErrorCode("listing.language.unused"),
+                        mapOf("language" to "en"),
+                    ),
+                    FieldError("offers[1].id", ErrorCode("listing.offer.not_found")),
+                )
+            Triple(listing.name, listing.description, listing.offers) shouldBe before
+        }
+    }
 }

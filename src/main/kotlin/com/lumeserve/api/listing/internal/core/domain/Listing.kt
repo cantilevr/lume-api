@@ -8,18 +8,111 @@ import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Languages
 import com.lumeserve.api.shared.ListingId
+import com.lumeserve.api.shared.OfferId
 import java.time.Instant
 
 class Listing(
     val id: ListingId,
     val account: AccountId,
-    val name: TranslatedText?,
-    val description: TranslatedText?,
+    name: TranslatedText?,
+    description: TranslatedText?,
     val photo: FileKey?,
-    val offers: List<Offer>,
+    offers: List<Offer>,
     val createdAt: Instant,
     val version: Long,
 ) {
+    var name = name
+        private set
+
+    var description = description
+        private set
+
+    var offers = offers
+        private set
+
+    fun change(
+        edit: ListingEdit,
+        languages: Languages,
+    ): Boolean {
+        val offers = edit.offers.map { it.offer }
+        refuseAny(
+            languageErrors(edit.name, edit.description, offers, languages) +
+                offerIdErrors(edit.offers) +
+                offersErrors(offers),
+        )
+        val renamed = rename(edit.name, languages)
+        val described = changeDescription(edit.description, languages)
+        val offered = changeOffers(edit.offers, languages)
+        return renamed || described || offered
+    }
+
+    fun rename(
+        name: TranslatedText?,
+        languages: Languages,
+    ): Boolean {
+        refuseAny(unused("name", name, languages))
+        val kept = TranslatedText.keeping(name, this.name, languages)
+        if (kept == this.name) return false
+        this.name = kept
+        return true
+    }
+
+    fun changeDescription(
+        description: TranslatedText?,
+        languages: Languages,
+    ): Boolean {
+        refuseAny(unused("description", description, languages))
+        val kept = TranslatedText.keeping(description, this.description, languages)
+        if (kept == this.description) return false
+        this.description = kept
+        return true
+    }
+
+    fun changeOffers(
+        offers: List<EditedOffer>,
+        languages: Languages,
+    ): Boolean {
+        val given = offers.map { it.offer }
+        refuseAny(labelErrors(given, languages) + offerIdErrors(offers) + offersErrors(given))
+        val held = this.offers.associateBy { it.id }
+        val changed = offers.map { kept(it, held, languages) }
+        if (changed == this.offers) return false
+        this.offers = changed
+        return true
+    }
+
+    private fun kept(
+        edited: EditedOffer,
+        held: Map<OfferId, Offer>,
+        languages: Languages,
+    ): Offer {
+        val offer = edited.offer
+        val old = (edited as? EditedOffer.Kept)?.let { held.getValue(offer.id) }
+        return Offer.of(
+            offer.id,
+            TranslatedText.keeping(offer.label, old?.label, languages),
+            offer.quantity,
+            offer.units,
+            offer.price,
+        )
+    }
+
+    private fun offerIdErrors(offers: List<EditedOffer>): List<FieldError> {
+        val held = this.offers.map { it.id }.toSet()
+        val seen = mutableSetOf<OfferId>()
+        return offers.mapIndexedNotNull { i, edited ->
+            val id = edited.offer.id
+            val code =
+                when {
+                    edited !is EditedOffer.Kept -> null
+                    id !in held -> ListingErrors.OFFER_NOT_FOUND
+                    !seen.add(id) -> ListingErrors.OFFER_REPEATED
+                    else -> null
+                }
+            code?.let { FieldError("offers[$i].id", ErrorCode(it)) }
+        }
+    }
+
     companion object {
         const val NAME_MAX = 120
         const val DESCRIPTION_MAX = 2000
@@ -32,7 +125,10 @@ class Listing(
             languages: Languages,
             now: Instant,
         ): Listing {
-            refuseAny(languageErrors(content, languages) + offersErrors(content.offers))
+            refuseAny(
+                languageErrors(content.name, content.description, content.offers, languages) +
+                    offersErrors(content.offers),
+            )
             return Listing(
                 id,
                 account,
@@ -46,14 +142,22 @@ class Listing(
         }
 
         private fun languageErrors(
-            content: ListingContent,
+            name: TranslatedText?,
+            description: TranslatedText?,
+            offers: List<Offer>,
             languages: Languages,
         ): List<FieldError> =
-            unused("name", content.name, languages) +
-                unused("description", content.description, languages) +
-                content.offers.flatMapIndexed { i, offer ->
-                    unused("offers[$i].label", offer.label, languages)
-                }
+            unused("name", name, languages) +
+                unused("description", description, languages) +
+                labelErrors(offers, languages)
+
+        private fun labelErrors(
+            offers: List<Offer>,
+            languages: Languages,
+        ): List<FieldError> =
+            offers.flatMapIndexed { i, offer ->
+                unused("offers[$i].label", offer.label, languages)
+            }
 
         private fun unused(
             field: String,

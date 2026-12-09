@@ -86,6 +86,108 @@ class JooqListingRepository(
         }
     }
 
+    override fun update(listing: Listing): Boolean {
+        val stored =
+            checkNotNull(find(listing.account, listing.id)) { "${listing.id} doesn't exist" }
+        if (!raiseVersion(listing)) return false
+        writeText(listing.account, stored.name, listing.name)
+        writeText(listing.account, stored.description, listing.description)
+        db
+            .update(LISTING_)
+            .set(LISTING_.NAME_TEXT_ID, listing.name?.id?.value)
+            .set(LISTING_.DESCRIPTION_TEXT_ID, listing.description?.id?.value)
+            .where(LISTING_.ID.eq(listing.id.value))
+            .execute()
+        writeOffers(listing, stored.offers)
+        dropText(stored.name, listing.name)
+        dropText(stored.description, listing.description)
+        return true
+    }
+
+    override fun delete(listing: Listing) {
+        db.deleteFrom(LISTING_).where(LISTING_.ID.eq(listing.id.value)).execute()
+        deleteTexts(
+            listOfNotNull(listing.name, listing.description) +
+                listing.offers.mapNotNull { it.label },
+        )
+    }
+
+    private fun raiseVersion(listing: Listing): Boolean =
+        db
+            .update(LISTING_)
+            .set(LISTING_.VERSION, LISTING_.VERSION.plus(1))
+            .where(LISTING_.ID.eq(listing.id.value))
+            .and(LISTING_.VERSION.eq(listing.version))
+            .execute() == 1
+
+    private fun writeOffers(
+        listing: Listing,
+        stored: List<Offer>,
+    ) {
+        val held = stored.associateBy { it.id }
+        listing.offers.forEachIndexed { position, offer ->
+            val old = held[offer.id]
+            if (old == null) {
+                insertOffer(listing, position, offer)
+            } else {
+                updateOffer(listing.account, position, old, offer)
+            }
+        }
+        val kept = listing.offers.map { it.id }.toSet()
+        val dropped = stored.filterNot { it.id in kept }
+        if (dropped.isNotEmpty()) {
+            db.deleteFrom(OFFER).where(OFFER.ID.`in`(dropped.map { it.id.value })).execute()
+            deleteTexts(dropped.mapNotNull { it.label })
+        }
+    }
+
+    private fun updateOffer(
+        account: AccountId,
+        position: Int,
+        old: Offer,
+        offer: Offer,
+    ) {
+        writeText(account, old.label, offer.label)
+        db
+            .update(OFFER)
+            .set(OFFER.POSITION, position.toShort())
+            .set(OFFER.LABEL_TEXT_ID, offer.label?.id?.value)
+            .set(OFFER.QUANTITY_AMOUNT, offer.quantity?.amount)
+            .set(OFFER.QUANTITY_UNIT, offer.quantity?.unit?.name)
+            .set(OFFER.UNITS, offer.units)
+            .set(OFFER.PRICE_CENTS, offer.price.cents)
+            .set(OFFER.PRICE_CURRENCY, offer.price.currency.name)
+            .where(OFFER.ID.eq(offer.id.value))
+            .execute()
+        dropText(old.label, offer.label)
+    }
+
+    private fun writeText(
+        account: AccountId,
+        old: TranslatedText?,
+        text: TranslatedText?,
+    ) {
+        if (text == null || text == old) return
+        if (text.id == old?.id) {
+            db.deleteFrom(TRANSLATION).where(TRANSLATION.TEXT_ID.eq(text.id.value)).execute()
+            insertTranslations(account, text)
+        } else {
+            insertText(account, text)
+        }
+    }
+
+    private fun dropText(
+        old: TranslatedText?,
+        text: TranslatedText?,
+    ) {
+        if (old != null && old.id != text?.id) deleteTexts(listOf(old))
+    }
+
+    private fun deleteTexts(texts: List<TranslatedText>) {
+        if (texts.isEmpty()) return
+        db.deleteFrom(TEXT).where(TEXT.ID.`in`(texts.map { it.id.value })).execute()
+    }
+
     private fun insertOffer(
         listing: Listing,
         position: Int,
@@ -117,6 +219,13 @@ class JooqListingRepository(
             .set(TEXT.ACCOUNT_ID, account.value)
             .set(TEXT.ID, text.id.value)
             .execute()
+        insertTranslations(account, text)
+    }
+
+    private fun insertTranslations(
+        account: AccountId,
+        text: TranslatedText,
+    ) {
         text.values.forEach { (language, value) ->
             db
                 .insertInto(TRANSLATION)

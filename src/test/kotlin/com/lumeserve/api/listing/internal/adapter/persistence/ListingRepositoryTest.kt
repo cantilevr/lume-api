@@ -2,7 +2,10 @@ package com.lumeserve.api.listing.internal.adapter.persistence
 
 import com.lumeserve.api.account.testing.AccountBuilder
 import com.lumeserve.api.account.testing.AccountFixtures
+import com.lumeserve.api.listing.internal.core.domain.EditedOffer
 import com.lumeserve.api.listing.internal.core.domain.Listing
+import com.lumeserve.api.listing.internal.core.domain.ListingEdit
+import com.lumeserve.api.listing.internal.core.domain.Offer
 import com.lumeserve.api.listing.testing.ListingBuilder
 import com.lumeserve.api.listing.testing.ListingFixtures
 import com.lumeserve.api.listing.testing.ListingRows
@@ -13,6 +16,7 @@ import com.lumeserve.api.shared.Language.EN
 import com.lumeserve.api.shared.Language.PT
 import com.lumeserve.api.shared.Languages
 import com.lumeserve.api.shared.ListingId
+import com.lumeserve.api.shared.Money
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
@@ -182,6 +186,131 @@ class ListingRepositoryTest(
             found.shouldBeEmpty()
         }
     }
+
+    @Nested
+    inner class Update {
+        @Test
+        fun `writes the texts and the offers as a set, and raises the version`() {
+            // given
+            val account = accounts.anAccount(languages = BOTH).id
+            val first = builder.anOffer(cents = 1800)
+            val second = builder.anOffer(label = builder.aText(PT to "Copo"), volumeMl = 150)
+            val third = builder.anOffer(label = builder.aText(PT to "Meia"), volumeMl = 375)
+            val listing =
+                builder.aListing(
+                    account,
+                    offers = listOf(first, second, third),
+                    languages = BOTH,
+                )
+            val added = builder.anOffer(label = builder.aText(EN to "Magnum"), volumeMl = 1500)
+            listing.change(
+                ListingEdit(
+                    builder.aText(PT to "Quinta Nova", EN to "New Estate"),
+                    builder.aText(PT to "Seco"),
+                    listOf(
+                        EditedOffer.Kept(same(third, cents = 900)),
+                        EditedOffer.Added(added),
+                        EditedOffer.Kept(same(first)),
+                    ),
+                ),
+                BOTH,
+            )
+
+            // when
+            val saved = builder.save(account, listing)
+
+            // then
+            saved shouldBe true
+            val found = builder.load(account, listing.id).shouldNotBeNull()
+            found.name shouldBe listing.name
+            found.description shouldBe listing.description
+            found.offers shouldContainExactly listing.offers
+            found.offers.map { it.id } shouldContainExactly listOf(third.id, added.id, first.id)
+            found.version shouldBe listing.version + 1
+        }
+
+        @Test
+        fun `deletes a text set to none, and a dropped offer with its label`() {
+            // given
+            val account = accounts.anAccount().id
+            val label = builder.aText(PT to "Copo")
+            val kept = builder.anOffer()
+            val dropped = builder.anOffer(label = label, volumeMl = 150)
+            val listing =
+                builder.aListing(
+                    account,
+                    description = builder.aText(PT to "Seco"),
+                    offers = listOf(kept, dropped),
+                )
+            val description = checkNotNull(listing.description)
+            listing.change(
+                ListingEdit(listing.name, null, listOf(EditedOffer.Kept(kept))),
+                Languages.DEFAULT,
+            )
+
+            // when
+            builder.save(account, listing)
+
+            // then
+            val texts = rows.idsIn(account, "text")
+            texts shouldBe setOf(checkNotNull(listing.name).id.value)
+            (description.id.value in texts) shouldBe false
+            (label.id.value in texts) shouldBe false
+            rows.idsIn(account, "offer") shouldBe setOf(kept.id.value)
+        }
+
+        @Test
+        fun `answers false, writing nothing, when the version moved on`() {
+            // given
+            val account = accounts.anAccount().id
+            val listing = builder.aListing(account)
+            val stale = builder.load(account, listing.id).shouldNotBeNull()
+            listing.rename(builder.aText(PT to "Primeiro"), Languages.DEFAULT)
+            builder.save(account, listing)
+            stale.rename(builder.aText(PT to "Segundo"), Languages.DEFAULT)
+
+            // when
+            val saved = builder.save(account, stale)
+
+            // then
+            saved shouldBe false
+            builder
+                .load(account, listing.id)
+                .shouldNotBeNull()
+                .name
+                ?.values shouldBe
+                mapOf(PT to "Primeiro")
+        }
+    }
+
+    @Nested
+    inner class Delete {
+        @Test
+        fun `deletes the listing, its offers and every text it owns`() {
+            // given
+            val account = accounts.anAccount().id
+            val listing =
+                builder.aListing(
+                    account,
+                    description = builder.aText(PT to "Seco"),
+                    offers = listOf(builder.anOffer(label = builder.aText(PT to "Copo"))),
+                )
+
+            // when
+            builder.delete(account, listing)
+
+            // then
+            builder.load(account, listing.id).shouldBeNull()
+            rows.idsIn(account, "offer").shouldBeEmpty()
+            rows.idsIn(account, "text").shouldBeEmpty()
+            rows.idsIn(account, "translation").shouldBeEmpty()
+        }
+    }
+
+    private fun same(
+        offer: Offer,
+        cents: Long = offer.price.cents,
+    ): Offer = Offer.of(offer.id, offer.label, offer.quantity, offer.units, Money.euros(cents))
 
     private companion object {
         val BOTH = Languages.of(listOf(PT, EN))

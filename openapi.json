@@ -279,6 +279,34 @@
         "type" : "array",
         "uniqueItems" : true
       },
+      "listing.description" : {
+        "maxLength" : 2000,
+        "type" : "string"
+      },
+      "listing.label" : {
+        "maxLength" : 80,
+        "type" : "string"
+      },
+      "listing.name" : {
+        "maxLength" : 120,
+        "type" : "string"
+      },
+      "listing.offer.units" : {
+        "format" : "int64",
+        "minimum" : 1,
+        "type" : "integer",
+        "x-codes" : {
+          "too_small" : "listing.offer.units_invalid"
+        }
+      },
+      "listing.offer.volume" : {
+        "format" : "int64",
+        "minimum" : 1,
+        "type" : "integer",
+        "x-codes" : {
+          "too_small" : "listing.quantity.invalid"
+        }
+      },
       "money" : {
         "properties" : {
           "cents" : {
