@@ -1,6 +1,7 @@
 package com.lumeserve.api.listing.internal.core.domain.error
 
 object ListingErrors {
+    const val LISTING_NOT_FOUND = "listing.not_found"
     const val NAME_TOO_LONG = "listing.name.too_long"
     const val DESCRIPTION_TOO_LONG = "listing.description.too_long"
     const val LABEL_TOO_LONG = "listing.label.too_long"

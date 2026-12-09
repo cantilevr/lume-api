@@ -1,5 +1,6 @@
 package com.lumeserve.api.identity.testing
 
+import com.lumeserve.api.platform.testing.fixtures.InCommand
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Import
 

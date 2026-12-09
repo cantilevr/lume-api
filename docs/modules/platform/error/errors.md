@@ -83,7 +83,7 @@ classDiagram
   Each use case's possible codes are listed in its module's doc.
 - `Fields` builds every value type from a request and collects every refusal: `field(name, build)`
   answers the value, or none when `build` threw an `InvalidValue`, which it keeps as that field's
-  `FieldError`. `change(name, change, build)` does the same for a `Change`: it keeps `Keep`, builds a
+  `FieldError`, on `name.<at>` when the value names the part refused (`name.pt`). `change(name, change, build)` does the same for a `Change`: it keeps `Keep`, builds a
   `Set`'s value, and builds none for a `Clear`, so a value type that needs a value refuses it, such as
   `language.required`, and one that takes none answers `Clear`. `orThrow` throws
   `Invalid` with all of them.

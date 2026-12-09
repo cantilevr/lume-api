@@ -28,8 +28,8 @@ data class TranslatedText private constructor(
             tooLong: String,
         ): TranslatedText? {
             val texts = trimmed(values.orEmpty())
-            if (texts.values.any { it.length > max }) {
-                throw InvalidValue(tooLong, mapOf("max" to max))
+            texts.entries.firstOrNull { it.value.length > max }?.let { (language, _) ->
+                throw InvalidValue(tooLong, mapOf("max" to max), at = language.key)
             }
             return texts.takeIf { it.isNotEmpty() }?.let { TranslatedText(id, it) }
         }

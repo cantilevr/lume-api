@@ -22,7 +22,7 @@ the listing's id.
 | `alcohol` | Number, or `null` | Tenths of a percent, 0 to 250 |
 | `name` | `{pt, en}`, or `null` | Each trimmed, up to 120 characters |
 | `notes` | `{pt, en}`, or `null` | Each trimmed, up to 2,000 characters |
-| `offers` | List | At most 20, each `volumeMl` above 0, `units` 1 or more, `price` above 0, an optional `label` `{pt, en}` up to 80 characters each, and no `id`. No two alike |
+| `offers` | List | At most 20, each `volumeMl` above 0, `units` 1 or more, `price` above 0, an optional `label` `{pt, en}` up to 80 characters each, and no `id`, since `NewOfferRequest` has none. No two alike |
 
 It answers 201 with the wine, `WineResponse`, `DRAFT`.
 
@@ -40,7 +40,7 @@ classDiagram
   class AddWine_Command {
     +AccountId account
     +WineFacts facts
-    +ListingInput listing
+    +NewListing listing
   }
   AddWine ..> AddWine_Command
   AddWine --> WineStore
@@ -54,14 +54,13 @@ classDiagram
 
 | Status | Code | When |
 |---|---|---|
-| 422 | `request.invalid`, field `version`: `request.field.unknown` | A version was sent |
+| 422 | `request.invalid`, field `version` or `offers[i].id`: `request.field.unknown` | A version, or an offer's id, was sent |
 | 422 | `request.invalid`, field `producer` or `region`: `cellar.producer.too_long`, `cellar.region.too_long` | Over 120 characters |
 | 422 | `request.invalid`, field `grapes[i]`: `cellar.grape.required`, `cellar.grape.too_long` | Blank, or over 120 characters |
 | 422 | `request.invalid`, field `grapes`: `cellar.grapes.duplicate` | The same grape twice |
 | 422 | `request.invalid`, field `grapes`: `cellar.grapes.too_many`, with `max` 10 | Over 10 |
 | 422 | `request.invalid`, field `offers`: `listing.offers.too_many`, with `max` 20 | Over 20 |
 | 422 | `request.invalid`, field `offers[i].label.<language>`: `listing.label.too_long` | Over 80 characters |
-| 422 | `request.invalid`, field `offers[i].id`: `listing.offer.not_found` | An offer sent with an id: a new wine has none |
 | 422 | `request.invalid`, field `vintage`: `cellar.vintage.invalid` | Before 1800, or after this year |
 | 422 | `request.invalid`, field `alcohol`: `cellar.alcohol.invalid` | Under 0 or over 250 |
 | 422 | `request.invalid`, field `name.<language>`, `notes.<language>`: `listing.name.too_long`, `listing.description.too_long` | Too long. `listing` names the description's field `description`; the use case puts it on `notes` |

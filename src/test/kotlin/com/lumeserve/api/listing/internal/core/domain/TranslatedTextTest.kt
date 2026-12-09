@@ -12,7 +12,10 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.MethodSource
 import java.util.UUID
+import com.lumeserve.api.listing.TranslatedText as FrontText
 
 class TranslatedTextTest {
     private fun text(vararg values: Pair<Language, String?>) =
@@ -57,15 +60,16 @@ class TranslatedTextTest {
         }
 
         @Test
-        fun `takes the limit, trimmed, and refuses one more with its code`() {
+        fun `takes the limit, trimmed, and refuses one more with its code, at its language`() {
             // when
             val longest = text(PT to " ${"a".repeat(10)} ")
-            val tooLong = shouldThrow<InvalidValue> { text(EN to "a".repeat(11)) }
+            val tooLong = shouldThrow<InvalidValue> { text(PT to "Tinto", EN to "a".repeat(11)) }
 
             // then
             longest?.values shouldBe mapOf(PT to "a".repeat(10))
             tooLong.code shouldBe "listing.name.too_long"
             tooLong.params shouldBe mapOf("max" to 10)
+            tooLong.at shouldBe "en"
         }
     }
 
@@ -103,5 +107,41 @@ class TranslatedTextTest {
             hidden.shouldBeNull()
             asked shouldBe "Tinto"
         }
+    }
+
+    @Nested
+    inner class TheFrontDoorsCopy {
+        @ParameterizedTest
+        @MethodSource("com.lumeserve.api.listing.internal.core.domain.TranslatedTextTest#texts")
+        fun `refuses and keeps the same texts as the domain's`(values: Map<Language, String?>?) {
+            // when
+            val domain =
+                runCatching { TranslatedText.of(TextId(UUID.randomUUID()), values, 10, CODE) }
+            val front = runCatching { FrontText.of(values, 10, CODE) }
+
+            // then
+            front.getOrNull()?.values shouldBe domain.getOrNull()?.values
+            front.isSuccess shouldBe domain.isSuccess
+            refusalOf(front) shouldBe refusalOf(domain)
+        }
+    }
+
+    companion object {
+        private const val CODE = "listing.name.too_long"
+
+        @JvmStatic
+        fun texts(): List<Map<Language, String?>?> =
+            listOf(
+                null,
+                emptyMap(),
+                mapOf(PT to " ", EN to null),
+                mapOf(PT to "  Tinto ", EN to "Red  "),
+                mapOf(PT to " ${"a".repeat(10)} "),
+                mapOf(PT to "Tinto", EN to "a".repeat(11)),
+                mapOf(EN to "a".repeat(11), PT to "a".repeat(11)),
+            )
+
+        private fun refusalOf(result: Result<*>) =
+            (result.exceptionOrNull() as? InvalidValue)?.let { Triple(it.code, it.params, it.at) }
     }
 }

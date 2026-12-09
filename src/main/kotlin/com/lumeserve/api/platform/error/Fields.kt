@@ -13,7 +13,12 @@ class Fields {
         try {
             build()
         } catch (invalid: InvalidValue) {
-            errors += FieldError(name, ErrorCode(invalid.code), invalid.params)
+            errors +=
+                FieldError(
+                    invalid.at?.let { "$name.$it" } ?: name,
+                    ErrorCode(invalid.code),
+                    invalid.params,
+                )
             null
         }
 

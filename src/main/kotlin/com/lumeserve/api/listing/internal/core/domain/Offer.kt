@@ -34,10 +34,15 @@ data class Offer private constructor(
             units: Int,
             price: Money,
         ): Offer {
-            if (units < 1) throw InvalidValue(ListingErrors.OFFER_UNITS_INVALID)
-            if (price.cents <= 0) throw InvalidValue(ListingErrors.OFFER_PRICE_INVALID)
+            if (units < 1) refuse(ListingErrors.OFFER_UNITS_INVALID, "units")
+            if (price.cents <= 0) refuse(ListingErrors.OFFER_PRICE_INVALID, "price")
             return Offer(id, label, quantity, units, price)
         }
+
+        private fun refuse(
+            code: String,
+            at: String,
+        ): Nothing = throw InvalidValue(code, at = at)
 
         private fun folded(text: String): String =
             Normalizer
