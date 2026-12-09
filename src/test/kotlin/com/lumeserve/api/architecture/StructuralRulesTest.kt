@@ -66,6 +66,10 @@ class StructuralRulesTest {
                     "transactions are opened by @Transactional, never TransactionTemplate",
                     StructuralRules::transactionTemplatesOutsidePlatform,
                 ),
+                Rule(
+                    "only platform imports the Postgres driver",
+                    StructuralRules::driverImportsOutsidePlatform,
+                ),
             )
 
         @JvmStatic

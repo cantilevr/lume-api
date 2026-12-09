@@ -1,6 +1,7 @@
 package com.lumeserve.api.cellar.internal.core.domain.error
 
 object CellarErrors {
+    const val WINE_NOT_FOUND = "cellar.wine.not_found"
     const val WINE_INCOMPLETE = "cellar.wine.incomplete"
     const val PRODUCER_TOO_LONG = "cellar.producer.too_long"
     const val REGION_TOO_LONG = "cellar.region.too_long"

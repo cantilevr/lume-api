@@ -100,6 +100,7 @@ classDiagram
     <<value class>>
     +Int year
     +of(raw, today: Year)$ Vintage
+    +stored(year)$ Vintage
   }
   class Alcohol {
     <<value class>>
@@ -154,7 +155,9 @@ Each change answers whether anything changed, so the service saves only when it 
   All three are free text; the suggestions come from what the account has typed before.
 - **`Vintage.of(raw, today)`** takes a year from 1800 to `today`, the clock's year, which the service
   passes in, since the domain has no clock. So 2207 typed for 2007 is refused, with
-  `cellar.vintage.invalid`.
+  `cellar.vintage.invalid`. `Vintage.stored(year)` rebuilds one read from the database without
+  checking it against today: the row's check keeps it from 1800, and a vintage valid when written
+  stays so.
 - **`Alcohol`** is kept in tenths of a percent, from 0 to 250 (0.0% to 25.0%), so 13.5% is `135`.
   Alcohol-free wines are 0.
 - **The technical sheet** is a PDF. `changeSheet(key)` sets it, and `removeSheet()` clears it.

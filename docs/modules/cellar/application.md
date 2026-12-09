@@ -116,7 +116,7 @@ classDiagram
   }
   class WineRepository {
     <<interface>>
-    +find(id) Wine?
+    +find(account, id) Wine?
     +findAll(ids) List~Wine~
     +lock(id) Wine?
     +page(request, query) Page~Wine~

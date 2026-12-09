@@ -41,8 +41,8 @@ erDiagram
 
 | Table | Notes |
 |---|---|
-| `cellar.wine` | The standard policy and history trigger. Check constraints for the alcohol's range, the vintage from 1800, and the status. An index on `(account_id, producer collate cellar.pt_primary nulls last, region collate cellar.pt_primary nulls last, vintage nulls last, id)` serves the list's order |
-| `cellar.wine_grape` | Its primary key is `(account_id, id)`, `id` defaulting to `uuidv7()`, as every customer table's, which the history trigger needs. `(account_id, wine_id)` references the wine `on delete cascade`; `(account_id, wine_id, position)` is unique; and `(account_id, wine_id, grape collate cellar.pt_primary)` is unique, as the index `wine_grape_grape_key`, whose violation is `cellar.grapes.duplicate` |
+| `cellar.wine` | The standard policy and history trigger. Check constraints for the alcohol's range, the vintage from 1800, and the status. An index on `(account_id, producer collate cellar.pt_primary nulls last, region collate cellar.pt_primary nulls last, vintage nulls last, id)`, `wine_list_order`, serves the list's order |
+| `cellar.wine_grape` | Its primary key is `(account_id, id)`, `id` defaulting to `uuidv7()`, as every customer table's, which the history trigger needs. `(account_id, wine_id)` references the wine `on delete cascade`; `(account_id, wine_id, position)` is unique (`wine_grape_position_key`), `position` the grape's index in the wine's list, from 0; the grape is 1 to 120 characters; and `(account_id, wine_id, grape collate cellar.pt_primary)` is unique, as the index `wine_grape_grape_key`, whose violation is `cellar.grapes.duplicate` |
 | `cellar.import` | The standard policy and history trigger. A check constraint keeps `finished_at` set exactly when the status isn't `RUNNING`. A unique index on `(account_id) where status = 'RUNNING'`, `import_running_key`, keeps one import running per account; its violation is `cellar.import.running` |
 
 - `wine.id` is its listing's id. There's no foreign key, since it's another schema.
@@ -68,7 +68,7 @@ erDiagram
 classDiagram
   class WineRepository {
     <<interface>>
-    +find(id) Wine?
+    +find(account, id) Wine?
     +findAll(ids) List~Wine~
     +lock(id) Wine?
     +page(request, query) Page~Wine~
@@ -96,6 +96,11 @@ classDiagram
   JooqImportRepository ..|> ImportRepository
 ```
 
+`find` and `insert` exist; the others come with the use cases that need them.
+
+- `insert(wine)` writes the wine, then its grapes, each with `position` its index in the list.
+- `find(account, id)` reads the wine, filtered by the account it's given as well as held to it by the
+  policies, as `listing`'s does.
 - `find` and `page` read each wine with its grapes, in `position` order. `lock` reads it after
   selecting its row `for update`. `page` and `count` take a `WineQuery`, its status, its whole
   producer, region or grape, compared in `cellar.pt_primary`, and its ids. `findAll(ids)` reads the wines with those ids,
@@ -104,8 +109,13 @@ classDiagram
 - `update(wine)` matches the version and raises it, answering false, writing nothing, when it moved
   on. The store calls it whenever the wine or its listing changed, since the wine's version guards its
   listing. It rewrites the wine's grapes only when they changed, deleting the old rows and inserting the
-  new, so the `position` constraint never holds two rows at once. A violation of
-  `wine_grape_grape_key` is refused as `cellar.grapes.duplicate`.
+  new, so the `position` constraint never holds two rows at once.
+- **`insert` and `update` refuse a violation of `wine_grape_grape_key`** with
+  `Refused(cellar.grapes.duplicate)`, no field, the `DuplicateKeyException` its cause; any other
+  violation is rethrown. The repository knows nothing of the request, so it can't name the field.
+  The domain's `Grapes` catches the same grape twice on the field `grapes` first; the index catches
+  only what the collation holds equal and `String.folded()` doesn't, such as "ß" and "ss". The
+  constraint is told with `platform`'s `DuplicateKeyException.violates`.
 - `delete(id, version)` deletes the wine where its version matches, answering false when it doesn't.
 - `sheetKeys` and `runningFileKeys` together are the files under `cellar`'s prefix in use, for the
   daily sweep: a finished import's files are swept the next day, since the seller's files aren't kept

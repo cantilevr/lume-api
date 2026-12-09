@@ -1,0 +1,74 @@
+package com.lumeserve.api.cellar.testing
+
+import com.lumeserve.api.account.AccountApi
+import com.lumeserve.api.cellar.internal.core.application.port.WineRepository
+import com.lumeserve.api.cellar.internal.core.application.service.WineRecord
+import com.lumeserve.api.cellar.internal.core.domain.Grape
+import com.lumeserve.api.cellar.internal.core.domain.Grapes
+import com.lumeserve.api.cellar.internal.core.domain.Wine
+import com.lumeserve.api.cellar.internal.core.domain.WineFacts
+import com.lumeserve.api.cellar.internal.core.domain.WineStatus
+import com.lumeserve.api.listing.ListingApi
+import com.lumeserve.api.listing.NewListing
+import com.lumeserve.api.listing.NewOffer
+import com.lumeserve.api.listing.Quantity
+import com.lumeserve.api.listing.QuantityUnit
+import com.lumeserve.api.listing.TranslatedText
+import com.lumeserve.api.platform.command.InAccount
+import com.lumeserve.api.platform.testing.fixtures.module.FixtureCommand
+import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.Language
+import com.lumeserve.api.shared.ListingId
+import com.lumeserve.api.shared.Money
+import org.springframework.boot.test.context.TestComponent
+import org.springframework.transaction.annotation.Transactional
+import java.time.Clock
+
+@TestComponent
+class WineBuilder(
+    private val wines: WineRepository,
+    private val listings: ListingApi,
+    private val accounts: AccountApi,
+    private val command: FixtureCommand,
+    private val clock: Clock,
+) {
+    @Transactional
+    @Suppress("LongParameterList")
+    fun aWine(
+        @InAccount account: AccountId,
+        facts: WineFacts = WineFacts(),
+        name: TranslatedText? = null,
+        notes: TranslatedText? = null,
+        offers: List<NewOffer> = emptyList(),
+        status: WineStatus = WineStatus.DRAFT,
+    ): WineRecord {
+        command.logUnlessRunning(account)
+        val languages = accounts.get(account).languages
+        val listing = listings.create(account, NewListing(name, notes, offers), languages)
+        val wine = Wine(listing.id, account, facts, status, clock.instant(), version = 0)
+        wines.insert(wine)
+        return WineRecord(wine, listing)
+    }
+
+    @Transactional(readOnly = true)
+    fun load(
+        @InAccount account: AccountId,
+        id: ListingId,
+    ): Wine? = wines.find(account, id)
+
+    fun grapes(vararg names: String): Grapes = Grapes.of(names.map(Grape::of))
+
+    fun grapesUnchecked(vararg names: String): Grapes =
+        Grapes::class.java
+            .getDeclaredMethod("box-impl", List::class.java)
+            .invoke(null, names.map(Grape::of)) as Grapes
+
+    fun aText(vararg values: Pair<Language, String>): TranslatedText =
+        checkNotNull(TranslatedText.of(mapOf(*values), max = 80, tooLong = "test.too_long"))
+
+    fun anOffer(
+        volumeMl: Int = 750,
+        units: Int = 1,
+        cents: Long = 1250,
+    ): NewOffer = NewOffer(null, Quantity.of(volumeMl, QuantityUnit.ML), units, Money.euros(cents))
+}

@@ -39,4 +39,12 @@ class VintageTest {
             nextYear.code shouldBe "cellar.vintage.invalid"
         }
     }
+
+    @Nested
+    inner class Stored {
+        @Test
+        fun `rebuilds a stored year without checking it against today`() {
+            Vintage.stored(2026).year shouldBe 2026
+        }
+    }
 }
