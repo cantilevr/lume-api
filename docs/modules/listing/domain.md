@@ -17,6 +17,7 @@ classDiagram
     +DESCRIPTION_MAX 2000$
     +OFFERS_MAX 20$
     +create(id, account, content, languages, now)$ Listing
+    +change(edit, languages) Boolean
     +rename(name, languages) Boolean
     +changeDescription(description, languages) Boolean
     +changeOffers(offers, languages) Boolean
@@ -27,6 +28,21 @@ classDiagram
     +TranslatedText? name
     +TranslatedText? description
     +List~Offer~ offers
+  }
+  class ListingEdit {
+    +TranslatedText? name
+    +TranslatedText? description
+    +List~EditedOffer~ offers
+  }
+  class EditedOffer {
+    <<sealed>>
+    +Offer offer
+  }
+  class Kept {
+    +Offer offer
+  }
+  class Added {
+    +Offer offer
   }
   class Offer {
     +OfferId id
@@ -53,9 +69,13 @@ classDiagram
     +of(id, values, max, tooLong)$ TranslatedText?
     +shownIn(language, languages) String?
     +languages Set~Language~
-    +keeping(old, languages) TranslatedText?
+    +keeping(text, old, languages)$ TranslatedText?
   }
   Listing ..> ListingContent : create
+  Listing ..> ListingEdit : change
+  ListingEdit --> EditedOffer
+  EditedOffer <|-- Kept
+  EditedOffer <|-- Added
   ListingContent --> Offer
   Listing "1" --> "*" Offer
   Listing --> TranslatedText
@@ -65,6 +85,11 @@ classDiagram
 
 Each change answers whether anything changed, so the service saves only when it did. `create` takes
 the listing's `ListingContent`: its name, description and offers, as the product's form gives them.
+`change` takes a `ListingEdit`, the same with each offer `Kept` or `Added`: it refuses everything
+wrong with the edit at once, then applies `rename`, `changeDescription` and `changeOffers`, and
+answers whether any of them changed something. Each of the three also refuses on its own when called
+alone. Whether a text changed is a question of its values: a text sent again with the same values,
+under a new id, is no change.
 
 - **A listing may have no name and no offers.** Whether that's enough is the product's rule: a draft
   wine may lack both. What a product shows publicly is its own decision too, so draft or published is
@@ -83,8 +108,11 @@ the listing's `ListingContent`: its name, description and offers, as the product
 - **A text is in the account's languages.** `create` and every change take the account's `Languages`,
   and refuse a text in another with `listing.language.unused`, on its language's field, such as
   `name.en`. A change keeps what the listing had in a language the account no longer has, hidden:
-  `keeping(old, languages)` is the new text with the old one's other languages added back, so removing
-  English from an account and adding it back loses nothing.
+  `TranslatedText.keeping(text, old, languages)` is the new text with the old one's other languages
+  added back, under the old text's id when there was one, so removing English from an account and
+  adding it back loses nothing. A text cleared keeps its hidden languages too: a name `{pt, en}`,
+  with English removed from the account and sent with no name, becomes `{en}`, which shows as none.
+  A kept offer's label is kept the same way.
 - **An offer** is one way the listing is sold, at one price:
 
   | Sold as | Label | Quantity | Units |
@@ -104,9 +132,11 @@ the listing's `ListingContent`: its name, description and offers, as the product
     text is the same, case and accents ignored.
   - A listing has at most 20 offers: `listing.offers.too_many`, with `max`.
 - **An offer's id lasts as long as the offer.** Orders and Stock will point at it. `changeOffers`
-  takes every offer with its id: the ones it's given are kept, ones the listing doesn't have are refused
-  with `listing.offer.not_found`, on `offers[i].id`, and the ones left out are dropped. `listing`
-  gives a new offer its id, `OfferId.new(clock)`, before calling the domain, which has no clock.
+  takes every offer, each `Kept` (sent with its id) or `Added` (sent without): the kept ones keep
+  their id, a kept id the listing doesn't have is refused with `listing.offer.not_found`, and one
+  sent a second time with `listing.offer.repeated`, each on `offers[i].id`; the ones left out are
+  dropped. `listing` gives an added offer its id, `OfferId.new(clock)`, before calling the domain,
+  which has no clock; marking it `Added` is how the domain tells it from an id it doesn't hold.
 - **Refusals name the input's field,** `name`, `description`, `offers`, `offers[i].label.pt`, so the
   product's use case can put them on its own request's fields: `cellar` sends the description as
   `notes`. The value types (`TranslatedText`, `Quantity`, `Offer`) refuse with a code, one fault at a

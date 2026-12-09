@@ -70,7 +70,7 @@ classDiagram
     +findAll(account, ids) List~Listing~
     +insert(listing)
     +update(listing) Boolean
-    +delete(id)
+    +delete(listing)
     +photoKeys() Set~FileKey~
     +nameOnlyIn(languages) List~ListingId~
   }
@@ -78,8 +78,8 @@ classDiagram
   JooqListingRepository ..|> ListingRepository
 ```
 
-`find`, `findAll` and `insert` exist; `update` and `delete` come with changing and removing a listing,
-`photoKeys` with the photo sweep, and `nameOnlyIn` with the languages' removal.
+`find`, `findAll`, `insert`, `update` and `delete` exist; `photoKeys` comes with the photo sweep, and
+`nameOnlyIn` with the languages' removal.
 
 - `insert(listing)` writes each text and its translations, then the listing, then its offers, each
   after its label, with `position` its index in the list.
@@ -90,11 +90,13 @@ classDiagram
   asked, and leaves out an id with no listing in the account; `ListingReader` decides what that means.
 - `nameOnlyIn(languages)` answers the listings whose name has a translation in those languages and
   none in any other, one query over `translation`.
-- `update(listing)` matches the version and raises it, answering false, writing nothing, when it moved
-  on. It writes the offers as a set: rows whose id is still there are updated, new ids inserted,
-  missing ids deleted with their label's text, so an offer's id lasts as long as the offer. The
-  `position` constraint is `deferrable initially deferred`, so offers can swap places within one
-  update. A text that changed has its translations rewritten; a text set to none is deleted.
-- `delete(id)` deletes the listing, its offers through the cascade, and every text it owns (its name,
-  description and every offer's label) in the same transaction.
+- `update(listing)` matches the version and raises it first, answering false, writing nothing, when it
+  moved on. It compares with the stored listing: a new text is inserted before a row points at it,
+  a text with the same id and other values has its translations rewritten, and a text set to none
+  is deleted once no row points at it. It writes the offers as a set: rows whose id is still there
+  are updated, new ids inserted, missing ids deleted with their label's text, so an offer's id lasts
+  as long as the offer. The `position` constraint is `deferrable initially deferred`, so offers can
+  swap places within one update.
+- `delete(listing)` deletes the listing, its offers through the cascade, then every text it owns (its
+  name, description and every offer's label) in the same transaction.
 - `photoKeys` answers every listing's photo in the account, for the sweep.
