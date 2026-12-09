@@ -73,6 +73,11 @@ classDiagram
     PublishWidgetCommand, HearWidgetCommand, their use cases
     Hearings, EventRows, EventBench
   }
+  class WidgetSchemas {
+    <<test sources>>
+    widget.name, widget.size, widget.parts
+    WidgetRequest, ChangeWidgetRequest
+  }
   class TestGates {
     +grant(actor, account, permission)
     +turnOn(account, product)
@@ -206,6 +211,12 @@ classDiagram
   `EventRows` reads a delivery's row in the registry by its event, and fails or completes it at a
   given attempt or moment. `EventBench` hands a test all four. The events tests import them,
   with `TestGates`, `CommandRows` and `Spans`, as `EventTests`, and so share one context.
+- `WidgetSchemas` holds the test module's value schemas, for the spec's tests: `widget.name`, a text,
+  `widget.size`, a number with a minimum and a maximum, and `widget.parts`, a number naming its own
+  `too_small` code. `WidgetRequest` and `ChangeWidgetRequest` hold translated texts, one that can be
+  left out and `Change`s of them, which `TranslatedTextSchemasTest` reads through `ModelConverters`;
+  `ValueSchemasTest` writes the numbers through the customiser. Neither starts Spring, so
+  `openapi.json` doesn't hold them.
 - Scheduling is on in every test context, so the tests turn off every job's schedule (each job's
   cron setting is `-`) and slow Modulith's staleness check to daily (`src/test/resources/config/application.yaml`):
   it still runs once as each context starts. `JobsOffInTestsTest` checks that every job's schedule

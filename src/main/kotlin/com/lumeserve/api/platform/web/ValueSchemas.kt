@@ -83,6 +83,7 @@ class ValueSchemas {
     private fun numberSpecOf(schema: ValueSchema.Number): IntegerSchema {
         val spec = IntegerSchema()
         spec.format("int64")
+        schema.minimum?.let { spec.minimum(it.toBigDecimal()) }
         schema.maximum?.let { spec.maximum(it.toBigDecimal()) }
         return spec
     }
