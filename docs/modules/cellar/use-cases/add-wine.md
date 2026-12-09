@@ -58,6 +58,7 @@ classDiagram
 | 422 | `request.invalid`, field `producer` or `region`: `cellar.producer.too_long`, `cellar.region.too_long` | Over 120 characters |
 | 422 | `request.invalid`, field `grapes[i]`: `cellar.grape.required`, `cellar.grape.too_long` | Blank, or over 120 characters |
 | 422 | `request.invalid`, field `grapes`: `cellar.grapes.duplicate` | The same grape twice |
+| 422 | `cellar.grapes.duplicate`, no field | Two grapes the domain tells apart but `cellar.pt_primary` holds equal, such as "Weißburgunder" and "Weissburgunder": the database's unique index refuses them (see `persistence.md`) |
 | 422 | `request.invalid`, field `grapes`: `cellar.grapes.too_many`, with `max` 10 | Over 10 |
 | 422 | `request.invalid`, field `offers`: `listing.offers.too_many`, with `max` 20 | Over 20 |
 | 422 | `request.invalid`, field `offers[i].label.<language>`: `listing.label.too_long` | Over 80 characters |

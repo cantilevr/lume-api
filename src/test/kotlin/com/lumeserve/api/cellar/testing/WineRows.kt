@@ -1,0 +1,170 @@
+package com.lumeserve.api.cellar.testing
+
+import com.lumeserve.api.cellar.internal.adapter.persistence.jooq.Cellar.Companion.CELLAR
+import com.lumeserve.api.cellar.internal.adapter.persistence.jooq.tables.references.WINE
+import com.lumeserve.api.cellar.internal.adapter.persistence.jooq.tables.references.WINE_GRAPE
+import com.lumeserve.api.platform.command.InAccount
+import com.lumeserve.api.platform.command.OutsideAccount
+import com.lumeserve.api.platform.testing.fixtures.module.FixtureCommand
+import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.ListingId
+import org.jooq.DSLContext
+import org.jooq.Field
+import org.jooq.Table
+import org.jooq.impl.DSL
+import org.springframework.boot.test.context.TestComponent
+import org.springframework.transaction.annotation.Transactional
+import java.time.Instant
+import java.util.UUID
+
+@TestComponent
+@Suppress("UnusedParameter")
+class WineRows(
+    private val db: DSLContext,
+    private val command: FixtureCommand,
+) {
+    @Transactional(readOnly = true)
+    fun idsIn(
+        @InAccount account: AccountId,
+        table: String,
+    ): Set<UUID> {
+        val rows = tableNamed(table)
+        return db.select(rows.id).from(rows).fetchSet { (id) -> checkNotNull(id) }
+    }
+
+    @Transactional(readOnly = true)
+    fun grapesIn(
+        @InAccount account: AccountId,
+        wine: ListingId,
+    ): List<Pair<Int, String>> =
+        db
+            .select(WINE_GRAPE.POSITION, WINE_GRAPE.GRAPE)
+            .from(WINE_GRAPE)
+            .where(WINE_GRAPE.WINE_ID.eq(wine.value))
+            .orderBy(WINE_GRAPE.POSITION)
+            .fetch { (position, grape) -> checkNotNull(position).toInt() to checkNotNull(grape) }
+
+    @Transactional
+    fun copyIn(
+        @InAccount account: AccountId,
+        table: String,
+        row: UUID,
+        to: AccountId,
+    ): Int {
+        command.logUnlessRunning(account)
+        val rows = tableNamed(table)
+        val copied =
+            rows.fields().map { field ->
+                when (field.name) {
+                    "account_id" -> DSL.`val`(to.value, rows.accountId)
+                    "id" -> DSL.`val`(UUID.randomUUID(), rows.id)
+                    else -> field
+                }
+            }
+        return db
+            .insertInto(rows)
+            .columns(*rows.fields())
+            .select(DSL.select(copied).from(rows).where(rows.id.eq(row)))
+            .execute()
+    }
+
+    @Transactional
+    fun changeIn(
+        @InAccount account: AccountId,
+        table: String,
+        rows: Set<UUID>,
+    ): Int {
+        command.logUnlessRunning(account)
+        val target = tableNamed(table)
+        return db
+            .update(target)
+            .set(target.id, target.id)
+            .where(target.id.`in`(rows))
+            .execute()
+    }
+
+    @Transactional
+    fun moveIn(
+        @InAccount account: AccountId,
+        table: String,
+        rows: Set<UUID>,
+        to: AccountId,
+    ): Int {
+        command.logUnlessRunning(account)
+        val target = tableNamed(table)
+        return db
+            .update(target)
+            .set(target.accountId, to.value)
+            .where(target.id.`in`(rows))
+            .execute()
+    }
+
+    @Transactional(readOnly = true)
+    @OutsideAccount
+    fun countOutside(table: String): Int = db.fetchCount(tableNamed(table))
+
+    @Transactional
+    fun deleteIn(
+        @InAccount account: AccountId,
+        table: String,
+        rows: Set<UUID>,
+    ): Int {
+        command.logUnlessRunning(account)
+        val target = tableNamed(table)
+        return db.deleteFrom(target).where(target.id.`in`(rows)).execute()
+    }
+
+    @Transactional
+    fun addWineIn(
+        @InAccount account: AccountId,
+        vintage: Int? = null,
+        alcohol: Int? = null,
+        status: String = "DRAFT",
+    ): UUID {
+        command.logUnlessRunning(account)
+        val id = UUID.randomUUID()
+        db
+            .insertInto(WINE)
+            .set(WINE.ACCOUNT_ID, account.value)
+            .set(WINE.ID, id)
+            .set(WINE.VINTAGE, vintage?.toShort())
+            .set(WINE.ALCOHOL, alcohol?.toShort())
+            .set(WINE.STATUS, status)
+            .set(WINE.CREATED_AT, Instant.now())
+            .set(WINE.VERSION, 0L)
+            .execute()
+        return id
+    }
+
+    @Transactional
+    fun addGrapeIn(
+        @InAccount account: AccountId,
+        wine: ListingId,
+        position: Int,
+        grape: String,
+    ): UUID {
+        command.logUnlessRunning(account)
+        val id = UUID.randomUUID()
+        db
+            .insertInto(WINE_GRAPE)
+            .set(WINE_GRAPE.ACCOUNT_ID, account.value)
+            .set(WINE_GRAPE.ID, id)
+            .set(WINE_GRAPE.WINE_ID, wine.value)
+            .set(WINE_GRAPE.POSITION, position.toShort())
+            .set(WINE_GRAPE.GRAPE, grape)
+            .execute()
+        return id
+    }
+
+    private fun tableNamed(name: String): Table<*> =
+        checkNotNull(CELLAR.getTable(name)) {
+            "No table $name"
+        }
+
+    private val Table<*>.id: Field<UUID?> get() = checkNotNull(field("id", UUID::class.java))
+
+    private val Table<*>.accountId: Field<UUID?> get() =
+        checkNotNull(
+            field("account_id", UUID::class.java),
+        )
+}

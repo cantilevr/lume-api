@@ -5,6 +5,11 @@ classDiagram
   class WineBuilder {
     <<test fixture>>
     +aWine(@InAccount account, facts, name, notes, offers, status, sheet) WineRecord
+    +load(@InAccount account, id) Wine?
+    +grapes(names) Grapes
+    +grapesUnchecked(names) Grapes
+    +aText(values) TranslatedText
+    +anOffer(volumeMl, units, cents) NewOffer
     +aPublishedWine(@InAccount account, facts, name, notes, offers, sheet) WineRecord
     +anImport(@InAccount account, files, status, wines, failure) Import
   }
@@ -21,9 +26,13 @@ classDiagram
 ```
 
 - `aWine()` creates its listing through `ListingApi`, in the same fixture command, as `WineStore`
-  does, then the wine. Every argument has a default: `facts` none at all (no producer, region, grapes,
-  vintage or alcohol), `name` and `notes` none, `offers` none, `status` `DRAFT`, and `sheet` none.
-  `cellar`'s fixtures use `listing`'s `Api`, never its fixtures.
+  does, with the account's languages read through `AccountApi.get`, then the wine. Every argument has
+  a default: `facts` none at all (no producer, region, grapes, vintage or alcohol), `name` and `notes`
+  none, `offers` none, `status` `DRAFT`, and `sheet` none. The `sheet` argument comes with the
+  technical sheet. `cellar`'s fixtures use `listing`'s `Api`, never its fixtures.
+- `grapes()` makes `Grapes` through the domain; `grapesUnchecked()` makes them past its check, for
+  the tests of the database's own. `aText()` and `anOffer()` make `listing`'s `TranslatedText` and
+  `NewOffer`, a 750 ml bottle at 12.50 € by default.
 - `aPublishedWine()` has every fact: a producer, a region, one grape, 13.5%, a name and a 750 ml offer,
   published. The public endpoints' tests start from it.
 - `anImport()` defaults to `RUNNING`, with one file and no wines.
