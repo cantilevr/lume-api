@@ -23,7 +23,6 @@ import java.time.Clock
 import java.util.UUID
 
 @TestComponent
-@Suppress("UnusedParameter")
 class ListingBuilder(
     private val listings: ListingRepository,
     private val command: FixtureCommand,
@@ -55,13 +54,13 @@ class ListingBuilder(
     fun load(
         @InAccount account: AccountId,
         id: ListingId,
-    ): Listing? = listings.find(id)
+    ): Listing? = listings.find(account, id)
 
     @Transactional(readOnly = true)
     fun loadAll(
         @InAccount account: AccountId,
         ids: List<ListingId>,
-    ): List<Listing> = listings.findAll(ids)
+    ): List<Listing> = listings.findAll(account, ids)
 
     fun aText(vararg values: Pair<Language, String>): TranslatedText =
         checkNotNull(

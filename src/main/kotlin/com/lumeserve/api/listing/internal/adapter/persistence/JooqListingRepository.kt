@@ -29,21 +29,34 @@ import java.util.UUID
 class JooqListingRepository(
     private val db: DSLContext,
 ) : ListingRepository {
-    override fun find(id: ListingId): Listing? = findAll(listOf(id)).singleOrNull()
+    override fun find(
+        account: AccountId,
+        id: ListingId,
+    ): Listing? = findAll(account, listOf(id)).singleOrNull()
 
-    override fun findAll(ids: List<ListingId>): List<Listing> {
+    override fun findAll(
+        account: AccountId,
+        ids: List<ListingId>,
+    ): List<Listing> {
         if (ids.isEmpty()) return emptyList()
         val keys = ids.map { it.value }
-        val listings = db.selectFrom(LISTING_).where(LISTING_.ID.`in`(keys)).fetch()
+        val listings =
+            db
+                .selectFrom(LISTING_)
+                .where(LISTING_.ACCOUNT_ID.eq(account.value))
+                .and(LISTING_.ID.`in`(keys))
+                .fetch()
         val offers =
             db
                 .selectFrom(OFFER)
-                .where(OFFER.LISTING_ID.`in`(keys))
+                .where(OFFER.ACCOUNT_ID.eq(account.value))
+                .and(OFFER.LISTING_ID.`in`(keys))
                 .orderBy(OFFER.LISTING_ID, OFFER.POSITION)
                 .fetchGroups(OFFER.LISTING_ID)
         val texts =
             Texts(
                 translationsOf(
+                    account,
                     listings.flatMap { listOfNotNull(it.nameTextId, it.descriptionTextId) } +
                         offers.values.flatten().mapNotNull { it.labelTextId },
                 ),
@@ -115,11 +128,15 @@ class JooqListingRepository(
         }
     }
 
-    private fun translationsOf(texts: List<UUID>): Map<UUID, Map<Language, String>> =
+    private fun translationsOf(
+        account: AccountId,
+        texts: List<UUID>,
+    ): Map<UUID, Map<Language, String>> =
         db
             .select(TRANSLATION.TEXT_ID, TRANSLATION.LANGUAGE, TRANSLATION.VALUE)
             .from(TRANSLATION)
-            .where(TRANSLATION.TEXT_ID.`in`(texts))
+            .where(TRANSLATION.ACCOUNT_ID.eq(account.value))
+            .and(TRANSLATION.TEXT_ID.`in`(texts))
             .fetchGroups({ checkNotNull(it.value1()) }, { it })
             .mapValues { (_, rows) ->
                 rows.associate { (_, language, value) ->

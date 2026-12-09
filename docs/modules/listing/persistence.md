@@ -66,8 +66,8 @@ erDiagram
 classDiagram
   class ListingRepository {
     <<interface>>
-    +find(id) Listing?
-    +findAll(ids) List~Listing~
+    +find(account, id) Listing?
+    +findAll(account, ids) List~Listing~
     +insert(listing)
     +update(listing) Boolean
     +delete(id)
@@ -85,7 +85,8 @@ classDiagram
   after its label, with `position` its index in the list.
 
 - `find` and `findAll` read the listings with their offers, in `position` order, and their texts with
-  every translation: three queries, whatever the number of listings. `findAll` answers in the order
+  every translation: three queries, whatever the number of listings, each filtered by the account
+  it's given as well as held to it by the policies. `findAll` answers in the order
   asked, and leaves out an id with no listing in the account; `ListingReader` decides what that means.
 - `nameOnlyIn(languages)` answers the listings whose name has a translation in those languages and
   none in any other, one query over `translation`.
