@@ -64,7 +64,7 @@ class WineBuilder(
             .invoke(null, names.map(Grape::of)) as Grapes
 
     fun aText(vararg values: Pair<Language, String>): TranslatedText =
-        checkNotNull(TranslatedText.of(mapOf(*values), max = 120, tooLong = "test.too_long"))
+        checkNotNull(TranslatedText.of(mapOf(*values), max = 80, tooLong = "test.too_long"))
 
     fun anOffer(
         volumeMl: Int = 750,

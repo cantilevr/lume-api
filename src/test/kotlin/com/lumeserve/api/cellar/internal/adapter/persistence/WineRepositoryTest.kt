@@ -84,6 +84,26 @@ class WineRepositoryTest(
         }
 
         @Test
+        fun `reads the grapes by position, whatever order they were written in`() {
+            // given
+            val account = accounts.anAccount().id
+            val wine = builder.aWine(account).listing.id
+            rows.addGrapeIn(account, wine, 2, "Tinta Roriz")
+            rows.addGrapeIn(account, wine, 0, "Touriga Nacional")
+            rows.addGrapeIn(account, wine, 1, "Touriga Franca")
+
+            // when
+            val found = builder.load(account, wine)
+
+            // then
+            found
+                .shouldNotBeNull()
+                .facts.grapes.values
+                .map { it.value } shouldContainExactly
+                listOf("Touriga Nacional", "Touriga Franca", "Tinta Roriz")
+        }
+
+        @Test
         fun `doesn't find another account's wine`() {
             // given
             val theirs = builder.aWine(accounts.anAccount().id)
@@ -98,7 +118,7 @@ class WineRepositoryTest(
     }
 
     @Nested
-    inner class Grapes {
+    inner class GrapesTwice {
         @ParameterizedTest(name = "{0} and {1}")
         @CsvSource(
             "Touriga Nacional, touriga nacional",

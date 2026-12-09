@@ -31,7 +31,7 @@ classDiagram
   none, `offers` none, `status` `DRAFT`, and `sheet` none. The `sheet` argument comes with the
   technical sheet. `cellar`'s fixtures use `listing`'s `Api`, never its fixtures.
 - `grapes()` makes `Grapes` through the domain; `grapesUnchecked()` makes them past its check, for
-  the tests of the database's own. `aText()` and `anOffer()` make `listing`'s `TranslatedText` and
+  the tests of the database's own. `aText()` and `anOffer()` make `listing`'s `TranslatedText`, held to 80 characters as `listing`'s is,
   `NewOffer`, a 750 ml bottle at 12.50 € by default.
 - `aPublishedWine()` has every fact: a producer, a region, one grape, 13.5%, a name and a 750 ml offer,
   published. The public endpoints' tests start from it.
