@@ -13,6 +13,9 @@ classDiagram
     +List~Offer~ offers
     +Instant createdAt
     +Long version
+    +NAME_MAX 120$
+    +DESCRIPTION_MAX 2000$
+    +OFFERS_MAX 20$
     +create(id, account, content, languages, now)$ Listing
     +rename(name, languages) Boolean
     +changeDescription(description, languages) Boolean
@@ -31,6 +34,7 @@ classDiagram
     +Quantity? quantity
     +Int units
     +Money price
+    +LABEL_MAX 80$
     +of(id, label, quantity, units, price)$ Offer
   }
   class Quantity {

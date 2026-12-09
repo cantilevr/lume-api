@@ -32,7 +32,8 @@ class ListingTest {
         label: TranslatedText? = null,
         quantity: Quantity? = Quantity.of(750, QuantityUnit.ML),
         units: Int = 1,
-    ) = Offer.of(OfferId(UUID.randomUUID()), label, quantity, units, Money.euros(1250))
+        cents: Long = 1250,
+    ) = Offer.of(OfferId(UUID.randomUUID()), label, quantity, units, Money.euros(cents))
 
     private fun create(
         name: TranslatedText? = text(PT to "Quinta do Vale"),
@@ -53,13 +54,22 @@ class ListingTest {
     inner class Create {
         @Test
         fun `makes a listing with no photo, at version 0`() {
+            // given
+            val id = ListingId(UUID.randomUUID())
+            val account = AccountId(UUID.randomUUID())
+            val offers = listOf(offer())
+            val content = ListingContent(text(PT to "Quinta do Vale"), text(PT to "Seco"), offers)
+
             // when
-            val listing = create()
+            val listing = Listing.create(id, account, content, portuguese, now)
 
             // then
+            listing.id shouldBe id
+            listing.account shouldBe account
             listing.name shouldBe text(PT to "Quinta do Vale")
+            listing.description shouldBe text(PT to "Seco")
             listing.photo.shouldBeNull()
-            listing.offers.size shouldBe 1
+            listing.offers shouldBe offers
             listing.createdAt shouldBe now
             listing.version shouldBe 0
         }
@@ -94,25 +104,50 @@ class ListingTest {
         }
 
         @Test
-        fun `refuses two offers alike, labels compared ignoring case and accents`() {
+        fun `refuses two offers alike at any price, labels ignoring case and accents`() {
             // when
             val alike =
                 refusals {
                     create(
                         offers =
                             listOf(
-                                offer(text(PT to "Garrafão")),
-                                offer(
-                                    text(PT to "garrafao"),
-                                ),
+                                offer(text(PT to "Garrafão"), cents = 1250),
+                                offer(text(PT to "garrafao"), cents = 900),
                             ),
                     )
                 }
-            val unlabelled = refusals { create(offers = listOf(offer(), offer())) }
+            val unlabelled = refusals { create(offers = listOf(offer(), offer(cents = 900))) }
 
             // then
             alike shouldBe listOf(FieldError("offers", ErrorCode("listing.offer.duplicate")))
             unlabelled shouldBe listOf(FieldError("offers", ErrorCode("listing.offer.duplicate")))
+        }
+
+        @Test
+        fun `takes labels that differ in any language`() {
+            // given
+            val both = Languages.of(listOf(PT, EN))
+
+            // when
+            val oneMore =
+                create(
+                    offers =
+                        listOf(offer(text(PT to "Copo")), offer(text(PT to "Copo", EN to "Glass"))),
+                    languages = both,
+                )
+            val secondDiffers =
+                create(
+                    offers =
+                        listOf(
+                            offer(text(PT to "Copo", EN to "Glass")),
+                            offer(text(PT to "Copo", EN to "Cup")),
+                        ),
+                    languages = both,
+                )
+
+            // then
+            oneMore.offers.size shouldBe 2
+            secondDiffers.offers.size shouldBe 2
         }
 
         @Test
@@ -148,6 +183,27 @@ class ListingTest {
             tooMany shouldBe
                 listOf(
                     FieldError("offers", ErrorCode("listing.offers.too_many"), mapOf("max" to 20)),
+                )
+        }
+
+        @Test
+        fun `refuses everything wrong at once`() {
+            // given
+            val offers = listOf(offer(text(EN to "Glass"))) + (1..20).map { offer(units = it) }
+
+            // when
+            val errors = refusals { create(offers = offers + offer(units = 1)) }
+
+            // then
+            errors shouldBe
+                listOf(
+                    FieldError(
+                        "offers[0].label.en",
+                        ErrorCode("listing.language.unused"),
+                        mapOf("language" to "en"),
+                    ),
+                    FieldError("offers", ErrorCode("listing.offers.too_many"), mapOf("max" to 20)),
+                    FieldError("offers", ErrorCode("listing.offer.duplicate")),
                 )
         }
     }

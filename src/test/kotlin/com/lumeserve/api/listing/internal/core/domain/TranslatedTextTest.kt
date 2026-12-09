@@ -7,6 +7,7 @@ import com.lumeserve.api.shared.Language.PT
 import com.lumeserve.api.shared.Languages
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -62,14 +63,14 @@ class TranslatedTextTest {
 
     @Nested
     inner class ShownIn {
-        private val both = text(PT to "Tinto", EN to "Red")
-        private val portugueseOnly = text(PT to "Tinto")
-        private val englishOnly = text(EN to "Red")
+        private val both = text(PT to "Tinto", EN to "Red").shouldNotBeNull()
+        private val portugueseOnly = text(PT to "Tinto").shouldNotBeNull()
+        private val englishOnly = text(EN to "Red").shouldNotBeNull()
 
         @Test
         fun `answers the language asked`() {
             // when
-            val english = both?.shownIn(EN, Languages.of(listOf(PT, EN)))
+            val english = both.shownIn(EN, Languages.of(listOf(PT, EN)))
 
             // then
             english shouldBe "Red"
@@ -78,7 +79,7 @@ class TranslatedTextTest {
         @Test
         fun `falls back to the account's other language`() {
             // when
-            val fallback = portugueseOnly?.shownIn(EN, Languages.of(listOf(EN, PT)))
+            val fallback = portugueseOnly.shownIn(EN, Languages.of(listOf(EN, PT)))
 
             // then
             fallback shouldBe "Tinto"
@@ -87,8 +88,8 @@ class TranslatedTextTest {
         @Test
         fun `never answers in a language the account doesn't have`() {
             // when
-            val hidden = englishOnly?.shownIn(EN, Languages.of(listOf(PT)))
-            val asked = both?.shownIn(EN, Languages.of(listOf(PT)))
+            val hidden = englishOnly.shownIn(EN, Languages.of(listOf(PT)))
+            val asked = both.shownIn(EN, Languages.of(listOf(PT)))
 
             // then
             hidden.shouldBeNull()
