@@ -1,5 +1,6 @@
 package com.lumeserve.api.account.internal.adapter.persistence
 
+import com.lumeserve.api.account.internal.core.application.service.AccountReader
 import com.lumeserve.api.account.internal.core.domain.Account
 import com.lumeserve.api.account.internal.core.domain.AccountName
 import com.lumeserve.api.account.internal.core.domain.PhoneNumber
@@ -9,7 +10,11 @@ import com.lumeserve.api.account.testing.AccountRows
 import com.lumeserve.api.platform.testing.fixtures.CommandRows
 import com.lumeserve.api.platform.testing.fixtures.TestClock
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
+import com.lumeserve.api.platform.web.Cursor
+import com.lumeserve.api.platform.web.PageRequest
+import com.lumeserve.api.shared.Language
 import com.lumeserve.api.shared.Module
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -17,11 +22,13 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import java.time.Clock
 import java.time.Duration
+import java.util.UUID
 
 @SpringBootTest
 @Import(TestDatabase::class, TestClock::class, AccountFixtures::class, CommandRows::class)
 class AccountRepositoryTest(
     private val builder: AccountBuilder,
+    private val reader: AccountReader,
     private val rows: AccountRows,
     private val commands: CommandRows,
     private val clock: Clock,
@@ -145,6 +152,27 @@ class AccountRepositoryTest(
             // then
             saved shouldBe false
             rows.versionOf(account.id) shouldBe account.version + 1
+        }
+    }
+
+    @Nested
+    inner class Languages {
+        @Test
+        fun `reads the languages by their position, not by when they were written`() {
+            // given
+            val name = "Línguas ${UUID.randomUUID()}"
+            val account = builder.anAccount(name = AccountName.of(name))
+            rows.rewriteLanguagesIn(account.id, listOf("pt" to 2, "en" to 1))
+            val first = Cursor.encode("name", emptyMap(), listOf(name), UUID(0, 0))
+
+            // when
+            val found = builder.load(account.id)
+            val paged = reader.page(PageRequest(first, 1, false)).items.single()
+
+            // then
+            found.languages.values shouldContainExactly listOf(Language.EN, Language.PT)
+            paged.id shouldBe account.id
+            paged.languages.values shouldContainExactly listOf(Language.EN, Language.PT)
         }
     }
 

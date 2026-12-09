@@ -81,6 +81,22 @@ class AccountRows(
             .execute()
     }
 
+    @Transactional
+    fun rewriteLanguagesIn(
+        @InAccount account: AccountId,
+        written: List<Pair<String, Int>>,
+    ) {
+        command.logUnlessRunning(account)
+        db
+            .deleteFrom(
+                ACCOUNT_LANGUAGE,
+            ).where(ACCOUNT_LANGUAGE.ACCOUNT_ID.eq(account.value))
+            .execute()
+        written.forEach { (language, position) ->
+            addLanguageIn(account, account, language, position)
+        }
+    }
+
     @Transactional(readOnly = true)
     fun languagesIn(
         @InAccount account: AccountId,

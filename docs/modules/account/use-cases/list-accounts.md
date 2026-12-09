@@ -87,7 +87,8 @@ sequenceDiagram
 ```
 
 - Fetching one more row than the limit tells whether there's a next page without a second query.
-- The page is one query: each account's products come with it, as an array from a sub-select.
+- The page is one query: each account's products and languages come with it, each as an array from
+  a sub-select, the languages by position.
 - The owners are read in a second transaction, outside any account: an `@OutsideAccount` method
   can't join an `@EveryAccount` transaction (see `platform/command/command-log.md`). An owner added
   between the two reads may show; that's accepted.
