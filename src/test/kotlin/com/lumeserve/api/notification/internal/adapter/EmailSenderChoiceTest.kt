@@ -34,7 +34,7 @@ class EmailSenderChoiceTest {
             .withInitializer(ConfigDataApplicationContextInitializer())
             .withPropertyValues(
                 "lume.email.from=lume <no-reply@lumeserve.com>",
-                "lume.web.sign-in-url=https://app.lumeserve.test/sign-in",
+                "lume.web.sign-in-url=https://console.lumeserve.test/sign-in",
             )
 
     @Test

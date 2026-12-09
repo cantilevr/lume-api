@@ -10,7 +10,7 @@ class AllowedOrigin(
 
     init {
         require(allowedOrigin != null && ORIGIN.matches(allowedOrigin)) {
-            "lume.web.allowed-origin must be Console's one origin, such as https://app.lumeserve.com"
+            "lume.web.allowed-origin must be Console's one origin, such as https://console.lumeserve.com"
         }
         value = allowedOrigin
     }

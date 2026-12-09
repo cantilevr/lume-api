@@ -138,23 +138,25 @@ class CorsTest(
 
     @Nested
     inner class `From any other origin` {
-        @Test
-        fun `a preflight is refused`() {
+        @ParameterizedTest
+        @ValueSource(strings = [ELSEWHERE, OLD_CONSOLE])
+        fun `a preflight is refused`(origin: String) {
             // when
-            val response = preflight(PATH, ELSEWHERE, "POST")
+            val response = preflight(PATH, origin, "POST")
 
             // then
             response.refusedCors()
         }
 
-        @Test
-        fun `a request is refused`() {
+        @ParameterizedTest
+        @ValueSource(strings = [ELSEWHERE, OLD_CONSOLE])
+        fun `a request is refused`(origin: String) {
             // when
             val response =
                 client
                     .get()
                     .uri(PATH)
-                    .header(HttpHeaders.ORIGIN, ELSEWHERE)
+                    .header(HttpHeaders.ORIGIN, origin)
                     .exchange()
 
             // then
@@ -183,7 +185,8 @@ class CorsTest(
 
     private companion object {
         const val PATH = "/fixture/call"
-        const val CONSOLE = "https://app.lumeserve.test"
+        const val CONSOLE = "https://console.lumeserve.test"
         const val ELSEWHERE = "https://elsewhere.test"
+        const val OLD_CONSOLE = "https://app.lumeserve.test"
     }
 }

@@ -156,13 +156,13 @@ class SendSignInEmailTest(
     private val TestPerson.id get() = person.id
 
     private fun tokenIn(email: OutgoingEmail): String {
-        val prefix = "https://app.lumeserve.test/sign-in#token="
+        val prefix = "https://console.lumeserve.test/sign-in#token="
         email.text shouldContain prefix
         return email.text.substringAfter(prefix).takeWhile { it.isLetterOrDigit() || it in "-_" }
     }
 
     private fun OutgoingEmail.linksTo(token: String) {
-        html shouldContain "https://app.lumeserve.test/sign-in#token&#x3D;$token"
+        html shouldContain "https://console.lumeserve.test/sign-in#token&#x3D;$token"
     }
 
     private fun String.hashMatches(link: MagicLinkId) {

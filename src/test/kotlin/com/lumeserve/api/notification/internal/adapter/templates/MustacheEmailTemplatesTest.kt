@@ -14,8 +14,8 @@ import org.junit.jupiter.params.provider.EnumSource
 
 class MustacheEmailTemplatesTest {
     private val templates = MustacheEmailTemplates()
-    private val link = "https://app.lumeserve.com/sign-in#token=abc123"
-    private val href = "href=\"https://app.lumeserve.com/sign-in#token&#x3D;abc123\""
+    private val link = "https://console.lumeserve.com/sign-in#token=abc123"
+    private val href = "href=\"https://console.lumeserve.com/sign-in#token&#x3D;abc123\""
     private val values = mapOf("name" to "Ana", "accountName" to "Casa Ferreira", "link" to link)
 
     @Nested
