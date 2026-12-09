@@ -69,6 +69,14 @@ classDiagram
   `null`: a row is after the cursor's when, for some column, every column before it equals the
   cursor's value (`is null` for an empty one) and that column is after its value, or, past the last
   column, its id is greater. A column is after a value when it's greater or empty, and nothing is after
-  an empty value. A cursor's values are text, each converted to its column's type, so a column with a
-  collation compares in it. `KeysetTest` pages the test module's widgets by two columns that can be
-  empty.
+  an empty value.
+- That condition is an `or`, which Postgres can't seek the index with, so `after` also bounds the
+  first column, joined with `and`, where it can: `is null` when the cursor's first value is empty,
+  since every row after it is empty there too, and `>= value` when the column can't be empty (jOOQ's
+  `nullable()`). The list then starts reading at the cursor. A first column that can be empty, after a
+  cursor whose value is set, has no bound, as `>= value or is null` doesn't seek either: such a list
+  reads from its start, within the account for a customer table, and filters, which a list of hundreds
+  of rows, as an account's wines, can afford.
+- A cursor's values are text, each converted to its column's type; a column given with a collation
+  (`name collate account.pt_primary`) compares and sorts in it. `KeysetTest` pages the test module's
+  widgets by two columns that can be empty; the accounts list's tests page by a name that can't.

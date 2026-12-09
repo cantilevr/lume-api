@@ -6,7 +6,8 @@ How lists are returned a page at a time: cursors, the page's shape, sorting, tot
 
 - A list is returned a page at a time, continued by an opaque cursor, never by page numbers: nothing
   is skipped or repeated when items are added or removed between pages, and every page is as fast as
-  the first.
+  the first. The one exception is a list whose first sort column can be empty: its later pages read
+  from the start of the account's rows (see `modules/platform/web/paging.md`).
 - A page is `{"items": [...], "next": "..."}`. `next` is `null` on the last page.
 - `?after=<cursor>` continues after a cursor; without it, the first page.
 - `?limit=<n>` asks for how many: 50 if not given, from 1 to 200. Outside that is refused with

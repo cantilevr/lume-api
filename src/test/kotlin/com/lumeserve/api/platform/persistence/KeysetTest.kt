@@ -55,7 +55,7 @@ class KeysetTest(
         val sorted = widgets.sorted(account, keyset, after = null, limit = added.size)
 
         // when
-        val pages = (1..3).map { limit -> pageThrough(account, limit) }
+        val pages = (1..3).map { limit -> pageThrough(account, limit, most = added.size + 1) }
 
         // then
         pages.forEach { paged -> paged shouldContainExactly sorted }
@@ -81,15 +81,17 @@ class KeysetTest(
     private fun pageThrough(
         account: AccountId,
         limit: Int,
+        most: Int,
     ): List<SortedWidget> {
         val seen = mutableListOf<SortedWidget>()
         var after: Cursor? = null
-        do {
+        repeat(most) {
             val position = after?.decode(SORT, NO_FILTERS, keyset.sortValues)
             val page = widgets.sorted(account, keyset, position, limit)
             seen += page
-            after = page.takeIf { it.size == limit }?.last()?.let(::cursorAfter)
-        } while (after != null)
+            if (page.size < limit) return seen
+            after = cursorAfter(page.last())
+        }
         return seen
     }
 

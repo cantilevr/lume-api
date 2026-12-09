@@ -11,6 +11,10 @@ class Keyset(
     private val columns: List<Field<*>>,
     private val id: Field<UUID?>,
 ) {
+    init {
+        require(columns.isNotEmpty()) { "A keyset needs a column besides its id" }
+    }
+
     val sortValues: Int get() = columns.size
 
     val order: List<SortField<*>> get() = columns.map { it.asc().nullsLast() } + id.asc()
@@ -26,8 +30,19 @@ class Keyset(
                 val (column, value) = values[step]
                 DSL.and(equalUpTo(values, step) + after(column, value))
             } + DSL.and(equalUpTo(values, values.size) + id.gt(position.id))
-        return DSL.or(steps)
+        val (first, value) = values.first()
+        return start(first, value).and(DSL.or(steps))
     }
+
+    private fun <T> start(
+        column: Field<T>,
+        value: String?,
+    ): Condition =
+        when {
+            value == null -> column.isNull
+            column.dataType.nullable() -> DSL.noCondition()
+            else -> column.ge(DSL.value(value, column))
+        }
 
     private fun equalUpTo(
         values: List<Pair<Field<*>, String?>>,
@@ -42,12 +57,8 @@ class Keyset(
     private fun <T> after(
         column: Field<T>,
         value: String?,
-    ): Condition =
-        if (value ==
-            null
-        ) {
-            DSL.falseCondition()
-        } else {
-            column.gt(DSL.value(value, column)).or(column.isNull)
-        }
+    ): Condition {
+        if (value == null) return DSL.falseCondition()
+        return column.gt(DSL.value(value, column)).or(column.isNull)
+    }
 }
