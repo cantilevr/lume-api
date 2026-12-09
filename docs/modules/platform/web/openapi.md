@@ -27,7 +27,9 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   request field built from it refers to it. A `ValueSchema`, in `platform/web`, describes a value
   type for the spec: each is a Spring bean, built in the web layer from the domain's own rules (such
   as `AccountName.MAX`), `shared`'s declared by `platform` and each module's by that module's
-  `*ValueSchemas`, and a springdoc customiser writes every one into the spec. The domain knows nothing
+  `*ValueSchemas`, and a springdoc customiser writes every one into the spec. A `ValueSchema` is
+  one of four kinds: `Text`, `Number`, `ListOf`, whose items refer to another value type's schema, and
+  `Fields`, an object whose fields are written inline, every one required. The domain knows nothing
   of the spec. springdoc keeps these schemas even before an endpoint refers to them:
 
   | Value type | Schema | Rules |
@@ -55,10 +57,13 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   | `minimum`, of a number | `<schema>.too_small` |
   | `minLength` above 1 | `<schema>.too_short` |
   | `format`, `pattern` or `enum` | `<schema>.invalid` |
+  | `minItems: 1`, of a list | `<schema>.required` |
+  | `uniqueItems`, of a list | `<schema>.duplicate` |
 
 - A schema may name its own code for a rule, when the module's code says more than the rule's: its
-  `ValueSchema`'s `codes`, by the rule's name as in the table (`required`, `too_short`, `too_long`,
-  `too_large`, `too_small`, `invalid`; `ValueRules`), written into the spec as `x-codes`. The logo's schemas do,
+  `ValueSchema`'s `codes`, by the rule's name as in the table (`required`, `too_short`,
+  `too_long`, `too_large`, `too_small`, `invalid`, `duplicate`; `ValueRules`), written into the spec
+  as `x-codes`. The logo's schemas do,
   since the same codes refuse the file itself, on `key`, where no schema applies. A number's schema
   is an `integer`, `int64`, with its `minimum` and `maximum`. A rule that moves with time, such as a
   vintage being no later than this year, stays out of the spec, which would otherwise change every

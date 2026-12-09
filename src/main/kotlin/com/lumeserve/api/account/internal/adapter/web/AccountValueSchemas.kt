@@ -13,19 +13,20 @@ import org.springframework.context.annotation.Configuration
 @Configuration
 class AccountValueSchemas {
     @Bean
-    fun accountNameSchema(): ValueSchema =
-        ValueSchema("account.name", minLength = 1, maxLength = AccountName.MAX)
+    fun accountNameSchema(): ValueSchema.Text =
+        ValueSchema.Text("account.name", minLength = 1, maxLength = AccountName.MAX)
 
     @Bean
-    fun whatsappSchema(): ValueSchema =
-        ValueSchema("account.whatsapp", pattern = PhoneNumber.SPEC_PATTERN)
+    fun whatsappSchema(): ValueSchema.Text =
+        ValueSchema.Text("account.whatsapp", pattern = PhoneNumber.SPEC_PATTERN)
 
     @Bean
-    fun productSchema(): ValueSchema = ValueSchema("account.product", values = Products.keys)
+    fun productSchema(): ValueSchema.Text =
+        ValueSchema.Text("account.product", values = Products.keys)
 
     @Bean
-    fun logoContentTypeSchema(): ValueSchema =
-        ValueSchema(
+    fun logoContentTypeSchema(): ValueSchema.Text =
+        ValueSchema.Text(
             "account.logo.content_type",
             values = LogoFiles.TYPES.map { it.mediaType },
             codes =
@@ -36,8 +37,8 @@ class AccountValueSchemas {
         )
 
     @Bean
-    fun logoSizeSchema(): ValueSchema =
-        ValueSchema(
+    fun logoSizeSchema(): ValueSchema.Number =
+        ValueSchema.Number(
             "account.logo.size",
             maximum = LogoFiles.MAX_SIZE,
             codes = mapOf(ValueRules.TOO_LARGE to AccountErrors.LOGO_TOO_LARGE),

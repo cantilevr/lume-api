@@ -1,8 +1,11 @@
 package com.lumeserve.api.platform.web
 
+import com.lumeserve.api.shared.Currency
 import com.lumeserve.api.shared.Email
 import com.lumeserve.api.shared.Language
+import io.swagger.v3.oas.models.media.ArraySchema
 import io.swagger.v3.oas.models.media.IntegerSchema
+import io.swagger.v3.oas.models.media.ObjectSchema
 import io.swagger.v3.oas.models.media.Schema
 import io.swagger.v3.oas.models.media.StringSchema
 import org.springdoc.core.customizers.GlobalOpenApiCustomizer
@@ -12,16 +15,36 @@ import org.springframework.context.annotation.Configuration
 @Configuration
 class ValueSchemas {
     @Bean
-    fun emailSchema(): ValueSchema = ValueSchema("email", maxLength = Email.MAX, format = "email")
+    fun emailSchema(): ValueSchema.Text =
+        ValueSchema.Text("email", maxLength = Email.MAX, format = "email")
 
     @Bean
-    fun languageSchema(): ValueSchema =
-        ValueSchema(
-            "language",
-            values =
-                Language.entries.map {
-                    it.key
-                },
+    fun languageSchema(): ValueSchema.Text =
+        ValueSchema.Text(LANGUAGE, values = Language.entries.map { it.key })
+
+    @Bean
+    fun languagesSchema(): ValueSchema.ListOf =
+        ValueSchema.ListOf(
+            "languages",
+            items = LANGUAGE,
+            minItems = 1,
+            maxItems = Language.entries.size,
+            unique = true,
+        )
+
+    @Bean
+    fun moneySchema(): ValueSchema.Fields =
+        ValueSchema.Fields(
+            "money",
+            fields =
+                mapOf(
+                    "cents" to ValueSchema.Number("money.cents"),
+                    "currency" to
+                        ValueSchema.Text(
+                            "money.currency",
+                            values = Currency.entries.map { it.name },
+                        ),
+                ),
         )
 
     @Bean
@@ -36,12 +59,18 @@ class ValueSchemas {
         }
 
     private fun specOf(schema: ValueSchema): Schema<*> {
-        val spec = if (schema.isNumber) numberSpecOf(schema) else textSpecOf(schema)
+        val spec =
+            when (schema) {
+                is ValueSchema.Text -> textSpecOf(schema)
+                is ValueSchema.Number -> numberSpecOf(schema)
+                is ValueSchema.ListOf -> listSpecOf(schema)
+                is ValueSchema.Fields -> fieldsSpecOf(schema)
+            }
         if (schema.codes.isNotEmpty()) spec.addExtension(CODES, schema.codes.toSortedMap())
         return spec
     }
 
-    private fun textSpecOf(schema: ValueSchema): StringSchema {
+    private fun textSpecOf(schema: ValueSchema.Text): StringSchema {
         val spec = StringSchema()
         schema.minLength?.let { spec.minLength(it) }
         schema.maxLength?.let { spec.maxLength(it) }
@@ -51,14 +80,31 @@ class ValueSchemas {
         return spec
     }
 
-    private fun numberSpecOf(schema: ValueSchema): IntegerSchema {
+    private fun numberSpecOf(schema: ValueSchema.Number): IntegerSchema {
         val spec = IntegerSchema()
         spec.format("int64")
-        spec.maximum(schema.maximum?.toBigDecimal())
+        schema.maximum?.let { spec.maximum(it.toBigDecimal()) }
+        return spec
+    }
+
+    private fun listSpecOf(schema: ValueSchema.ListOf): ArraySchema {
+        val spec = ArraySchema()
+        spec.items(Schema<Any>().`$ref`(schema.items))
+        spec.minItems(schema.minItems)
+        spec.maxItems(schema.maxItems)
+        spec.uniqueItems(schema.unique)
+        return spec
+    }
+
+    private fun fieldsSpecOf(schema: ValueSchema.Fields): ObjectSchema {
+        val spec = ObjectSchema()
+        schema.fields.forEach { (field, value) -> spec.addProperty(field, specOf(value)) }
+        spec.required(schema.fields.keys.toList())
         return spec
     }
 
     private companion object {
         const val CODES = "x-codes"
+        const val LANGUAGE = "language"
     }
 }

@@ -9,6 +9,7 @@ import com.lumeserve.api.identity.internal.adapter.web.IdentityValueSchemas
 import com.lumeserve.api.shared.Email
 import com.lumeserve.api.shared.InvalidValue
 import com.lumeserve.api.shared.Language
+import com.lumeserve.api.shared.Languages
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -50,10 +51,23 @@ class ValueCodesTest {
         size.maximum shouldBe rules.maxSize
     }
 
+    @Test
+    fun `languages refuse with the codes their schema's rules name`() {
+        // given
+        val schema = ValueSchemas().languagesSchema()
+
+        // when, then
+        refusalOf { Languages.of(null) } shouldBe schema.codeOf(ValueRules.REQUIRED)
+        refusalOf { Languages.of(emptyList()) } shouldBe schema.codeOf(ValueRules.REQUIRED)
+        refusalOf { Languages.of(listOf(Language.PT, Language.PT)) } shouldBe
+            schema.codeOf(ValueRules.DUPLICATE)
+        schema.maxItems shouldBe 2
+    }
+
     private fun refusalOf(build: () -> Any): String = shouldThrow<InvalidValue> { build() }.code
 
     class ValueType(
-        val schema: ValueSchema,
+        val schema: ValueSchema.Text,
         val of: (String?) -> Any,
         val invalid: String,
         val longerThan: (Int) -> String = { "" },
