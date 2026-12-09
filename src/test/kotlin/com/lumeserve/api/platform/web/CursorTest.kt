@@ -27,6 +27,18 @@ class CursorTest {
     }
 
     @Test
+    fun `reads back an empty sort value as empty`() {
+        // given
+        val cursor = Cursor.encode("producer", filters, listOf("Casa Ávila", null), id)
+
+        // when
+        val position = cursor.decode("producer", filters, sortValues = 2)
+
+        // then
+        position shouldBe Cursor.Position(listOf("Casa Ávila", null), id)
+    }
+
+    @Test
     fun `is safe in a URL`() {
         // when
         val cursor = Cursor.encode("name", filters, listOf("a/b+c?d=e&f"), id)

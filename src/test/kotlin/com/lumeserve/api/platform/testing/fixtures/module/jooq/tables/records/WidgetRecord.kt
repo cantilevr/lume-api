@@ -30,6 +30,14 @@ open class WidgetRecord private constructor() : UpdatableRecordImpl<WidgetRecord
         set(value): Unit = set(2, value)
         get(): String = get(2) as String
 
+    open var colour: String?
+        set(value): Unit = set(3, value)
+        get(): String? = get(3) as String?
+
+    open var size: Int?
+        set(value): Unit = set(4, value)
+        get(): Int? = get(4) as Int?
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -39,10 +47,12 @@ open class WidgetRecord private constructor() : UpdatableRecordImpl<WidgetRecord
     /**
      * Create a detached, initialised WidgetRecord
      */
-    constructor(accountId: UUID, id: UUID, name: String): this() {
+    constructor(accountId: UUID, id: UUID, name: String, colour: String? = null, size: Int? = null): this() {
         this.accountId = accountId
         this.id = id
         this.name = name
+        this.colour = colour
+        this.size = size
         resetTouchedOnNotNull()
     }
 }

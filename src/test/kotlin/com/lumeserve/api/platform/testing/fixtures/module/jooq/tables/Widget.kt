@@ -89,6 +89,16 @@ open class Widget(
      */
     val NAME: TableField<WidgetRecord, String?> = createField(DSL.name("name"), SQLDataType.CLOB.nullable(false), this, "")
 
+    /**
+     * The column <code>test_module.widget.colour</code>.
+     */
+    val COLOUR: TableField<WidgetRecord, String?> = createField(DSL.name("colour"), SQLDataType.CLOB, this, "")
+
+    /**
+     * The column <code>test_module.widget.size</code>.
+     */
+    val SIZE: TableField<WidgetRecord, Int?> = createField(DSL.name("size"), SQLDataType.INTEGER, this, "")
+
     private constructor(alias: Name, aliased: Table<WidgetRecord>?): this(alias, null, null, null, aliased, null, null)
     private constructor(alias: Name, aliased: Table<WidgetRecord>?, parameters: Array<Field<*>?>?): this(alias, null, null, null, aliased, parameters, null)
     private constructor(alias: Name, aliased: Table<WidgetRecord>?, where: Condition?): this(alias, null, null, null, aliased, null, where)

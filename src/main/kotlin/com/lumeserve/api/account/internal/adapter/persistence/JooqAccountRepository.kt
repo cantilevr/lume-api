@@ -9,6 +9,7 @@ import com.lumeserve.api.account.internal.core.domain.Account
 import com.lumeserve.api.account.internal.core.domain.AccountName
 import com.lumeserve.api.account.internal.core.domain.PhoneNumber
 import com.lumeserve.api.platform.files.FileKey
+import com.lumeserve.api.platform.persistence.Keyset
 import com.lumeserve.api.platform.web.Cursor
 import com.lumeserve.api.platform.web.Page
 import com.lumeserve.api.platform.web.PageRequest
@@ -51,7 +52,7 @@ class JooqAccountRepository(
             .fetch { (id) -> AccountId(checkNotNull(id)) }
 
     override fun page(request: PageRequest): Page<Account> {
-        val after = request.after?.decode(SORT, NO_FILTERS, sortValues = 1)
+        val after = request.after?.decode(SORT, NO_FILTERS, BY_NAME.sortValues)
         val products =
             DSL
                 .array(
@@ -73,11 +74,8 @@ class JooqAccountRepository(
             db
                 .select(ACCOUNT_.asterisk(), products, languages)
                 .from(ACCOUNT_)
-                .where(
-                    after?.let {
-                        DSL.row(BY_NAME, ACCOUNT_.ID).gt(it.sortValues.single(), it.id)
-                    } ?: DSL.noCondition(),
-                ).orderBy(BY_NAME, ACCOUNT_.ID)
+                .where(BY_NAME.after(after))
+                .orderBy(BY_NAME.order)
                 .limit(request.limit + 1)
                 .fetch { row ->
                     accountOf(
@@ -236,6 +234,10 @@ class JooqAccountRepository(
     private companion object {
         const val SORT = "name"
         val NO_FILTERS = emptyMap<String, String>()
-        val BY_NAME = ACCOUNT_.NAME.collate(DSL.collation(DSL.name("account", "pt_primary")))
+        val BY_NAME =
+            Keyset(
+                listOf(ACCOUNT_.NAME.collate(DSL.collation(DSL.name("account", "pt_primary")))),
+                ACCOUNT_.ID,
+            )
     }
 }

@@ -165,7 +165,9 @@ classDiagram
   claimed, through `CommandLog.written`, so the write runs inside a command, as every write to a
   customer table must. `Widgets.addOutsideCommand` skips it, for the test that such a write fails.
   `widget_part` belongs to a widget, deleted with it by a cascading foreign key, for the trigger's
-  test of cascades; `Widgets.addParts` adds them.
+  test of cascades; `Widgets.addParts` adds them. A widget's `colour` (text) and `size` (a number)
+  can be empty, for `KeysetTest`: `Widgets.addSorted` adds a widget with them, and `Widgets.sorted`
+  reads a page of the account's widgets in a `Keyset`'s order, after a position.
 - `CommandRows.changes` reads an account's `command_change` rows; `rewriteChanges` runs a jOOQ
   statement against them as the app, for the test that it can't.
 - `TestUseCases` are the use cases the dispatcher's tests send: one in an account, a query, one

@@ -3,8 +3,10 @@ package com.lumeserve.api.platform.testing.fixtures.module
 import com.lumeserve.api.platform.command.EveryAccount
 import com.lumeserve.api.platform.command.InAccount
 import com.lumeserve.api.platform.command.OutsideAccount
+import com.lumeserve.api.platform.persistence.Keyset
 import com.lumeserve.api.platform.testing.fixtures.module.jooq.tables.references.WIDGET
 import com.lumeserve.api.platform.testing.fixtures.module.jooq.tables.references.WIDGET_PART
+import com.lumeserve.api.platform.web.Cursor
 import com.lumeserve.api.shared.AccountId
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
@@ -35,6 +37,40 @@ class Widgets(
             .execute()
         return id
     }
+
+    @Transactional
+    fun addSorted(
+        @InAccount account: AccountId,
+        colour: String?,
+        size: Int?,
+    ): SortedWidget {
+        command.logUnlessRunning(account)
+        val widget = SortedWidget(UUID.randomUUID(), colour, size)
+        db
+            .insertInto(WIDGET)
+            .set(WIDGET.ACCOUNT_ID, account.value)
+            .set(WIDGET.ID, widget.id)
+            .set(WIDGET.NAME, "sorted")
+            .set(WIDGET.COLOUR, colour)
+            .set(WIDGET.SIZE, size)
+            .execute()
+        return widget
+    }
+
+    @Transactional(readOnly = true)
+    fun sorted(
+        @InAccount account: AccountId,
+        keyset: Keyset,
+        after: Cursor.Position?,
+        limit: Int,
+    ): List<SortedWidget> =
+        db
+            .select(WIDGET.ID, WIDGET.COLOUR, WIDGET.SIZE)
+            .from(WIDGET)
+            .where(keyset.after(after))
+            .orderBy(keyset.order)
+            .limit(limit)
+            .fetch { (id, colour, size) -> SortedWidget(checkNotNull(id), colour, size) }
 
     @Transactional
     fun addParts(
@@ -144,3 +180,9 @@ class Widgets(
     private fun setting(name: String): String? =
         db.fetchValue(DSL.field("current_setting({0}, true)", String::class.java, DSL.inline(name)))
 }
+
+data class SortedWidget(
+    val id: UUID,
+    val colour: String?,
+    val size: Int?,
+)
