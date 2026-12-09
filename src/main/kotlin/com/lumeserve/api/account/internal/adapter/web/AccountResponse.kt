@@ -14,6 +14,8 @@ data class AccountResponse(
     val whatsapp: String?,
     @field:ArraySchema(schema = Schema(ref = "#/components/schemas/account.product"))
     val products: List<String>,
+    @field:Schema(ref = "#/components/schemas/languages")
+    val languages: List<String>,
     @field:ArraySchema(schema = Schema(ref = "#/components/schemas/Permission"))
     val permissions: List<String>,
     val version: Long,
@@ -26,6 +28,7 @@ data class AccountResponse(
                 view.logoUrl,
                 view.whatsapp,
                 view.products.map { it.key }.sorted(),
+                view.languages.values.map { it.key },
                 view.permissions.map { it.key }.sorted(),
                 view.version,
             )

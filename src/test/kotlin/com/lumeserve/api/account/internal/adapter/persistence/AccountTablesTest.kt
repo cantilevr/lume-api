@@ -16,6 +16,8 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.MethodSource
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import java.util.UUID
@@ -243,6 +245,41 @@ class AccountTablesTest(
         }
     }
 
+    @Nested
+    inner class Languages {
+        @Test
+        fun `an account opened without languages has Portuguese alone`() {
+            // given
+            val account = AccountId(UUID.randomUUID())
+
+            // when
+            rows.openIn(account, languages = null)
+
+            // then
+            rows.languagesIn(account) shouldContainExactly listOf("pt")
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource(
+            "com.lumeserve.api.account.internal.adapter.persistence.AccountTablesTest#refusedLanguages",
+        )
+        fun `the database refuses languages that aren't one or two of pt and en, each once`(
+            languages: List<String>,
+        ) {
+            // when
+            val refused = shouldThrowAny { rows.openIn(AccountId(UUID.randomUUID()), languages) }
+
+            // then
+            refused.reason shouldContain "account_languages_check"
+        }
+    }
+
     private val Throwable.reason: String
         get() = generateSequence(this) { it.cause }.last().message.orEmpty()
+
+    companion object {
+        @JvmStatic
+        fun refusedLanguages(): List<List<String>> =
+            listOf(emptyList(), listOf("pt", "pt"), listOf("fr"), listOf("pt", "en", "pt"))
+    }
 }

@@ -65,6 +65,34 @@ class AccountRows(
     }
 
     @Transactional
+    fun openIn(
+        @InAccount account: AccountId,
+        languages: List<String>?,
+    ): Int {
+        command.logUnlessRunning(account)
+        val insert =
+            db
+                .insertInto(ACCOUNT_)
+                .set(ACCOUNT_.ID, account.value)
+                .set(ACCOUNT_.NAME, "Opened")
+                .set(ACCOUNT_.OPENED_AT, Instant.now())
+                .set(ACCOUNT_.VERSION, 0)
+        return (languages?.let { insert.set(ACCOUNT_.LANGUAGES, it.toTypedArray()) } ?: insert)
+            .execute()
+    }
+
+    @Transactional(readOnly = true)
+    fun languagesIn(
+        @InAccount account: AccountId,
+    ): List<String?> =
+        db
+            .select(ACCOUNT_.LANGUAGES)
+            .from(ACCOUNT_)
+            .fetchSingle(ACCOUNT_.LANGUAGES)
+            .orEmpty()
+            .toList()
+
+    @Transactional
     fun deleteIn(
         @InAccount account: AccountId,
         target: AccountId,

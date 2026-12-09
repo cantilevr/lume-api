@@ -151,5 +151,5 @@ class AccountRepositoryTest(
     private fun Account.with(
         name: AccountName = this.name,
         whatsapp: PhoneNumber? = this.whatsapp,
-    ) = Account(id, name, logo, whatsapp, products, openedAt, version)
+    ) = Account(id, name, logo, whatsapp, products, languages, openedAt, version)
 }

@@ -2,6 +2,8 @@ package com.lumeserve.api.account.internal.core.domain
 
 import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.Language
+import com.lumeserve.api.shared.Languages
 import com.lumeserve.api.shared.Module
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -18,7 +20,7 @@ class AccountTest {
     @Nested
     inner class Open {
         @Test
-        fun `opens an account with no logo, WhatsApp or products`() {
+        fun `opens an account with no logo, WhatsApp or products, in Portuguese alone`() {
             // given
             val id = AccountId(UUID.randomUUID())
 
@@ -31,6 +33,7 @@ class AccountTest {
             account.logo.shouldBeNull()
             account.whatsapp.shouldBeNull()
             account.products.shouldBeEmpty()
+            account.languages shouldBe Languages.of(listOf(Language.PT))
             account.openedAt shouldBe now
             account.version shouldBe 0
         }
@@ -187,7 +190,16 @@ class AccountTest {
     }
 
     private fun anAccount(products: Set<Module>) =
-        Account(AccountId(UUID.randomUUID()), AccountName.of("Tasca"), null, null, products, now, 0)
+        Account(
+            AccountId(UUID.randomUUID()),
+            AccountName.of("Tasca"),
+            null,
+            null,
+            products,
+            Languages.DEFAULT,
+            now,
+            0,
+        )
 
     private fun anAccount() =
         Account.open(AccountId(UUID.randomUUID()), AccountName.of("Tasca"), now)

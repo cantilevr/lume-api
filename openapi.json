@@ -6,6 +6,13 @@
           "id" : {
             "type" : "string"
           },
+          "languages" : {
+            "$ref" : "#/components/schemas/languages",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "logoUrl" : {
             "type" : [ "string", "null" ]
           },
@@ -35,7 +42,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "id", "logoUrl", "name", "permissions", "products", "version", "whatsapp" ],
+        "required" : [ "id", "languages", "logoUrl", "name", "permissions", "products", "version", "whatsapp" ],
         "type" : "object"
       },
       "AccountResponsePage" : {

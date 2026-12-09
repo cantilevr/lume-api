@@ -16,6 +16,8 @@ import com.lumeserve.api.platform.testing.fixtures.FakeFileStore
 import com.lumeserve.api.platform.testing.fixtures.TestClock
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.Language
+import com.lumeserve.api.shared.Languages
 import com.lumeserve.api.shared.Module
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainAll
@@ -39,13 +41,14 @@ class AccountApiTest(
     @Nested
     inner class Get {
         @Test
-        fun `answers the account's name, logo URL, WhatsApp and products`() {
+        fun `answers the account's name, logo URL, WhatsApp, products and languages`() {
             // given
             val account =
                 builder.anAccount(
                     products = setOf(Module.CELLAR, Module.MENU),
                     logo = FileKey("accounts/a/account/logo.png"),
                     whatsapp = PhoneNumber.of("+351912345678"),
+                    languages = Languages.of(listOf(Language.EN, Language.PT)),
                 )
 
             // when
@@ -59,6 +62,7 @@ class AccountApiTest(
                     "https://files.test/accounts/a/account/logo.png",
                     "+351912345678",
                     setOf(Module.CELLAR, Module.MENU),
+                    Languages.of(listOf(Language.EN, Language.PT)),
                 )
         }
 

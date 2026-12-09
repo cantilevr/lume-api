@@ -12,6 +12,8 @@ import com.lumeserve.api.platform.web.Cursor
 import com.lumeserve.api.platform.web.Page
 import com.lumeserve.api.platform.web.PageRequest
 import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.Language
+import com.lumeserve.api.shared.Languages
 import com.lumeserve.api.shared.Module
 import org.jooq.DSLContext
 import org.jooq.Field
@@ -82,7 +84,12 @@ class JooqAccountRepository(
             .set(ACCOUNT_.NAME, account.name.value)
             .set(ACCOUNT_.LOGO_KEY, account.logo?.value)
             .set(ACCOUNT_.WHATSAPP, account.whatsapp?.international)
-            .set(ACCOUNT_.OPENED_AT, account.openedAt)
+            .set(
+                ACCOUNT_.LANGUAGES,
+                account.languages.values
+                    .map { it.key }
+                    .toTypedArray(),
+            ).set(ACCOUNT_.OPENED_AT, account.openedAt)
             .set(ACCOUNT_.VERSION, account.version)
             .execute()
         insertProducts(account.id, account.products, account.openedAt)
@@ -156,9 +163,13 @@ class JooqAccountRepository(
             row.logoKey?.let(::FileKey),
             row.whatsapp?.let(PhoneNumber::of),
             products,
+            languagesOf(row.languages),
             row.openedAt,
             row.version,
         )
+
+    private fun languagesOf(keys: Array<String?>?): Languages =
+        Languages.of(keys?.map { Language.of(it) })
 
     private fun productsOf(account: UUID): Set<Module> =
         db

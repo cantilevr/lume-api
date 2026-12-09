@@ -25,6 +25,7 @@ class AccountApiImpl(
                 account.logo?.let { logos.publicUrl(it).toString() },
                 account.whatsapp?.international,
                 account.products,
+                account.languages,
             )
         }
 

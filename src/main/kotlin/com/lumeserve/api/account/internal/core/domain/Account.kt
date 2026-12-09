@@ -2,6 +2,7 @@ package com.lumeserve.api.account.internal.core.domain
 
 import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.Languages
 import com.lumeserve.api.shared.Module
 import java.time.Instant
 
@@ -11,6 +12,7 @@ class Account(
     logo: FileKey?,
     whatsapp: PhoneNumber?,
     products: Set<Module>,
+    val languages: Languages,
     val openedAt: Instant,
     val version: Long,
 ) {
@@ -70,6 +72,15 @@ class Account(
             id: AccountId,
             name: AccountName,
             now: Instant,
-        ) = Account(id, name, logo = null, whatsapp = null, emptySet(), now, version = 0)
+        ) = Account(
+            id,
+            name,
+            logo = null,
+            whatsapp = null,
+            emptySet(),
+            Languages.DEFAULT,
+            now,
+            version = 0,
+        )
     }
 }

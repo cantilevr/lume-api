@@ -17,6 +17,8 @@ import com.lumeserve.api.platform.testing.UseCaseTest
 import com.lumeserve.api.platform.testing.fixtures.FakeFileStore
 import com.lumeserve.api.platform.testing.fixtures.module.TestPermissions
 import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.Language
+import com.lumeserve.api.shared.Languages
 import com.lumeserve.api.shared.Module
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContain
@@ -46,6 +48,7 @@ class GetAccountTest(
                 products = setOf(Module.CELLAR),
                 logo = logo,
                 whatsapp = PhoneNumber.of("+351 912 345 678"),
+                languages = Languages.of(listOf(Language.EN, Language.PT)),
             )
         val owner = people.anOwner(account.id)
 
@@ -60,6 +63,7 @@ class GetAccountTest(
                 files.publicUrl(logo).toString(),
                 "+351912345678",
                 setOf(Module.CELLAR),
+                Languages.of(listOf(Language.EN, Language.PT)),
                 view.permissions,
                 account.version,
             )

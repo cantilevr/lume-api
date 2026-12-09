@@ -102,6 +102,11 @@ open class Account(
      */
     val VERSION: TableField<com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.records.AccountRecord, Long?> = createField(DSL.name("version"), SQLDataType.BIGINT.nullable(false), this, "")
 
+    /**
+     * The column <code>account.account.languages</code>.
+     */
+    val LANGUAGES: TableField<com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.records.AccountRecord, Array<String?>?> = createField(DSL.name("languages"), SQLDataType.CLOB.array().nullable(false).defaultValue(DSL.field(DSL.raw("'{pt}'::text[]"), SQLDataType.CLOB.array())), this, "")
+
     private constructor(alias: Name, aliased: Table<com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.records.AccountRecord>?): this(alias, null, null, null, aliased, null, null)
     private constructor(alias: Name, aliased: Table<com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.records.AccountRecord>?, parameters: Array<Field<*>?>?): this(alias, null, null, null, aliased, parameters, null)
     private constructor(alias: Name, aliased: Table<com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.records.AccountRecord>?, where: Condition?): this(alias, null, null, null, aliased, null, where)
@@ -153,6 +158,7 @@ open class Account(
     val accountProduct: com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.AccountProduct.AccountProductPath
         get(): com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.AccountProduct.AccountProductPath = accountProduct()
     override fun getChecks(): List<Check<com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.records.AccountRecord>> = listOf(
+        Internal.createCheck(this, DSL.name("account_languages_check"), "(((array_ndims(languages) = 1) AND ((cardinality(languages) >= 1) AND (cardinality(languages) <= 2)) AND (languages <@ ARRAY['pt'::text, 'en'::text]) AND ((cardinality(languages) = 1) OR (languages[1] <> languages[2]))))", true),
         Internal.createCheck(this, DSL.name("account_name_check"), "(((char_length(name) >= 1) AND (char_length(name) <= 80)))", true)
     )
     override fun `as`(alias: String): Account = Account(DSL.name(alias), this)
