@@ -1,0 +1,179 @@
+package com.lumeserve.api.listing.internal.adapter.persistence
+
+import com.lumeserve.api.listing.internal.adapter.persistence.jooq.tables.records.ListingRecord
+import com.lumeserve.api.listing.internal.adapter.persistence.jooq.tables.records.OfferRecord
+import com.lumeserve.api.listing.internal.adapter.persistence.jooq.tables.references.LISTING_
+import com.lumeserve.api.listing.internal.adapter.persistence.jooq.tables.references.OFFER
+import com.lumeserve.api.listing.internal.adapter.persistence.jooq.tables.references.TEXT
+import com.lumeserve.api.listing.internal.adapter.persistence.jooq.tables.references.TRANSLATION
+import com.lumeserve.api.listing.internal.core.application.port.ListingRepository
+import com.lumeserve.api.listing.internal.core.domain.Listing
+import com.lumeserve.api.listing.internal.core.domain.Offer
+import com.lumeserve.api.listing.internal.core.domain.Quantity
+import com.lumeserve.api.listing.internal.core.domain.QuantityUnit
+import com.lumeserve.api.listing.internal.core.domain.TranslatedText
+import com.lumeserve.api.listing.internal.core.domain.error.ListingErrors
+import com.lumeserve.api.platform.files.FileKey
+import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.Currency
+import com.lumeserve.api.shared.Language
+import com.lumeserve.api.shared.ListingId
+import com.lumeserve.api.shared.Money
+import com.lumeserve.api.shared.OfferId
+import com.lumeserve.api.shared.TextId
+import org.jooq.DSLContext
+import org.springframework.stereotype.Repository
+import java.util.UUID
+
+@Repository
+class JooqListingRepository(
+    private val db: DSLContext,
+) : ListingRepository {
+    override fun find(id: ListingId): Listing? = findAll(listOf(id)).singleOrNull()
+
+    override fun findAll(ids: List<ListingId>): List<Listing> {
+        if (ids.isEmpty()) return emptyList()
+        val keys = ids.map { it.value }
+        val listings = db.selectFrom(LISTING_).where(LISTING_.ID.`in`(keys)).fetch()
+        val offers =
+            db
+                .selectFrom(OFFER)
+                .where(OFFER.LISTING_ID.`in`(keys))
+                .orderBy(OFFER.LISTING_ID, OFFER.POSITION)
+                .fetchGroups(OFFER.LISTING_ID)
+        val texts =
+            Texts(
+                translationsOf(
+                    listings.flatMap { listOfNotNull(it.nameTextId, it.descriptionTextId) } +
+                        offers.values.flatten().mapNotNull { it.labelTextId },
+                ),
+            )
+        val found =
+            listings.associate { row ->
+                row.id to listingOf(row, offers[row.id].orEmpty(), texts)
+            }
+        return keys.mapNotNull { found[it] }
+    }
+
+    override fun insert(listing: Listing) {
+        insertText(listing.account, listing.name)
+        insertText(listing.account, listing.description)
+        db
+            .insertInto(LISTING_)
+            .set(LISTING_.ACCOUNT_ID, listing.account.value)
+            .set(LISTING_.ID, listing.id.value)
+            .set(LISTING_.NAME_TEXT_ID, listing.name?.id?.value)
+            .set(LISTING_.DESCRIPTION_TEXT_ID, listing.description?.id?.value)
+            .set(LISTING_.PHOTO_KEY, listing.photo?.value)
+            .set(LISTING_.CREATED_AT, listing.createdAt)
+            .set(LISTING_.VERSION, listing.version)
+            .execute()
+        listing.offers.forEachIndexed { position, offer ->
+            insertOffer(listing, position, offer)
+        }
+    }
+
+    private fun insertOffer(
+        listing: Listing,
+        position: Int,
+        offer: Offer,
+    ) {
+        insertText(listing.account, offer.label)
+        db
+            .insertInto(OFFER)
+            .set(OFFER.ACCOUNT_ID, listing.account.value)
+            .set(OFFER.ID, offer.id.value)
+            .set(OFFER.LISTING_ID, listing.id.value)
+            .set(OFFER.POSITION, position.toShort())
+            .set(OFFER.LABEL_TEXT_ID, offer.label?.id?.value)
+            .set(OFFER.QUANTITY_AMOUNT, offer.quantity?.amount)
+            .set(OFFER.QUANTITY_UNIT, offer.quantity?.unit?.name)
+            .set(OFFER.UNITS, offer.units)
+            .set(OFFER.PRICE_CENTS, offer.price.cents)
+            .set(OFFER.PRICE_CURRENCY, offer.price.currency.name)
+            .execute()
+    }
+
+    private fun insertText(
+        account: AccountId,
+        text: TranslatedText?,
+    ) {
+        if (text == null) return
+        db
+            .insertInto(TEXT)
+            .set(TEXT.ACCOUNT_ID, account.value)
+            .set(TEXT.ID, text.id.value)
+            .execute()
+        text.values.forEach { (language, value) ->
+            db
+                .insertInto(TRANSLATION)
+                .set(TRANSLATION.ACCOUNT_ID, account.value)
+                .set(TRANSLATION.TEXT_ID, text.id.value)
+                .set(TRANSLATION.LANGUAGE, language.key)
+                .set(TRANSLATION.VALUE, value)
+                .execute()
+        }
+    }
+
+    private fun translationsOf(texts: List<UUID>): Map<UUID, Map<Language, String>> =
+        db
+            .select(TRANSLATION.TEXT_ID, TRANSLATION.LANGUAGE, TRANSLATION.VALUE)
+            .from(TRANSLATION)
+            .where(TRANSLATION.TEXT_ID.`in`(texts))
+            .fetchGroups({ checkNotNull(it.value1()) }, { it })
+            .mapValues { (_, rows) ->
+                rows.associate { (_, language, value) ->
+                    Language.of(language) to
+                        checkNotNull(value)
+                }
+            }
+
+    private fun listingOf(
+        row: ListingRecord,
+        offers: List<OfferRecord>,
+        texts: Texts,
+    ): Listing =
+        Listing(
+            ListingId(row.id),
+            AccountId(row.accountId),
+            texts.of(row.nameTextId, Listing.NAME_MAX, ListingErrors.NAME_TOO_LONG),
+            texts.of(
+                row.descriptionTextId,
+                Listing.DESCRIPTION_MAX,
+                ListingErrors.DESCRIPTION_TOO_LONG,
+            ),
+            row.photoKey?.let(::FileKey),
+            offers.map { offerOf(it, texts) },
+            row.createdAt,
+            row.version,
+        )
+
+    private fun offerOf(
+        row: OfferRecord,
+        texts: Texts,
+    ): Offer =
+        Offer.of(
+            OfferId(row.id),
+            texts.of(row.labelTextId, Offer.LABEL_MAX, ListingErrors.LABEL_TOO_LONG),
+            row.quantityAmount?.let { amount ->
+                Quantity.of(amount, QuantityUnit.valueOf(checkNotNull(row.quantityUnit)))
+            },
+            row.units,
+            Money.of(row.priceCents, Currency.valueOf(row.priceCurrency)),
+        )
+
+    private class Texts(
+        private val translations: Map<UUID, Map<Language, String>>,
+    ) {
+        fun of(
+            id: UUID?,
+            max: Int,
+            tooLong: String,
+        ): TranslatedText? =
+            id?.let {
+                checkNotNull(TranslatedText.of(TextId(it), translations[it], max, tooLong)) {
+                    "${TextId(it)} has no translation"
+                }
+            }
+    }
+}
