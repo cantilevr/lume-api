@@ -31,6 +31,11 @@ open class Account : SchemaImpl(DSL.name("account"), com.lumeserve.api.account.`
     val ACCOUNT_ : com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.Account get() = com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.Account.ACCOUNT_
 
     /**
+     * The table <code>account.account_language</code>.
+     */
+    val ACCOUNT_LANGUAGE: com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.AccountLanguage get() = com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.AccountLanguage.ACCOUNT_LANGUAGE
+
+    /**
      * The table <code>account.account_product</code>.
      */
     val ACCOUNT_PRODUCT: com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.AccountProduct get() = com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.AccountProduct.ACCOUNT_PRODUCT
@@ -39,6 +44,7 @@ open class Account : SchemaImpl(DSL.name("account"), com.lumeserve.api.account.`
 
     override fun getTables(): List<Table<*>> = listOf(
         com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.Account.ACCOUNT_,
+        com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.AccountLanguage.ACCOUNT_LANGUAGE,
         com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.AccountProduct.ACCOUNT_PRODUCT
     )
 }

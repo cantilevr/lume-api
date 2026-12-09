@@ -1,6 +1,7 @@
 package com.lumeserve.api.account.testing
 
 import com.lumeserve.api.account.internal.adapter.persistence.jooq.tables.references.ACCOUNT_
+import com.lumeserve.api.account.internal.adapter.persistence.jooq.tables.references.ACCOUNT_LANGUAGE
 import com.lumeserve.api.account.internal.adapter.persistence.jooq.tables.references.ACCOUNT_PRODUCT
 import com.lumeserve.api.platform.command.EveryAccount
 import com.lumeserve.api.platform.command.InAccount
@@ -63,6 +64,48 @@ class AccountRows(
             .set(ACCOUNT_.VERSION, 0)
             .execute()
     }
+
+    @Transactional
+    fun addLanguageIn(
+        @InAccount account: AccountId,
+        to: AccountId,
+        language: String,
+        position: Int,
+    ): Int {
+        command.logUnlessRunning(account)
+        return db
+            .insertInto(ACCOUNT_LANGUAGE)
+            .set(ACCOUNT_LANGUAGE.ACCOUNT_ID, to.value)
+            .set(ACCOUNT_LANGUAGE.LANGUAGE, language)
+            .set(ACCOUNT_LANGUAGE.POSITION, position.toShort())
+            .execute()
+    }
+
+    @Transactional
+    fun rewriteLanguagesIn(
+        @InAccount account: AccountId,
+        written: List<Pair<String, Int>>,
+    ) {
+        command.logUnlessRunning(account)
+        db
+            .deleteFrom(
+                ACCOUNT_LANGUAGE,
+            ).where(ACCOUNT_LANGUAGE.ACCOUNT_ID.eq(account.value))
+            .execute()
+        written.forEach { (language, position) ->
+            addLanguageIn(account, account, language, position)
+        }
+    }
+
+    @Transactional(readOnly = true)
+    fun languagesIn(
+        @InAccount account: AccountId,
+    ): List<String> =
+        db
+            .select(ACCOUNT_LANGUAGE.LANGUAGE)
+            .from(ACCOUNT_LANGUAGE)
+            .orderBy(ACCOUNT_LANGUAGE.POSITION)
+            .fetch { (language) -> checkNotNull(language) }
 
     @Transactional
     fun deleteIn(

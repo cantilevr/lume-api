@@ -137,8 +137,8 @@ classDiagram
 
 - `accountOwnedBy`, `idsOf` and `ownersOf` are marked `@OutsideAccount`. `openIds` and `page` read the
   account table across every account, so they're marked `@EveryAccount`, which sets `app.admin` (see
-  `patterns/tenancy.md`); `page` reads each account's products too, which `account_product`'s policy
-  lets through for `app.admin`.
+  `patterns/tenancy.md`); `page` reads each account's products and languages too, which the policies of
+  `account_product` and `account_language` let through for `app.admin`.
 - `page` answers the repository's page, with `total` from `count()` only when the request asks.
   `ownersOf` is a transaction of its own: `ListAccounts` calls it after `page`, since an
   `@OutsideAccount` method can't join an `@EveryAccount` transaction.

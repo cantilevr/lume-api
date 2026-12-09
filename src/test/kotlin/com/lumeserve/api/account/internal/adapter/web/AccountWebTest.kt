@@ -8,6 +8,8 @@ import com.lumeserve.api.identity.testing.PersonBuilder
 import com.lumeserve.api.identity.testing.SessionBuilder
 import com.lumeserve.api.platform.testing.WebTest
 import com.lumeserve.api.platform.web.PageResponse
+import com.lumeserve.api.shared.Language
+import com.lumeserve.api.shared.Languages
 import com.lumeserve.api.shared.Module
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -184,7 +186,11 @@ class AccountWebTest(
         @Test
         fun `answers 200 with the account`() {
             // given
-            val account = accounts.anAccount(name = AccountName.of("Casa Ferreira"))
+            val account =
+                accounts.anAccount(
+                    name = AccountName.of("Casa Ferreira"),
+                    languages = Languages.of(listOf(Language.EN, Language.PT)),
+                )
             val owner = people.anOwner(account.id)
 
             // when
@@ -204,6 +210,8 @@ class AccountWebTest(
                 .isEqualTo(account.id.value.toString())
                 .jsonPath("$.name")
                 .isEqualTo("Casa Ferreira")
+                .jsonPath("$.languages")
+                .isEqualTo(listOf("en", "pt"))
                 .jsonPath("$.permissions[?(@ == 'account:accounts:view')]")
                 .exists()
                 .jsonPath("$.version")

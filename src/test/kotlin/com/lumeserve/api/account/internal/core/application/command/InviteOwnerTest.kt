@@ -132,6 +132,7 @@ class InviteOwnerTest(
                 setOf(
                     "account.account",
                     "account.account_product",
+                    "account.account_language",
                     "identity.membership",
                 )
         }

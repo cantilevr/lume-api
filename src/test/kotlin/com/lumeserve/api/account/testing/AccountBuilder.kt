@@ -8,6 +8,7 @@ import com.lumeserve.api.platform.command.InAccount
 import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.platform.testing.fixtures.module.FixtureCommand
 import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.Languages
 import com.lumeserve.api.shared.Module
 import org.springframework.boot.test.context.TestComponent
 import org.springframework.transaction.annotation.Transactional
@@ -22,17 +23,28 @@ class AccountBuilder(
     private val clock: Clock,
 ) {
     @Transactional
+    @Suppress("LongParameterList")
     fun anAccount(
         @InAccount id: AccountId = AccountId.new(Clock.systemUTC()),
         name: AccountName = AccountName.of("Account ${UUID.randomUUID()}"),
         products: Set<Module> = emptySet(),
         logo: FileKey? = null,
         whatsapp: PhoneNumber? = null,
+        languages: Languages = Languages.DEFAULT,
     ): Account {
         command.logUnlessRunning(id)
         val opened = Account.open(id, name, clock.instant())
         val account =
-            Account(opened.id, name, logo, whatsapp, emptySet(), opened.openedAt, opened.version)
+            Account(
+                opened.id,
+                name,
+                logo,
+                whatsapp,
+                emptySet(),
+                languages,
+                opened.openedAt,
+                opened.version,
+            )
         products.forEach(account::turnOn)
         accounts.insert(account)
         return account

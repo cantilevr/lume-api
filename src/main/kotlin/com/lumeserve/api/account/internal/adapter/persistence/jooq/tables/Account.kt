@@ -137,6 +137,22 @@ open class Account(
     override fun getIndexes(): List<Index> = listOf(com.lumeserve.api.account.`internal`.adapter.persistence.jooq.indexes.ACCOUNT_BY_NAME)
     override fun getPrimaryKey(): UniqueKey<com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.records.AccountRecord> = com.lumeserve.api.account.`internal`.adapter.persistence.jooq.keys.ACCOUNT_PKEY
 
+    private lateinit var _accountLanguage: com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.AccountLanguage.AccountLanguagePath
+
+    /**
+     * Get the implicit to-many join path to the
+     * <code>account.account_language</code> table
+     */
+    fun accountLanguage(): com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.AccountLanguage.AccountLanguagePath {
+        if (!this::_accountLanguage.isInitialized)
+            _accountLanguage = com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.AccountLanguage.AccountLanguagePath(this, null, com.lumeserve.api.account.`internal`.adapter.persistence.jooq.keys.ACCOUNT_LANGUAGE__ACCOUNT_LANGUAGE_ACCOUNT_ID_FKEY.inverseKey)
+
+        return _accountLanguage;
+    }
+
+    val accountLanguage: com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.AccountLanguage.AccountLanguagePath
+        get(): com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.AccountLanguage.AccountLanguagePath = accountLanguage()
+
     private lateinit var _accountProduct: com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.AccountProduct.AccountProductPath
 
     /**

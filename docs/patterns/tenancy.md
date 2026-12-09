@@ -24,8 +24,8 @@ holds every query to it.
   in the call; for a request, it's the account in the path. A transaction sees one account's rows.
 - A transaction outside any account is marked `@OutsideAccount` on the method, and the hook marks it
   so in Postgres.
-- A transaction that reads the accounts across every account, the `account` table and
-  `account_product`, is marked `@EveryAccount`: the hook marks it outside any account and also sets
+- A transaction that reads the accounts across every account, the `account` table,
+  `account_product` and `account_language`, is marked `@EveryAccount`: the hook marks it outside any account and also sets
   `app.admin` (see below).
 - Policies compare with `current_account()`, a function from `platform`'s migrations. It raises an
   error when the transaction is outside any account, and when the setting was never set at all, with
@@ -49,8 +49,9 @@ holds every query to it.
   accounts go account by account, each in its own transaction.
 - The one exception is reading the accounts themselves across every account: the admin's list of
   every account, and the account directory jobs go through. Only an `@EveryAccount` transaction sets
-  `app.admin`, and only two tables' read policies read it, letting every row through: `account`, and
-  `account_product`, the products each account has on, which the admin's list shows. Each policy
+  `app.admin`, and only three tables' read policies read it, letting every row through: `account`,
+  `account_product`, the products each account has on, which the admin's list shows, and
+  `account_language`, the account's languages, which every account read holds. Each policy
   checks it first, written as a `CASE`, so `current_account()` is never reached there. No write
   policy reads it, so such a transaction can read every account and write none. No other table knows
   the setting, so cleanups still go account by account.
@@ -86,14 +87,14 @@ holds every query to it.
   `app.admin` first; its `with check` is the standard one; and two restrictive policies hold update
   and delete to the standard check, so no write reads `app.admin`. The migration enables row-level
   security itself, since `afterMigrate.sql` does it only for a table it gives `in_account`. Only
-  `account.account_product` does this.
+  `account.account_product` and `account.account_language` do this.
 - Any other permissive policy on a table with `account_id` is `FOR SELECT` only. Postgres lets a row through
   when any one policy for that command does, so such a policy can widen what is read, never what is
   written: writes are held to the account by `in_account` alone.
 - A table that needs another policy, such as `account`, writes it in its own migration.
   `account.account` has a `FOR SELECT` policy reading `app.admin` first, and insert, update and delete
-  policies held to `id = (select platform.current_account())`. `account.account_product` writes its
-  own `in_account`, as above.
+  policies held to `id = (select platform.current_account())`. `account.account_product` and
+  `account.account_language` write their own `in_account`, as above.
 - `membership` and `public_address` are read across accounts. `public_address` is how a public
   page finds its account, read only through `account`'s `byAddress`; its migration gives it
   `across_accounts` as `identity`'s gives `membership`.

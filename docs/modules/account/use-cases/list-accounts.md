@@ -69,9 +69,9 @@ sequenceDiagram
   D->>UC: execute(query), never claimed
   UC->>Rd: page(request), across every account
   Rd->>TM: open a read-only transaction, @EveryAccount
-  TM->>DB: set app.account_id to outside, and app.admin, so account and account_product show every row
+  TM->>DB: set app.account_id to outside, and app.admin, so account, account_product and account_language show every row
   Rd->>Repo: page(request)
-  Repo->>DB: accounts with their products, where (name, id) after the cursor, limit plus one
+  Repo->>DB: accounts with their products and languages, where (name, id) after the cursor, limit plus one
   opt count=true
     Rd->>Repo: count()
   end
@@ -87,7 +87,8 @@ sequenceDiagram
 ```
 
 - Fetching one more row than the limit tells whether there's a next page without a second query.
-- The page is one query: each account's products come with it, as an array from a sub-select.
+- The page is one query: each account's products and languages come with it, each as an array from
+  a sub-select, the languages by position.
 - The owners are read in a second transaction, outside any account: an `@OutsideAccount` method
   can't join an `@EveryAccount` transaction (see `platform/command/command-log.md`). An owner added
   between the two reads may show; that's accepted.
