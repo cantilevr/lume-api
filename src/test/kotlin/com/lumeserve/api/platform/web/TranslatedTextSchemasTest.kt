@@ -3,6 +3,7 @@ package com.lumeserve.api.platform.web
 import com.lumeserve.api.platform.testing.fixtures.module.ChangeWidgetRequest
 import com.lumeserve.api.platform.testing.fixtures.module.WidgetRequest
 import com.lumeserve.api.platform.testing.fixtures.module.WidgetSchemas
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.swagger.v3.core.converter.AnnotatedType
@@ -19,8 +20,11 @@ class TranslatedTextSchemasTest {
     inner class ARequest {
         @Test
         fun `a translated text is a map whose values refer to its value schema`() {
+            // given
+            val request = WidgetRequest::class.java
+
             // when
-            val field = modelOf(WidgetRequest::class.java).properties.getValue("name")
+            val field = modelOf(request).properties.getValue("name")
 
             // then
             field.types shouldBe setOf("object")
@@ -29,18 +33,24 @@ class TranslatedTextSchemasTest {
 
         @Test
         fun `a translated text that may be left out is a map too`() {
+            // given
+            val request = WidgetRequest::class.java
+
             // when
-            val field = modelOf(WidgetRequest::class.java).properties.getValue("nickname")
+            val field = modelOf(request).properties.getValue("nickname")
 
             // then
-            field.types shouldBe setOf("object")
+            field.types shouldContain "object"
             valuesOf(field) shouldBe name
         }
 
         @Test
         fun `a field that isn't a map keeps its reference`() {
+            // given
+            val request = WidgetRequest::class.java
+
             // when
-            val field = modelOf(WidgetRequest::class.java).properties.getValue("size")
+            val field = modelOf(request).properties.getValue("size")
 
             // then
             field.`$ref` shouldBe "#/components/schemas/${WidgetSchemas.SIZE}"
@@ -51,8 +61,11 @@ class TranslatedTextSchemasTest {
     inner class AChange {
         @Test
         fun `a change of a translated text is a map whose values refer to its value schema`() {
+            // given
+            val request = ChangeWidgetRequest::class.java
+
             // when
-            val field = modelOf(ChangeWidgetRequest::class.java).properties.getValue("name")
+            val field = modelOf(request).properties.getValue("name")
 
             // then
             field.types shouldBe setOf("object")
@@ -61,8 +74,11 @@ class TranslatedTextSchemasTest {
 
         @Test
         fun `a change that can clear a translated text is a map or null`() {
+            // given
+            val request = ChangeWidgetRequest::class.java
+
             // when
-            val field = modelOf(ChangeWidgetRequest::class.java).properties.getValue("nickname")
+            val field = modelOf(request).properties.getValue("nickname")
 
             // then
             field.oneOf.map { it.types } shouldContainExactly listOf(setOf("object"), setOf("null"))

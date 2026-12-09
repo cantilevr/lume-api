@@ -10,8 +10,11 @@ import org.junit.jupiter.api.Test
 class ValueSchemasTest {
     @Test
     fun `a number is written with its minimum and maximum`() {
+        // given
+        val schema = WidgetSchemas.SIZE
+
         // when
-        val size = specOf(WidgetSchemas.SIZE)
+        val size = specOf(schema)
 
         // then
         size.types shouldBe setOf("integer")
@@ -21,9 +24,12 @@ class ValueSchemasTest {
     }
 
     @Test
-    fun `a number below its minimum is coded too_small`() {
+    fun `a number's too_small code is its schema's name and the rule, with no x-codes`() {
+        // given
+        val schema = WidgetSchemas.SIZE
+
         // when
-        val size = specOf(WidgetSchemas.SIZE)
+        val size = specOf(schema)
 
         // then
         WidgetSchemas.size.codeOf(ValueRules.TOO_SMALL) shouldBe "${WidgetSchemas.SIZE}.too_small"
@@ -32,8 +38,11 @@ class ValueSchemasTest {
 
     @Test
     fun `a number naming its own too_small code writes it in x-codes`() {
+        // given
+        val schema = WidgetSchemas.PARTS
+
         // when
-        val parts = specOf(WidgetSchemas.PARTS)
+        val parts = specOf(schema)
 
         // then
         parts.minimum shouldBe 2.toBigDecimal()

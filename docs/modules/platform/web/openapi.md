@@ -175,13 +175,16 @@ beside Orval's configuration and shared by both packages.
   `codeOf` gives only the first of them, and a form would show it on the object: a form never sends
   a nullable object.
 - A translated text, `Map<String, String>` in a request, is a map in the spec: an object whose
-  `additionalProperties` is the text's value type, such as `listing.name`. The field refers to its value
-  type as any field does, `@field:Schema(ref = "#/components/schemas/listing.name")`. springdoc
+  `additionalProperties` is the text's value type, such as `listing.name`. The field refers to its
+  value type as any field does, `@field:Schema(ref = "#/components/schemas/listing.name")`. springdoc
   writes that as a plain `$ref`, without asking the converters, so `TranslatedTextSchemas`, a
-  `ModelConverter` in `platform/web` beside `ChangeSchemas`, rewrites every `Map` field's `$ref` on
-  its model, a `Change` of one included, nullable or not, whichever of the two runs first. `fieldsOf` follows a map to
-  its values and `codeOf` reads an issue on one by its key, so `name.pt` over 120 characters gives
-  `listing.name.too_long` on `name.pt`, whether the map is nullable or not.
+  `ModelConverter` in `platform/web` beside `ChangeSchemas`, rewrites the `$ref` of every `Map` field
+  of a model, a request's or a response's. It rewrites a `Change` of one too, nullable or not, and
+  works whichever of the two converters runs first. A nullable map is `type: [object, null]`, and a
+  `Change` that can clear one is `oneOf` the map and `null`. A field renamed for JSON
+  (`@JsonProperty`) isn't rewritten, as it isn't by `ChangeSchemas`: both match Kotlin's names.
+  `fieldsOf` follows a map to its values and `codeOf` reads an issue on one by its key, so `name.pt`
+  over 120 characters gives `listing.name.too_long` on `name.pt`, whether the map is nullable or not.
 - Codes the client makes itself start with `client.`, so they never clash with the API's.
 - `isRefusal(error, code)` tells whether an error is that refusal, with the code checked against the
   spec's codes and the client's own, so an app can treat one refusal on its own:
