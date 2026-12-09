@@ -23,5 +23,7 @@ value class Vintage private constructor(
             }
             return Vintage(raw)
         }
+
+        fun stored(year: Int): Vintage = Vintage(year)
     }
 }

@@ -148,3 +148,6 @@ left only where no table of ours is involved: transaction settings (`set_config`
   `DuplicateKeyException` for that constraint, by its name, and throws the module's refusal with the
   exception as its cause. It's an answer, not a failure hidden: any other violation is rethrown as a
   bug. The constraint's name is a constant beside the repository, and a test triggers it.
+- **`DuplicateKeyException.violates(constraint)`**, in `platform.persistence`, tells the constraint:
+  it reads the name Postgres gives it from the driver's `PSQLException`, never the message's text.
+  The driver is a compile dependency for it, and only `platform` imports it (Konsist).

@@ -182,6 +182,15 @@ object StructuralRules {
                     }.map { "${file.path} imports ${it.name}" }
             }
 
+    fun driverImportsOutsidePlatform(scope: KoScope): List<String> =
+        scope.files
+            .filterNot { it.packagee?.name?.startsWith("$ROOT.platform") == true }
+            .flatMap { file ->
+                file.imports
+                    .filter { it.name.startsWith("org.postgresql.") }
+                    .map { "${file.path} imports ${it.name}" }
+            }
+
     private fun jooqOwner(import: String): String? =
         jooqImport.find(import)?.groupValues?.let { it[1].ifEmpty { it[2] } }
 

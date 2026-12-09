@@ -115,8 +115,7 @@ classDiagram
   violation is rethrown. The repository knows nothing of the request, so it can't name the field.
   The domain's `Grapes` catches the same grape twice on the field `grapes` first; the index catches
   only what the collation holds equal and `String.folded()` doesn't, such as "ß" and "ss". The
-  constraint is told by its name in the message, since the Postgres driver is only on the runtime
-  classpath.
+  constraint is told with `platform`'s `DuplicateKeyException.violates`.
 - `delete(id, version)` deletes the wine where its version matches, answering false when it doesn't.
 - `sheetKeys` and `runningFileKeys` together are the files under `cellar`'s prefix in use, for the
   daily sweep: a finished import's files are swept the next day, since the seller's files aren't kept

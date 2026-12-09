@@ -14,19 +14,17 @@ import com.lumeserve.api.cellar.internal.core.domain.WineFacts
 import com.lumeserve.api.cellar.internal.core.domain.WineStatus
 import com.lumeserve.api.cellar.internal.core.domain.error.CellarErrors
 import com.lumeserve.api.platform.error.Refused
+import com.lumeserve.api.platform.persistence.violates
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.ListingId
 import org.jooq.DSLContext
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.stereotype.Repository
-import java.time.Clock
-import java.time.Year
 import com.lumeserve.api.cellar.internal.adapter.persistence.jooq.tables.records.WineRecord as WineRow
 
 @Repository
 class JooqWineRepository(
     private val db: DSLContext,
-    private val clock: Clock,
 ) : WineRepository {
     override fun find(
         account: AccountId,
@@ -78,9 +76,7 @@ class JooqWineRepository(
                     .execute()
             }
         } catch (duplicate: DuplicateKeyException) {
-            if (duplicate.mostSpecificCause.message?.contains("\"$GRAPE_KEY\"") != true) {
-                throw duplicate
-            }
+            if (!duplicate.violates(GRAPE_KEY)) throw duplicate
             throw Refused(CellarErrors.GRAPES_DUPLICATE).apply { initCause(duplicate) }
         }
     }
@@ -96,7 +92,7 @@ class JooqWineRepository(
                 Producer.of(row.producer),
                 Region.of(row.region),
                 grapes,
-                row.vintage?.let { Vintage.of(it.toInt(), Year.now(clock)) },
+                row.vintage?.let { Vintage.stored(it.toInt()) },
                 row.alcohol?.let { Alcohol.of(it.toInt()) },
             ),
             WineStatus.valueOf(row.status),
