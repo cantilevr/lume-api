@@ -96,6 +96,9 @@ classDiagram
 - **`Languages`** are an account's languages, in its order: one or two, each once. The first is its
   `main` language. `Languages.of` refuses none with `languages.required` and a language twice with
   `languages.duplicate`; `DEFAULT` is Portuguese alone. In JSON they're a list of keys.
+- **`String.folded()`** is text compared with case and accents ignored: Unicode NFD, its marks
+  removed, lowercased. `listing`'s offer labels and `cellar`'s grapes are told apart with it, in the
+  domain; the database's ICU collations are the last word.
 - A value type holds only its own rules, such as `Email.MAX`; the web describes them for the spec
   (see `platform/web/openapi.md`). Their codes are `const val`s in `SharedErrors`, and a test checks
   each matches the name openapi.md's table gives the rule.

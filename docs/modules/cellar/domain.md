@@ -7,11 +7,7 @@ classDiagram
   class Wine {
     +ListingId listing
     +AccountId account
-    +Producer? producer
-    +Region? region
-    +List~Grape~ grapes
-    +Vintage? vintage
-    +Alcohol? alcohol
+    +WineFacts facts
     +FileKey? sheet
     +WineStatus status
     +Instant createdAt
@@ -27,7 +23,7 @@ classDiagram
   class WineFacts {
     +Producer? producer
     +Region? region
-    +List~Grape~ grapes
+    +Grapes grapes
     +Vintage? vintage
     +Alcohol? alcohol
   }
@@ -94,6 +90,12 @@ classDiagram
     +String value
     +of(raw)$ Grape
   }
+  class Grapes {
+    <<value class>>
+    +List~Grape~ values
+    +NONE$ Grapes
+    +of(values)$ Grapes
+  }
   class Vintage {
     <<value class>>
     +Int year
@@ -105,6 +107,8 @@ classDiagram
     +of(raw)$ Alcohol
   }
   Wine --> WineFacts
+  WineFacts --> Grapes
+  Grapes --> Grape
   Wine --> WineStatus
   Wine ..> WineListing : publish, missing
   WineListing --> WineOffer
@@ -142,9 +146,10 @@ Each change answers whether anything changed, so the service saves only when it 
   bottle of 750 ml is 1 unit, a case of six is 6 units, a glass is 150 ml. Every way in builds a wine's
   offers from `volumeMl`, so a failing check is a bug, not a refusal.
 - **`Producer` and `Region`** are trimmed, up to 120 characters; blank is none. **`Grape`** is trimmed,
-  1 to 120 characters. A wine has at most 10 grapes, `cellar.grapes.too_many`, distinct in the
-  seller's order: two are the same when they match trimmed, lowercased and without accents (Unicode
-  NFD, marks removed), refused with `cellar.grapes.duplicate`. The database's unique index, in
+  1 to 120 characters. **`Grapes`** are a wine's, in the seller's order: `Grapes.of` refuses more
+  than 10 with `cellar.grapes.too_many`, then two that are the same with `cellar.grapes.duplicate`,
+  one refusal at a time, as `Languages` does. Two are the same when they match trimmed, lowercased and
+  without accents, `shared`'s `folded()`. The database's unique index, in
   `cellar.pt_primary`, is the last word: its violation is the same refusal (see `persistence.md`).
   All three are free text; the suggestions come from what the account has typed before.
 - **`Vintage.of(raw, today)`** takes a year from 1800 to `today`, the clock's year, which the service
