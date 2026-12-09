@@ -145,7 +145,7 @@
         "type" : "object"
       },
       "Permission" : {
-        "enum" : [ "account:accounts:list-mine", "account:accounts:view", "account:details:change", "account:logo:change", "account:logo:remove", "account:logo:upload", "account:logos:sweep", "identity:links:delete-dead", "identity:me:change-language", "identity:me:view", "identity:sessions:delete-ended", "identity:sessions:end", "identity:sessions:open", "identity:sign-in-links:request", "notification:sign-in-emails:send" ],
+        "enum" : [ "account:accounts:list-mine", "account:accounts:view", "account:details:change", "account:logo:change", "account:logo:remove", "account:logo:upload", "account:logos:sweep", "cellar:photos:change", "cellar:photos:remove", "cellar:photos:upload", "cellar:sheets:change", "cellar:sheets:remove", "cellar:sheets:upload", "cellar:wines:add", "cellar:wines:change", "cellar:wines:list", "cellar:wines:publish", "cellar:wines:remove", "cellar:wines:unpublish", "cellar:wines:view", "identity:links:delete-dead", "identity:me:change-language", "identity:me:view", "identity:sessions:delete-ended", "identity:sessions:end", "identity:sessions:open", "identity:sign-in-links:request", "notification:sign-in-emails:send" ],
         "type" : "string",
         "x-held-outside-accounts" : [ "account:accounts:list-mine", "identity:me:change-language", "identity:me:view", "identity:sessions:end", "identity:sessions:open", "identity:sign-in-links:request" ]
       },

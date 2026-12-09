@@ -4,8 +4,7 @@ import com.lumeserve.api.listing.internal.core.domain.error.ListingErrors
 import com.lumeserve.api.shared.InvalidValue
 import com.lumeserve.api.shared.Money
 import com.lumeserve.api.shared.OfferId
-import java.text.Normalizer
-import java.util.Locale
+import com.lumeserve.api.shared.folded
 
 @ConsistentCopyVisibility
 data class Offer private constructor(
@@ -19,13 +18,11 @@ data class Offer private constructor(
         quantity == other.quantity && units == other.units && sameLabel(other)
 
     private fun sameLabel(other: Offer): Boolean =
-        label?.values?.mapValues { folded(it.value) } ==
-            other.label?.values?.mapValues { folded(it.value) }
+        label?.values?.mapValues { it.value.folded() } ==
+            other.label?.values?.mapValues { it.value.folded() }
 
     companion object {
         const val LABEL_MAX = 80
-
-        private val MARKS = Regex("""\p{M}+""")
 
         fun of(
             id: OfferId,
@@ -43,11 +40,5 @@ data class Offer private constructor(
             code: String,
             at: String,
         ): Nothing = throw InvalidValue(code, at = at)
-
-        private fun folded(text: String): String =
-            Normalizer
-                .normalize(text, Normalizer.Form.NFD)
-                .replace(MARKS, "")
-                .lowercase(Locale.ROOT)
     }
 }
