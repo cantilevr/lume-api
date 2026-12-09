@@ -81,10 +81,10 @@ classDiagram
   copies refuse and keep the same values. The front door's `TranslatedText` holds the values alone,
   `of(values, max, tooLong)`, with no id: `listing` gives each text its id when it's saved. A product
   builds its texts with it, through `Fields`, so a text too long is refused on its request's field,
-  `name.pt`, before `ListingApi` is called.
+  `name.pt`, before `ListingApi` is called. If Menu's own content later needs `TranslatedText` too,
+  that's when to ask whether it moves to `shared`.
 - **`create` takes a `NewListing`, `change` a `ListingInput`.** A new listing's offers are all new,
-  so `NewOffer` has no id, and a product's add form has none to send. If Menu's own content later needs `TranslatedText` too, that's when to ask whether it
-  moves to `shared`.
+  so `NewOffer` has no id, and a product's add form has none to send.
 - **Every call joins the caller's transaction,** so a product's change and its listing's are saved
   together, or not at all. None calls R2: the caller accepts a photo's file first, with `photoRules`
   and `platform`'s `FileIntake`, under `listing`'s prefix, and passes the accepted key.
@@ -115,8 +115,9 @@ classDiagram
   (see `domain.md`). They come in two steps: first the values the domain builds from the input, each
   offer through `Offer.of` (`offers[1].price`); then, once they're built, what spans the listing, from
   `Listing.create`, all together: a text in a language the account lacks (`offers[1].label.en`), too
-  many offers, or two alike (`offers`). A request with both kinds hears of the first only. A listing whose version moved on while it was locked by its product can't happen;
-  `update` answering false is a bug, failing loudly.
+  many offers, or two alike (`offers`). A request with both kinds hears of the first only.
+- A listing whose version moved on while it was locked by its product can't happen; `update`
+  answering false is a bug, failing loudly.
 - **`nameOnlyIn(account, languages)`** answers the listings whose name has a text in those languages
   and in no other, so a product finds what a language's removal leaves without a name: `cellar`
   unpublishes those wines (see `cellar`'s `application.md`).
@@ -174,7 +175,9 @@ classDiagram
 
 - **`FrontDoorTypes`**, beside `ListingApiImpl`, maps the front door's types to the domain's and back.
   It gives each new text and offer its id from the clock, and builds them through `Fields`, so
-  their refusals name the input's fields. `ListingDetails.photoUrl` is the photo's public URL, built
+  their refusals name the input's fields. Mapping back builds the front door's values through
+  their `of`, so a stored value breaking today's rules fails loudly, as reading it in the
+  repository already does. `ListingDetails.photoUrl` is the photo's public URL, built
   from its key with `FileStore.publicUrl`, like the logo's.
 - `get` refuses a missing listing, or one in another account, with `listing.not_found`. `getAll` is
   described above.

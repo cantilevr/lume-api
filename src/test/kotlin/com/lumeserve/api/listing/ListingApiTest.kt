@@ -71,13 +71,14 @@ class ListingApiTest(
             created.description shouldBe listing.description
             created.photoUrl.shouldBeNull()
             created.offers.map {
-                Triple(
+                NewOffer(
                     it.label,
                     it.quantity,
                     it.units,
-                ) to it.price
+                    it.price,
+                )
             } shouldContainExactly
-                listing.offers.map { Triple(it.label, it.quantity, it.units) to it.price }
+                listing.offers
             api.get(account, created.id) shouldBe created
         }
 
@@ -154,10 +155,44 @@ class ListingApiTest(
             val refused = shouldThrow<Invalid> { create(account, listing) }
 
             // then
-            refused.errors.map { it.field to it.code.key } shouldContainExactly
+            refused.errors shouldContainExactly
                 listOf(
-                    "offers[0].units" to ListingErrors.OFFER_UNITS_INVALID,
-                    "offers[1].price" to ListingErrors.OFFER_PRICE_INVALID,
+                    FieldError("offers[0].units", ErrorCode(ListingErrors.OFFER_UNITS_INVALID)),
+                    FieldError("offers[1].price", ErrorCode(ListingErrors.OFFER_PRICE_INVALID)),
+                )
+        }
+
+        @Test
+        fun `refuses a text longer than the domain takes, on its language's field`() {
+            // given
+            val account = anAccount()
+            val listing =
+                NewListing(
+                    name = text(PT to "a".repeat(121), max = 200),
+                    description = null,
+                    offers =
+                        listOf(
+                            anOffer(),
+                            anOffer(label = text(PT to "a".repeat(81), max = 200)),
+                        ),
+                )
+
+            // when
+            val refused = shouldThrow<Invalid> { create(account, listing) }
+
+            // then
+            refused.errors shouldContainExactly
+                listOf(
+                    FieldError(
+                        "name.pt",
+                        ErrorCode(ListingErrors.NAME_TOO_LONG),
+                        mapOf("max" to 120),
+                    ),
+                    FieldError(
+                        "offers[1].label.pt",
+                        ErrorCode(ListingErrors.LABEL_TOO_LONG),
+                        mapOf("max" to 80),
+                    ),
                 )
         }
 
@@ -173,11 +208,15 @@ class ListingApiTest(
             val over = shouldThrow<Invalid> { create(account, tooMany) }
 
             // then
-            twice.errors.map { it.field to it.code.key } shouldContainExactly
-                listOf("offers" to ListingErrors.OFFER_DUPLICATE)
+            twice.errors shouldContainExactly
+                listOf(FieldError("offers", ErrorCode(ListingErrors.OFFER_DUPLICATE)))
             over.errors shouldContainExactly
                 listOf(
-                    FieldError("offers", codeOf(ListingErrors.OFFERS_TOO_MANY), mapOf("max" to 20)),
+                    FieldError(
+                        "offers",
+                        ErrorCode(ListingErrors.OFFERS_TOO_MANY),
+                        mapOf("max" to 20),
+                    ),
                 )
         }
     }
@@ -266,15 +305,20 @@ class ListingApiTest(
         Money.euros(cents),
     )
 
-    private fun text(vararg values: Pair<Language, String>): TranslatedText =
-        checkNotNull(TranslatedText.of(mapOf(*values), 80, ListingErrors.LABEL_TOO_LONG))
+    private fun text(
+        vararg values: Pair<Language, String>,
+        max: Int = 80,
+    ): TranslatedText =
+        checkNotNull(TranslatedText.of(mapOf(*values), max, ListingErrors.LABEL_TOO_LONG))
 
     private fun unused(
         field: String,
         language: Language,
-    ) = FieldError(field, codeOf(ListingErrors.LANGUAGE_UNUSED), mapOf("language" to language.key))
-
-    private fun codeOf(code: String) = ErrorCode(code)
+    ) = FieldError(
+        field,
+        ErrorCode(ListingErrors.LANGUAGE_UNUSED),
+        mapOf("language" to language.key),
+    )
 
     private fun anAccount() = AccountId(UUID.randomUUID())
 

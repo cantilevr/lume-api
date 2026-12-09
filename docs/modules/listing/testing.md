@@ -19,3 +19,5 @@ classDiagram
   `TranslatedText`, each with a fresh id; `aText()` holds a text to a label's limit, 80, the lowest,
   so it's valid in any field. A photo argument comes with the listing's photo.
 - `ListingRows` reads and writes the tables under each transaction mark, for the policies' tests.
+- `ListingFixtures` imports them with `platform`'s `InCommand`, so the front door's tests call it
+  inside a command, as a product's use case does.

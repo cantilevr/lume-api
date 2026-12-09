@@ -70,8 +70,8 @@ the listing's `ListingContent`: its name, description and offers, as the product
   wine may lack both. What a product shows publicly is its own decision too, so draft or published is
   kept by the product, not here.
 - **`TranslatedText`** is one text per language, with its id, a `TextId` from `shared`, as a listing
-  and an offer have theirs. The service gives each new text its own id, `TextId.new(clock)`, as it
-  gives a new offer its own: a text belongs to one field of one listing or offer. Each text is
+  and an offer have theirs. `listing` gives each new text its own id, `TextId.new(clock)`, as it
+  gives a new offer its own (`FrontDoorTypes`, mapping the front door's input; see `application.md`): a text belongs to one field of one listing or offer. Each text is
   trimmed, and a blank one dropped, so a text with none at all is none. Its limit is the field's, passed in with its code:
   - a name up to 120 characters per language, `listing.name.too_long`;
   - a description up to 2,000, `listing.description.too_long`;
@@ -105,7 +105,7 @@ the listing's `ListingContent`: its name, description and offers, as the product
   - A listing has at most 20 offers: `listing.offers.too_many`, with `max`.
 - **An offer's id lasts as long as the offer.** Orders and Stock will point at it. `changeOffers`
   takes every offer with its id: the ones it's given are kept, ones the listing doesn't have are refused
-  with `listing.offer.not_found`, on `offers[i].id`, and the ones left out are dropped. The service
+  with `listing.offer.not_found`, on `offers[i].id`, and the ones left out are dropped. `listing`
   gives a new offer its id, `OfferId.new(clock)`, before calling the domain, which has no clock.
 - **Refusals name the input's field,** `name`, `description`, `offers`, `offers[i].label.pt`, so the
   product's use case can put them on its own request's fields: `cellar` sends the description as
