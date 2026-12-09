@@ -88,6 +88,7 @@ testing {
                     val writeJooq = providers.gradleProperty("writeJooq").isPresent
                     systemProperty("lume.openapi.write", write)
                     systemProperty("lume.jooq.write", writeJooq)
+                    maxHeapSize = "1g"
                     jvmArgs("-Duser.timezone=Europe/Lisbon")
                     systemProperty("logging.structured.format.console", "logstash")
                     systemProperty("spring.datasource.hikari.minimum-idle", "2")
