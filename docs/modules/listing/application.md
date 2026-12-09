@@ -93,7 +93,7 @@ classDiagram
   `listing.offer.units` (`minimum` 1, `x-codes` `listing.offer.units_invalid`),
   `listing.offer.volume` (`minimum` 1, `x-codes` `listing.quantity.invalid`), and the photo's
   `listing.photo.content_type` and `listing.photo.size`. A product's request fields refer to them.
-- **Its refusals inside a transaction** are `Refused` with field errors named after the input's fields
+- **Its refusals inside a transaction** are `Invalid`, with field errors named after the input's fields
   (see `domain.md`). A listing whose version moved on while it was locked by its product can't happen;
   `update` answering false is a bug, failing loudly.
 - **`nameOnlyIn(account, languages)`** answers the listings whose name has a text in those languages

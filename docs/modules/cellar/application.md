@@ -397,7 +397,7 @@ classDiagram
 - **The public views are in one language,** chosen by the request's `Accept-Language`: its languages in
   order of `q`, each matched by its primary tag (`pt-PT` is `pt`), the first that is one of the
   account's, otherwise the account's main one. So a seller with one language answers in it whatever
-  is asked. Each text is `TranslatedText.in(language, languages)`: it falls back to the account's
+  is asked. Each text is `TranslatedText.shownIn(language, languages)`: it falls back to the account's
   other language, and a text in a language the account removed never shows. They hold only published
   wines, whose name is always in one of the account's languages: publishing needs it, and removing a
   language unpublishes the wines it leaves unnamed (see `use-cases/unpublish-unnamed.md`). The one

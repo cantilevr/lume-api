@@ -6,6 +6,7 @@ enum class Module(
     ACCOUNT(isProduct = false),
     IDENTITY(isProduct = false),
     NOTIFICATION(isProduct = false),
+    LISTING(isProduct = false),
     TEAM(isProduct = true),
     MENU(isProduct = true),
     CELLAR(isProduct = true),
