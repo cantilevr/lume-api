@@ -57,12 +57,12 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   | `minimum`, of a number | `<schema>.too_small` |
   | `minLength` above 1 | `<schema>.too_short` |
   | `format`, `pattern` or `enum` | `<schema>.invalid` |
-| `minItems: 1`, of a list | `<schema>.required` |
-| `uniqueItems`, of a list | `<schema>.duplicate` |
+  | `minItems: 1`, of a list | `<schema>.required` |
+  | `uniqueItems`, of a list | `<schema>.duplicate` |
 
 - A schema may name its own code for a rule, when the module's code says more than the rule's: its
-  `ValueSchema`'s `codes`, by the rule's name as in the table (`required`, `too_short`, `too_long`,
-  `too_large`, `too_small`, `invalid`, `duplicate`; `ValueRules`), written into the spec as `x-codes`. The logo's schemas do,
+  `ValueSchema`'s `codes`, by the rule's name as in the table (`required`, `too_short`,
+  `too_long`, `too_large`, `too_small`, `invalid`, `duplicate`; `ValueRules`), written into the spec as `x-codes`. The logo's schemas do,
   since the same codes refuse the file itself, on `key`, where no schema applies. A number's schema
   is an `integer`, `int64`, with its `minimum` and `maximum`. A rule that moves with time, such as a
   vintage being no later than this year, stays out of the spec, which would otherwise change every

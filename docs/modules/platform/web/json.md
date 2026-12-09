@@ -7,6 +7,7 @@ How requests and responses are read and written, configured once in `platform`.
 | Ids and other value classes (`AccountId`, `Email`, `FileKey`) | A plain string: `"0193..."` |
 | `Module` | Its key: `"cellar"`, `"restaurant-apps"` |
 | `Language` | `"pt"`, `"en"` |
+| `Languages` | Its keys, in order: `["pt", "en"]` |
 | `Money` | `{"cents": 1250, "currency": "EUR"}`: whole cents, never a decimal |
 | Moments | ISO 8601, in UTC: `"2026-11-25T14:03:00Z"` |
 | `Change` fields in a request | Missing is `Keep`, `null` is `Clear` |

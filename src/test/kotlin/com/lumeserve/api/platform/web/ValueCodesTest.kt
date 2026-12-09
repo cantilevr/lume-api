@@ -61,7 +61,7 @@ class ValueCodesTest {
         refusalOf { Languages.of(emptyList()) } shouldBe schema.codeOf(ValueRules.REQUIRED)
         refusalOf { Languages.of(listOf(Language.PT, Language.PT)) } shouldBe
             schema.codeOf(ValueRules.DUPLICATE)
-        schema.maxItems shouldBe Languages.of(Language.entries).values.size
+        schema.maxItems shouldBe 2
     }
 
     private fun refusalOf(build: () -> Any): String = shouldThrow<InvalidValue> { build() }.code
