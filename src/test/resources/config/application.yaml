@@ -3,8 +3,8 @@ lume:
     sender: fake
     from: lume <no-reply@lumeserve.com>
   web:
-    sign-in-url: https://app.lumeserve.test/sign-in
-    allowed-origin: https://app.lumeserve.test
+    sign-in-url: https://console.lumeserve.test/sign-in
+    allowed-origin: https://console.lumeserve.test
   commands:
     delete-old-cron: "-"
   events:
