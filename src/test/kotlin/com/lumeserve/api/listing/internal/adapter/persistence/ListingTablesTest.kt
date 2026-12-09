@@ -14,6 +14,7 @@ import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Nested
@@ -60,8 +61,8 @@ class ListingTablesTest(
             val seenByThem = rows.idsIn(theirs, table)
 
             // then
+            seen.shouldNotBeEmpty()
             seen.intersect(seenByThem).shouldBeEmpty()
-            seen.isNotEmpty() shouldBe true
         }
 
         @ParameterizedTest
@@ -99,6 +100,39 @@ class ListingTablesTest(
             changed shouldBe 0
             deleted shouldBe 0
             rows.idsIn(theirs, table) shouldBe theirRows
+        }
+    }
+
+    @Nested
+    inner class `Moving and reading outside` {
+        @ParameterizedTest
+        @ValueSource(strings = ["listing", "offer", "text", "translation"])
+        fun `a transaction in an account can't move its rows to another account`(table: String) {
+            // given
+            val mine = accounts.anAccount().id
+            val theirs = accounts.anAccount().id
+            aListingWithEveryTable(mine)
+            val myRows = rows.idsIn(mine, table)
+
+            // when
+            val refused = shouldThrowAny { rows.moveIn(mine, table, myRows, theirs) }
+
+            // then
+            refused.reason shouldContain "row-level security"
+            rows.idsIn(mine, table) shouldBe myRows
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = ["listing", "offer", "text", "translation"])
+        fun `reading outside any account fails`(table: String) {
+            // given
+            aListingWithEveryTable(accounts.anAccount().id)
+
+            // when
+            val refused = shouldThrowAny { rows.countOutside(table) }
+
+            // then
+            refused.reason shouldContain "read outside any account"
         }
     }
 

@@ -3,6 +3,7 @@ package com.lumeserve.api.listing.testing
 import com.lumeserve.api.listing.internal.adapter.persistence.jooq.Listing.Companion.LISTING
 import com.lumeserve.api.listing.internal.adapter.persistence.jooq.tables.references.OFFER
 import com.lumeserve.api.platform.command.InAccount
+import com.lumeserve.api.platform.command.OutsideAccount
 import com.lumeserve.api.platform.testing.fixtures.module.FixtureCommand
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.ListingId
@@ -69,6 +70,26 @@ class ListingRows(
     }
 
     @Transactional
+    fun moveIn(
+        @InAccount account: AccountId,
+        table: String,
+        rows: Set<UUID>,
+        to: AccountId,
+    ): Int {
+        command.logUnlessRunning(account)
+        val target = tableNamed(table)
+        return db
+            .update(target)
+            .set(target.accountId, to.value)
+            .where(target.id.`in`(rows))
+            .execute()
+    }
+
+    @Transactional(readOnly = true)
+    @OutsideAccount
+    fun countOutside(table: String): Int = db.fetchCount(tableNamed(table))
+
+    @Transactional
     fun deleteIn(
         @InAccount account: AccountId,
         table: String,
@@ -88,12 +109,13 @@ class ListingRows(
         quantity: Pair<Int?, String?>,
         units: Int,
         price: Pair<Long, String>,
-    ): Int {
+    ): UUID {
         command.logUnlessRunning(account)
-        return db
+        val id = UUID.randomUUID()
+        db
             .insertInto(OFFER)
             .set(OFFER.ACCOUNT_ID, account.value)
-            .set(OFFER.ID, UUID.randomUUID())
+            .set(OFFER.ID, id)
             .set(OFFER.LISTING_ID, listing.value)
             .set(OFFER.POSITION, position.toShort())
             .set(OFFER.QUANTITY_AMOUNT, quantity.first)
@@ -102,6 +124,7 @@ class ListingRows(
             .set(OFFER.PRICE_CENTS, price.first)
             .set(OFFER.PRICE_CURRENCY, price.second)
             .execute()
+        return id
     }
 
     private fun tableNamed(name: String): Table<*> =

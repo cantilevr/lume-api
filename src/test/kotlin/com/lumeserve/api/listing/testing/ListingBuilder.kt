@@ -7,6 +7,7 @@ import com.lumeserve.api.listing.internal.core.domain.Offer
 import com.lumeserve.api.listing.internal.core.domain.Quantity
 import com.lumeserve.api.listing.internal.core.domain.QuantityUnit
 import com.lumeserve.api.listing.internal.core.domain.TranslatedText
+import com.lumeserve.api.listing.internal.core.domain.error.ListingErrors
 import com.lumeserve.api.platform.command.InAccount
 import com.lumeserve.api.platform.testing.fixtures.module.FixtureCommand
 import com.lumeserve.api.shared.AccountId
@@ -35,7 +36,7 @@ class ListingBuilder(
         name: TranslatedText? = aText(Language.PT to "Vinho ${UUID.randomUUID()}"),
         description: TranslatedText? = null,
         offers: List<Offer> = listOf(anOffer()),
-        languages: Languages = Languages.of(listOf(Language.PT, Language.EN)),
+        languages: Languages = Languages.DEFAULT,
     ): Listing {
         command.logUnlessRunning(account)
         val listing =
@@ -63,7 +64,14 @@ class ListingBuilder(
     ): List<Listing> = listings.findAll(ids)
 
     fun aText(vararg values: Pair<Language, String>): TranslatedText =
-        checkNotNull(TranslatedText.of(TextId.new(clock), mapOf(*values), Int.MAX_VALUE, "fixture"))
+        checkNotNull(
+            TranslatedText.of(
+                TextId.new(clock),
+                mapOf(*values),
+                Offer.LABEL_MAX,
+                ListingErrors.LABEL_TOO_LONG,
+            ),
+        )
 
     fun anOffer(
         label: TranslatedText? = null,

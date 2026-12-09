@@ -5,11 +5,13 @@ import com.lumeserve.api.account.testing.AccountFixtures
 import com.lumeserve.api.listing.internal.core.domain.Listing
 import com.lumeserve.api.listing.testing.ListingBuilder
 import com.lumeserve.api.listing.testing.ListingFixtures
+import com.lumeserve.api.listing.testing.ListingRows
 import com.lumeserve.api.platform.testing.fixtures.CommandRows
 import com.lumeserve.api.platform.testing.fixtures.TestClock
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import com.lumeserve.api.shared.Language.EN
 import com.lumeserve.api.shared.Language.PT
+import com.lumeserve.api.shared.Languages
 import com.lumeserve.api.shared.ListingId
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
@@ -33,16 +35,18 @@ import java.util.UUID
 class ListingRepositoryTest(
     private val accounts: AccountBuilder,
     private val builder: ListingBuilder,
+    private val rows: ListingRows,
 ) {
     @Nested
     inner class Find {
         @Test
         fun `reads a listing back with its texts and offers, every translation included`() {
             // given
-            val account = accounts.anAccount().id
+            val account = accounts.anAccount(languages = BOTH).id
             val listing =
                 builder.aListing(
                     account,
+                    languages = BOTH,
                     name = builder.aText(PT to "Quinta do Vale", EN to "Valley Estate"),
                     description = builder.aText(PT to "Encorpado", EN to "Full-bodied"),
                     offers =
@@ -107,6 +111,31 @@ class ListingRepositoryTest(
             // then
             found.shouldNotBeNull().offers.map { it.id } shouldContainExactly offers.map { it.id }
         }
+
+        @Test
+        fun `reads the offers by position, whatever order they were written in`() {
+            // given
+            val account = accounts.anAccount().id
+            val listing = builder.aListing(account, offers = emptyList())
+            val written =
+                listOf(2, 0, 1).associateWith {
+                    rows.addOfferIn(
+                        account,
+                        listing.id,
+                        it,
+                        750 to "ML",
+                        it + 1,
+                        1250L to "EUR",
+                    )
+                }
+
+            // when
+            val found = builder.load(account, listing.id)
+
+            // then
+            found.shouldNotBeNull().offers.map { it.id.value } shouldContainExactly
+                listOf(0, 1, 2).map { written.getValue(it) }
+        }
     }
 
     @Nested
@@ -152,6 +181,10 @@ class ListingRepositoryTest(
             // then
             found.shouldBeEmpty()
         }
+    }
+
+    private companion object {
+        val BOTH = Languages.of(listOf(PT, EN))
     }
 
     private infix fun Listing.shouldBeTheSameAs(expected: Listing) {

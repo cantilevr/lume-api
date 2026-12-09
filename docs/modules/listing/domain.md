@@ -70,9 +70,9 @@ the listing's `ListingContent`: its name, description and offers, as the product
   wine may lack both. What a product shows publicly is its own decision too, so draft or published is
   kept by the product, not here.
 - **`TranslatedText`** is one text per language, with its id, a `TextId` from `shared`, as a listing
-  and an offer have theirs. The service gives a new text its id, `TextId.new(clock)`, as it gives a
-  new offer its own. Each text is trimmed, and a blank one dropped, so a
-  text with none at all is none. Its limit is the field's, passed in with its code:
+  and an offer have theirs. The service gives each new text its own id, `TextId.new(clock)`, as it
+  gives a new offer its own: a text belongs to one field of one listing or offer. Each text is
+  trimmed, and a blank one dropped, so a text with none at all is none. Its limit is the field's, passed in with its code:
   - a name up to 120 characters per language, `listing.name.too_long`;
   - a description up to 2,000, `listing.description.too_long`;
   - an offer's label up to 80, `listing.label.too_long`.

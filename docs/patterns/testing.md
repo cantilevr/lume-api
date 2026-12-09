@@ -122,7 +122,7 @@ Only the use case's own behaviour:
   first (`pnpm --dir emails install`, then `pnpm --dir emails build`; see
   `modules/notification/emails.md`).
 - The tests run in one JVM with a 1 GB heap (`maxHeapSize` on the test task), since Spring keeps
-  every test context it has started, each with its own connection pool, for the whole run.
+  up to 32 test contexts it has started, each with its own connection pool, for the whole run.
 - `pnpm --dir clients check` builds the clients and runs theirs (after `pnpm --dir clients install`;
   see `modules/platform/web/openapi.md`, "The clients"). CI then packs each client, as publishing
   would, without publishing it.
