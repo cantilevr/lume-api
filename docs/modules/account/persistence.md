@@ -81,7 +81,7 @@ classDiagram
   `lock`, so two of them wait for each other instead of turning the same product on twice. `ids` reads every account's id, ordered by id, for the
   account directory.
 - `page(request)` reads a page of every account in one query, sorted by name in `account.pt_primary`
-  and then id: where `(name, id)` is after the cursor's, `limit` plus one rows, each with its
+  and then id, through its `Keyset`: where `(name, id)` is after the cursor's, `limit` plus one rows, each with its
   products and its languages, by position, each as an array from a sub-select. It decodes the cursor (sort `name`, no filters, one sort
   value) and builds `next` from the last account's name and id. Only an `@EveryAccount` transaction
   sees every account. `count()` counts every account.

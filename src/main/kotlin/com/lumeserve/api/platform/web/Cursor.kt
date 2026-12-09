@@ -39,14 +39,14 @@ value class Cursor(
         }
 
     data class Position(
-        val sortValues: List<String>,
+        val sortValues: List<String?>,
         val id: UUID,
     )
 
     private data class Content(
         val sort: String,
         val filters: Map<String, String>,
-        val values: List<String>,
+        val values: List<String?>,
         val id: UUID,
     )
 
@@ -56,7 +56,7 @@ value class Cursor(
         fun encode(
             sort: String,
             filters: Map<String, String>,
-            sortValues: List<String>,
+            sortValues: List<String?>,
             id: UUID,
         ): Cursor =
             Cursor(

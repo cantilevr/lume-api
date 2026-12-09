@@ -32,10 +32,18 @@ classDiagram
   class PageSchemas {
     <<ModelConverter>>
   }
+  class Keyset {
+    <<platform.persistence>>
+    +Keyset(columns, id)
+    +Int sortValues
+    +List~SortField~ order
+    +after(Position?) Condition
+  }
   Page ..> Cursor
   PageRequest ..> Cursor
   Cursor ..> Position
   PageResponse ..> Page
+  Keyset ..> Position
 ```
 
 - `PageRequest.of` is built from `?after=`, `?limit=` and `?count=`, with the limits of `paging.md`:
@@ -52,6 +60,15 @@ classDiagram
 - The paging codes are in `PlatformErrors` but not in its `all`: only a paged endpoint can answer them,
   so it names them in its `@Refuses`.
 - A sort value may be `null`, for a list sorted by a column that can be empty, such as a draft wine's
-  producer. Such a list sorts empty values last (`nulls last`), its index too, and its keyset
-  condition is written for them: a row comparison can't hold a `null`, so the repository spells out
-  each column's step, treating `null` as after every value.
+  producer. Every list sorts empty values last (`nulls last`), its index too.
+- **`Keyset`**, in `platform.persistence`, is a list's order: its sort columns, each ascending, then
+  its id. A repository declares one per order and builds its query from it: `decode` takes its
+  `sortValues`, `orderBy` its `order`, each column `nulls last` then the id, and `where` its
+  `after(position)`, no condition for the first page.
+- `after` spells out the keyset condition column by column, since a row comparison can't hold a
+  `null`: a row is after the cursor's when, for some column, every column before it equals the
+  cursor's value (`is null` for an empty one) and that column is after its value, or, past the last
+  column, its id is greater. A column is after a value when it's greater or empty, and nothing is after
+  an empty value. A cursor's values are text, each converted to its column's type, so a column with a
+  collation compares in it. `KeysetTest` pages the test module's widgets by two columns that can be
+  empty.
