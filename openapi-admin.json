@@ -217,6 +217,29 @@
       "language" : {
         "enum" : [ "pt", "en" ],
         "type" : "string"
+      },
+      "languages" : {
+        "items" : {
+          "$ref" : "#/components/schemas/language"
+        },
+        "maxItems" : 2,
+        "minItems" : 1,
+        "type" : "array",
+        "uniqueItems" : true
+      },
+      "money" : {
+        "properties" : {
+          "cents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "currency" : {
+            "enum" : [ "EUR" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "cents", "currency" ],
+        "type" : "object"
       }
     },
     "securitySchemes" : {

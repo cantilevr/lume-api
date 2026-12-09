@@ -6,4 +6,6 @@ object SharedErrors {
     const val EMAIL_INVALID = "email.invalid"
     const val LANGUAGE_REQUIRED = "language.required"
     const val LANGUAGE_INVALID = "language.invalid"
+    const val LANGUAGES_REQUIRED = "languages.required"
+    const val LANGUAGES_DUPLICATE = "languages.duplicate"
 }

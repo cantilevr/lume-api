@@ -39,6 +39,28 @@ value class MagicLinkId(
     }
 }
 
+@JvmInline
+value class ListingId(
+    val value: UUID,
+) {
+    override fun toString() = "listing:$value"
+
+    companion object {
+        fun new(clock: Clock) = ListingId(UuidV7.next(clock))
+    }
+}
+
+@JvmInline
+value class OfferId(
+    val value: UUID,
+) {
+    override fun toString() = "offer:$value"
+
+    companion object {
+        fun new(clock: Clock) = OfferId(UuidV7.next(clock))
+    }
+}
+
 object UuidV7 {
     private val random = SecureRandom()
 

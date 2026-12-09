@@ -8,6 +8,6 @@ import org.springframework.context.annotation.Configuration
 @Configuration
 class IdentityValueSchemas {
     @Bean
-    fun personNameSchema(): ValueSchema =
-        ValueSchema("identity.person.name", minLength = 1, maxLength = PersonName.MAX)
+    fun personNameSchema(): ValueSchema.Text =
+        ValueSchema.Text("identity.person.name", minLength = 1, maxLength = PersonName.MAX)
 }

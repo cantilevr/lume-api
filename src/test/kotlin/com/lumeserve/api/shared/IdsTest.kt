@@ -32,5 +32,7 @@ class IdsTest {
 
         id.toString() shouldBe "account:${id.value}"
         PersonId.new(clock).toString() shouldStartWith "person:"
+        ListingId.new(clock).toString() shouldStartWith "listing:"
+        OfferId.new(clock).toString() shouldStartWith "offer:"
     }
 }
