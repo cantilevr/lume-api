@@ -7,7 +7,6 @@ import com.lumeserve.api.identity.IdentityApi
 import com.lumeserve.api.identity.LinkPurpose
 import com.lumeserve.api.identity.PersonName
 import com.lumeserve.api.identity.testing.IdentityFixtures
-import com.lumeserve.api.identity.testing.InCommand
 import com.lumeserve.api.identity.testing.LinkRows
 import com.lumeserve.api.identity.testing.PersonBuilder
 import com.lumeserve.api.identity.testing.PersonBuilder.Companion.randomEmail
@@ -18,6 +17,7 @@ import com.lumeserve.api.platform.command.Dispatcher
 import com.lumeserve.api.platform.event.eventually
 import com.lumeserve.api.platform.security.SystemActor
 import com.lumeserve.api.platform.testing.UseCaseTest
+import com.lumeserve.api.platform.testing.fixtures.InCommand
 import com.lumeserve.api.shared.Language
 import com.lumeserve.api.shared.MagicLinkId
 import io.kotest.assertions.throwables.shouldThrow

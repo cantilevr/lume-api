@@ -1,4 +1,4 @@
-package com.lumeserve.api.identity.testing
+package com.lumeserve.api.platform.testing.fixtures
 
 import com.lumeserve.api.platform.command.CommandId
 import com.lumeserve.api.platform.command.InAccount

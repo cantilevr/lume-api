@@ -34,8 +34,12 @@ data class Offer private constructor(
             units: Int,
             price: Money,
         ): Offer {
-            if (units < 1) throw InvalidValue(ListingErrors.OFFER_UNITS_INVALID)
-            if (price.cents <= 0) throw InvalidValue(ListingErrors.OFFER_PRICE_INVALID)
+            if (units < 1) throw InvalidValue(ListingErrors.OFFER_UNITS_INVALID, at = "units")
+            if (price.cents <=
+                0
+            ) {
+                throw InvalidValue(ListingErrors.OFFER_PRICE_INVALID, at = "price")
+            }
             return Offer(id, label, quantity, units, price)
         }
 

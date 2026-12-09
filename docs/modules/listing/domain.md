@@ -109,9 +109,11 @@ the listing's `ListingContent`: its name, description and offers, as the product
   gives a new offer its id, `OfferId.new(clock)`, before calling the domain, which has no clock.
 - **Refusals name the input's field,** `name`, `description`, `offers`, `offers[i].label.pt`, so the
   product's use case can put them on its own request's fields: `cellar` sends the description as
-  `notes`. The value types (`TranslatedText`, `Quantity`, `Offer`) refuse with a code and no field, one
-  fault at a time, `units` before `price`, and their caller names the field: a text too long is on the
-  text's field, `name`. `create` and the changes refuse what spans the listing, languages and offers,
+  `notes`. The value types (`TranslatedText`, `Quantity`, `Offer`) refuse with a code, one fault at a
+  time, `units` before `price`, and their caller names the field. A refusal of one part of the value
+  names that part, as `InvalidValue`'s `at`, put below the field: a text too long is on its language's
+  field, `name.pt`, the first language too long; an offer's units or price on `offers[i].units` or
+  `offers[i].price`. `create` and the changes refuse what spans the listing, languages and offers,
   all together, as `Invalid` with a `FieldError` each.
 - **`Quantity`** is above zero, in millilitres or grams (`QuantityUnit`, so as not to hide Kotlin's
   `Unit`), refused with `listing.quantity.invalid`.

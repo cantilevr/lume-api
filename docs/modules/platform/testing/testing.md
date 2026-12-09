@@ -37,6 +37,9 @@ classDiagram
     +advance(by Duration)
     +set(to Instant)
   }
+  class InCommand {
+    +inAccount(account, work) R
+  }
   class FakeFileStore {
     +files Map~FileKey, StoredFile~
     +put(key, bytes)
@@ -170,6 +173,10 @@ classDiagram
 - `WebTest` starts the context with its HTTP layer, for the endpoint tests, through `RestTestClient`.
   Each test takes the client in its constructor and passes it on: `class HealthTest(client:
   RestTestClient) : WebTest(client)`.
+- `InCommand.inAccount(account, work)` runs work in a transaction in the account, inside a system
+  call and a fixture command, as a product's command calls another module's front door: the
+  front doors' tests use it, so a front door's writes run inside a command and join the caller's
+  transaction.
 - `attempt`, a top-level function, runs a block and returns its result or its refusal. `refusalCode` reads the refusal's
   code, for `then` checks.
 - `TestClock` replaces `ClockConfig`'s clock: a `@Primary` `@TestComponent` that `UseCaseTest` and

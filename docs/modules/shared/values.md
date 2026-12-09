@@ -99,8 +99,9 @@ classDiagram
 - A value type holds only its own rules, such as `Email.MAX`; the web describes them for the spec
   (see `platform/web/openapi.md`). Their codes are `const val`s in `SharedErrors`, and a test checks
   each matches the name openapi.md's table gives the rule.
-- A value type refuses by throwing `InvalidValue(code, params)`, since `shared` can't use `platform`'s
-  refusals. `ProblemHandler` answers it as a 422 with its code, like `Refused` (see
+- A value type refuses by throwing `InvalidValue(code, params, at)`, since `shared` can't use
+  `platform`'s refusals. `at`, none by default, is the part of the value refused, below its field: a
+  translated text too long refuses at its language, `pt`, so the refusal is on `name.pt`. `ProblemHandler` answers it as a 422 with its code, like `Refused` (see
   `platform/error/errors.md`).
 - `Module.key` is the lowercase name, such as `restaurant-apps`. `isProduct` marks the products; the
   others (`account`, `identity`, `notification`, `listing`) always run. It lists every product in

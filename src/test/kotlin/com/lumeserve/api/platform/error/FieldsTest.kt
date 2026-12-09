@@ -43,6 +43,22 @@ class FieldsTest {
     }
 
     @Test
+    fun `puts a refusal of a part of the value below its field`() {
+        // given
+        val fields = Fields()
+
+        // when
+        fields.field(
+            "name",
+        ) { throw InvalidValue("test.name.too_long", mapOf("max" to 80), at = "pt") }
+        val refused = shouldThrow<Invalid> { fields.orThrow() }
+
+        // then
+        refused.errors shouldBe
+            listOf(FieldError("name.pt", ErrorCode("test.name.too_long"), mapOf("max" to 80)))
+    }
+
+    @Test
     fun `keeps a field left out, without building it`() {
         // given
         val fields = Fields()

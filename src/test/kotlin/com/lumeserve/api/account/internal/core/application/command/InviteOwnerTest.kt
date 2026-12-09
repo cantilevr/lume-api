@@ -8,7 +8,6 @@ import com.lumeserve.api.account.testing.AccountRows
 import com.lumeserve.api.identity.IdentityApi
 import com.lumeserve.api.identity.PersonName
 import com.lumeserve.api.identity.testing.IdentityFixtures
-import com.lumeserve.api.identity.testing.InCommand
 import com.lumeserve.api.identity.testing.PersonBuilder
 import com.lumeserve.api.identity.testing.PersonBuilder.Companion.randomEmail
 import com.lumeserve.api.identity.testing.RequestedLinks
@@ -22,6 +21,7 @@ import com.lumeserve.api.platform.event.eventually
 import com.lumeserve.api.platform.security.AdminActor
 import com.lumeserve.api.platform.testing.UseCaseTest
 import com.lumeserve.api.platform.testing.fixtures.CommandRows
+import com.lumeserve.api.platform.testing.fixtures.InCommand
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Email
 import com.lumeserve.api.shared.Language

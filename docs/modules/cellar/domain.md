@@ -132,7 +132,7 @@ Each change answers whether anything changed, so the service saves only when it 
   The domain can't read the wine's listing, which is `listing`'s, so the service passes a
   `WineListing`, with only what the rule needs: `named`, whether the name has a text in one of the
   account's languages, and the offers; mapped from `ListingApi`'s answer, or from the
-  `ListingInput` being saved.
+  `NewListing` or `ListingInput` being saved.
   - `missing(listing)` answers the same list without refusing, so a draft's view can show it.
   - `changeFacts(facts, listing)` refuses the same way a change that would leave a published wine
     incomplete, the listing being the one about to be saved.

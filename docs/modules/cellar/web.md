@@ -48,7 +48,7 @@ classDiagram
     +Int? alcohol
     +Map~String,String~? name
     +Map~String,String~? notes
-    +List~OfferRequest~ offers
+    +List~NewOfferRequest~ offers
   }
   class ChangeWineRequest {
     +Long version
@@ -60,6 +60,12 @@ classDiagram
     +Map~String,String~? name
     +Map~String,String~? notes
     +List~OfferRequest~ offers
+  }
+  class NewOfferRequest {
+    +Map~String,String~? label
+    +Int volumeMl
+    +Int units
+    +Money price
   }
   class OfferRequest {
     +String? id
@@ -90,7 +96,7 @@ classDiagram
   class StartImportRequest {
     +List~String~ keys
   }
-  AddWineRequest --> OfferRequest
+  AddWineRequest --> NewOfferRequest
   ChangeWineRequest --> OfferRequest
 ```
 
@@ -104,6 +110,9 @@ classDiagram
 - **`alcohol`** is in tenths of a percent, as the domain keeps it: `135` is 13.5%.
 - **`OfferRequest`** has `volumeMl`, which `cellar` maps to `Quantity(volumeMl, ML)`, since a wine's
   offers are always in millilitres. An offer without an `id` is new; one with an id keeps it.
+  `NewOfferRequest`, an added wine's, is the same without the `id`: a new wine's offers are all new,
+  so an id sent when adding is an unknown field, as a version is. They map to `listing`'s `NewOffer`
+  and `OfferInput`.
 - **Publishing** is a `PUT` with `VersionRequest`. Unpublishing, removing a wine and removing its photo
   or sheet are a `DELETE` with `?version=`, as `patterns/requests.md` says.
 - **One request type per kind of file,** `PreparePhotoUploadRequest`, `PrepareSheetUploadRequest` and

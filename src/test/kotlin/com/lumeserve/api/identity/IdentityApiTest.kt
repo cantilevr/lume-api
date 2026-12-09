@@ -2,7 +2,6 @@ package com.lumeserve.api.identity
 
 import com.lumeserve.api.identity.events.SignInLinkRequested
 import com.lumeserve.api.identity.testing.IdentityFixtures
-import com.lumeserve.api.identity.testing.InCommand
 import com.lumeserve.api.identity.testing.LinkRows
 import com.lumeserve.api.identity.testing.PersonBuilder
 import com.lumeserve.api.identity.testing.PersonBuilder.Companion.randomEmail
@@ -10,6 +9,7 @@ import com.lumeserve.api.identity.testing.RequestedLinks
 import com.lumeserve.api.platform.error.Invalid
 import com.lumeserve.api.platform.event.eventually
 import com.lumeserve.api.platform.testing.fixtures.FakeFileStore
+import com.lumeserve.api.platform.testing.fixtures.InCommand
 import com.lumeserve.api.platform.testing.fixtures.TestClock
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import com.lumeserve.api.shared.AccountId

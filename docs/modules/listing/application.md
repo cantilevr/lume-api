@@ -9,7 +9,7 @@ job.
 classDiagram
   class ListingApi {
     <<interface>>
-    +create(account, input, languages) ListingDetails
+    +create(account, listing, languages) ListingDetails
     +change(account, listing, input, languages) ListingChange
     +changePhoto(account, listing, key) ListingChange
     +removePhoto(account, listing) ListingChange
@@ -30,6 +30,17 @@ classDiagram
     +LABEL_MAX 80
     +OFFERS_MAX 20
     +codes ListingCodes
+  }
+  class NewListing {
+    +TranslatedText? name
+    +TranslatedText? description
+    +List~NewOffer~ offers
+  }
+  class NewOffer {
+    +TranslatedText? label
+    +Quantity? quantity
+    +Int units
+    +Money price
   }
   class ListingInput {
     +TranslatedText? name
@@ -57,15 +68,22 @@ classDiagram
     +Int units
     +Money price
   }
+  ListingApi ..> NewListing
   ListingApi ..> ListingInput
+  NewListing --> NewOffer
   ListingApi ..> ListingDetails
   ListingInput --> OfferInput
   ListingDetails --> ListingOffer
 ```
 
-- `TranslatedText` and `Quantity` are copied into the front door, with the same rules, as
-  `patterns/modules.md` says for a value type other modules need. A test checks both copies refuse the
-  same values. If Menu's own content later needs `TranslatedText` too, that's when to ask whether it
+- `TranslatedText` and `Quantity`, with `QuantityUnit`, are copied into the front door, with the
+  same rules, as `patterns/modules.md` says for a value type other modules need. A test checks both
+  copies refuse and keep the same values. The front door's `TranslatedText` holds the values alone,
+  `of(values, max, tooLong)`, with no id: `listing` gives each text its id when it's saved. A product
+  builds its texts with it, through `Fields`, so a text too long is refused on its request's field,
+  `name.pt`, before `ListingApi` is called.
+- **`create` takes a `NewListing`, `change` a `ListingInput`.** A new listing's offers are all new,
+  so `NewOffer` has no id, and a product's add form has none to send. If Menu's own content later needs `TranslatedText` too, that's when to ask whether it
   moves to `shared`.
 - **Every call joins the caller's transaction,** so a product's change and its listing's are saved
   together, or not at all. None calls R2: the caller accepts a photo's file first, with `photoRules`
@@ -94,7 +112,10 @@ classDiagram
   `listing.offer.volume` (`minimum` 1, `x-codes` `listing.quantity.invalid`), and the photo's
   `listing.photo.content_type` and `listing.photo.size`. A product's request fields refer to them.
 - **Its refusals inside a transaction** are `Invalid`, with field errors named after the input's fields
-  (see `domain.md`). A listing whose version moved on while it was locked by its product can't happen;
+  (see `domain.md`). They come in two steps: first the values the domain builds from the input, each
+  offer through `Offer.of` (`offers[1].price`); then, once they're built, what spans the listing, from
+  `Listing.create`, all together: a text in a language the account lacks (`offers[1].label.en`), too
+  many offers, or two alike (`offers`). A request with both kinds hears of the first only. A listing whose version moved on while it was locked by its product can't happen;
   `update` answering false is a bug, failing loudly.
 - **`nameOnlyIn(account, languages)`** answers the listings whose name has a text in those languages
   and in no other, so a product finds what a language's removal leaves without a name: `cellar`
@@ -113,7 +134,7 @@ classDiagram
   class ListingStore {
     <<Transactional>>
     -Clock clock
-    +create(@InAccount account, input, languages) Listing
+    +create(@InAccount account, content, languages) Listing
     +change(@InAccount account, id, input, languages) ListingChange
     +changePhoto(@InAccount account, id, key) ListingChange
     +removePhoto(@InAccount account, id) ListingChange
@@ -137,14 +158,26 @@ classDiagram
     +nameOnlyIn(languages) List~ListingId~
   }
   class ListingApiImpl
+  class FrontDoorTypes {
+    -FileStore files
+    -Clock clock
+    +content(NewListing) ListingContent
+    +details(Listing) ListingDetails
+  }
   ListingApiImpl ..|> ListingApi
+  ListingApiImpl --> FrontDoorTypes
   ListingApiImpl --> ListingStore
   ListingApiImpl --> ListingReader
   ListingStore --> ListingRepository
   ListingReader --> ListingRepository
 ```
 
-- `get` refuses a missing listing with `listing.not_found`. `getAll` is described above.
+- **`FrontDoorTypes`**, beside `ListingApiImpl`, maps the front door's types to the domain's and back.
+  It gives each new text and offer its id from the clock, and builds them through `Fields`, so
+  their refusals name the input's fields. `ListingDetails.photoUrl` is the photo's public URL, built
+  from its key with `FileStore.publicUrl`, like the logo's.
+- `get` refuses a missing listing, or one in another account, with `listing.not_found`. `getAll` is
+  described above.
 - `remove` deletes the listing, its offers and their texts. Its photo is left for the sweep.
 - **Sweeping unused photos:** a daily job, with `listing:photos:sweep` held by the system, like
   the logo sweep: every file under `listing`'s prefix that no listing points to, written a day or more
