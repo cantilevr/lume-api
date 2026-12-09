@@ -264,7 +264,7 @@ class AccountTablesTest(
             "com.lumeserve.api.account.internal.adapter.persistence.AccountTablesTest#refusedLanguages",
         )
         fun `the database refuses languages that aren't one or two of pt and en, each once`(
-            languages: List<String>,
+            languages: String,
         ) {
             // when
             val refused = shouldThrowAny { rows.openIn(AccountId(UUID.randomUUID()), languages) }
@@ -279,7 +279,15 @@ class AccountTablesTest(
 
     companion object {
         @JvmStatic
-        fun refusedLanguages(): List<List<String>> =
-            listOf(emptyList(), listOf("pt", "pt"), listOf("fr"), listOf("pt", "en", "pt"))
+        fun refusedLanguages(): List<String> =
+            listOf(
+                "{}",
+                "{pt,pt}",
+                "{fr}",
+                "{pt,en,pt}",
+                "{pt,NULL}",
+                "{{pt},{en}}",
+                "[0:1]={pt,pt}",
+            )
     }
 }

@@ -8,6 +8,7 @@ import com.lumeserve.api.platform.command.OutsideAccount
 import com.lumeserve.api.platform.testing.fixtures.module.FixtureCommand
 import com.lumeserve.api.shared.AccountId
 import org.jooq.DSLContext
+import org.jooq.impl.DSL
 import org.springframework.boot.test.context.TestComponent
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
@@ -67,7 +68,7 @@ class AccountRows(
     @Transactional
     fun openIn(
         @InAccount account: AccountId,
-        languages: List<String>?,
+        languages: String?,
     ): Int {
         command.logUnlessRunning(account)
         val insert =
@@ -77,8 +78,15 @@ class AccountRows(
                 .set(ACCOUNT_.NAME, "Opened")
                 .set(ACCOUNT_.OPENED_AT, Instant.now())
                 .set(ACCOUNT_.VERSION, 0)
-        return (languages?.let { insert.set(ACCOUNT_.LANGUAGES, it.toTypedArray()) } ?: insert)
-            .execute()
+        return (
+            languages?.let {
+                insert.set(
+                    ACCOUNT_.LANGUAGES,
+                    DSL.field("cast(? as text[])", ACCOUNT_.LANGUAGES.dataType, it),
+                )
+            }
+                ?: insert
+        ).execute()
     }
 
     @Transactional(readOnly = true)

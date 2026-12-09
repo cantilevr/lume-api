@@ -2,7 +2,7 @@
 
 ## What it does
 
-A member reads one account: its name, logo, WhatsApp, products and `version`, and what they may do in
+A member reads one account: its name, logo, WhatsApp, products, languages and `version`, and what they may do in
 it, as `permissions`.
 
 ## Who

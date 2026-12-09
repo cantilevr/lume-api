@@ -158,7 +158,7 @@ open class Account(
     val accountProduct: com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.AccountProduct.AccountProductPath
         get(): com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.AccountProduct.AccountProductPath = accountProduct()
     override fun getChecks(): List<Check<com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.records.AccountRecord>> = listOf(
-        Internal.createCheck(this, DSL.name("account_languages_check"), "(((array_ndims(languages) = 1) AND ((cardinality(languages) >= 1) AND (cardinality(languages) <= 2)) AND (languages <@ ARRAY['pt'::text, 'en'::text]) AND ((cardinality(languages) = 1) OR (languages[1] <> languages[2]))))", true),
+        Internal.createCheck(this, DSL.name("account_languages_check"), "(((array_ndims(languages) = 1) AND (array_lower(languages, 1) = 1) AND ((cardinality(languages) >= 1) AND (cardinality(languages) <= 2)) AND (languages <@ ARRAY['pt'::text, 'en'::text]) AND ((cardinality(languages) = 1) OR (languages[1] <> languages[2]))))", true),
         Internal.createCheck(this, DSL.name("account_name_check"), "(((char_length(name) >= 1) AND (char_length(name) <= 80)))", true)
     )
     override fun `as`(alias: String): Account = Account(DSL.name(alias), this)
