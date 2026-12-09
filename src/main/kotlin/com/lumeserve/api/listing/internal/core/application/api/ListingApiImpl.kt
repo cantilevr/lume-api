@@ -30,8 +30,9 @@ class ListingApiImpl(
         input: ListingInput,
         languages: Languages,
     ): ListingChange {
-        val (changed, wasChanged) = store.change(account, listing, types.edit(input), languages)
-        return ListingChange(types.details(changed), wasChanged)
+        val (changedListing, changed) =
+            store.change(account, listing, types.edit(input), languages)
+        return ListingChange(types.details(changedListing), changed)
     }
 
     override fun remove(

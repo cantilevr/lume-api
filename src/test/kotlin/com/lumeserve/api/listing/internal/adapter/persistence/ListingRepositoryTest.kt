@@ -6,6 +6,7 @@ import com.lumeserve.api.listing.internal.core.domain.EditedOffer
 import com.lumeserve.api.listing.internal.core.domain.Listing
 import com.lumeserve.api.listing.internal.core.domain.ListingEdit
 import com.lumeserve.api.listing.internal.core.domain.Offer
+import com.lumeserve.api.listing.internal.core.domain.TranslatedText
 import com.lumeserve.api.listing.testing.ListingBuilder
 import com.lumeserve.api.listing.testing.ListingFixtures
 import com.lumeserve.api.listing.testing.ListingRows
@@ -40,6 +41,7 @@ class ListingRepositoryTest(
     private val accounts: AccountBuilder,
     private val builder: ListingBuilder,
     private val rows: ListingRows,
+    private val commands: CommandRows,
 ) {
     @Nested
     inner class Find {
@@ -274,12 +276,88 @@ class ListingRepositoryTest(
 
             // then
             saved shouldBe false
-            builder
-                .load(account, listing.id)
-                .shouldNotBeNull()
-                .name
-                ?.values shouldBe
-                mapOf(PT to "Primeiro")
+            val found = builder.load(account, listing.id).shouldNotBeNull()
+            found.name?.values shouldBe mapOf(PT to "Primeiro")
+            found.offers shouldBe listing.offers
+            found.version shouldBe listing.version + 1
+        }
+    }
+
+    @Nested
+    inner class UpdateWritesOnlyWhatChanged {
+        @Test
+        fun `writes the listing's row and the one offer that changed, and nothing else`() {
+            // given
+            val account = accounts.anAccount().id
+            val offers =
+                (1..3).map {
+                    builder.anOffer(
+                        units = it,
+                        label =
+                            builder.aText(PT to "Caixa $it"),
+                    )
+                }
+            val listing =
+                builder.aListing(
+                    account,
+                    description = builder.aText(PT to "Seco"),
+                    offers = offers,
+                )
+            listing.changeOffers(
+                offers.map { EditedOffer.Kept(if (it == offers[1]) same(it, cents = 990) else it) },
+                Languages.DEFAULT,
+            )
+            val before = commands.changes(account).size
+
+            // when
+            builder.save(account, listing)
+
+            // then
+            commands.changes(account).drop(before).map { it.table to it.row } shouldContainExactly
+                listOf("listing.listing" to listing.id.value, "listing.offer" to offers[1].id.value)
+        }
+
+        @Test
+        fun `adds, clears and hides a kept offer's label`() {
+            // given
+            val account = accounts.anAccount(languages = BOTH).id
+            val bare = builder.anOffer(units = 1)
+            val hidden =
+                builder.anOffer(
+                    units = 2,
+                    label =
+                        builder.aText(
+                            PT to "Copo",
+                            EN to "Glass",
+                        ),
+                )
+            val cleared = builder.anOffer(units = 3, label = builder.aText(PT to "Meia"))
+            val listing =
+                builder.aListing(
+                    account,
+                    offers = listOf(bare, hidden, cleared),
+                    languages = BOTH,
+                )
+            val label = builder.aText(PT to "Garrafa")
+            listing.changeOffers(
+                listOf(
+                    EditedOffer.Kept(same(bare, label = label)),
+                    EditedOffer.Kept(same(hidden, label = null)),
+                    EditedOffer.Kept(same(cleared, label = null)),
+                ),
+                Languages.DEFAULT,
+            )
+
+            // when
+            builder.save(account, listing)
+
+            // then
+            val found = builder.load(account, listing.id).shouldNotBeNull()
+            found.offers shouldContainExactly listing.offers
+            found.offers.map { it.label?.values } shouldContainExactly
+                listOf(mapOf(PT to "Garrafa"), mapOf(EN to "Glass"), null)
+            rows.idsIn(account, "text") shouldBe
+                setOfNotNull(listing.name?.id?.value, label.id.value, hidden.label?.id?.value)
         }
     }
 
@@ -310,7 +388,8 @@ class ListingRepositoryTest(
     private fun same(
         offer: Offer,
         cents: Long = offer.price.cents,
-    ): Offer = Offer.of(offer.id, offer.label, offer.quantity, offer.units, Money.euros(cents))
+        label: TranslatedText? = offer.label,
+    ): Offer = Offer.of(offer.id, label, offer.quantity, offer.units, Money.euros(cents))
 
     private companion object {
         val BOTH = Languages.of(listOf(PT, EN))

@@ -129,7 +129,9 @@ under a new id, is no change.
   - The price is `Money`, VAT included, above zero, refused with `listing.offer.price_invalid`.
   - Two offers on one listing can't have the same label, quantity and units:
     `listing.offer.duplicate`, on the field `offers`. Two labels are the same when every language's
-    text is the same, case and accents ignored.
+    text is the same, case and accents ignored, as sent: a translation hidden in a language the
+    account no longer has doesn't tell two offers apart, so a change sending two such offers back as
+    they show is refused until the seller tells them apart.
   - A listing has at most 20 offers: `listing.offers.too_many`, with `max`.
 - **An offer's id lasts as long as the offer.** Orders and Stock will point at it. `changeOffers`
   takes every offer, each `Kept` (sent with its id) or `Added` (sent without): the kept ones keep

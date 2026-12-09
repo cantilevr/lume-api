@@ -87,7 +87,11 @@ class Listing(
         languages: Languages,
     ): Offer {
         val offer = edited.offer
-        val old = (edited as? EditedOffer.Kept)?.let { held.getValue(offer.id) }
+        val old =
+            when (edited) {
+                is EditedOffer.Kept -> held.getValue(offer.id)
+                is EditedOffer.Added -> null
+            }
         return Offer.of(
             offer.id,
             TranslatedText.keeping(offer.label, old?.label, languages),
@@ -101,17 +105,23 @@ class Listing(
         val held = this.offers.map { it.id }.toSet()
         val seen = mutableSetOf<OfferId>()
         return offers.mapIndexedNotNull { i, edited ->
-            val id = edited.offer.id
-            val code =
-                when {
-                    edited !is EditedOffer.Kept -> null
-                    id !in held -> ListingErrors.OFFER_NOT_FOUND
-                    !seen.add(id) -> ListingErrors.OFFER_REPEATED
-                    else -> null
-                }
-            code?.let { FieldError("offers[$i].id", ErrorCode(it)) }
+            when (edited) {
+                is EditedOffer.Added -> null
+                is EditedOffer.Kept -> keptIdError(edited.offer.id, held, seen)
+            }?.let { FieldError("offers[$i].id", ErrorCode(it)) }
         }
     }
+
+    private fun keptIdError(
+        id: OfferId,
+        held: Set<OfferId>,
+        seen: MutableSet<OfferId>,
+    ): String? =
+        when {
+            id !in held -> ListingErrors.OFFER_NOT_FOUND
+            !seen.add(id) -> ListingErrors.OFFER_REPEATED
+            else -> null
+        }
 
     companion object {
         const val NAME_MAX = 120

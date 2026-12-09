@@ -377,5 +377,62 @@ class ListingTest {
                 )
             Triple(listing.name, listing.description, listing.offers) shouldBe before
         }
+
+        @Test
+        fun `refuses offers alike as sent, though their hidden translations differ`() {
+            // given
+            val glass = offer(label = text(PT to "Copo", EN to "Glass", max = Offer.LABEL_MAX))
+            val cup = offer(label = text(PT to "Copo", EN to "Cup", max = Offer.LABEL_MAX))
+            val listing = create(offers = listOf(glass, cup), languages = both)
+
+            // when
+            val errors =
+                refusals {
+                    listing.change(
+                        edit(
+                            listing,
+                            offers =
+                                listOf(
+                                    kept(glass, label = text(PT to "Copo", max = Offer.LABEL_MAX)),
+                                    kept(cup, label = text(PT to "Copo", max = Offer.LABEL_MAX)),
+                                ),
+                        ),
+                        portuguese,
+                    )
+                }
+
+            // then
+            errors shouldBe listOf(FieldError("offers", ErrorCode("listing.offer.duplicate")))
+        }
+
+        @Test
+        fun `refuses on its own each part changed alone`() {
+            // given
+            val listing = create()
+
+            // when
+            val name = refusals { listing.rename(text(EN to "Red"), portuguese) }
+            val description = refusals { listing.changeDescription(text(EN to "Dry"), portuguese) }
+            val offers = refusals { listing.changeOffers(listOf(kept(offer())), portuguese) }
+
+            // then
+            name shouldBe
+                listOf(
+                    FieldError(
+                        "name.en",
+                        ErrorCode("listing.language.unused"),
+                        mapOf("language" to "en"),
+                    ),
+                )
+            description shouldBe
+                listOf(
+                    FieldError(
+                        "description.en",
+                        ErrorCode("listing.language.unused"),
+                        mapOf("language" to "en"),
+                    ),
+                )
+            offers shouldBe listOf(FieldError("offers[0].id", ErrorCode("listing.offer.not_found")))
+        }
     }
 }

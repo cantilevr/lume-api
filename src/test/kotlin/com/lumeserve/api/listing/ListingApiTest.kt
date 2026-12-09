@@ -2,6 +2,7 @@ package com.lumeserve.api.listing
 
 import com.lumeserve.api.account.testing.AccountFixtures
 import com.lumeserve.api.listing.internal.core.domain.error.ListingErrors
+import com.lumeserve.api.listing.testing.ListingBuilder
 import com.lumeserve.api.listing.testing.ListingFixtures
 import com.lumeserve.api.platform.error.ErrorCode
 import com.lumeserve.api.platform.error.FieldError
@@ -40,6 +41,7 @@ import java.util.UUID
 class ListingApiTest(
     private val api: ListingApi,
     private val calls: InCommand,
+    private val builder: ListingBuilder,
 ) {
     @Nested
     inner class Create {
@@ -398,6 +400,39 @@ class ListingApiTest(
 
             // then
             changed shouldBe ListingChange(listing, changed = false)
+            builder.load(account, listing.id)?.version shouldBe 0
+        }
+
+        @Test
+        fun `refuses an offer's id sent a second time, on the repeat`() {
+            // given
+            val account = anAccount()
+            val listing = create(account, aListing())
+            val offer = listing.offers.single()
+            val again = OfferInput(offer.id, offer.label, offer.quantity, offer.units, offer.price)
+            val input = ListingInput(listing.name, null, listOf(again, again.copy(units = 2)))
+
+            // when
+            val refused = shouldThrow<Invalid> { change(account, listing.id, input) }
+
+            // then
+            refused.errors shouldContainExactly
+                listOf(FieldError("offers[1].id", ErrorCode(ListingErrors.OFFER_REPEATED)))
+        }
+
+        @Test
+        fun `refuses another account's listing as not found`() {
+            // given
+            val listing = create(anAccount(), aListing())
+
+            // when
+            val refused =
+                shouldThrow<NotFound> {
+                    change(anAccount(), listing.id, ListingInput(null, null, emptyList()))
+                }
+
+            // then
+            refused.code.key shouldBe ListingErrors.LISTING_NOT_FOUND
         }
 
         @Test

@@ -90,12 +90,15 @@ classDiagram
   asked, and leaves out an id with no listing in the account; `ListingReader` decides what that means.
 - `nameOnlyIn(languages)` answers the listings whose name has a translation in those languages and
   none in any other, one query over `translation`.
-- `update(listing)` matches the version and raises it first, answering false, writing nothing, when it
-  moved on. It compares with the stored listing: a new text is inserted before a row points at it,
-  a text with the same id and other values has its translations rewritten, and a text set to none
-  is deleted once no row points at it. It writes the offers as a set: rows whose id is still there
-  are updated, new ids inserted, missing ids deleted with their label's text, so an offer's id lasts
-  as long as the offer. The `position` constraint is `deferrable initially deferred`, so offers can
+- `update(listing)` reads the stored listing and answers false, writing nothing, when its version
+  moved on. Otherwise it compares with it: a new text is inserted before a row points at it, a text
+  with the same id and other values has its translations rewritten, and a text set to none is
+  deleted once no row points at it. The listing's row is updated once, with its texts' ids, raising
+  the version where it still matches; a version that moved on in between fails loudly. It writes the
+  offers as a set: rows whose id is still there are updated only when the offer or its position
+  changed, so the history records only what changed; new ids are inserted, missing ids deleted with
+  their label's text, so an offer's id lasts as long as the offer. Every statement filters by the
+  account as well as by its id. The `position` constraint is `deferrable initially deferred`, so offers can
   swap places within one update.
 - `delete(listing)` deletes the listing, its offers through the cascade, then every text it owns (its
   name, description and every offer's label) in the same transaction.
