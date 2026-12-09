@@ -6,15 +6,24 @@ import com.lumeserve.api.account.internal.core.domain.AccountName
 import com.lumeserve.api.account.internal.core.domain.Products
 import com.lumeserve.api.identity.PersonName
 import com.lumeserve.api.identity.internal.adapter.web.IdentityValueSchemas
+import com.lumeserve.api.listing.internal.adapter.web.ListingValueSchemas
+import com.lumeserve.api.listing.internal.core.domain.Listing
+import com.lumeserve.api.listing.internal.core.domain.Offer
+import com.lumeserve.api.listing.internal.core.domain.Quantity
+import com.lumeserve.api.listing.internal.core.domain.QuantityUnit
+import com.lumeserve.api.listing.internal.core.domain.error.ListingErrors
 import com.lumeserve.api.shared.Email
 import com.lumeserve.api.shared.InvalidValue
 import com.lumeserve.api.shared.Language
 import com.lumeserve.api.shared.Languages
+import com.lumeserve.api.shared.Money
+import com.lumeserve.api.shared.OfferId
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
+import java.util.UUID
 
 class ValueCodesTest {
     @ParameterizedTest(name = "{0}")
@@ -62,6 +71,44 @@ class ValueCodesTest {
         refusalOf { Languages.of(listOf(Language.PT, Language.PT)) } shouldBe
             schema.codeOf(ValueRules.DUPLICATE)
         schema.maxItems shouldBe 2
+    }
+
+    @Test
+    fun `listing's number schemas name in x-codes the codes its rules refuse with`() {
+        // given
+        val listing = ListingValueSchemas()
+        val units = listing.offerUnitsSchema()
+        val volume = listing.offerVolumeSchema()
+        val tooFewUnits = checkNotNull(units.minimum).toInt() - 1
+        val tooLittle = checkNotNull(volume.minimum).toInt() - 1
+
+        // when, then
+        listOf(units, volume).forEach { it.codes.keys shouldBe setOf(ValueRules.TOO_SMALL) }
+        refusalOf {
+            Offer.of(OfferId(UUID.randomUUID()), null, null, tooFewUnits, Money.euros(100))
+        } shouldBe units.codeOf(ValueRules.TOO_SMALL)
+        refusalOf { Quantity.of(tooLittle, QuantityUnit.ML) } shouldBe
+            volume.codeOf(ValueRules.TOO_SMALL)
+    }
+
+    @Test
+    fun `listing's text schemas hold the domain's limits, refused with their own codes`() {
+        // given
+        val listing = ListingValueSchemas()
+
+        // when, then
+        listOf(
+            Triple(listing.listingNameSchema(), Listing.NAME_MAX, ListingErrors.NAME_TOO_LONG),
+            Triple(
+                listing.listingDescriptionSchema(),
+                Listing.DESCRIPTION_MAX,
+                ListingErrors.DESCRIPTION_TOO_LONG,
+            ),
+            Triple(listing.listingLabelSchema(), Offer.LABEL_MAX, ListingErrors.LABEL_TOO_LONG),
+        ).forEach { (schema, max, code) ->
+            schema.maxLength shouldBe max
+            schema.codeOf(ValueRules.TOO_LONG) shouldBe code
+        }
     }
 
     private fun refusalOf(build: () -> Any): String = shouldThrow<InvalidValue> { build() }.code

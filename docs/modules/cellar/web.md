@@ -240,4 +240,4 @@ classDiagram
   import's file schemas. The request's `name`, `notes`, offers' `label`, `units` and `volumeMl` refer
   to `listing`'s schemas, which `listing` declares, and `price` to `money`.
 - A controller lists among its refusals the `listing` codes its use cases can answer, from
-  `ListingApi.rules.codes`.
+  `ListingCodes`, whose `const val`s `@Refuses` can take.

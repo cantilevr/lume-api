@@ -86,6 +86,131 @@ class JooqListingRepository(
         }
     }
 
+    override fun update(listing: Listing): Boolean {
+        val stored =
+            checkNotNull(find(listing.account, listing.id)) { "${listing.id} doesn't exist" }
+        if (stored.version != listing.version) return false
+        writeText(listing.account, stored.name, listing.name)
+        writeText(listing.account, stored.description, listing.description)
+        val updated =
+            db
+                .update(LISTING_)
+                .set(LISTING_.NAME_TEXT_ID, listing.name?.id?.value)
+                .set(LISTING_.DESCRIPTION_TEXT_ID, listing.description?.id?.value)
+                .set(LISTING_.VERSION, LISTING_.VERSION.plus(1))
+                .where(LISTING_.ACCOUNT_ID.eq(listing.account.value))
+                .and(LISTING_.ID.eq(listing.id.value))
+                .and(LISTING_.VERSION.eq(listing.version))
+                .execute()
+        check(updated == 1) { "${listing.id} moved on while it was being written" }
+        writeOffers(listing, stored.offers)
+        dropText(listing.account, stored.name, listing.name)
+        dropText(listing.account, stored.description, listing.description)
+        return true
+    }
+
+    override fun delete(listing: Listing) {
+        db
+            .deleteFrom(LISTING_)
+            .where(LISTING_.ACCOUNT_ID.eq(listing.account.value))
+            .and(LISTING_.ID.eq(listing.id.value))
+            .execute()
+        deleteTexts(
+            listing.account,
+            listOfNotNull(listing.name, listing.description) +
+                listing.offers.mapNotNull { it.label },
+        )
+    }
+
+    private fun writeOffers(
+        listing: Listing,
+        stored: List<Offer>,
+    ) {
+        val held = stored.withIndex().associateBy { it.value.id }
+        listing.offers.forEachIndexed { position, offer ->
+            val old = held[offer.id]
+            when {
+                old == null -> {
+                    insertOffer(listing, position, offer)
+                }
+
+                old.value != offer || old.index != position -> {
+                    updateOffer(listing.account, position, old.value, offer)
+                }
+            }
+        }
+        val kept = listing.offers.map { it.id }.toSet()
+        val dropped = stored.filterNot { it.id in kept }
+        if (dropped.isNotEmpty()) {
+            db
+                .deleteFrom(OFFER)
+                .where(OFFER.ACCOUNT_ID.eq(listing.account.value))
+                .and(OFFER.ID.`in`(dropped.map { it.id.value }))
+                .execute()
+            deleteTexts(listing.account, dropped.mapNotNull { it.label })
+        }
+    }
+
+    private fun updateOffer(
+        account: AccountId,
+        position: Int,
+        old: Offer,
+        offer: Offer,
+    ) {
+        writeText(account, old.label, offer.label)
+        db
+            .update(OFFER)
+            .set(OFFER.POSITION, position.toShort())
+            .set(OFFER.LABEL_TEXT_ID, offer.label?.id?.value)
+            .set(OFFER.QUANTITY_AMOUNT, offer.quantity?.amount)
+            .set(OFFER.QUANTITY_UNIT, offer.quantity?.unit?.name)
+            .set(OFFER.UNITS, offer.units)
+            .set(OFFER.PRICE_CENTS, offer.price.cents)
+            .set(OFFER.PRICE_CURRENCY, offer.price.currency.name)
+            .where(OFFER.ACCOUNT_ID.eq(account.value))
+            .and(OFFER.ID.eq(offer.id.value))
+            .execute()
+        dropText(account, old.label, offer.label)
+    }
+
+    private fun writeText(
+        account: AccountId,
+        old: TranslatedText?,
+        text: TranslatedText?,
+    ) {
+        if (text == null || text == old) return
+        if (text.id == old?.id) {
+            db
+                .deleteFrom(TRANSLATION)
+                .where(TRANSLATION.ACCOUNT_ID.eq(account.value))
+                .and(TRANSLATION.TEXT_ID.eq(text.id.value))
+                .execute()
+            insertTranslations(account, text)
+        } else {
+            insertText(account, text)
+        }
+    }
+
+    private fun dropText(
+        account: AccountId,
+        old: TranslatedText?,
+        text: TranslatedText?,
+    ) {
+        if (old != null && old.id != text?.id) deleteTexts(account, listOf(old))
+    }
+
+    private fun deleteTexts(
+        account: AccountId,
+        texts: List<TranslatedText>,
+    ) {
+        if (texts.isEmpty()) return
+        db
+            .deleteFrom(TEXT)
+            .where(TEXT.ACCOUNT_ID.eq(account.value))
+            .and(TEXT.ID.`in`(texts.map { it.id.value }))
+            .execute()
+    }
+
     private fun insertOffer(
         listing: Listing,
         position: Int,
@@ -117,6 +242,13 @@ class JooqListingRepository(
             .set(TEXT.ACCOUNT_ID, account.value)
             .set(TEXT.ID, text.id.value)
             .execute()
+        insertTranslations(account, text)
+    }
+
+    private fun insertTranslations(
+        account: AccountId,
+        text: TranslatedText,
+    ) {
         text.values.forEach { (language, value) ->
             db
                 .insertInto(TRANSLATION)

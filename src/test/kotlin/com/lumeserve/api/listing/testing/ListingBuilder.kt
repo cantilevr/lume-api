@@ -50,6 +50,24 @@ class ListingBuilder(
         return listing
     }
 
+    @Transactional
+    fun save(
+        @InAccount account: AccountId,
+        listing: Listing,
+    ): Boolean {
+        command.logUnlessRunning(account)
+        return listings.update(listing)
+    }
+
+    @Transactional
+    fun delete(
+        @InAccount account: AccountId,
+        listing: Listing,
+    ) {
+        command.logUnlessRunning(account)
+        listings.delete(listing)
+    }
+
     @Transactional(readOnly = true)
     fun load(
         @InAccount account: AccountId,

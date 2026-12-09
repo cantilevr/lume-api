@@ -16,4 +16,8 @@ interface ListingRepository {
     ): List<Listing>
 
     fun insert(listing: Listing)
+
+    fun update(listing: Listing): Boolean
+
+    fun delete(listing: Listing)
 }

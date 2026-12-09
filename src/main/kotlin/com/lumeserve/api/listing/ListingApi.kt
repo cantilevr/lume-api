@@ -11,6 +11,18 @@ interface ListingApi {
         languages: Languages,
     ): ListingDetails
 
+    fun change(
+        account: AccountId,
+        listing: ListingId,
+        input: ListingInput,
+        languages: Languages,
+    ): ListingChange
+
+    fun remove(
+        account: AccountId,
+        listing: ListingId,
+    )
+
     fun get(
         account: AccountId,
         listing: ListingId,

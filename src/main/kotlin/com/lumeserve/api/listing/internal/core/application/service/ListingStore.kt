@@ -3,7 +3,10 @@ package com.lumeserve.api.listing.internal.core.application.service
 import com.lumeserve.api.listing.internal.core.application.port.ListingRepository
 import com.lumeserve.api.listing.internal.core.domain.Listing
 import com.lumeserve.api.listing.internal.core.domain.ListingContent
+import com.lumeserve.api.listing.internal.core.domain.ListingEdit
+import com.lumeserve.api.listing.internal.core.domain.error.ListingErrors
 import com.lumeserve.api.platform.command.InAccount
+import com.lumeserve.api.platform.error.NotFound
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Languages
 import com.lumeserve.api.shared.ListingId
@@ -27,4 +30,30 @@ class ListingStore(
         listings.insert(listing)
         return listing
     }
+
+    @Transactional
+    fun change(
+        @InAccount account: AccountId,
+        id: ListingId,
+        edit: ListingEdit,
+        languages: Languages,
+    ): Pair<Listing, Boolean> {
+        val listing = find(account, id)
+        val changed = listing.change(edit, languages)
+        if (changed) check(listings.update(listing)) { "$id moved on while its product held it" }
+        return listing to changed
+    }
+
+    @Transactional
+    fun remove(
+        @InAccount account: AccountId,
+        id: ListingId,
+    ) {
+        listings.delete(find(account, id))
+    }
+
+    private fun find(
+        account: AccountId,
+        id: ListingId,
+    ): Listing = listings.find(account, id) ?: throw NotFound(ListingErrors.LISTING_NOT_FOUND)
 }

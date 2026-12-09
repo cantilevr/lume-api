@@ -18,18 +18,23 @@ classDiagram
     +getAll(account, listings) List~ListingDetails~
     +nameOnlyIn(account, languages) List~ListingId~
     +photoRules FileRules
-    +rules ListingRules
   }
   class ListingChange {
     +ListingDetails listing
     +Boolean changed
   }
   class ListingRules {
+    <<object>>
     +NAME_MAX 120
     +DESCRIPTION_MAX 2000
     +LABEL_MAX 80
     +OFFERS_MAX 20
-    +codes ListingCodes
+  }
+  class ListingCodes {
+    <<object>>
+    +LISTING_NOT_FOUND
+    +NAME_TOO_LONG
+    +...every code in the table below
   }
   class NewListing {
     +TranslatedText? name
@@ -105,16 +110,21 @@ classDiagram
   nothing, as `patterns/requests.md` says.
 - **`ListingRules`** are the front door's copies of the limits, and `ListingCodes` of every code
   `listing` refuses with, so a product's controller lists them among its refusals and its spec
-  schemas carry them. `ListingErrors` stays internal.
+  schemas carry them. `ListingErrors` stays internal. Both are `object`s of `const val`s, read
+  directly, not through `ListingApi`: `@Refuses` takes only constants,
+  `@Refuses(ListingCodes.NAME_TOO_LONG, ...)`. A test checks `ListingCodes` holds exactly
+  `ListingErrors`' codes and `ListingRules` the domain's limits.
 - **`listing`'s spec schemas** are declared by `listing`, in `adapter/web/ListingValueSchemas`,
-  though it has no controller: `listing.name`, `listing.description`, `listing.label`,
-  `listing.offer.units` (`minimum` 1, `x-codes` `listing.offer.units_invalid`),
-  `listing.offer.volume` (`minimum` 1, `x-codes` `listing.quantity.invalid`), and the photo's
-  `listing.photo.content_type` and `listing.photo.size`. A product's request fields refer to them.
+  though it has no controller: `listing.name` (`maxLength` 120), `listing.description` (2000),
+  `listing.label` (80), `listing.offer.units` (`minimum` 1, `x-codes` `too_small`:
+  `listing.offer.units_invalid`), `listing.offer.volume` (`minimum` 1, `x-codes` `too_small`:
+  `listing.quantity.invalid`), and the photo's `listing.photo.content_type` and
+  `listing.photo.size`, which come with the photo. A product's request fields refer to them.
 - **Its refusals inside a transaction** are `Invalid`, with field errors named after the input's fields
   (see `domain.md`). They come in two steps: first the values the domain builds from the input, each
   offer through `Offer.of` (`offers[1].price`); then, once they're built, what spans the listing, from
-  `Listing.create`, all together: a text in a language the account lacks (`offers[1].label.en`), too
+  `Listing.create` or `Listing.change`, all together: a text in a language the account lacks
+  (`offers[1].label.en`), an offer's id the listing doesn't hold or sent twice (`offers[1].id`), too
   many offers, or two alike (`offers`). A request with both kinds hears of the first only.
 - A listing whose version moved on while it was locked by its product can't happen; `update`
   answering false is a bug, failing loudly.
@@ -136,7 +146,7 @@ classDiagram
     <<Transactional>>
     -Clock clock
     +create(@InAccount account, content, languages) Listing
-    +change(@InAccount account, id, input, languages) ListingChange
+    +change(@InAccount account, id, edit, languages) Pair~Listing, Boolean~
     +changePhoto(@InAccount account, id, key) ListingChange
     +removePhoto(@InAccount account, id) ListingChange
     +remove(@InAccount account, id)
@@ -154,7 +164,7 @@ classDiagram
     +findAll(account, ids) List~Listing~
     +insert(listing)
     +update(listing) Boolean
-    +delete(id)
+    +delete(listing)
     +photoKeys() Set~FileKey~
     +nameOnlyIn(languages) List~ListingId~
   }
@@ -163,6 +173,7 @@ classDiagram
     -FileStore files
     -Clock clock
     +content(NewListing) ListingContent
+    +edit(ListingInput) ListingEdit
     +details(Listing) ListingDetails
   }
   ListingApiImpl ..|> ListingApi
@@ -175,12 +186,15 @@ classDiagram
 
 - **`FrontDoorTypes`**, beside `ListingApiImpl`, maps the front door's types to the domain's and back.
   It gives each new text and offer its id from the clock, and builds them through `Fields`, so
-  their refusals name the input's fields. Mapping back builds the front door's values through
+  their refusals name the input's fields. In an edit, an offer sent with its id is `Kept` with it,
+  and one sent without is `Added` with a new one. Mapping back builds the front door's values through
   their `of`, so a stored value breaking today's rules fails loudly, as reading it in the
   repository already does. `ListingDetails.photoUrl` is the photo's public URL, built
   from its key with `FileStore.publicUrl`, like the logo's.
-- `get` refuses a missing listing, or one in another account, with `listing.not_found`. `getAll` is
-  described above.
+- `get`, `change` and `remove` refuse a missing listing, or one in another account, with
+  `listing.not_found`. `getAll` is described above.
+- `change` finds the listing, calls `Listing.change`, and calls `update` only when something
+  changed; `ListingApiImpl` answers the listing with whether it changed, as `ListingChange`.
 - `remove` deletes the listing, its offers and their texts. Its photo is left for the sweep.
 - **Sweeping unused photos:** a daily job, with `listing:photos:sweep` held by the system, like
   the logo sweep: every file under `listing`'s prefix that no listing points to, written a day or more
@@ -199,6 +213,7 @@ classDiagram
 | `LANGUAGE_UNUSED` | `listing.language.unused` | `language`: the language sent, which isn't the account's |
 | `OFFERS_TOO_MANY` | `listing.offers.too_many` | `max`: 20 |
 | `OFFER_NOT_FOUND` | `listing.offer.not_found` | None |
+| `OFFER_REPEATED` | `listing.offer.repeated` | None |
 | `OFFER_DUPLICATE` | `listing.offer.duplicate` | None |
 | `OFFER_PRICE_INVALID` | `listing.offer.price_invalid` | None |
 | `OFFER_UNITS_INVALID` | `listing.offer.units_invalid` | None |

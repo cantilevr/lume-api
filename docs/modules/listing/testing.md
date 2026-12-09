@@ -5,6 +5,10 @@ classDiagram
   class ListingBuilder {
     <<test fixture>>
     +aListing(@InAccount account, name, description, offers, languages) Listing
+    +save(@InAccount account, listing) Boolean
+    +delete(@InAccount account, listing)
+    +load(@InAccount account, id) Listing?
+    +loadAll(@InAccount account, ids) List~Listing~
     +anOffer(label, volumeMl, units, cents) Offer
     +aText(values) TranslatedText
   }
@@ -17,7 +21,9 @@ classDiagram
   the listing with `Listing.create` and writes it through `ListingRepository`, inside a fixture
   command, as the history trigger requires. `anOffer()` and `aText()` make the domain's `Offer` and
   `TranslatedText`, each with a fresh id; `aText()` holds a text to a label's limit, 80, the lowest,
-  so it's valid in any field. A photo argument comes with the listing's photo.
+  so it's valid in any field. A photo argument comes with the listing's photo. `save` and `delete`
+  call the repository's `update` and `delete` inside a fixture command; `load` and `loadAll` read
+  back through it.
 - `ListingRows` reads and writes the tables under each transaction mark, for the policies' tests.
 - `ListingFixtures` imports them with `platform`'s `InCommand`, so the front door's tests call it
   inside a command, as a product's use case does.

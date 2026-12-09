@@ -51,6 +51,7 @@ Every field refusal of adding a wine, but `version`'s, and:
 |---|---|---|
 | 400 | `request.malformed`, field `version`: `request.field.malformed` | No version |
 | 422 | `request.invalid`, field `offers[i].id`: `listing.offer.not_found` | An offer id the wine doesn't have |
+| 422 | `request.invalid`, field `offers[i].id`: `listing.offer.repeated` | An offer id sent a second time |
 | 422 | `cellar.wine.incomplete`, with `missing` | The wine is published, and the change would leave it incomplete |
 | 409 | `conflict.stale` | The wine changed since that version; a save of the same wine at the same time waits for the first, then gets this |
 | 404 | `cellar.wine.not_found` | No wine with that id in the account |

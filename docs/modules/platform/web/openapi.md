@@ -45,6 +45,9 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   | `Money` | `money` | `cents`: `integer`, `int64`; `currency`: `enum: [EUR]`; both required |
   | A logo's declared type, `LogoFiles`' rules | `account.logo.content_type` | `enum: [image/png, image/jpeg, image/webp]`; codes `required` and `invalid`: `account.logo.wrong_type` |
   | A logo's declared size, `LogoFiles`' rules | `account.logo.size` | `integer`, `maximum: 2097152`; code `too_large`: `account.logo.too_large` |
+  | A listing's name, description and offer label, `listing`'s `TranslatedText` | `listing.name`, `listing.description`, `listing.label` | `maxLength`: 120, 2000, 80 |
+  | An offer's units | `listing.offer.units` | `integer`, `minimum: 1`; code `too_small`: `listing.offer.units_invalid` |
+  | An offer's volume in millilitres, `listing`'s `Quantity` | `listing.offer.volume` | `integer`, `minimum: 1`; code `too_small`: `listing.quantity.invalid` |
 
 - A value type's codes follow from its schema's name and the rule broken, so a client knows the code
   without asking; a test checks every value type's codes against this table:
