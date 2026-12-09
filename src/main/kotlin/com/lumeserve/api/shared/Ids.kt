@@ -61,6 +61,17 @@ value class OfferId(
     }
 }
 
+@JvmInline
+value class TextId(
+    val value: UUID,
+) {
+    override fun toString() = "text:$value"
+
+    companion object {
+        fun new(clock: Clock) = TextId(UuidV7.next(clock))
+    }
+}
+
 object UuidV7 {
     private val random = SecureRandom()
 

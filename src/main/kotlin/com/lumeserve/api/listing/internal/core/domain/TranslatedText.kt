@@ -3,9 +3,11 @@ package com.lumeserve.api.listing.internal.core.domain
 import com.lumeserve.api.shared.InvalidValue
 import com.lumeserve.api.shared.Language
 import com.lumeserve.api.shared.Languages
+import com.lumeserve.api.shared.TextId
 
-@JvmInline
-value class TranslatedText private constructor(
+@ConsistentCopyVisibility
+data class TranslatedText private constructor(
+    val id: TextId,
     val values: Map<Language, String>,
 ) {
     val languages: Set<Language> get() = values.keys
@@ -20,6 +22,7 @@ value class TranslatedText private constructor(
 
     companion object {
         fun of(
+            id: TextId,
             values: Map<Language, String?>?,
             max: Int,
             tooLong: String,
@@ -28,7 +31,7 @@ value class TranslatedText private constructor(
             if (texts.values.any { it.length > max }) {
                 throw InvalidValue(tooLong, mapOf("max" to max))
             }
-            return texts.takeIf { it.isNotEmpty() }?.let(::TranslatedText)
+            return texts.takeIf { it.isNotEmpty() }?.let { TranslatedText(id, it) }
         }
 
         private fun trimmed(values: Map<Language, String?>): Map<Language, String> =

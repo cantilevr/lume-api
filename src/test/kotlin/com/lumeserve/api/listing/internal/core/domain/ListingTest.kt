@@ -11,6 +11,7 @@ import com.lumeserve.api.shared.Languages
 import com.lumeserve.api.shared.ListingId
 import com.lumeserve.api.shared.Money
 import com.lumeserve.api.shared.OfferId
+import com.lumeserve.api.shared.TextId
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -26,7 +27,7 @@ class ListingTest {
     private fun text(
         vararg values: Pair<Language, String>,
         max: Int = Listing.NAME_MAX,
-    ) = TranslatedText.of(mapOf(*values), max, "listing.name.too_long")
+    ) = TranslatedText.of(TextId(UUID.randomUUID()), mapOf(*values), max, "listing.name.too_long")
 
     private fun offer(
         label: TranslatedText? = null,
@@ -58,7 +59,9 @@ class ListingTest {
             val id = ListingId(UUID.randomUUID())
             val account = AccountId(UUID.randomUUID())
             val offers = listOf(offer())
-            val content = ListingContent(text(PT to "Quinta do Vale"), text(PT to "Seco"), offers)
+            val name = text(PT to "Quinta do Vale")
+            val description = text(PT to "Seco")
+            val content = ListingContent(name, description, offers)
 
             // when
             val listing = Listing.create(id, account, content, portuguese, now)
@@ -66,8 +69,8 @@ class ListingTest {
             // then
             listing.id shouldBe id
             listing.account shouldBe account
-            listing.name shouldBe text(PT to "Quinta do Vale")
-            listing.description shouldBe text(PT to "Seco")
+            listing.name shouldBe name
+            listing.description shouldBe description
             listing.photo.shouldBeNull()
             listing.offers shouldBe offers
             listing.createdAt shouldBe now
