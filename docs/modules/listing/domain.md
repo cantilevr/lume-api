@@ -13,12 +13,20 @@ classDiagram
     +List~Offer~ offers
     +Instant createdAt
     +Long version
-    +create(id, account, name, description, offers, languages, now)$ Listing
+    +NAME_MAX 120$
+    +DESCRIPTION_MAX 2000$
+    +OFFERS_MAX 20$
+    +create(id, account, content, languages, now)$ Listing
     +rename(name, languages) Boolean
     +changeDescription(description, languages) Boolean
     +changeOffers(offers, languages) Boolean
     +changePhoto(key) Boolean
     +removePhoto() Boolean
+  }
+  class ListingContent {
+    +TranslatedText? name
+    +TranslatedText? description
+    +List~Offer~ offers
   }
   class Offer {
     +OfferId id
@@ -26,14 +34,15 @@ classDiagram
     +Quantity? quantity
     +Int units
     +Money price
+    +LABEL_MAX 80$
     +of(id, label, quantity, units, price)$ Offer
   }
   class Quantity {
     +Int amount
-    +Unit unit
+    +QuantityUnit unit
     +of(amount, unit)$ Quantity
   }
-  class Unit {
+  class QuantityUnit {
     <<enum>>
     ML
     G
@@ -41,17 +50,20 @@ classDiagram
   class TranslatedText {
     +Map~Language, String~ values
     +of(values, max, tooLong)$ TranslatedText?
-    +in(language, languages) String?
+    +shownIn(language, languages) String?
     +languages Set~Language~
     +keeping(old, languages) TranslatedText?
   }
+  Listing ..> ListingContent : create
+  ListingContent --> Offer
   Listing "1" --> "*" Offer
   Listing --> TranslatedText
   Offer --> Quantity
-  Quantity --> Unit
+  Quantity --> QuantityUnit
 ```
 
-Each change answers whether anything changed, so the service saves only when it did.
+Each change answers whether anything changed, so the service saves only when it did. `create` takes
+the listing's `ListingContent`: its name, description and offers, as the product's form gives them.
 
 - **A listing may have no name and no offers.** Whether that's enough is the product's rule: a draft
   wine may lack both. What a product shows publicly is its own decision too, so draft or published is
@@ -62,7 +74,7 @@ Each change answers whether anything changed, so the service saves only when it 
   - a description up to 2,000, `listing.description.too_long`;
   - an offer's label up to 80, `listing.label.too_long`.
 
-  `in(language, languages)` answers the text in that language, or else in the account's other
+  `shownIn(language, languages)` answers the text in that language, or else in the account's other
   languages, in their order, the main one first; none when it has none of them. A text in a language
   the account no longer has never shows. It's stored in the module's `text` and `translation` tables.
 - **A text is in the account's languages.** `create` and every change take the account's `Languages`,
@@ -94,6 +106,10 @@ Each change answers whether anything changed, so the service saves only when it 
   gives a new offer its id, `OfferId.new(clock)`, before calling the domain, which has no clock.
 - **Refusals name the input's field,** `name`, `description`, `offers`, `offers[i].label.pt`, so the
   product's use case can put them on its own request's fields: `cellar` sends the description as
-  `notes`.
-- **`Quantity`** is above zero, in millilitres or grams, refused with `listing.quantity.invalid`.
+  `notes`. The value types (`TranslatedText`, `Quantity`, `Offer`) refuse with a code and no field, one
+  fault at a time, `units` before `price`, and their caller names the field: a text too long is on the
+  text's field, `name`. `create` and the changes refuse what spans the listing, languages and offers,
+  all together, as `Invalid` with a `FieldError` each.
+- **`Quantity`** is above zero, in millilitres or grams (`QuantityUnit`, so as not to hide Kotlin's
+  `Unit`), refused with `listing.quantity.invalid`.
 - `changePhoto(key)` sets the photo's key, and `removePhoto()` clears it.
