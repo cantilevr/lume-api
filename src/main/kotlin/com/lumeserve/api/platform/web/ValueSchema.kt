@@ -18,6 +18,7 @@ sealed interface ValueSchema {
 
     data class Number(
         override val name: String,
+        val minimum: Long? = null,
         val maximum: Long? = null,
         override val codes: Map<String, String> = emptyMap(),
     ) : ValueSchema
