@@ -25,9 +25,10 @@ empty values last.
 ## The query
 
 `ListWines.Query : Query<Page<WineView>>, ForAccount`, with the account, the `PageRequest` and a
-`WineQuery`, the filters. With `?count=`, the total is `WineRepository.count(query)`. It calls
-`WineReader.page`, which reads the page in `cellar` and the listings in one
-`ListingApi.getAll`, then builds each `WineView` with its sheet's URL.
+`WineQuery`, the filters. It calls `WineReader.page`, which, in one read-only transaction, reads the
+page in `cellar`, its total with `WineRepository.count(query)` when `?count=true` asks for it, the
+listings in one `ListingApi.getAll` and the account's languages. The use case then builds each
+`WineView` with its sheet's URL.
 
 ## Refusals
 
@@ -52,6 +53,9 @@ sequenceDiagram
   D->>UC: execute(query)
   UC->>Rd: page(account, request, filters)
   Rd->>Repo: page(request, filters), with the grapes
+  opt ?count=true
+    Rd->>Repo: count(filters)
+  end
   Rd->>LA: getAll(account, the page's ids), in the same read-only transaction
   Rd-->>UC: Page of WineRecord
   UC->>UC: WineView.from(record, sheetUrl), each

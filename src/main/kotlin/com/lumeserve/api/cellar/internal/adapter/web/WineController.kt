@@ -1,19 +1,31 @@
 package com.lumeserve.api.cellar.internal.adapter.web
 
 import com.lumeserve.api.cellar.internal.core.application.command.AddWine
+import com.lumeserve.api.cellar.internal.core.application.port.WineQuery
+import com.lumeserve.api.cellar.internal.core.application.query.GetWine
+import com.lumeserve.api.cellar.internal.core.application.query.ListWines
+import com.lumeserve.api.cellar.internal.core.domain.WineStatus
 import com.lumeserve.api.cellar.internal.core.domain.error.CellarErrors
 import com.lumeserve.api.listing.ListingCodes
 import com.lumeserve.api.platform.command.Dispatcher
 import com.lumeserve.api.platform.error.Fields
+import com.lumeserve.api.platform.error.PlatformErrors
+import com.lumeserve.api.platform.web.PageRequest
+import com.lumeserve.api.platform.web.PageResponse
 import com.lumeserve.api.platform.web.Refuses
 import com.lumeserve.api.platform.web.Sends
 import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.ListingId
 import com.lumeserve.api.shared.SharedErrors
+import io.swagger.v3.oas.annotations.Parameter
+import io.swagger.v3.oas.annotations.media.Schema
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
+import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
@@ -61,4 +73,51 @@ class WineController(
             dispatcher.send(AddWine.Command(AccountId(accountId), facts, listing)),
         )
     }
+
+    @GetMapping(
+        "/accounts/{accountId}/cellar/wines",
+        produces = [MediaType.APPLICATION_JSON_VALUE],
+    )
+    @Sends(ListWines.Query::class)
+    @Refuses(PlatformErrors.PAGING_LIMIT_INVALID, PlatformErrors.PAGING_CURSOR_INVALID)
+    fun listWines(
+        @PathVariable accountId: UUID,
+        @RequestParam(required = false) after: String?,
+        @Parameter(
+            schema =
+                Schema(
+                    type = "integer",
+                    format = "int32",
+                    minimum = PageRequest.MIN_LIMIT.toString(),
+                    maximum = PageRequest.MAX_LIMIT.toString(),
+                    defaultValue = PageRequest.DEFAULT_LIMIT.toString(),
+                ),
+        )
+        @RequestParam(required = false)
+        limit: Int?,
+        @RequestParam(required = false, defaultValue = "false") count: Boolean,
+        @RequestParam(required = false) status: WineStatus?,
+    ): PageResponse<WineResponse> =
+        PageResponse.of(
+            dispatcher.ask(
+                ListWines.Query(
+                    AccountId(accountId),
+                    PageRequest.of(after, limit, count),
+                    WineQuery(status),
+                ),
+            ),
+            WineResponse::of,
+        )
+
+    @GetMapping(
+        "/accounts/{accountId}/cellar/wines/{wineId}",
+        produces = [MediaType.APPLICATION_JSON_VALUE],
+    )
+    @Sends(GetWine.Query::class)
+    @Refuses(CellarErrors.WINE_NOT_FOUND)
+    fun getWine(
+        @PathVariable accountId: UUID,
+        @PathVariable wineId: UUID,
+    ): WineResponse =
+        WineResponse.of(dispatcher.ask(GetWine.Query(AccountId(accountId), ListingId(wineId))))
 }
