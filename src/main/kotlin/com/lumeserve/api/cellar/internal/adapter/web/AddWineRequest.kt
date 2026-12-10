@@ -29,6 +29,6 @@ data class NewOfferRequest(
     val volumeMl: Int,
     @field:Schema(ref = "#/components/schemas/listing.offer.units")
     val units: Int,
-    @field:Schema(ref = "#/components/schemas/money")
+    @field:Schema(ref = "#/components/schemas/listing.offer.price")
     val price: Money,
 )

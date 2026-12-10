@@ -557,6 +557,18 @@ describe("codeOf", () => {
         "offers.0.volumeMl",
         "listing.quantity.invalid",
       ],
+      [
+        "a price of 0",
+        { offers: [{ ...offer, price: { cents: 0, currency: "EUR" } }] },
+        "offers.0.price.cents",
+        "listing.offer.price_invalid",
+      ],
+      [
+        "a price below 0",
+        { offers: [{ ...offer, price: { cents: -1, currency: "EUR" } }] },
+        "offers.0.price.cents",
+        "listing.offer.price_invalid",
+      ],
       ["an alcohol below 0", { alcohol: -1 }, "alcohol", "cellar.alcohol.invalid"],
       ["an alcohol over 25%", { alcohol: 251 }, "alcohol", "cellar.alcohol.invalid"],
     ])("gives %s the code its schema names", (_, request, field, code) => {

@@ -104,13 +104,15 @@ describe.each([
 });
 
 describe("The api client's addWine", () => {
-  it("knows the value type of each of its fields, a translated text's under any language", () => {
+  it("knows the value type of each of its fields, a translated text's under any language, and a price's", () => {
     expect(app.fieldsOf.AddWineBody).toEqual({
       alcohol: "cellar.alcohol",
       "grapes[]": "cellar.grape",
       "name.*": "listing.name",
       "notes.*": "listing.description",
       "offers[].label.*": "listing.label",
+      "offers[].price.cents": "listing.offer.price.cents",
+      "offers[].price.currency": "listing.offer.price.currency",
       "offers[].units": "listing.offer.units",
       "offers[].volumeMl": "listing.offer.volume",
       producer: "cellar.producer",
