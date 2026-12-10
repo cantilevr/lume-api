@@ -2,6 +2,7 @@ package com.lumeserve.api.cellar.internal.adapter.persistence
 
 import com.lumeserve.api.cellar.internal.adapter.persistence.jooq.tables.references.WINE
 import com.lumeserve.api.cellar.internal.adapter.persistence.jooq.tables.references.WINE_GRAPE
+import com.lumeserve.api.cellar.internal.core.application.port.WineQuery
 import com.lumeserve.api.cellar.internal.core.application.port.WineRepository
 import com.lumeserve.api.cellar.internal.core.domain.Alcohol
 import com.lumeserve.api.cellar.internal.core.domain.Grape
@@ -14,10 +15,16 @@ import com.lumeserve.api.cellar.internal.core.domain.WineFacts
 import com.lumeserve.api.cellar.internal.core.domain.WineStatus
 import com.lumeserve.api.cellar.internal.core.domain.error.CellarErrors
 import com.lumeserve.api.platform.error.Refused
+import com.lumeserve.api.platform.persistence.Keyset
 import com.lumeserve.api.platform.persistence.violates
+import com.lumeserve.api.platform.web.Cursor
+import com.lumeserve.api.platform.web.Page
+import com.lumeserve.api.platform.web.PageRequest
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.ListingId
+import org.jooq.Condition
 import org.jooq.DSLContext
+import org.jooq.impl.DSL
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.stereotype.Repository
 import com.lumeserve.api.cellar.internal.adapter.persistence.jooq.tables.records.WineRecord as WineRow
@@ -46,6 +53,38 @@ class JooqWineRepository(
                 .fetch { (grape) -> Grape.of(grape) }
         return wineOf(row, Grapes.of(grapes))
     }
+
+    override fun page(
+        request: PageRequest,
+        query: WineQuery,
+    ): Page<Wine> {
+        val after = request.after?.decode(SORT, filtersOf(query), BY_LIST_ORDER.sortValues)
+        val grapes =
+            DSL
+                .array(
+                    DSL
+                        .select(WINE_GRAPE.GRAPE)
+                        .from(WINE_GRAPE)
+                        .where(WINE_GRAPE.ACCOUNT_ID.eq(WINE.ACCOUNT_ID))
+                        .and(WINE_GRAPE.WINE_ID.eq(WINE.ID))
+                        .orderBy(WINE_GRAPE.POSITION),
+                ).`as`("grapes")
+        val rows =
+            db
+                .select(WINE.asterisk(), grapes)
+                .from(WINE)
+                .where(conditionOf(query))
+                .and(BY_LIST_ORDER.after(after))
+                .orderBy(BY_LIST_ORDER.order)
+                .limit(request.limit + 1)
+                .fetch { row -> wineOf(row.into(WINE), grapesOf(row.get(grapes))) }
+        val items = rows.take(request.limit)
+        val next =
+            items.lastOrNull()?.takeIf { rows.size > items.size }?.let { cursorAfter(it, query) }
+        return Page(items, next, total = null)
+    }
+
+    override fun count(query: WineQuery): Long = db.fetchCount(WINE, conditionOf(query)).toLong()
 
     override fun insert(wine: Wine) {
         val facts = wine.facts
@@ -81,6 +120,28 @@ class JooqWineRepository(
         }
     }
 
+    private fun conditionOf(query: WineQuery): Condition =
+        query.status?.let { WINE.STATUS.eq(it.name) } ?: DSL.noCondition()
+
+    private fun filtersOf(query: WineQuery): Map<String, String> =
+        listOfNotNull(query.status?.let { "status" to it.name }).toMap()
+
+    private fun cursorAfter(
+        wine: Wine,
+        query: WineQuery,
+    ): Cursor {
+        val facts = wine.facts
+        return Cursor.encode(
+            SORT,
+            filtersOf(query),
+            listOf(facts.producer?.value, facts.region?.value, facts.vintage?.year?.toString()),
+            wine.listing.value,
+        )
+    }
+
+    private fun grapesOf(grapes: Array<String?>?): Grapes =
+        Grapes.of(grapes.orEmpty().map { Grape.of(checkNotNull(it)) })
+
     private fun wineOf(
         row: WineRow,
         grapes: Grapes,
@@ -102,5 +163,16 @@ class JooqWineRepository(
 
     companion object {
         const val GRAPE_KEY = "wine_grape_grape_key"
+        private const val SORT = "producer-region-vintage"
+        private val PT_PRIMARY = DSL.collation(DSL.name("cellar", "pt_primary"))
+        private val BY_LIST_ORDER =
+            Keyset(
+                listOf(
+                    WINE.PRODUCER.collate(PT_PRIMARY),
+                    WINE.REGION.collate(PT_PRIMARY),
+                    WINE.VINTAGE,
+                ),
+                WINE.ID,
+            )
     }
 }

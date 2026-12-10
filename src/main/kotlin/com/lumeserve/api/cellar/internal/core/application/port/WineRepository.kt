@@ -1,6 +1,8 @@
 package com.lumeserve.api.cellar.internal.core.application.port
 
 import com.lumeserve.api.cellar.internal.core.domain.Wine
+import com.lumeserve.api.platform.web.Page
+import com.lumeserve.api.platform.web.PageRequest
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.ListingId
 
@@ -9,6 +11,13 @@ interface WineRepository {
         account: AccountId,
         id: ListingId,
     ): Wine?
+
+    fun page(
+        request: PageRequest,
+        query: WineQuery,
+    ): Page<Wine>
+
+    fun count(query: WineQuery): Long
 
     fun insert(wine: Wine)
 }

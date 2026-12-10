@@ -13,9 +13,10 @@ How lists are returned a page at a time: cursors, the page's shape, sorting, tot
 - `?limit=<n>` asks for how many: 50 if not given, from 1 to 200. Outside that is refused with
   `request.invalid`, `limit` as `paging.limit.invalid` with `min` and `max`, never quietly capped.
 - A cursor is base64url of the list's sort and filters, and the last item's sort values and id.
-  Clients never read or build one. A cursor
-  that's damaged, or from another sort or other filters, is refused with `request.invalid`, `after`
-  as `paging.cursor.invalid`.
+  Clients never read or build one. A cursor that can't be read, or from another sort or other
+  filters, is refused with `request.invalid`, `after` as `paging.cursor.invalid`. One edited by hand
+  into another that reads isn't caught: its page may be wrong, but only ever of the caller's own
+  rows.
 
 ## Sorting
 
