@@ -104,21 +104,14 @@ class WineForm(
         text: Map<String, String>?,
         max: Int,
         tooLong: String,
-    ): TranslatedText? =
-        text
-            ?.let { languagesOf(fields, field, it) }
-            ?.let { texts -> fields.optional(field) { TranslatedText.of(texts, max, tooLong) } }
-
-    private fun languagesOf(
-        fields: Fields,
-        field: String,
-        text: Map<String, String>,
-    ): Map<Language, String>? {
+    ): TranslatedText? {
+        if (text == null) return null
         val texts =
             text.entries.mapNotNull { (key, value) ->
                 fields.field("$field.$key") { languageOf(key) }?.let { it to value }
             }
-        return texts.toMap().takeIf { texts.size == text.size }
+        if (texts.size < text.size) return null
+        return fields.optional(field) { TranslatedText.of(texts.toMap(), max, tooLong) }
     }
 
     private fun languageOf(key: String): Language =
