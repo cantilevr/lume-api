@@ -75,7 +75,7 @@ function valueTypesIn(schema: Schema, path: string, spec: Spec): [string, string
   if (options.length) return options.flatMap((option) => valueTypesIn(option, path, spec));
   if (schema.items) return valueTypesIn(schema.items, `${path}[]`, spec);
   if (typeof schema.additionalProperties === "object") {
-    return valueTypesIn(schema.additionalProperties, `${path}.*`, spec);
+    return valueTypesIn(schema.additionalProperties, path ? `${path}.*` : "*", spec);
   }
   return Object.entries(schema.properties ?? {}).flatMap(([field, property]) =>
     valueTypesIn(property, path ? `${path}.${field}` : field, spec),

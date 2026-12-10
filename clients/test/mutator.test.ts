@@ -613,6 +613,26 @@ describe("codeOf", () => {
       expect(codesIn({ count: 1 })).toEqual(["count.too_small"]);
     });
 
+    it("gives a value in a map of lists or of objects its code", () => {
+      const Nested = z.object({
+        lists: z.record(z.string(), z.array(z.string().max(3))),
+        objects: z.record(z.string(), z.object({ text: z.string().max(3) })),
+      });
+      const nested = codeLookup(
+        { Nested },
+        { Nested: { "lists.*[]": "list.text", "objects.*.text": "object.text" } },
+      );
+      const issues = Nested.safeParse(
+        { lists: { pt: ["long"] }, objects: { pt: { text: "long" } } },
+        { reportInput: true },
+      ).error!.issues;
+
+      expect(issues.map((issue) => nested(issue, Nested))).toEqual([
+        "list.text.too_long",
+        "object.text.too_long",
+      ]);
+    });
+
     it("gives a map that isn't one request.field.malformed", () => {
       expect(codesIn({ name: "Vinho" })).toEqual(["request.field.malformed"]);
     });
