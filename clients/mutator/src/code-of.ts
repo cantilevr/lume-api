@@ -43,7 +43,7 @@ function codeIn(issue: Issue, body: Body, codesOf: Codes): string {
     if (!chosen) return MALFORMED;
     return codeIn({ ...chosen, path: [...issue.path, ...chosen.path] }, body, codesOf);
   }
-  const value = body.fields[keyOf(issue.path)];
+  const value = body.fields[keyOf(issue.path)] ?? body.fields[keyOf(anyKeyIn(issue.path))];
   if (!value) return MALFORMED;
   const rule = ruleOf(issue);
   if (!rule) return MALFORMED;
@@ -67,12 +67,22 @@ function ruleOf(issue: Issue): string | undefined {
     case "invalid_type":
       return issue.input === undefined ? "required" : undefined;
     case "too_small":
+      if (isNumber(issue)) return "too_small";
       return Number(issue.minimum) <= 1 ? "required" : "too_short";
     case "too_big":
-      return issue.origin === "number" || issue.origin === "bigint" ? "too_large" : "too_long";
+      return isNumber(issue) ? "too_large" : "too_long";
     default:
       return "invalid";
   }
+}
+
+function isNumber(issue: Issue): boolean {
+  return issue.origin === "number" || issue.origin === "bigint";
+}
+
+function anyKeyIn(path: readonly PropertyKey[]): readonly PropertyKey[] {
+  const last = path.at(-1);
+  return typeof last === "string" ? [...path.slice(0, -1), "*"] : path;
 }
 
 function keyOf(path: readonly PropertyKey[]): string {

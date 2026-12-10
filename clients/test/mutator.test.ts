@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { validate, version } from "uuid";
+import { z } from "zod";
 import * as admin from "../admin-client/src/index.ts";
 import * as app from "../api-client/src/index.ts";
+import { codeLookup } from "../mutator/src/code-of.ts";
 import { lumeFetch } from "../mutator/src/fetch.ts";
 
 const invite = { person: { email: "ana@casa.pt" } };
@@ -526,6 +528,93 @@ describe("codeOf", () => {
 
     it("takes an image of exactly 2 MB", () => {
       expect(upload.safeParse({ contentType: "image/webp", size: 2097152 }).success).toBe(true);
+    });
+  });
+
+  describe("for a wine", () => {
+    const wine = app.schemas.AddWineBody;
+    const offer = { price: { cents: 1200, currency: "EUR" }, units: 1, volumeMl: 750 };
+    const valid = { grapes: ["Touriga Nacional"], offers: [offer] };
+    const refusalsIn = (request: unknown) =>
+      wine
+        .safeParse({ ...valid, ...(request as object) }, { reportInput: true })
+        .error!.issues.map((issue) => ({
+          field: issue.path.join("."),
+          code: app.codeOf(issue, wine),
+        }));
+
+    it.each([
+      ["a vintage before 1800", { vintage: 1799 }, "vintage", "cellar.vintage.invalid"],
+      [
+        "no units",
+        { offers: [{ ...offer, units: 0 }] },
+        "offers.0.units",
+        "listing.offer.units_invalid",
+      ],
+      [
+        "no volume",
+        { offers: [{ ...offer, volumeMl: 0 }] },
+        "offers.0.volumeMl",
+        "listing.quantity.invalid",
+      ],
+      ["an alcohol below 0", { alcohol: -1 }, "alcohol", "cellar.alcohol.invalid"],
+      ["an alcohol over 25%", { alcohol: 251 }, "alcohol", "cellar.alcohol.invalid"],
+    ])("gives %s the code its schema names", (_, request, field, code) => {
+      expect(refusalsIn(request)).toEqual([{ field, code }]);
+    });
+
+    it.each([
+      [
+        "a Portuguese name over 120 characters",
+        { name: { pt: "a".repeat(121) } },
+        "name.pt",
+        "listing.name.too_long",
+      ],
+      [
+        "English notes over 2000 characters",
+        { notes: { en: "a".repeat(2001) } },
+        "notes.en",
+        "listing.description.too_long",
+      ],
+      [
+        "an offer's Portuguese label over 80 characters",
+        { offers: [{ ...offer, label: { pt: "a".repeat(81) } }] },
+        "offers.0.label.pt",
+        "listing.label.too_long",
+      ],
+    ])("gives %s its text's code, on its language", (_, request, field, code) => {
+      expect(refusalsIn(request)).toEqual([{ field, code }]);
+    });
+
+    it("takes a vintage of 1800 and a name of 120 characters", () => {
+      expect(
+        wine.safeParse({ ...valid, vintage: 1800, name: { pt: "a".repeat(120) } }).success,
+      ).toBe(true);
+    });
+  });
+
+  describe("for any request", () => {
+    const Body = z.object({
+      name: z.record(z.string(), z.string().max(120)),
+      count: z.int().min(2),
+    });
+    const codeOf = codeLookup({ Body }, { Body: { "name.*": "listing.name", count: "count" } });
+    const valid = { name: { pt: "Vinho" }, count: 2 };
+    const codesIn = (request: object) =>
+      Body.safeParse({ ...valid, ...request }, { reportInput: true }).error!.issues.map((issue) =>
+        codeOf(issue, Body),
+      );
+
+    it("gives a text over its maximum, in a map that isn't nullable, its code", () => {
+      expect(codesIn({ name: { pt: "a".repeat(121) } })).toEqual(["listing.name.too_long"]);
+    });
+
+    it("gives a number below its minimum, with no code of its own, <schema>.too_small", () => {
+      expect(codesIn({ count: 1 })).toEqual(["count.too_small"]);
+    });
+
+    it("gives a map that isn't one request.field.malformed", () => {
+      expect(codesIn({ name: "Vinho" })).toEqual(["request.field.malformed"]);
     });
   });
 

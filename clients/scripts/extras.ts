@@ -5,6 +5,7 @@ type Schema = {
   type?: string | string[];
   properties?: Record<string, Schema>;
   items?: Schema;
+  additionalProperties?: Schema | boolean;
   oneOf?: Schema[];
   anyOf?: Schema[];
   "x-held-outside-accounts"?: string[];
@@ -73,6 +74,9 @@ function valueTypesIn(schema: Schema, path: string, spec: Spec): [string, string
   const options = [...(schema.oneOf ?? []), ...(schema.anyOf ?? [])];
   if (options.length) return options.flatMap((option) => valueTypesIn(option, path, spec));
   if (schema.items) return valueTypesIn(schema.items, `${path}[]`, spec);
+  if (typeof schema.additionalProperties === "object") {
+    return valueTypesIn(schema.additionalProperties, `${path}.*`, spec);
+  }
   return Object.entries(schema.properties ?? {}).flatMap(([field, property]) =>
     valueTypesIn(property, path ? `${path}.${field}` : field, spec),
   );
