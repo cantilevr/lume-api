@@ -48,6 +48,9 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   | A listing's name, description and offer label, `listing`'s `TranslatedText` | `listing.name`, `listing.description`, `listing.label` | `maxLength`: 120, 2000, 80 |
   | An offer's units | `listing.offer.units` | `integer`, `minimum: 1`; code `too_small`: `listing.offer.units_invalid` |
   | An offer's volume in millilitres, `listing`'s `Quantity` | `listing.offer.volume` | `integer`, `minimum: 1`; code `too_small`: `listing.quantity.invalid` |
+  | A wine's `Producer`, `Region` and `Grape` | `cellar.producer`, `cellar.region`, `cellar.grape` | `maxLength: 120` |
+  | A wine's `Vintage` | `cellar.vintage` | `integer`, `minimum: 1800`, its maximum, this year, the API's alone; code `too_small`: `cellar.vintage.invalid` |
+  | A wine's `Alcohol`, in tenths of a percent | `cellar.alcohol` | `integer`, `minimum: 0`, `maximum: 250`; codes `too_small` and `too_large`: `cellar.alcohol.invalid` |
 
 - A value type's codes follow from its schema's name and the rule broken, so a client knows the code
   without asking; a test checks every value type's codes against this table:

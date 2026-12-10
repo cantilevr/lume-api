@@ -47,7 +47,7 @@ class WineBuilder(
         val listing = listings.create(account, NewListing(name, notes, offers), languages)
         val wine = Wine(listing.id, account, facts, status, clock.instant(), version = 0)
         wines.insert(wine)
-        return WineRecord(wine, listing)
+        return WineRecord(wine, listing, languages)
     }
 
     @Transactional(readOnly = true)

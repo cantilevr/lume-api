@@ -70,6 +70,7 @@ classDiagram
   class WineRecord {
     +Wine wine
     +ListingDetails listing
+    +Languages languages
   }
   class SellerReader {
     +resolve(address String) Seller?
@@ -146,6 +147,7 @@ classDiagram
   WineReader --> WineRepository
   WineReader --> ImportRepository : runningFileKeys
   WineReader ..> ListingApi : get, getAll
+  WineReader ..> AccountApi : get, for the account's languages
   SellerReader ..> AccountApi : byAddress, get
   SellerReader --> Seller
   ImportStore --> ImportRepository
@@ -157,7 +159,10 @@ classDiagram
   ImportStore ..> EventPublisher : ImportStarted, ImportFinished
 ```
 
-- **`WineRecord`** pairs a wine with its listing, so every view is built from one value.
+- **`WineRecord`** pairs a wine with its listing and the account's languages, read in the same
+  transaction, so every view is built from one value, `missing` included: a name counts only in one
+  of the account's languages. `WineListings.of` builds the `WineListing` the domain reads from
+  `ListingDetails` or `NewListing`, with the languages.
 - **A wine's version guards its listing too.** Every change to a listing goes through `WineStore`, which
   first loads the wine with `lock`, holding its row until the transaction ends, and refuses another
   version with `conflict.stale`. A second save of the same wine waits for the first, then finds the

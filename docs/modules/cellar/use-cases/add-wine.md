@@ -50,6 +50,9 @@ classDiagram
 
 `Vintage` is built with the clock's year by the controller, through `Fields`.
 
+The sheet comes with the technical sheet's task: until then the view's `sheetUrl` is `null`, and
+`AddWine` doesn't call `FileIntake`. The photo's URL is the listing's, `null` until a photo is added.
+
 ## Refusals
 
 | Status | Code | When |
@@ -70,6 +73,10 @@ classDiagram
 | 422 | `request.invalid`, field `name.<language>`, `notes.<language>`, `offers[i].label.<language>`: `language.invalid` | A key that isn't `pt` or `en` |
 | 422 | `request.invalid`, field `name.<language>`, `notes.<language>`, `offers[i].label.<language>`: `listing.language.unused` | A text in a language the account doesn't have |
 
+The controller answers every refusal of the form's own values at once. `listing` checks the units,
+the prices, the number of offers, offers alike and the languages the account has, inside the
+transaction, so its refusals come only once the form's own values pass.
+
 ## The flow
 
 ```mermaid
@@ -80,6 +87,7 @@ sequenceDiagram
   participant D as Dispatcher
   participant UC as AddWine
   participant St as WineStore
+  participant A as AccountApi
   participant LA as ListingApi
   participant Repo as WineRepository
   participant P as EventPublisher
@@ -91,6 +99,7 @@ sequenceDiagram
   D->>UC: execute(command)
   UC->>St: add(account, facts, listing)
   St->>DB: open the transaction, in that account
+  St->>A: get(account), for its languages
   St->>St: WineOffers.check(offers)
   St->>LA: create(account, listing, languages)
   LA->>DB: the listing, its offers and texts
@@ -100,7 +109,7 @@ sequenceDiagram
   St->>P: publish(WineAdded), stored in the same transaction
   St->>DB: commit
   St-->>UC: WineRecord
-  UC->>UC: WineView.from(record, sheetUrl), with missing
+  UC->>UC: WineView.from(record, sheetUrl), with missing, from the record's languages
   UC-->>D: the view
   D->>DB: store the result, marked done
   Ctl-->>C: 201

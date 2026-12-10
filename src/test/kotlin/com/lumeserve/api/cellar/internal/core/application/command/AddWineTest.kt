@@ -1,0 +1,288 @@
+package com.lumeserve.api.cellar.internal.core.application.command
+
+import com.lumeserve.api.account.testing.AccountBuilder
+import com.lumeserve.api.account.testing.AccountFixtures
+import com.lumeserve.api.cellar.events.WineAdded
+import com.lumeserve.api.cellar.internal.core.application.view.WineView
+import com.lumeserve.api.cellar.internal.core.domain.Alcohol
+import com.lumeserve.api.cellar.internal.core.domain.Producer
+import com.lumeserve.api.cellar.internal.core.domain.Region
+import com.lumeserve.api.cellar.internal.core.domain.Vintage
+import com.lumeserve.api.cellar.internal.core.domain.WineFacts
+import com.lumeserve.api.cellar.internal.core.domain.WineStatus
+import com.lumeserve.api.cellar.testing.CellarFixtures
+import com.lumeserve.api.cellar.testing.WineBuilder
+import com.lumeserve.api.cellar.testing.WineRows
+import com.lumeserve.api.identity.testing.IdentityFixtures
+import com.lumeserve.api.identity.testing.PersonBuilder
+import com.lumeserve.api.identity.testing.TestPerson
+import com.lumeserve.api.listing.ListingCodes
+import com.lumeserve.api.listing.NewListing
+import com.lumeserve.api.listing.NewOffer
+import com.lumeserve.api.platform.command.CommandId
+import com.lumeserve.api.platform.command.Dispatcher
+import com.lumeserve.api.platform.error.ErrorCode
+import com.lumeserve.api.platform.error.FieldError
+import com.lumeserve.api.platform.error.Invalid
+import com.lumeserve.api.platform.testing.UseCaseTest
+import com.lumeserve.api.platform.testing.fixtures.CommandRows
+import com.lumeserve.api.platform.testing.fixtures.attempt
+import com.lumeserve.api.platform.testing.fixtures.refusalCode
+import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.Language.EN
+import com.lumeserve.api.shared.Language.PT
+import com.lumeserve.api.shared.Languages
+import com.lumeserve.api.shared.Module
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
+import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.Test
+import org.springframework.context.annotation.Import
+import org.springframework.test.context.event.ApplicationEvents
+import org.springframework.test.context.event.RecordApplicationEvents
+import java.time.Clock
+import java.time.Year
+
+@RecordApplicationEvents
+@Import(AccountFixtures::class, IdentityFixtures::class, CellarFixtures::class, CommandRows::class)
+class AddWineTest(
+    dispatcher: Dispatcher,
+    private val clock: Clock,
+    private val accounts: AccountBuilder,
+    private val people: PersonBuilder,
+    private val wines: WineBuilder,
+    private val rows: WineRows,
+    private val commands: CommandRows,
+) : UseCaseTest(dispatcher, clock) {
+    @Nested
+    inner class `An owner` {
+        @Test
+        fun `adds a draft with its facts and listing, logged under its name`() {
+            // given
+            val (account, owner) = aSeller()
+            val id = CommandId.new(clock)
+            val facts =
+                WineFacts(
+                    producer = Producer.of("Luis Pato"),
+                    region = Region.of("Bairrada"),
+                    grapes = wines.grapes("Baga", "Touriga Nacional"),
+                    vintage = Vintage.of(2019, Year.of(2026)),
+                    alcohol = Alcohol.of(135),
+                )
+
+            // when
+            val view =
+                send(
+                    AddWine.Command(
+                        account,
+                        facts,
+                        NewListing(
+                            wines.aText(PT to "Vinhas Velhas"),
+                            wines.aText(PT to "Fruta preta"),
+                            listOf(wines.anOffer(), wines.anOffer(units = 6, cents = 6900)),
+                        ),
+                    ),
+                    by = owner.actor,
+                    commandId = id,
+                )
+
+            // then
+            view.status shouldBe WineStatus.DRAFT
+            view.producer shouldBe "Luis Pato"
+            view.region shouldBe "Bairrada"
+            view.grapes shouldContainExactly listOf("Baga", "Touriga Nacional")
+            view.vintage shouldBe 2019
+            view.alcohol shouldBe 135
+            view.name?.values shouldBe mapOf(PT to "Vinhas Velhas")
+            view.notes?.values shouldBe mapOf(PT to "Fruta preta")
+            view.offers.map { Triple(it.volumeMl, it.units, it.price.cents) } shouldContainExactly
+                listOf(Triple(750, 1, 1250L), Triple(750, 6, 6900L))
+            view.photoUrl.shouldBeNull()
+            view.sheetUrl.shouldBeNull()
+            view.missing.shouldBeEmpty()
+            view.version shouldBe 0
+            wines.load(account, view.id)?.facts shouldBe facts
+            commands.logged(account, id)?.name shouldBe "cellar:wines:add"
+            commands.changes(account).filter { it.command == id }.map { it.table } shouldContainAll
+                listOf("cellar.wine", "cellar.wine_grape", "listing.listing", "listing.offer")
+        }
+
+        @Test
+        fun `adds an empty draft, missing everything a published wine needs`() {
+            // given
+            val (account, owner) = aSeller()
+
+            // when
+            val view = add(account, owner)
+
+            // then
+            view.status shouldBe WineStatus.DRAFT
+            view.missing shouldContainExactly listOf("producer", "alcohol", "name", "offers")
+            view.grapes.shouldBeEmpty()
+            view.offers.shouldBeEmpty()
+            wines.load(account, view.id)?.status shouldBe WineStatus.DRAFT
+        }
+
+        @Test
+        fun `counts a name only in a language the account has`() {
+            // given
+            val (account, owner) = aSeller(Languages.of(listOf(PT, EN)))
+
+            // when
+            val view =
+                add(account, owner, NewListing(wines.aText(EN to "Old Vines"), null, emptyList()))
+
+            // then
+            view.missing shouldContainExactly listOf("producer", "alcohol", "offers")
+        }
+
+        @Test
+        fun `publishes WineAdded with the wine's id`(events: ApplicationEvents) {
+            // given
+            val (account, owner) = aSeller()
+
+            // when
+            val view = add(account, owner)
+
+            // then
+            events.stream(WineAdded::class.java).map { it.wine }.toList() shouldContainExactly
+                listOf(view.id)
+            events
+                .stream(WineAdded::class.java)
+                .toList()
+                .single()
+                .header.accountId shouldBe account
+        }
+    }
+
+    @Nested
+    inner class Refused {
+        @Test
+        fun `a text in a language the account doesn't have, on the request's own field`() {
+            // given
+            val (account, owner) = aSeller()
+            val english = wines.aText(EN to "Black fruit")
+
+            // when
+            val refused =
+                shouldThrow<Invalid> {
+                    add(
+                        account,
+                        owner,
+                        NewListing(
+                            english,
+                            english,
+                            listOf(
+                                NewOffer(
+                                    english,
+                                    wines.anOffer().quantity,
+                                    1,
+                                    wines.anOffer().price,
+                                ),
+                            ),
+                        ),
+                    )
+                }
+
+            // then
+            refused.errors shouldContainExactlyInAnyOrder
+                listOf(
+                    FieldError(
+                        "name.en",
+                        ErrorCode(ListingCodes.LANGUAGE_UNUSED),
+                        mapOf("language" to "en"),
+                    ),
+                    FieldError(
+                        "notes.en",
+                        ErrorCode(ListingCodes.LANGUAGE_UNUSED),
+                        mapOf("language" to "en"),
+                    ),
+                    FieldError(
+                        "offers[0].label.en",
+                        ErrorCode(ListingCodes.LANGUAGE_UNUSED),
+                        mapOf("language" to "en"),
+                    ),
+                )
+            rows.idsIn(account, "wine").shouldBeEmpty()
+        }
+
+        @Test
+        fun `a third offer with no price, on offers 2 price`() {
+            // given
+            val (account, owner) = aSeller()
+            val offers =
+                listOf(wines.anOffer(), wines.anOffer(units = 6), wines.anOffer(cents = 0))
+
+            // when
+            val refused =
+                shouldThrow<Invalid> { add(account, owner, NewListing(null, null, offers)) }
+
+            // then
+            refused.errors.map { it.field to it.code.key } shouldContainExactly
+                listOf("offers[2].price" to ListingCodes.OFFER_PRICE_INVALID)
+        }
+
+        @Test
+        fun `two grapes only the collation holds equal, as duplicate grapes`() {
+            // given
+            val (account, owner) = aSeller()
+
+            // when
+            val result =
+                attempt {
+                    add(
+                        account,
+                        owner,
+                        facts = WineFacts(grapes = wines.grapes("Weißburgunder", "Weissburgunder")),
+                    )
+                }
+
+            // then
+            refusalCode(result) shouldBe "cellar.grapes.duplicate"
+            rows.idsIn(account, "wine").shouldBeEmpty()
+        }
+
+        @Test
+        fun `with Cellar off, as product off`() {
+            // given
+            val account = accounts.anAccount().id
+            val owner = people.anOwner(account)
+
+            // when
+            val result = attempt { add(account, owner) }
+
+            // then
+            refusalCode(result) shouldBe "product.off"
+        }
+
+        @Test
+        fun `without cellar wines add, as access denied`() {
+            // given
+            val (account, _) = aSeller()
+            val stranger = people.aPerson()
+
+            // when
+            val result = attempt { add(account, stranger) }
+
+            // then
+            refusalCode(result) shouldBe "access.denied"
+        }
+    }
+
+    private fun aSeller(languages: Languages = Languages.DEFAULT): Pair<AccountId, TestPerson> {
+        val account = accounts.anAccount(products = setOf(Module.CELLAR), languages = languages).id
+        return account to people.anOwner(account)
+    }
+
+    private fun add(
+        account: AccountId,
+        by: TestPerson,
+        listing: NewListing = NewListing(null, null, emptyList()),
+        facts: WineFacts = WineFacts(),
+    ): WineView = send(AddWine.Command(account, facts, listing), by = by.actor)
+}
