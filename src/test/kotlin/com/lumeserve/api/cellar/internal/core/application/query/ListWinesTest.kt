@@ -56,53 +56,38 @@ class ListWinesTest(
         fun `sorts by producer, region and vintage, case and accents ignored, empty last`() {
             // given
             val (account, owner) = aSeller()
-            aWineOf(account, null, null, null)
-            aWineOf(account, "Quinta do Crasto", "Douro", 2019)
-            aWineOf(account, "Alvaro Castro", null, 2010)
-            aWineOf(account, null, "Douro", null)
-            aWineOf(account, "álvaro castro", "Dão", 2015)
-            aWineOf(account, "Alvaro Castro", "dao", 2012)
+            theListedWines(account)
 
             // when
             val page = list(account, owner)
 
             // then
             page.items.map { Triple(it.producer, it.region, it.vintage) } shouldContainExactly
-                listOf(
-                    Triple("Alvaro Castro", "dao", 2012),
-                    Triple("álvaro castro", "Dão", 2015),
-                    Triple("Alvaro Castro", null, 2010),
-                    Triple("Quinta do Crasto", "Douro", 2019),
-                    Triple(null, "Douro", null),
-                    Triple(null, null, null),
-                )
+                LIST_ORDER
             page.next.shouldBeNull()
             page.total.shouldBeNull()
         }
 
         @Test
-        fun `pages one wine at a time through empty values, nothing skipped or repeated`() {
+        fun `pages one at a time through equal and empty values, none skipped or repeated`() {
             // given
             val (account, owner) = aSeller()
-            aWineOf(account, null, null, null)
-            aWineOf(account, "Quinta do Crasto", null, 2019)
-            aWineOf(account, null, "Douro", null)
-            aWineOf(account, "Quinta do Crasto", "Douro", null)
-            aWineOf(account, null, null, null)
-            val all = list(account, owner).items.map { it.id }
+            theListedWines(account)
 
             // when
             val paged = mutableListOf<WineView>()
             var after: Cursor? = null
+            var pages = 0
             do {
                 val page = list(account, owner, PageRequest(after, limit = 1, count = false))
                 paged += page.items
                 after = page.next
-            } while (after != null)
+                pages++
+            } while (after != null && pages <= LIST_ORDER.size)
 
             // then
-            paged.map { it.id } shouldContainExactly all
-            all.size shouldBe 5
+            paged.map { Triple(it.producer, it.region, it.vintage) } shouldContainExactly
+                LIST_ORDER
         }
 
         @Test
@@ -273,6 +258,16 @@ class ListWinesTest(
         return account to people.anOwner(account)
     }
 
+    private fun theListedWines(account: AccountId) {
+        aWineOf(account, null, null, null)
+        aWineOf(account, "Quinta do Crasto", "Douro", null)
+        aWineOf(account, "Quinta do Crasto", "Douro", 2019)
+        aWineOf(account, "Alvaro Castro", null, 2010)
+        aWineOf(account, null, "Douro", null)
+        aWineOf(account, "álvaro castro", "Dão", 2015)
+        aWineOf(account, "Alvaro Castro", "dao", 2012)
+    }
+
     private fun aWineOf(
         account: AccountId,
         producer: String?,
@@ -293,4 +288,17 @@ class ListWinesTest(
         page: PageRequest = PageRequest(null, limit = 50, count = false),
         query: WineQuery = WineQuery(),
     ): Page<WineView> = ask(ListWines.Query(account, page, query), by = by.actor)
+
+    private companion object {
+        val LIST_ORDER =
+            listOf(
+                Triple("Alvaro Castro", "dao", 2012),
+                Triple("álvaro castro", "Dão", 2015),
+                Triple("Alvaro Castro", null, 2010),
+                Triple("Quinta do Crasto", "Douro", 2019),
+                Triple("Quinta do Crasto", "Douro", null),
+                Triple(null, "Douro", null),
+                Triple(null, null, null),
+            )
+    }
 }

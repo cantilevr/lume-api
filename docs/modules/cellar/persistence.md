@@ -102,10 +102,10 @@ classDiagram
 - `find(account, id)` reads the wine, filtered by the account it's given as well as held to it by the
   policies, as `listing`'s does.
 - `find` and `page` read each wine with its grapes, in `position` order, `page` in the same query as
-  its wines. `lock` reads it after
-  selecting its row `for update`. `page` and `count` take a `WineQuery`, its status, its whole
-  producer, region or grape, compared in `cellar.pt_primary`, and its ids. `findAll(ids)` reads the wines with those ids,
-  with their grapes, in the list's order, for an import's wines: 200 at most.
+  its wines. `lock` reads it after selecting its row `for update`. `page` and `count` take a
+  `WineQuery`, its status, its whole producer, region or grape, compared in `cellar.pt_primary`, and
+  its ids. `findAll(ids)` reads the wines with those ids, with their grapes, in the list's order, for
+  an import's wines: 200 at most.
 - `ImportRepository.insert` turns a violation of `import_running_key` into `cellar.import.running`.
 - `update(wine)` matches the version and raises it, answering false, writing nothing, when it moved
   on. The store calls it whenever the wine or its listing changed, since the wine's version guards its
