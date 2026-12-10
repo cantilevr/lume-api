@@ -78,5 +78,7 @@ classDiagram
   reads from its start, within the account for a customer table, and filters, which a list of hundreds
   of rows, as an account's wines, can afford.
 - A cursor's values are text, each converted to its column's type; a column given with a collation
-  (`name collate account.pt_primary`) compares and sorts in it. `KeysetTest` pages the test module's
+  (`name collate account.pt_primary`) compares and sorts in it. A value that doesn't convert, which
+  only a cursor edited by hand holds, as `"abc"` for a vintage, isn't refused: jOOQ reads it as empty,
+  and the page leaves rows out. Only the caller's own rows are read, so it's left so. `KeysetTest` pages the test module's
   widgets by two columns that can be empty; the accounts list's tests page by a name that can't.
