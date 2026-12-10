@@ -45,7 +45,7 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   | `Products`, a product's key | `account.product` | `enum`: every product's key, in `Module`'s order |
   | `PhoneNumber`, as an account's WhatsApp contact | `account.whatsapp` | `pattern`: international form, as `PhoneNumber` defines it, spaces allowed |
   | `PublicAddress` | `account.address` | `pattern`: 3 to 40 letters, digits and single hyphens, surrounding spaces allowed; every code `account.address.invalid` |
-  | `Money` | `money`, its fields `money.cents` and `money.currency` | `cents`: `integer`, `int64`; `currency`: `enum: [EUR]`; both required. `ValueSchemas.moneyOf` builds it, and any money with a rule of its own |
+  | `Money` | `money`, its fields `money.cents` and `money.currency` | `cents`: `integer`, `int64`; `currency`: `enum: [EUR]`; both required, and either missing, or another currency, is `request.field.malformed` in `x-codes`, as the API answers it when reading the JSON. `ValueSchemas.moneyOf` builds it, and any money with a rule of its own |
   | A logo's declared type, `LogoFiles`' rules | `account.logo.content_type` | `enum: [image/png, image/jpeg, image/webp]`; codes `required` and `invalid`: `account.logo.wrong_type` |
   | A logo's declared size, `LogoFiles`' rules | `account.logo.size` | `integer`, `maximum: 2097152`; code `too_large`: `account.logo.too_large` |
   | A listing's name, description and offer label, `listing`'s `TranslatedText` | `listing.name`, `listing.description`, `listing.label` | `maxLength`: 120, 2000, 80 |
@@ -181,6 +181,9 @@ beside Orval's configuration and shared by both packages.
   answers. An app parses with Zod's `reportInput: true`, since only an issue that
   carries its input tells an empty email from an invalid one, and trims text before checking it,
   since Zod's `min(1)` takes a value of spaces the API refuses as `<schema>.required`.
+- A money's own rule is on its `cents`, so `codeOf` gives it on `<field>.cents`, as Zod reports it,
+  while the API's domain names the money itself: an offer at 0 cents is `offers.0.price.cents` before
+  sending and `offers[0].price` after. A form shows both under the price.
 - `codeOf` reads fields at the top of a request, or in an object that's always sent. Zod reports a
   nullable object's fields as one failure on the object (`account`, not `account.name`), so
   `codeOf` gives only the first of them, and a form would show it on the object: a form never sends

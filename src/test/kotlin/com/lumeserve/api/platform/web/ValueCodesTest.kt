@@ -107,7 +107,7 @@ class ValueCodesTest {
         val tooLittle = checkNotNull(cents.minimum) - 1
 
         // when, then
-        cents.codes.keys shouldBe setOf(ValueRules.TOO_SMALL)
+        cents.codes.keys shouldBe setOf(ValueRules.REQUIRED, ValueRules.TOO_SMALL)
         refusalOf {
             Offer.of(OfferId(UUID.randomUUID()), null, null, 1, Money.euros(tooLittle))
         } shouldBe cents.codeOf(ValueRules.TOO_SMALL)

@@ -534,12 +534,17 @@
         "minimum" : 1,
         "type" : "integer",
         "x-codes" : {
+          "required" : "request.field.malformed",
           "too_small" : "listing.offer.price_invalid"
         }
       },
       "listing.offer.price.currency" : {
         "enum" : [ "EUR" ],
-        "type" : "string"
+        "type" : "string",
+        "x-codes" : {
+          "invalid" : "request.field.malformed",
+          "required" : "request.field.malformed"
+        }
       },
       "listing.offer.units" : {
         "format" : "int64",
@@ -571,11 +576,18 @@
       },
       "money.cents" : {
         "format" : "int64",
-        "type" : "integer"
+        "type" : "integer",
+        "x-codes" : {
+          "required" : "request.field.malformed"
+        }
       },
       "money.currency" : {
         "enum" : [ "EUR" ],
-        "type" : "string"
+        "type" : "string",
+        "x-codes" : {
+          "invalid" : "request.field.malformed",
+          "required" : "request.field.malformed"
+        }
       }
     },
     "securitySchemes" : {

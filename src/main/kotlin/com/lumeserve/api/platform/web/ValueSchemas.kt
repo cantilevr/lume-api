@@ -1,5 +1,6 @@
 package com.lumeserve.api.platform.web
 
+import com.lumeserve.api.platform.error.PlatformErrors
 import com.lumeserve.api.shared.Currency
 import com.lumeserve.api.shared.Email
 import com.lumeserve.api.shared.Language
@@ -103,6 +104,7 @@ class ValueSchemas {
     companion object {
         private const val CODES = "x-codes"
         private const val LANGUAGE = "language"
+        private const val MALFORMED = PlatformErrors.REQUEST_FIELD_MALFORMED
 
         fun moneyOf(
             name: String,
@@ -113,11 +115,21 @@ class ValueSchemas {
                 name,
                 fields =
                     mapOf(
-                        "cents" to ValueSchema.Number("$name.cents", minimumCents, codes = codes),
+                        "cents" to
+                            ValueSchema.Number(
+                                "$name.cents",
+                                minimumCents,
+                                codes = mapOf(ValueRules.REQUIRED to MALFORMED) + codes,
+                            ),
                         "currency" to
                             ValueSchema.Text(
                                 "$name.currency",
                                 values = Currency.entries.map { it.name },
+                                codes =
+                                    mapOf(
+                                        ValueRules.REQUIRED to MALFORMED,
+                                        ValueRules.INVALID to MALFORMED,
+                                    ),
                             ),
                     ),
             )

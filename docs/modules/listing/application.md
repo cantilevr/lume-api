@@ -119,8 +119,9 @@ classDiagram
   `listing.label` (80), `listing.offer.units` (`minimum` 1, `x-codes` `too_small`:
   `listing.offer.units_invalid`), `listing.offer.volume` (`minimum` 1, `x-codes` `too_small`:
   `listing.quantity.invalid`), `listing.offer.price` (`money`'s shape, its `cents` at `minimum` 1,
-  `x-codes` `too_small`: `listing.offer.price_invalid`), and the photo's `listing.photo.content_type` and
-  `listing.photo.size`, which come with the photo. A product's request fields refer to them.
+  `x-codes` `too_small`: `listing.offer.price_invalid`), and the photo's
+  `listing.photo.content_type` and `listing.photo.size`, which come with the photo. A product's
+  request fields refer to them.
 - **Its refusals inside a transaction** are `Invalid`, with field errors named after the input's fields
   (see `domain.md`). They come in two steps: first the values the domain builds from the input, each
   offer through `Offer.of` (`offers[1].price`); then, once they're built, what spans the listing, from
