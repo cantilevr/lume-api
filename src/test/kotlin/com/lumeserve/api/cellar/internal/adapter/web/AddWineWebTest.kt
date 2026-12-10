@@ -247,6 +247,22 @@ class AddWineWebTest(
         }
 
         @Test
+        fun `a price without its cents, as a malformed field`() {
+            malformedOn(
+                "offers[0].price.cents",
+                """"offers": [{"volumeMl": 750, "units": 1, "price": {"currency": "EUR"}}]""",
+            )
+        }
+
+        @Test
+        fun `a price in another currency, as a malformed field`() {
+            malformedOn(
+                "offers[0].price.currency",
+                """"offers": [${offer().replace("EUR", "USD")}]""",
+            )
+        }
+
+        @Test
         fun `a version, as an unknown field`() {
             refusedOn("version", "request.field.unknown", """"version": 0""")
         }
@@ -353,6 +369,29 @@ class AddWineWebTest(
         cents: Long = 1250,
     ): String =
         """{"label": $label, "volumeMl": $volumeMl, "units": $units, "price": {"cents": $cents, "currency": "EUR"}}"""
+
+    private fun malformedOn(
+        field: String,
+        body: String,
+    ) {
+        // given
+        val (account, owner) = aSeller()
+
+        // when
+        val response = add(owner, account, """{$body, "grapes": []}""")
+
+        // then
+        response
+            .expectStatus()
+            .isEqualTo(400)
+            .expectBody()
+            .jsonPath("$.code")
+            .isEqualTo("request.malformed")
+            .jsonPath("$.errors[0].field")
+            .isEqualTo(field)
+            .jsonPath("$.errors[0].code")
+            .isEqualTo("request.field.malformed")
+    }
 
     private fun refusedOn(
         field: String,

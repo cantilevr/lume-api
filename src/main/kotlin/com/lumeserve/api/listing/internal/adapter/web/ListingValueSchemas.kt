@@ -5,6 +5,7 @@ import com.lumeserve.api.listing.internal.core.domain.Offer
 import com.lumeserve.api.listing.internal.core.domain.error.ListingErrors
 import com.lumeserve.api.platform.web.ValueRules
 import com.lumeserve.api.platform.web.ValueSchema
+import com.lumeserve.api.platform.web.ValueSchemas
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 
@@ -36,5 +37,13 @@ class ListingValueSchemas {
             "listing.offer.volume",
             minimum = 1,
             codes = mapOf(ValueRules.TOO_SMALL to ListingErrors.QUANTITY_INVALID),
+        )
+
+    @Bean
+    fun offerPriceSchema(): ValueSchema.Fields =
+        ValueSchemas.moneyOf(
+            "listing.offer.price",
+            minimumCents = 1,
+            codes = mapOf(ValueRules.TOO_SMALL to ListingErrors.OFFER_PRICE_INVALID),
         )
 }

@@ -1,5 +1,6 @@
 package com.lumeserve.api.platform.web
 
+import com.lumeserve.api.platform.error.PlatformErrors
 import com.lumeserve.api.shared.Currency
 import com.lumeserve.api.shared.Email
 import com.lumeserve.api.shared.Language
@@ -33,24 +34,12 @@ class ValueSchemas {
         )
 
     @Bean
-    fun moneySchema(): ValueSchema.Fields =
-        ValueSchema.Fields(
-            "money",
-            fields =
-                mapOf(
-                    "cents" to ValueSchema.Number("money.cents"),
-                    "currency" to
-                        ValueSchema.Text(
-                            "money.currency",
-                            values = Currency.entries.map { it.name },
-                        ),
-                ),
-        )
+    fun moneySchema(): ValueSchema.Fields = moneyOf("money")
 
     @Bean
     fun writeValueSchemas(schemas: List<ValueSchema>): GlobalOpenApiCustomizer =
         GlobalOpenApiCustomizer { openApi ->
-            schemas.sortedBy { it.name }.forEach {
+            schemas.flatMap(::withFields).sortedBy { it.name }.forEach {
                 openApi.components.addSchemas(
                     it.name,
                     specOf(it),
@@ -69,6 +58,12 @@ class ValueSchemas {
         if (schema.codes.isNotEmpty()) spec.addExtension(CODES, schema.codes.toSortedMap())
         return spec
     }
+
+    private fun withFields(schema: ValueSchema): List<ValueSchema> =
+        when (schema) {
+            is ValueSchema.Fields -> listOf(schema) + schema.fields.values.flatMap(::withFields)
+            is ValueSchema.Text, is ValueSchema.Number, is ValueSchema.ListOf -> listOf(schema)
+        }
 
     private fun textSpecOf(schema: ValueSchema.Text): StringSchema {
         val spec = StringSchema()
@@ -99,13 +94,44 @@ class ValueSchemas {
 
     private fun fieldsSpecOf(schema: ValueSchema.Fields): ObjectSchema {
         val spec = ObjectSchema()
-        schema.fields.forEach { (field, value) -> spec.addProperty(field, specOf(value)) }
+        schema.fields.forEach { (field, value) ->
+            spec.addProperty(field, Schema<Any>().`$ref`("#/components/schemas/${value.name}"))
+        }
         spec.required(schema.fields.keys.toList())
         return spec
     }
 
-    private companion object {
-        const val CODES = "x-codes"
-        const val LANGUAGE = "language"
+    companion object {
+        private const val CODES = "x-codes"
+        private const val LANGUAGE = "language"
+        private const val MALFORMED = PlatformErrors.REQUEST_FIELD_MALFORMED
+
+        fun moneyOf(
+            name: String,
+            minimumCents: Long? = null,
+            codes: Map<String, String> = emptyMap(),
+        ): ValueSchema.Fields =
+            ValueSchema.Fields(
+                name,
+                fields =
+                    mapOf(
+                        "cents" to
+                            ValueSchema.Number(
+                                "$name.cents",
+                                minimumCents,
+                                codes = mapOf(ValueRules.REQUIRED to MALFORMED) + codes,
+                            ),
+                        "currency" to
+                            ValueSchema.Text(
+                                "$name.currency",
+                                values = Currency.entries.map { it.name },
+                                codes =
+                                    mapOf(
+                                        ValueRules.REQUIRED to MALFORMED,
+                                        ValueRules.INVALID to MALFORMED,
+                                    ),
+                            ),
+                    ),
+            )
     }
 }

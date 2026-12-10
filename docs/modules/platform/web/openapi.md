@@ -19,7 +19,7 @@ springdoc generates the spec from the controllers, and the typed clients are gen
 | Shape | In the spec |
 |---|---|
 | A `Change` field | Optional, with its value's schema; nullable only when it can be cleared (`Change<String?>`), since the generated clients would otherwise accept a `null` the API refuses |
-| A `Money` field | A `$ref` to `money`, the value schema, written by `MoneySchemas`, a `ModelConverter` in `platform/web`, so springdoc doesn't add a `Money` schema of its own |
+| A `Money` field | A `$ref` to `money`, the value schema, written by `MoneySchemas`, a `ModelConverter` in `platform/web`, so springdoc doesn't add a `Money` schema of its own; a field whose money has a rule of its own refers to its own schema instead, as an offer's price does `listing.offer.price` |
 | A page | `{items, next, total}`, one schema per item type, such as `AccountResponsePage`, named by `PageSchemas` (see `paging.md`) |
 | A response field that may be empty | Required and nullable: always present, possibly `null`. Kotlin's `?` makes it nullable; `@field:Schema(requiredMode = REQUIRED)` makes it required |
 | Admin endpoints | Their own group and file, generated into the admin client only |
@@ -30,7 +30,9 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   as `AccountName.MAX`), `shared`'s declared by `platform` and each module's by that module's
   `*ValueSchemas`, and a springdoc customiser writes every one into the spec. A `ValueSchema` is
   one of four kinds: `Text`, `Number`, `ListOf`, whose items refer to another value type's schema, and
-  `Fields`, an object whose fields are written inline, every one required. The domain knows nothing
+  `Fields`, an object whose fields are value types of their own, every one required: each field is its
+  own schema, `<schema>.<field>`, which the object's property refers to, so the clients find its
+  rules and codes as they find any value type's. The domain knows nothing
   of the spec. springdoc keeps these schemas even before an endpoint refers to them:
 
   | Value type | Schema | Rules |
@@ -43,12 +45,13 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   | `Products`, a product's key | `account.product` | `enum`: every product's key, in `Module`'s order |
   | `PhoneNumber`, as an account's WhatsApp contact | `account.whatsapp` | `pattern`: international form, as `PhoneNumber` defines it, spaces allowed |
   | `PublicAddress` | `account.address` | `pattern`: 3 to 40 letters, digits and single hyphens, surrounding spaces allowed; every code `account.address.invalid` |
-  | `Money` | `money` | `cents`: `integer`, `int64`; `currency`: `enum: [EUR]`; both required |
+  | `Money` | `money`, its fields `money.cents` and `money.currency` | `cents`: `integer`, `int64`; `currency`: `enum: [EUR]`; both required, and either missing, or another currency, is `request.field.malformed` in `x-codes`, as the API answers it when reading the JSON. `ValueSchemas.moneyOf` builds it, and any money with a rule of its own |
   | A logo's declared type, `LogoFiles`' rules | `account.logo.content_type` | `enum: [image/png, image/jpeg, image/webp]`; codes `required` and `invalid`: `account.logo.wrong_type` |
   | A logo's declared size, `LogoFiles`' rules | `account.logo.size` | `integer`, `maximum: 2097152`; code `too_large`: `account.logo.too_large` |
   | A listing's name, description and offer label, `listing`'s `TranslatedText` | `listing.name`, `listing.description`, `listing.label` | `maxLength`: 120, 2000, 80 |
   | An offer's units | `listing.offer.units` | `integer`, `minimum: 1`; code `too_small`: `listing.offer.units_invalid` |
   | An offer's volume in millilitres, `listing`'s `Quantity` | `listing.offer.volume` | `integer`, `minimum: 1`; code `too_small`: `listing.quantity.invalid` |
+  | An offer's price, `Money` above zero | `listing.offer.price`, its fields `listing.offer.price.cents` and `listing.offer.price.currency` | `money`'s, with `cents` at `minimum: 1`; code `too_small`: `listing.offer.price_invalid` |
   | A wine's `Producer` and `Region` | `cellar.producer`, `cellar.region` | `maxLength: 120` |
   | A wine's `Grape` | `cellar.grape` | `minLength: 1`, `maxLength: 120` |
   | A wine's `Vintage` | `cellar.vintage` | `integer`, `minimum: 1800`, its maximum, this year, the API's alone; code `too_small`: `cellar.vintage.invalid` |
@@ -178,6 +181,9 @@ beside Orval's configuration and shared by both packages.
   answers. An app parses with Zod's `reportInput: true`, since only an issue that
   carries its input tells an empty email from an invalid one, and trims text before checking it,
   since Zod's `min(1)` takes a value of spaces the API refuses as `<schema>.required`.
+- A money's own rule is on its `cents`, so `codeOf` gives it on `<field>.cents`, as Zod reports it,
+  while the API's domain names the money itself: an offer at 0 cents is `offers.0.price.cents` before
+  sending and `offers[0].price` after. A form shows both under the price.
 - `codeOf` reads fields at the top of a request, or in an object that's always sent. Zod reports a
   nullable object's fields as one failure on the object (`account`, not `account.name`), so
   `codeOf` gives only the first of them, and a form would show it on the object: a form never sends
@@ -218,8 +224,9 @@ beside Orval's configuration and shared by both packages.
     the api client.
   - `fieldsOf`, for each request schema, the value type of each field that has one, by its path,
     `[]` standing for an array's index and `*` for any key of a map, such as a translated text's
-    language: `fieldsOf.InviteOwnerBody["person.name"]` is `identity.person.name`, and
-    `fieldsOf.AddWineBody["name.*"]` is `listing.name`.
+    language: `fieldsOf.InviteOwnerBody["person.name"]` is `identity.person.name`,
+    `fieldsOf.AddWineBody["name.*"]` is `listing.name`, and
+    `fieldsOf.AddWineBody["offers[].price.cents"]` is `listing.offer.price.cents`.
   - `codesOf`, for each value schema that names its own codes, its `x-codes`:
     `codesOf["account.logo.size"].too_large` is `account.logo.too_large`.
 - A test reads each client's exports back against its spec file: a function per operation, a Zod

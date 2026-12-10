@@ -99,6 +99,22 @@ class ValueCodesTest {
     }
 
     @Test
+    fun `an offer's price names in x-codes the code it refuses with, unlike money`() {
+        // given
+        val cents = ListingValueSchemas().offerPriceSchema().fields.getValue("cents")
+        val money = ValueSchemas().moneySchema().fields.getValue("cents")
+        check(cents is ValueSchema.Number && money is ValueSchema.Number)
+        val tooLittle = checkNotNull(cents.minimum) - 1
+
+        // when, then
+        cents.codes.keys shouldBe setOf(ValueRules.REQUIRED, ValueRules.TOO_SMALL)
+        refusalOf {
+            Offer.of(OfferId(UUID.randomUUID()), null, null, 1, Money.euros(tooLittle))
+        } shouldBe cents.codeOf(ValueRules.TOO_SMALL)
+        money.minimum shouldBe null
+    }
+
+    @Test
     fun `listing's text schemas hold the domain's limits, refused with their own codes`() {
         // given
         val listing = ListingValueSchemas()

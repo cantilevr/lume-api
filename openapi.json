@@ -212,7 +212,7 @@
             "type" : [ "object", "null" ]
           },
           "price" : {
-            "$ref" : "#/components/schemas/money"
+            "$ref" : "#/components/schemas/listing.offer.price"
           },
           "units" : {
             "$ref" : "#/components/schemas/listing.offer.units",
@@ -517,6 +517,35 @@
         "maxLength" : 120,
         "type" : "string"
       },
+      "listing.offer.price" : {
+        "properties" : {
+          "cents" : {
+            "$ref" : "#/components/schemas/listing.offer.price.cents"
+          },
+          "currency" : {
+            "$ref" : "#/components/schemas/listing.offer.price.currency"
+          }
+        },
+        "required" : [ "cents", "currency" ],
+        "type" : "object"
+      },
+      "listing.offer.price.cents" : {
+        "format" : "int64",
+        "minimum" : 1,
+        "type" : "integer",
+        "x-codes" : {
+          "required" : "request.field.malformed",
+          "too_small" : "listing.offer.price_invalid"
+        }
+      },
+      "listing.offer.price.currency" : {
+        "enum" : [ "EUR" ],
+        "type" : "string",
+        "x-codes" : {
+          "invalid" : "request.field.malformed",
+          "required" : "request.field.malformed"
+        }
+      },
       "listing.offer.units" : {
         "format" : "int64",
         "minimum" : 1,
@@ -536,16 +565,29 @@
       "money" : {
         "properties" : {
           "cents" : {
-            "format" : "int64",
-            "type" : "integer"
+            "$ref" : "#/components/schemas/money.cents"
           },
           "currency" : {
-            "enum" : [ "EUR" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/money.currency"
           }
         },
         "required" : [ "cents", "currency" ],
         "type" : "object"
+      },
+      "money.cents" : {
+        "format" : "int64",
+        "type" : "integer",
+        "x-codes" : {
+          "required" : "request.field.malformed"
+        }
+      },
+      "money.currency" : {
+        "enum" : [ "EUR" ],
+        "type" : "string",
+        "x-codes" : {
+          "invalid" : "request.field.malformed",
+          "required" : "request.field.malformed"
+        }
       }
     },
     "securitySchemes" : {
