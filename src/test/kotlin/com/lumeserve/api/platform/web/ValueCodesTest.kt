@@ -4,6 +4,12 @@ import com.lumeserve.api.account.internal.adapter.web.AccountValueSchemas
 import com.lumeserve.api.account.internal.core.application.service.LogoFiles
 import com.lumeserve.api.account.internal.core.domain.AccountName
 import com.lumeserve.api.account.internal.core.domain.Products
+import com.lumeserve.api.cellar.internal.adapter.web.CellarValueSchemas
+import com.lumeserve.api.cellar.internal.core.domain.Alcohol
+import com.lumeserve.api.cellar.internal.core.domain.Grape
+import com.lumeserve.api.cellar.internal.core.domain.Producer
+import com.lumeserve.api.cellar.internal.core.domain.Region
+import com.lumeserve.api.cellar.internal.core.domain.Vintage
 import com.lumeserve.api.identity.PersonName
 import com.lumeserve.api.identity.internal.adapter.web.IdentityValueSchemas
 import com.lumeserve.api.listing.internal.adapter.web.ListingValueSchemas
@@ -23,6 +29,7 @@ import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
+import java.time.Year
 import java.util.UUID
 
 class ValueCodesTest {
@@ -111,6 +118,43 @@ class ValueCodesTest {
         }
     }
 
+    @Test
+    fun `cellar's text schemas hold the domain's limits, refused with their own codes`() {
+        // given
+        val cellar = CellarValueSchemas()
+
+        // when, then
+        listOf(
+            Triple(cellar.producerSchema(), Producer.MAX) { raw: String -> Producer.of(raw) },
+            Triple(cellar.regionSchema(), Region.MAX) { raw: String -> Region.of(raw) },
+            Triple(cellar.grapeSchema(), Grape.MAX) { raw: String -> Grape.of(raw) },
+        ).forEach { (schema, max, of) ->
+            schema.maxLength shouldBe max
+            refusalOf { checkNotNull(of("a".repeat(max + 1))) } shouldBe
+                schema.codeOf(ValueRules.TOO_LONG)
+        }
+    }
+
+    @Test
+    fun `cellar's number schemas name in x-codes the codes their rules refuse with`() {
+        // given
+        val cellar = CellarValueSchemas()
+        val vintage = cellar.vintageSchema()
+        val alcohol = cellar.alcoholSchema()
+        val today = Year.of(2026)
+
+        // when, then
+        vintage.maximum shouldBe null
+        vintage.codes.keys shouldBe setOf(ValueRules.TOO_SMALL)
+        alcohol.codes.keys shouldBe setOf(ValueRules.TOO_SMALL, ValueRules.TOO_LARGE)
+        refusalOf { Vintage.of(checkNotNull(vintage.minimum).toInt() - 1, today) } shouldBe
+            vintage.codeOf(ValueRules.TOO_SMALL)
+        refusalOf { Alcohol.of(checkNotNull(alcohol.minimum).toInt() - 1) } shouldBe
+            alcohol.codeOf(ValueRules.TOO_SMALL)
+        refusalOf { Alcohol.of(checkNotNull(alcohol.maximum).toInt() + 1) } shouldBe
+            alcohol.codeOf(ValueRules.TOO_LARGE)
+    }
+
     private fun refusalOf(build: () -> Any): String = shouldThrow<InvalidValue> { build() }.code
 
     class ValueType(
@@ -141,6 +185,9 @@ class ValueCodesTest {
                     "a".repeat(max + 1)
                 },
                 ValueType(account.productSchema(), Products::of, "billing"),
+                ValueType(CellarValueSchemas().grapeSchema(), Grape::of, "") { max ->
+                    "a".repeat(max + 1)
+                },
             )
         }
     }

@@ -42,13 +42,14 @@ class JsonConfig {
             ).addSerializer(Language::class.java, KeySerializer { it.key })
             .addDeserializer(
                 Language::class.java,
-                KeyDeserializer(Language::class.java) { key ->
-                    Language.entries.firstOrNull {
-                        it.key ==
-                            key
-                    }
-                },
+                KeyDeserializer(Language::class.java, ::languageOf),
+            ).addKeySerializer(Language::class.java, MapKeySerializer { it.key })
+            .addKeyDeserializer(
+                Language::class.java,
+                MapKeyDeserializer(Language::class.java, ::languageOf),
             )
+
+    private fun languageOf(key: String): Language? = Language.entries.firstOrNull { it.key == key }
 
     private class KeySerializer<T : Any>(
         private val keyOf: (T) -> String,
@@ -60,6 +61,28 @@ class JsonConfig {
         ) {
             generator.writeString(keyOf(value))
         }
+    }
+
+    private class MapKeySerializer<T : Any>(
+        private val keyOf: (T) -> String,
+    ) : ValueSerializer<T>() {
+        override fun serialize(
+            value: T,
+            generator: JsonGenerator,
+            context: SerializationContext,
+        ) {
+            generator.writeName(keyOf(value))
+        }
+    }
+
+    private class MapKeyDeserializer<T : Any>(
+        private val type: Class<T>,
+        private val fromKey: (String) -> T?,
+    ) : tools.jackson.databind.KeyDeserializer() {
+        override fun deserializeKey(
+            key: String,
+            context: DeserializationContext,
+        ): Any = fromKey(key) ?: context.handleWeirdKey(type, key, "not a known key")
     }
 
     private class KeyDeserializer<T : Any>(

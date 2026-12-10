@@ -10,7 +10,9 @@ import com.lumeserve.api.cellar.testing.WineBuilder
 import com.lumeserve.api.platform.error.NotFound
 import com.lumeserve.api.platform.testing.fixtures.TestClock
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
+import com.lumeserve.api.shared.Language.EN
 import com.lumeserve.api.shared.Language.PT
+import com.lumeserve.api.shared.Languages
 import com.lumeserve.api.shared.ListingId
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
@@ -30,9 +32,10 @@ class WineReaderTest(
     @Nested
     inner class Get {
         @Test
-        fun `answers the wine with its listing`() {
+        fun `answers the wine with its listing and the account's languages`() {
             // given
-            val account = accounts.anAccount().id
+            val languages = Languages.of(listOf(EN, PT))
+            val account = accounts.anAccount(languages = languages).id
             val record =
                 builder.aWine(
                     account,
@@ -47,6 +50,7 @@ class WineReaderTest(
             // then
             found.wine.facts shouldBe record.wine.facts
             found.listing shouldBe record.listing
+            found.languages shouldBe languages
         }
 
         @Test

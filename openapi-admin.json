@@ -204,6 +204,37 @@
         "pattern" : "^ *\\+ *[1-9]( *[0-9]){7,14} *$",
         "type" : "string"
       },
+      "cellar.alcohol" : {
+        "format" : "int64",
+        "maximum" : 250,
+        "minimum" : 0,
+        "type" : "integer",
+        "x-codes" : {
+          "too_large" : "cellar.alcohol.invalid",
+          "too_small" : "cellar.alcohol.invalid"
+        }
+      },
+      "cellar.grape" : {
+        "maxLength" : 120,
+        "minLength" : 1,
+        "type" : "string"
+      },
+      "cellar.producer" : {
+        "maxLength" : 120,
+        "type" : "string"
+      },
+      "cellar.region" : {
+        "maxLength" : 120,
+        "type" : "string"
+      },
+      "cellar.vintage" : {
+        "format" : "int64",
+        "minimum" : 1800,
+        "type" : "integer",
+        "x-codes" : {
+          "too_small" : "cellar.vintage.invalid"
+        }
+      },
       "email" : {
         "format" : "email",
         "maxLength" : 254,

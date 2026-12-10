@@ -41,6 +41,30 @@ class JsonConfigTest {
             """{"languages":["en","pt"]}"""
     }
 
+    @Test
+    fun `a map keyed by language is written with the languages' keys`() {
+        json.writeValueAsString(Texts(mapOf(Language.PT to "Tinto"))) shouldBe
+            """{"values":{"pt":"Tinto"}}"""
+    }
+
+    @Test
+    fun `a map keyed by language reads back as it was written`() {
+        val texts = Texts(mapOf(Language.PT to "Tinto", Language.EN to "Red"))
+
+        json.readValue(json.writeValueAsString(texts), Texts::class.java) shouldBe texts
+    }
+
+    @Test
+    fun `a map key that isn't a language is refused where it's read`() {
+        shouldThrow<InvalidFormatException> {
+            json.readValue("""{"values": {"fr": "Rouge"}}""", Texts::class.java)
+        }
+    }
+
+    private data class Texts(
+        val values: Map<Language, String>,
+    )
+
     private data class Holder(
         val languages: Languages,
     )
