@@ -234,8 +234,8 @@ classDiagram
   like Console. lume-cellar renders its pages on its own server and calls the API from there, which
   also gives WhatsApp's link previews a page to read; browsers never call the API from
   `cellar.lumeserve.com`, so CORS stays as it is.
-- `CellarValueSchemas` declares the module's schemas from the domain's rules: `cellar.producer`,
-  `cellar.region` and `cellar.grape` (`maxLength` 120), `cellar.vintage` (`minimum` 1800 only: its
+- `CellarValueSchemas` declares the module's schemas from the domain's rules: `cellar.producer`
+  and `cellar.region` (`maxLength` 120), `cellar.grape` (`minLength` 1, `maxLength` 120), `cellar.vintage` (`minimum` 1800 only: its
   maximum, this year, is the API's alone), `cellar.alcohol` (`minimum` 0, `maximum` 250), each with
   its own code in `x-codes` (`cellar.vintage.invalid`, `cellar.alcohol.invalid`), and the sheet's and
   import's file schemas. The request's `name`, `notes`, offers' `label`, `units` and `volumeMl` refer

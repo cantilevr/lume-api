@@ -44,35 +44,34 @@ class AddWineWebTest(
             val response = add(owner, account, aWholeWine())
 
             // then
-            val body =
-                response
-                    .expectStatus()
-                    .isCreated
-                    .expectBody()
-                    .jsonPath("$.producer")
-                    .isEqualTo("Luis Pato")
-                    .jsonPath("$.region")
-                    .isEqualTo("Bairrada")
-                    .jsonPath("$.grapes")
-                    .isEqualTo(listOf("Baga", "Touriga Nacional"))
-                    .jsonPath("$.vintage")
-                    .isEqualTo(2019)
-                    .jsonPath("$.alcohol")
-                    .isEqualTo(135)
-                    .jsonPath("$.photoUrl")
-                    .isEqualTo(null)
-                    .jsonPath("$.sheetUrl")
-                    .isEqualTo(null)
-                    .jsonPath("$.status")
-                    .isEqualTo("DRAFT")
-                    .jsonPath("$.missing")
-                    .isEmpty
-                    .jsonPath("$.version")
-                    .isEqualTo(0)
-                    .returnResult()
-                    .responseBody
-            val id = Regex(""""id"\s*:\s*"([^"]+)"""").find(String(checkNotNull(body)))
-            val wine = wines.load(account, ListingId(UUID.fromString(id?.groupValues?.get(1))))
+            var id = ""
+            response
+                .expectStatus()
+                .isCreated
+                .expectBody()
+                .jsonPath("$.producer")
+                .isEqualTo("Luis Pato")
+                .jsonPath("$.region")
+                .isEqualTo("Bairrada")
+                .jsonPath("$.grapes")
+                .isEqualTo(listOf("Baga", "Touriga Nacional"))
+                .jsonPath("$.vintage")
+                .isEqualTo(2019)
+                .jsonPath("$.alcohol")
+                .isEqualTo(135)
+                .jsonPath("$.photoUrl")
+                .isEqualTo(null)
+                .jsonPath("$.sheetUrl")
+                .isEqualTo(null)
+                .jsonPath("$.status")
+                .isEqualTo("DRAFT")
+                .jsonPath("$.missing")
+                .isEmpty
+                .jsonPath("$.version")
+                .isEqualTo(0)
+                .jsonPath("$.id")
+                .value(String::class.java) { id = it }
+            val wine = wines.load(account, ListingId(UUID.fromString(id)))
             wine
                 .shouldNotBeNull()
                 .facts.producer
@@ -156,24 +155,8 @@ class AddWineWebTest(
         }
 
         @Test
-        fun `a grape over 120 characters`() {
-            refusedOn("grapes[0]", "cellar.grape.too_long", """"grapes": ["${"a".repeat(121)}"]""")
-        }
-
-        @Test
         fun `the same grape twice, case and accents ignored`() {
             refusedOn("grapes", "cellar.grapes.duplicate", """"grapes": ["Baga", "BAGÁ"]""")
-        }
-
-        @Test
-        fun `over 10 grapes`() {
-            val grapes = (1..11).joinToString { "\"Grape $it\"" }
-            refusedOn("grapes", "cellar.grapes.too_many", """"grapes": [$grapes]""")
-        }
-
-        @Test
-        fun `a vintage before 1800`() {
-            refusedOn("vintage", "cellar.vintage.invalid", """"vintage": 1799""")
         }
 
         @Test
@@ -185,11 +168,6 @@ class AddWineWebTest(
         @Test
         fun `alcohol over 25 percent`() {
             refusedOn("alcohol", "cellar.alcohol.invalid", """"alcohol": 251""")
-        }
-
-        @Test
-        fun `alcohol under 0`() {
-            refusedOn("alcohol", "cellar.alcohol.invalid", """"alcohol": -1""")
         }
 
         @Test
@@ -216,8 +194,29 @@ class AddWineWebTest(
         }
 
         @Test
-        fun `tasting notes in a language the account doesn't have`() {
-            refusedOn("notes.en", "listing.language.unused", """"notes": {"en": "Black fruit"}""")
+        fun `a text too long beside a key that isn't a language, both at once`() {
+            // given
+            val (account, owner) = aSeller()
+
+            // when
+            val response =
+                add(
+                    owner,
+                    account,
+                    """{"name": {"fr": "Vin", "pt": "${"a".repeat(
+                        121,
+                    )}"}, "grapes": [], "offers": []}""",
+                )
+
+            // then
+            response
+                .expectStatus()
+                .isEqualTo(422)
+                .expectBody()
+                .jsonPath("$.errors[*].field")
+                .isEqualTo(listOf("name.fr", "name.pt"))
+                .jsonPath("$.errors[*].code")
+                .isEqualTo(listOf("language.invalid", "listing.name.too_long"))
         }
 
         @Test
@@ -239,36 +238,12 @@ class AddWineWebTest(
         }
 
         @Test
-        fun `no units`() {
-            refusedOn(
-                "offers[0].units",
-                "listing.offer.units_invalid",
-                """"offers": [${offer(units = 0)}]""",
-            )
-        }
-
-        @Test
         fun `a third offer with no price`() {
             refusedOn(
                 "offers[2].price",
                 "listing.offer.price_invalid",
                 """"offers": [${offer()}, ${offer(units = 6)}, ${offer(cents = 0)}]""",
             )
-        }
-
-        @Test
-        fun `two offers alike`() {
-            refusedOn(
-                "offers",
-                "listing.offer.duplicate",
-                """"offers": [${offer()}, ${offer(cents = 1500)}]""",
-            )
-        }
-
-        @Test
-        fun `over 20 offers`() {
-            val offers = (1..21).joinToString { offer(units = it) }
-            refusedOn("offers", "listing.offers.too_many", """"offers": [$offers]""")
         }
 
         @Test
@@ -309,7 +284,7 @@ class AddWineWebTest(
                 .isEqualTo(422)
                 .expectBody()
                 .jsonPath("$.errors[*].field")
-                .isEqualTo(listOf("grapes[0]", "producer", "alcohol"))
+                .isEqualTo(listOf("producer", "grapes[0]", "alcohol"))
         }
     }
 

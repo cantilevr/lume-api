@@ -203,20 +203,6 @@
         "required" : [ "email", "id", "language", "name" ],
         "type" : "object"
       },
-      "Money" : {
-        "properties" : {
-          "cents" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "currency" : {
-            "enum" : [ "EUR" ],
-            "type" : "string"
-          }
-        },
-        "required" : [ "cents", "currency" ],
-        "type" : "object"
-      },
       "NewOfferRequest" : {
         "properties" : {
           "label" : {
@@ -458,6 +444,7 @@
       },
       "cellar.grape" : {
         "maxLength" : 120,
+        "minLength" : 1,
         "type" : "string"
       },
       "cellar.producer" : {

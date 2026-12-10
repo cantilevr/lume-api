@@ -21,7 +21,8 @@ class CellarValueSchemas {
     fun regionSchema(): ValueSchema.Text = ValueSchema.Text("cellar.region", maxLength = Region.MAX)
 
     @Bean
-    fun grapeSchema(): ValueSchema.Text = ValueSchema.Text("cellar.grape", maxLength = Grape.MAX)
+    fun grapeSchema(): ValueSchema.Text =
+        ValueSchema.Text("cellar.grape", minLength = 1, maxLength = Grape.MAX)
 
     @Bean
     fun vintageSchema(): ValueSchema.Number =

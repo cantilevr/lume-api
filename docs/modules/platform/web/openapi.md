@@ -19,6 +19,7 @@ springdoc generates the spec from the controllers, and the typed clients are gen
 | Shape | In the spec |
 |---|---|
 | A `Change` field | Optional, with its value's schema; nullable only when it can be cleared (`Change<String?>`), since the generated clients would otherwise accept a `null` the API refuses |
+| A `Money` field | A `$ref` to `money`, the value schema, written by `MoneySchemas`, a `ModelConverter` in `platform/web`, so springdoc doesn't add a `Money` schema of its own |
 | A page | `{items, next, total}`, one schema per item type, such as `AccountResponsePage`, named by `PageSchemas` (see `paging.md`) |
 | A response field that may be empty | Required and nullable: always present, possibly `null`. Kotlin's `?` makes it nullable; `@field:Schema(requiredMode = REQUIRED)` makes it required |
 | Admin endpoints | Their own group and file, generated into the admin client only |
@@ -48,7 +49,8 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   | A listing's name, description and offer label, `listing`'s `TranslatedText` | `listing.name`, `listing.description`, `listing.label` | `maxLength`: 120, 2000, 80 |
   | An offer's units | `listing.offer.units` | `integer`, `minimum: 1`; code `too_small`: `listing.offer.units_invalid` |
   | An offer's volume in millilitres, `listing`'s `Quantity` | `listing.offer.volume` | `integer`, `minimum: 1`; code `too_small`: `listing.quantity.invalid` |
-  | A wine's `Producer`, `Region` and `Grape` | `cellar.producer`, `cellar.region`, `cellar.grape` | `maxLength: 120` |
+  | A wine's `Producer` and `Region` | `cellar.producer`, `cellar.region` | `maxLength: 120` |
+  | A wine's `Grape` | `cellar.grape` | `minLength: 1`, `maxLength: 120` |
   | A wine's `Vintage` | `cellar.vintage` | `integer`, `minimum: 1800`, its maximum, this year, the API's alone; code `too_small`: `cellar.vintage.invalid` |
   | A wine's `Alcohol`, in tenths of a percent | `cellar.alcohol` | `integer`, `minimum: 0`, `maximum: 250`; codes `too_small` and `too_large`: `cellar.alcohol.invalid` |
 

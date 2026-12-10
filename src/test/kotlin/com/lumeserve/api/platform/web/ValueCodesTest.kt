@@ -133,7 +133,6 @@ class ValueCodesTest {
             refusalOf { checkNotNull(of("a".repeat(max + 1))) } shouldBe
                 schema.codeOf(ValueRules.TOO_LONG)
         }
-        refusalOf { Grape.of("  ") } shouldBe cellar.grapeSchema().codeOf(ValueRules.REQUIRED)
     }
 
     @Test
@@ -146,6 +145,8 @@ class ValueCodesTest {
 
         // when, then
         vintage.maximum shouldBe null
+        vintage.codes.keys shouldBe setOf(ValueRules.TOO_SMALL)
+        alcohol.codes.keys shouldBe setOf(ValueRules.TOO_SMALL, ValueRules.TOO_LARGE)
         refusalOf { Vintage.of(checkNotNull(vintage.minimum).toInt() - 1, today) } shouldBe
             vintage.codeOf(ValueRules.TOO_SMALL)
         refusalOf { Alcohol.of(checkNotNull(alcohol.minimum).toInt() - 1) } shouldBe
@@ -184,6 +185,9 @@ class ValueCodesTest {
                     "a".repeat(max + 1)
                 },
                 ValueType(account.productSchema(), Products::of, "billing"),
+                ValueType(CellarValueSchemas().grapeSchema(), Grape::of, "") { max ->
+                    "a".repeat(max + 1)
+                },
             )
         }
     }

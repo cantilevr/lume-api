@@ -29,5 +29,10 @@ object WineListings {
     private fun named(
         name: TranslatedText?,
         languages: Languages,
-    ): Boolean = name?.languages.orEmpty().any(languages::has)
+    ): Boolean =
+        name
+            ?.values
+            ?.keys
+            .orEmpty()
+            .any(languages::has)
 }

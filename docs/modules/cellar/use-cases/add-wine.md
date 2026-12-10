@@ -48,7 +48,8 @@ classDiagram
   AddWine ..> WineView : WineView.from(record, sheetUrl)
 ```
 
-`Vintage` is built with the clock's year by the controller, through `Fields`.
+`WineForm`, in the web adapter, builds the facts and the listing through `Fields`, `Vintage` with the
+clock's year.
 
 The sheet comes with the technical sheet's task: until then the view's `sheetUrl` is `null`, and
 `AddWine` doesn't call `FileIntake`. The photo's URL is the listing's, `null` until a photo is added.
@@ -93,7 +94,7 @@ sequenceDiagram
   participant P as EventPublisher
   participant DB as Postgres
   C->>Ctl: POST /accounts/[accountId]/cellar/wines, with Idempotency-Key
-  Ctl->>Ctl: Fields builds the facts and the listing, collecting refusals
+  Ctl->>Ctl: WineForm builds the facts and the listing, Fields collecting refusals
   Ctl->>D: send(AddWine.Command)
   D->>D: cellar:wines:add, Cellar on, claim under the account
   D->>UC: execute(command)

@@ -129,7 +129,7 @@ class AddWineTest(
         }
 
         @Test
-        fun `counts a name only in a language the account has`() {
+        fun `counts a name in the account's second language`() {
             // given
             val (account, owner) = aSeller(Languages.of(listOf(PT, EN)))
 
@@ -139,6 +139,38 @@ class AddWineTest(
 
             // then
             view.missing shouldContainExactly listOf("producer", "alcohol", "offers")
+        }
+
+        @Test
+        fun `answers a retry with the same id with the wine it added, texts included`() {
+            // given
+            val (account, owner) = aSeller()
+            val id = CommandId.new(clock)
+            val label =
+                NewOffer(
+                    wines.aText(PT to "Caixa"),
+                    wines.anOffer().quantity,
+                    6,
+                    wines.anOffer().price,
+                )
+            val command =
+                AddWine.Command(
+                    account,
+                    WineFacts(producer = Producer.of("Luis Pato")),
+                    NewListing(
+                        wines.aText(PT to "Vinhas Velhas"),
+                        wines.aText(PT to "Fruta preta"),
+                        listOf(label),
+                    ),
+                )
+            val first = send(command, by = owner.actor, commandId = id)
+
+            // when
+            val retried = send(command, by = owner.actor, commandId = id)
+
+            // then
+            retried shouldBe first
+            rows.idsIn(account, "wine") shouldBe setOf(first.id.value)
         }
 
         @Test
@@ -228,6 +260,52 @@ class AddWineTest(
         }
 
         @Test
+        fun `an offer with no units, on offers 0 units`() {
+            // given
+            val (account, owner) = aSeller()
+
+            // when
+            val refused =
+                shouldThrow<Invalid> {
+                    add(account, owner, NewListing(null, null, listOf(wines.anOffer(units = 0))))
+                }
+
+            // then
+            refused.errors.map { it.field to it.code.key } shouldContainExactly
+                listOf("offers[0].units" to ListingCodes.OFFER_UNITS_INVALID)
+        }
+
+        @Test
+        fun `over 20 offers, on offers`() {
+            // given
+            val (account, owner) = aSeller()
+            val offers = (1..21).map { wines.anOffer(units = it) }
+
+            // when
+            val refused =
+                shouldThrow<Invalid> { add(account, owner, NewListing(null, null, offers)) }
+
+            // then
+            refused.errors.map { it.field to it.code.key } shouldContainExactly
+                listOf("offers" to ListingCodes.OFFERS_TOO_MANY)
+        }
+
+        @Test
+        fun `two offers alike, on offers`() {
+            // given
+            val (account, owner) = aSeller()
+            val offers = listOf(wines.anOffer(), wines.anOffer(cents = 1500))
+
+            // when
+            val refused =
+                shouldThrow<Invalid> { add(account, owner, NewListing(null, null, offers)) }
+
+            // then
+            refused.errors.map { it.field to it.code.key } shouldContainExactly
+                listOf("offers" to ListingCodes.OFFER_DUPLICATE)
+        }
+
+        @Test
         fun `two grapes only the collation holds equal, as duplicate grapes`() {
             // given
             val (account, owner) = aSeller()
@@ -245,6 +323,7 @@ class AddWineTest(
             // then
             refusalCode(result) shouldBe "cellar.grapes.duplicate"
             rows.idsIn(account, "wine").shouldBeEmpty()
+            commands.changes(account).filter { it.table.startsWith("listing.") }.shouldBeEmpty()
         }
 
         @Test

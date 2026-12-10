@@ -31,22 +31,22 @@ class WineForm(
         fields: Fields,
         request: AddWineRequest,
     ): WineFacts {
-        val grapes =
-            request.grapes.mapIndexedNotNull { i, grape ->
-                fields.field("grapes[$i]") { Grape.of(grape) }
-            }
-        return WineFacts(
-            producer = fields.optional("producer") { Producer.of(request.producer) },
-            region = fields.optional("region") { Region.of(request.region) },
-            grapes = fields.field("grapes") { Grapes.of(grapes) } ?: Grapes.NONE,
-            vintage =
-                request.vintage?.let {
-                    fields.field(
-                        "vintage",
-                    ) { Vintage.of(it, Year.now(clock)) }
-                },
-            alcohol = request.alcohol?.let { fields.field("alcohol") { Alcohol.of(it) } },
-        )
+        val producer = fields.optional("producer") { Producer.of(request.producer) }
+        val region = fields.optional("region") { Region.of(request.region) }
+        val grapes = grapes(fields, request.grapes)
+        val today = Year.now(clock)
+        val vintage = request.vintage?.let { fields.field("vintage") { Vintage.of(it, today) } }
+        val alcohol = request.alcohol?.let { fields.field("alcohol") { Alcohol.of(it) } }
+        return WineFacts(producer, region, grapes, vintage, alcohol)
+    }
+
+    private fun grapes(
+        fields: Fields,
+        grapes: List<String>,
+    ): Grapes {
+        val passed =
+            grapes.mapIndexedNotNull { i, grape -> fields.field("grapes[$i]") { Grape.of(grape) } }
+        return fields.field("grapes") { Grapes.of(passed) } ?: Grapes.NONE
     }
 
     fun listing(
@@ -110,7 +110,6 @@ class WineForm(
             text.entries.mapNotNull { (key, value) ->
                 fields.field("$field.$key") { languageOf(key) }?.let { it to value }
             }
-        if (texts.size < text.size) return null
         return fields.optional(field) { TranslatedText.of(texts.toMap(), max, tooLong) }
     }
 

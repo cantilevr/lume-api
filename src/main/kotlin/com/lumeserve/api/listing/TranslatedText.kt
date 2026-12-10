@@ -7,8 +7,6 @@ import com.lumeserve.api.shared.Language
 data class TranslatedText private constructor(
     val values: Map<Language, String>,
 ) {
-    val languages: Set<Language> get() = values.keys
-
     companion object {
         fun of(
             values: Map<Language, String?>?,
