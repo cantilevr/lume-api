@@ -68,8 +68,8 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   | `minItems: 1`, of a list | `<schema>.required` |
   | `uniqueItems`, of a list | `<schema>.duplicate` |
 
-  The list rows are the API's alone for now: the clients' `codeOf` doesn't read them yet, and Orval's
-  Zod schemas don't check `uniqueItems`.
+  Of the list rows, the clients' `codeOf` reads only `minItems: 1`, as `<schema>.required`:
+  Orval's Zod schemas don't check `uniqueItems`, so `duplicate` is the API's alone for now.
 
 - A schema may name its own code for a rule, when the module's code says more than the rule's: its
   `ValueSchema`'s `codes`, by the rule's name as in the table (`required`, `too_short`,
