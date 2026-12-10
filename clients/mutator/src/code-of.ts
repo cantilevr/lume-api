@@ -43,7 +43,7 @@ function codeIn(issue: Issue, body: Body, codesOf: Codes): string {
     if (!chosen) return MALFORMED;
     return codeIn({ ...chosen, path: [...issue.path, ...chosen.path] }, body, codesOf);
   }
-  const value = body.fields[keyOf(issue.path)];
+  const value = body.fields[keyOf(issue.path, Object.keys(body.fields))];
   if (!value) return MALFORMED;
   const rule = ruleOf(issue);
   if (!rule) return MALFORMED;
@@ -67,18 +67,31 @@ function ruleOf(issue: Issue): string | undefined {
     case "invalid_type":
       return issue.input === undefined ? "required" : undefined;
     case "too_small":
+      if (isNumber(issue)) return "too_small";
       return Number(issue.minimum) <= 1 ? "required" : "too_short";
     case "too_big":
-      return issue.origin === "number" || issue.origin === "bigint" ? "too_large" : "too_long";
+      return isNumber(issue) ? "too_large" : "too_long";
     default:
       return "invalid";
   }
 }
 
-function keyOf(path: readonly PropertyKey[]): string {
-  return path.reduce<string>(
-    (key, part) =>
-      typeof part === "number" ? `${key}[]` : key ? `${key}.${String(part)}` : String(part),
-    "",
-  );
+function isNumber(issue: Issue): boolean {
+  return issue.origin === "number" || issue.origin === "bigint";
+}
+
+function keyOf(path: readonly PropertyKey[], fields: readonly string[]): string {
+  return path.reduce<string>((key, part) => {
+    if (typeof part === "number") return `${key}[]`;
+    const field = joined(key, String(part));
+    return fields.some((each) => holds(each, field)) ? field : joined(key, "*");
+  }, "");
+}
+
+function joined(key: string, part: string): string {
+  return key ? `${key}.${part}` : part;
+}
+
+function holds(field: string, key: string): boolean {
+  return field === key || field.startsWith(`${key}.`) || field.startsWith(`${key}[`);
 }

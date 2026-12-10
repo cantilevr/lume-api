@@ -103,6 +103,23 @@ describe.each([
   });
 });
 
+describe("The api client's addWine", () => {
+  it("knows the value type of each of its fields, a translated text's under any language", () => {
+    expect(app.fieldsOf.AddWineBody).toEqual({
+      alcohol: "cellar.alcohol",
+      "grapes[]": "cellar.grape",
+      "name.*": "listing.name",
+      "notes.*": "listing.description",
+      "offers[].label.*": "listing.label",
+      "offers[].units": "listing.offer.units",
+      "offers[].volumeMl": "listing.offer.volume",
+      producer: "cellar.producer",
+      region: "cellar.region",
+      vintage: "cellar.vintage",
+    });
+  });
+});
+
 describe("The admin client's inviteOwner", () => {
   it("knows the value type of each of its fields", () => {
     expect(admin.fieldsOf.InviteOwnerBody).toEqual({

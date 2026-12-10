@@ -68,8 +68,8 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   | `minItems: 1`, of a list | `<schema>.required` |
   | `uniqueItems`, of a list | `<schema>.duplicate` |
 
-  The list rows are the API's alone for now: the clients' `codeOf` doesn't read them yet, and Orval's
-  Zod schemas don't check `uniqueItems`.
+  Of the list rows, the clients' `codeOf` reads only `minItems: 1`, as `<schema>.required`:
+  Orval's Zod schemas don't check `uniqueItems`, so `duplicate` is the API's alone for now.
 
 - A schema may name its own code for a rule, when the module's code says more than the rule's: its
   `ValueSchema`'s `codes`, by the rule's name as in the table (`required`, `too_short`,
@@ -191,8 +191,9 @@ beside Orval's configuration and shared by both packages.
   works whichever of the two converters runs first. A nullable map is `type: [object, null]`, and a
   `Change` that can clear one is `oneOf` the map and `null`. A field renamed for JSON
   (`@JsonProperty`) isn't rewritten, as it isn't by `ChangeSchemas`: both match Kotlin's names.
-  `fieldsOf` follows a map to its values and `codeOf` reads an issue on one by its key, so `name.pt`
-  over 120 characters gives `listing.name.too_long` on `name.pt`, whether the map is nullable or not.
+  `fieldsOf` follows a map to its values, under `*`, and `codeOf` reads an issue on one by its key,
+  so `name.pt` over 120 characters gives `listing.name.too_long` on `name.pt`, whether the map is
+  nullable or not. One entry covers every language, so a new language needs nothing in the client.
 - Codes the client makes itself start with `client.`, so they never clash with the API's.
 - `isRefusal(error, code)` tells whether an error is that refusal, with the code checked against the
   spec's codes and the client's own, so an app can treat one refusal on its own:
@@ -216,8 +217,9 @@ beside Orval's configuration and shared by both packages.
     `x-held-outside-accounts`, typed as `readonly Permission[]`; only a client whose spec has them,
     the api client.
   - `fieldsOf`, for each request schema, the value type of each field that has one, by its path,
-    `[]` standing for an array's index: `fieldsOf.InviteOwnerBody["person.name"]` is
-    `identity.person.name`.
+    `[]` standing for an array's index and `*` for any key of a map, such as a translated text's
+    language: `fieldsOf.InviteOwnerBody["person.name"]` is `identity.person.name`, and
+    `fieldsOf.AddWineBody["name.*"]` is `listing.name`.
   - `codesOf`, for each value schema that names its own codes, its `x-codes`:
     `codesOf["account.logo.size"].too_large` is `account.logo.too_large`.
 - A test reads each client's exports back against its spec file: a function per operation, a Zod
