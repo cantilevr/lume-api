@@ -2,6 +2,7 @@ package com.lumeserve.api.cellar.internal.adapter.web
 
 import com.lumeserve.api.cellar.internal.core.domain.Alcohol
 import com.lumeserve.api.cellar.internal.core.domain.Grape
+import com.lumeserve.api.cellar.internal.core.domain.Grapes
 import com.lumeserve.api.cellar.internal.core.domain.Producer
 import com.lumeserve.api.cellar.internal.core.domain.Region
 import com.lumeserve.api.cellar.internal.core.domain.Vintage
@@ -23,6 +24,10 @@ class CellarValueSchemas {
     @Bean
     fun grapeSchema(): ValueSchema.Text =
         ValueSchema.Text("cellar.grape", minLength = 1, maxLength = Grape.MAX)
+
+    @Bean
+    fun grapesSchema(): ValueSchema.ListOf =
+        ValueSchema.ListOf("cellar.grapes", items = "cellar.grape", maxItems = Grapes.MAX)
 
     @Bean
     fun vintageSchema(): ValueSchema.Number =

@@ -1,6 +1,9 @@
 package com.lumeserve.api.cellar.internal.adapter.web
 
+import com.lumeserve.api.listing.ListingRules
 import com.lumeserve.api.shared.Money
+import io.swagger.v3.oas.annotations.extensions.Extension
+import io.swagger.v3.oas.annotations.extensions.ExtensionProperty
 import io.swagger.v3.oas.annotations.media.ArraySchema
 import io.swagger.v3.oas.annotations.media.Schema
 
@@ -9,7 +12,7 @@ data class AddWineRequest(
     override val producer: String? = null,
     @field:Schema(ref = "#/components/schemas/cellar.region")
     override val region: String? = null,
-    @field:ArraySchema(schema = Schema(ref = "#/components/schemas/cellar.grape"))
+    @field:Schema(ref = "#/components/schemas/cellar.grapes")
     override val grapes: List<String>,
     @field:Schema(ref = "#/components/schemas/cellar.vintage")
     override val vintage: Int? = null,
@@ -19,6 +22,19 @@ data class AddWineRequest(
     override val name: Map<String, String>? = null,
     @field:Schema(ref = "#/components/schemas/listing.description")
     override val notes: Map<String, String>? = null,
+    @field:ArraySchema(
+        maxItems = ListingRules.OFFERS_MAX,
+        extensions = [
+            Extension(
+                properties = [
+                    ExtensionProperty(
+                        name = "x-value-type",
+                        value = ListingRules.OFFERS,
+                    ),
+                ],
+            ),
+        ],
+    )
     val offers: List<NewOfferRequest>,
 ) : WineFormRequest
 

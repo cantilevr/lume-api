@@ -29,6 +29,7 @@ classDiagram
     +DESCRIPTION_MAX 2000
     +LABEL_MAX 80
     +OFFERS_MAX 20
+    +OFFERS "listing.offers"
   }
   class ListingCodes {
     <<object>>
@@ -113,7 +114,9 @@ classDiagram
   schemas carry them. `ListingErrors` stays internal. Both are `object`s of `const val`s, read
   directly, not through `ListingApi`: `@Refuses` takes only constants,
   `@Refuses(ListingCodes.NAME_TOO_LONG, ...)`. A test checks `ListingCodes` holds exactly
-  `ListingErrors`' codes and `ListingRules` the domain's limits.
+  `ListingErrors`' codes and `ListingRules` the domain's limits. `ListingRules.OFFERS` names the
+  offers' value type, which a product's request writes on its `offers` field as `x-value-type`, since
+  offers have no schema of their own; `ValueCodesTest` checks its `too_many` code is `OFFERS_TOO_MANY`.
 - **`listing`'s spec schemas** are declared by `listing`, in `adapter/web/ListingValueSchemas`,
   though it has no controller: `listing.name` (`maxLength` 120), `listing.description` (2000),
   `listing.label` (80), `listing.offer.units` (`minimum` 1, `x-codes` `too_small`:

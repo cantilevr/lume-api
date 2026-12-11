@@ -7,11 +7,7 @@
             "type" : "string"
           },
           "languages" : {
-            "$ref" : "#/components/schemas/languages",
-            "items" : {
-              "type" : "string"
-            },
-            "type" : "array"
+            "$ref" : "#/components/schemas/languages"
           },
           "logoUrl" : {
             "type" : [ "string", "null" ]
@@ -74,11 +70,7 @@
             } ]
           },
           "grapes" : {
-            "items" : {
-              "$ref" : "#/components/schemas/cellar.grape",
-              "type" : "string"
-            },
-            "type" : "array"
+            "$ref" : "#/components/schemas/cellar.grapes"
           },
           "name" : {
             "additionalProperties" : {
@@ -96,7 +88,9 @@
             "items" : {
               "$ref" : "#/components/schemas/NewOfferRequest"
             },
-            "type" : "array"
+            "maxItems" : 20,
+            "type" : "array",
+            "x-value-type" : "listing.offers"
           },
           "producer" : {
             "oneOf" : [ {
@@ -177,11 +171,7 @@
             } ]
           },
           "grapes" : {
-            "items" : {
-              "$ref" : "#/components/schemas/cellar.grape",
-              "type" : "string"
-            },
-            "type" : "array"
+            "$ref" : "#/components/schemas/cellar.grapes"
           },
           "name" : {
             "additionalProperties" : {
@@ -199,7 +189,9 @@
             "items" : {
               "$ref" : "#/components/schemas/OfferRequest"
             },
-            "type" : "array"
+            "maxItems" : 20,
+            "type" : "array",
+            "x-value-type" : "listing.offers"
           },
           "producer" : {
             "oneOf" : [ {
@@ -567,6 +559,13 @@
         "maxLength" : 120,
         "minLength" : 1,
         "type" : "string"
+      },
+      "cellar.grapes" : {
+        "items" : {
+          "$ref" : "#/components/schemas/cellar.grape"
+        },
+        "maxItems" : 10,
+        "type" : "array"
       },
       "cellar.producer" : {
         "maxLength" : 120,

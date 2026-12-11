@@ -610,6 +610,46 @@ describe("codeOf", () => {
       expect(refusalsIn(request)).toEqual([{ field, code }]);
     });
 
+    it("gives an empty grape its own code, as before the grapes had a maximum", () => {
+      expect(refusalsIn({ grapes: [""] })).toEqual([
+        { field: "grapes.0", code: "cellar.grape.required" },
+      ]);
+    });
+
+    describe.each([
+      ["AddWineBody", app.schemas.AddWineBody, {}],
+      ["ChangeWineBody", app.schemas.ChangeWineBody, { version: 1 }],
+    ] as const)("in %s", (_, body, extra) => {
+      const refusalsOf = (request: object) =>
+        body
+          .safeParse({ ...valid, ...extra, ...request }, { reportInput: true })
+          .error!.issues.map((issue) => ({
+            field: issue.path.join("."),
+            code: app.codeOf(issue, body),
+          }));
+      const grapes = (count: number) => Array.from({ length: count }, (_, i) => `Grape ${i}`);
+      const offers = (count: number) =>
+        Array.from({ length: count }, (_, i) => ({ ...offer, volumeMl: 100 + i }));
+
+      it("gives 11 grapes cellar.grapes.too_many", () => {
+        expect(refusalsOf({ grapes: grapes(11) })).toEqual([
+          { field: "grapes", code: "cellar.grapes.too_many" },
+        ]);
+      });
+
+      it("gives 21 offers listing.offers.too_many", () => {
+        expect(refusalsOf({ offers: offers(21) })).toEqual([
+          { field: "offers", code: "listing.offers.too_many" },
+        ]);
+      });
+
+      it("takes 10 grapes and 20 offers", () => {
+        expect(
+          body.safeParse({ ...valid, ...extra, grapes: grapes(10), offers: offers(20) }).success,
+        ).toBe(true);
+      });
+    });
+
     it("takes a vintage of 1800 and a name of 120 characters", () => {
       expect(
         wine.safeParse({ ...valid, vintage: 1800, name: { pt: "a".repeat(120) } }).success,

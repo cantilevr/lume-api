@@ -29,7 +29,8 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   type for the spec: each is a Spring bean, built in the web layer from the domain's own rules (such
   as `AccountName.MAX`), `shared`'s declared by `platform` and each module's by that module's
   `*ValueSchemas`, and a springdoc customiser writes every one into the spec. A `ValueSchema` is
-  one of four kinds: `Text`, `Number`, `ListOf`, whose items refer to another value type's schema, and
+  one of four kinds: `Text`, `Number`, `ListOf`, whose items refer to another value type's schema,
+  with its `maxItems`, and a `minItems` and `uniqueItems` only when it has them, and
   `Fields`, an object whose fields are value types of their own, every one required: each field is its
   own schema, `<schema>.<field>`, which the object's property refers to, so the clients find its
   rules and codes as they find any value type's. The domain knows nothing
@@ -54,6 +55,7 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   | An offer's price, `Money` above zero | `listing.offer.price`, its fields `listing.offer.price.cents` and `listing.offer.price.currency` | `money`'s, with `cents` at `minimum: 1`; code `too_small`: `listing.offer.price_invalid` |
   | A wine's `Producer` and `Region` | `cellar.producer`, `cellar.region` | `maxLength: 120` |
   | A wine's `Grape` | `cellar.grape` | `minLength: 1`, `maxLength: 120` |
+  | A wine's `Grapes` | `cellar.grapes` | `array` of `cellar.grape`, `maxItems: 10` |
   | A wine's `Vintage` | `cellar.vintage` | `integer`, `minimum: 1800`, its maximum, this year, the API's alone; code `too_small`: `cellar.vintage.invalid` |
   | A wine's `Alcohol`, in tenths of a percent | `cellar.alcohol` | `integer`, `minimum: 0`, `maximum: 250`; codes `too_small` and `too_large`: `cellar.alcohol.invalid` |
 
@@ -69,14 +71,16 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   | `minLength` above 1 | `<schema>.too_short` |
   | `format`, `pattern` or `enum` | `<schema>.invalid` |
   | `minItems: 1`, of a list | `<schema>.required` |
+  | `maxItems`, of a list | `<schema>.too_many` |
   | `uniqueItems`, of a list | `<schema>.duplicate` |
 
-  Of the list rows, the clients' `codeOf` reads only `minItems: 1`, as `<schema>.required`:
-  Orval's Zod schemas don't check `uniqueItems`, so `duplicate` is the API's alone for now.
+  Of the list rows, the clients' `codeOf` reads `minItems: 1`, as `<schema>.required`, and
+  `maxItems`, as `<schema>.too_many`: Orval's Zod schemas don't check `uniqueItems`, so `duplicate`
+  is the API's alone for now.
 
 - A schema may name its own code for a rule, when the module's code says more than the rule's: its
   `ValueSchema`'s `codes`, by the rule's name as in the table (`required`, `too_short`,
-  `too_long`, `too_large`, `too_small`, `invalid`, `duplicate`; `ValueRules`), written into the spec
+  `too_long`, `too_large`, `too_small`, `invalid`, `duplicate`, `too_many`; `ValueRules`), written into the spec
   as `x-codes`. The logo's schemas do,
   since the same codes refuse the file itself, on `key`, where no schema applies. A number's schema
   is an `integer`, `int64`, with its `minimum` and `maximum`. A rule that moves with time, such as a
@@ -85,6 +89,15 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   the API refuses with.
 - A rule that depends on what's stored, such as a name required only for a new person, is the API's
   alone, and isn't in the spec.
+- A list field that refers to its value type's schema, `@field:Schema(ref = ...)` on a `List`, is
+  written as the `$ref` alone: springdoc would write `type` and `items` beside it, and Orval reads
+  those over the schema's, losing its items' rules. A springdoc customiser in `ValueSchemas` drops them.
+- A list whose items aren't a value type, such as a wine's offers, whose items differ between the add
+  and the change requests, has no schema of its own. Its field writes its `maxItems`, from the
+  domain's rule, and names the value type its codes come from in `x-value-type`:
+  `@field:ArraySchema(maxItems = ListingRules.OFFERS_MAX, extensions = ...)` gives
+  `x-value-type: listing.offers`, `ListingRules.OFFERS`, so a 21st offer is `listing.offers.too_many`;
+  `ValueCodesTest` checks that code is `ListingCodes.OFFERS_TOO_MANY`.
 - Each operation names the permission its use case declares, as OpenAPI's own security scope:
   `security: [{session: ["account:details:change"]}]`, written by a springdoc customiser from the use
   case. A controller method names the command or query it sends, `@Sends(ChangeAccountDetails.Command::class)`;
@@ -136,6 +149,9 @@ beside Orval's configuration and shared by both packages.
   with them, `schemas.<Operation>Params` for its path and `schemas.<Operation>QueryParams` for its
   query. They stay in their namespace because Orval's own names clash with the types':
   `<Operation>Params` is the query's type in the client but the path's schema in the Zod output.
+  Beside each schema, Orval writes each of its numeric rules as a constant in the same namespace, such
+  as `schemas.addWineBodyGrapesMax` (10) and `schemas.changeWineBodyOffersMax` (20), named after the
+  body and the field: a form reads its limits from them rather than writing the numbers itself.
 - The hooks and keys keep Orval's names: `useChangeAccountDetails` is the generated mutation hook,
   `getGetAccountQueryKey` the key for operation `getAccount`.
 - A call answers its response's data itself, not Orval's `{ data, status, headers }`
@@ -226,7 +242,10 @@ beside Orval's configuration and shared by both packages.
     `[]` standing for an array's index and `*` for any key of a map, such as a translated text's
     language: `fieldsOf.InviteOwnerBody["person.name"]` is `identity.person.name`,
     `fieldsOf.AddWineBody["name.*"]` is `listing.name`, and
-    `fieldsOf.AddWineBody["offers[].price.cents"]` is `listing.offer.price.cents`.
+    `fieldsOf.AddWineBody["offers[].price.cents"]` is `listing.offer.price.cents`. A list has its own
+    entry beside its items': a `$ref` to a list schema gives both, `grapes` as `cellar.grapes` and
+    `grapes[]` as `cellar.grape`, and a list field's `x-value-type` gives the list's, `offers` as
+    `listing.offers`.
   - `codesOf`, for each value schema that names its own codes, its `x-codes`:
     `codesOf["account.logo.size"].too_large` is `account.logo.too_large`.
 - A test reads each client's exports back against its spec file: a function per operation, a Zod

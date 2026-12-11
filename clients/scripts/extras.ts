@@ -10,6 +10,7 @@ type Schema = {
   anyOf?: Schema[];
   "x-held-outside-accounts"?: string[];
   "x-codes"?: Record<string, string>;
+  "x-value-type"?: string;
 };
 
 type Operation = {
@@ -69,11 +70,14 @@ function valueTypesIn(schema: Schema, path: string, spec: Spec): [string, string
     const name = schema.$ref.replace("#/components/schemas/", "");
     const target = spec.components?.schemas?.[name];
     if (!target) throw new Error(`${schema.$ref} isn't in the spec`);
-    return isObject(target) ? valueTypesIn(target, path, spec) : [[path, name]];
+    if (isObject(target)) return valueTypesIn(target, path, spec);
+    const items = target.items ? valueTypesIn(target.items, `${path}[]`, spec) : [];
+    return [[path, name], ...items];
   }
+  const named: [string, string][] = schema["x-value-type"] ? [[path, schema["x-value-type"]]] : [];
   const options = [...(schema.oneOf ?? []), ...(schema.anyOf ?? [])];
   if (options.length) return options.flatMap((option) => valueTypesIn(option, path, spec));
-  if (schema.items) return valueTypesIn(schema.items, `${path}[]`, spec);
+  if (schema.items) return [...named, ...valueTypesIn(schema.items, `${path}[]`, spec)];
   if (typeof schema.additionalProperties === "object") {
     return valueTypesIn(schema.additionalProperties, path ? `${path}.*` : "*", spec);
   }

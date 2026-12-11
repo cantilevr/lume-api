@@ -238,10 +238,15 @@ classDiagram
   also gives WhatsApp's link previews a page to read; browsers never call the API from
   `cellar.lumeserve.com`, so CORS stays as it is.
 - `CellarValueSchemas` declares the module's schemas from the domain's rules: `cellar.producer`
-  and `cellar.region` (`maxLength` 120), `cellar.grape` (`minLength` 1, `maxLength` 120), `cellar.vintage` (`minimum` 1800 only: its
+  and `cellar.region` (`maxLength` 120), `cellar.grape` (`minLength` 1, `maxLength` 120), `cellar.grapes`
+  (a list of `cellar.grape`, `maxItems` 10, `Grapes.MAX`), `cellar.vintage` (`minimum` 1800 only: its
   maximum, this year, is the API's alone), `cellar.alcohol` (`minimum` 0, `maximum` 250), each with
   its own code in `x-codes` (`cellar.vintage.invalid`, `cellar.alcohol.invalid`), and the sheet's and
-  import's file schemas. The request's `name`, `notes`, offers' `label`, `units` and `volumeMl` refer
-  to `listing`'s schemas, which `listing` declares, and `price` to `money`.
+  import's file schemas. The request's `grapes` refers to `cellar.grapes`. Its `name`, `notes`, offers'
+  `label`, `units`, `volumeMl` and `price` refer to `listing`'s schemas, which `listing` declares.
+  Its `offers` has no schema of its own, since an added wine's and a changed wine's offers differ:
+  each request writes on its field `maxItems` 20, `ListingRules.OFFERS_MAX`, and `x-value-type:
+  listing.offers`, `ListingRules.OFFERS` (see `platform/web/openapi.md`). No grape twice, case and
+  accents ignored, isn't in the spec, since `uniqueItems` is exact: it's the API's alone.
 - A controller lists among its refusals the `listing` codes its use cases can answer, from
   `ListingCodes`, whose `const val`s `@Refuses` can take.

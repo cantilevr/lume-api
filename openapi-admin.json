@@ -219,6 +219,13 @@
         "minLength" : 1,
         "type" : "string"
       },
+      "cellar.grapes" : {
+        "items" : {
+          "$ref" : "#/components/schemas/cellar.grape"
+        },
+        "maxItems" : 10,
+        "type" : "array"
+      },
       "cellar.producer" : {
         "maxLength" : 120,
         "type" : "string"
