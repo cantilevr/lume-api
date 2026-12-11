@@ -17,7 +17,7 @@ implements. Drawn as Foundation builds it.
 | `web` | [Changes](web/changes.md) | `Change`, for partial updates |
 | `persistence` | [Persistence](persistence/persistence.md) | The command log, event registry and job lock tables |
 | `persistence` | [Paging](web/paging.md) | `Keyset`, a list's order and its keyset condition |
-| `files` | [Files](files/files.md) | `FileStore`, `FileKey`, file types, rules and keys, `FileIntake` |
+| `files` | [Files](files/files.md) | `FileStore`, `FileKey`, file types, rules and keys, `FileIntake`, `UploadResponse` |
 | `live` | [Streams](live/streams.md) | `Streams`, and how account events reach them |
 | `jobs` | [Jobs and the clock](jobs/jobs.md) | Jobs, `AccountDirectory`, the clock, and Foundation's jobs |
 | `observability` | [Logging](observability/logging.md) | The log context, the request line, masking, outside calls |

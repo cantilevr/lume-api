@@ -171,6 +171,8 @@ classDiagram
   - `unused` lists the module's prefix, public or private, and answers every key not in `current`
     written a day or more ago, and `delete` deletes them, for the module's daily sweep;
   - `publicUrl` is `FileStore.publicUrl`, for a public file.
+- **`UploadResponse`**, in `platform`'s web adapter, is what every endpoint that prepares an upload
+  answers: `url`, `key` and `expiresAt`, from an `Upload`, so the spec has one schema for them all.
 
   Until Import, files are public only: `FileKeys` and `FileIntake` take no `visibility`, and there
   is no `acceptAll`, no `FileStore.read` and no private bucket. `unused`'s `current` is a set of
