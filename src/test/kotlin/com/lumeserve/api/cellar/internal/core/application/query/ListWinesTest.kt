@@ -18,7 +18,6 @@ import com.lumeserve.api.identity.testing.TestPerson
 import com.lumeserve.api.platform.command.Dispatcher
 import com.lumeserve.api.platform.error.Invalid
 import com.lumeserve.api.platform.error.PlatformErrors
-import com.lumeserve.api.platform.files.FileBytes
 import com.lumeserve.api.platform.files.FileKeys
 import com.lumeserve.api.platform.files.FileType
 import com.lumeserve.api.platform.testing.UseCaseTest
@@ -195,7 +194,6 @@ class ListWinesTest(
             // given
             val (account, owner) = aSeller()
             val photo = FileKeys.final(account, Module.LISTING, FileType.PNG)
-            files.put(photo, FileBytes.PNG)
             wines.aWine(account, WineFacts(producer = Producer.of("A")), photo = photo)
             wines.aWine(account, WineFacts(producer = Producer.of("B")))
 

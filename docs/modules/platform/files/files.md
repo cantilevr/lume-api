@@ -171,8 +171,6 @@ classDiagram
   - `unused` lists the module's prefix, public or private, and answers every key not in `current`
     written a day or more ago, and `delete` deletes them, for the module's daily sweep;
   - `publicUrl` is `FileStore.publicUrl`, for a public file.
-- **`UploadResponse`**, in `platform`'s web adapter, is what every endpoint that prepares an upload
-  answers: `url`, `key` and `expiresAt`, from an `Upload`, so the spec has one schema for them all.
 
   Until Import, files are public only: `FileKeys` and `FileIntake` take no `visibility`, and there
   is no `acceptAll`, no `FileStore.read` and no private bucket. `unused`'s `current` is a set of
@@ -181,6 +179,8 @@ classDiagram
   A module may accept a file under another's prefix with that module's rules: `cellar` accepts a
   wine's photo under `listing`'s, with `ListingApi.photoRules`. `account`'s logo stays on
   `LogoFiles` in this release; moving it is a task of its own.
+- **`UploadResponse`**, in `platform`'s web adapter, is what every endpoint that prepares an upload
+  answers: `url`, `key` and `expiresAt`, from an `Upload`, so the spec has one schema for them all.
 - **Private files are in a bucket of their own,** `lume.files.private-bucket`, with no public address,
   so no rule at the edge has to keep them hidden. `R2FileStore` sends every call for a key starting
   with `private/` to it, and every other to the public bucket, so a module names a file by its key

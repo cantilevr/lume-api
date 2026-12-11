@@ -50,6 +50,10 @@ classDiagram
     +addDrafts(@InAccount account, drafts) List~ListingId~
     +unpublishUnnamed(@InAccount account, removed) Int
   }
+  class FileRefusals {
+    <<object>>
+    +onField(field, intake) T
+  }
   class WineReader {
     <<ReadOnly>>
     +get(@InAccount account, id) WineRecord
@@ -144,6 +148,7 @@ classDiagram
   WineStore ..> ListingApi : create, change, changePhoto, removePhoto, remove, nameOnlyIn
   WineStore ..> WineOffers : check
   WineStore ..> AccountApi : get, for the account's languages
+  FileRefusals ..> FileIntake : its InvalidValue, put on a field
   WineReader --> WineRepository
   WineReader --> ImportRepository : runningFileKeys
   WineReader ..> ListingApi : get, getAll

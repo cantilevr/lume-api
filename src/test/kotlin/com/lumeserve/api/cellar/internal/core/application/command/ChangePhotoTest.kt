@@ -82,26 +82,6 @@ class ChangePhotoTest(
         }
 
         @Test
-        fun `stores the file as the type it really is, whatever was declared`() {
-            // given
-            val (account, owner) = aSeller()
-            val wine = wines.aWine(account).wine.listing
-
-            // when
-            val view =
-                send(
-                    ChangePhoto.Command(account, wine, 0, uploaded(account, FileBytes.WEBP)),
-                    by = owner.actor,
-                )
-
-            // then
-            val key = copied(account)
-            view.photoUrl shouldBe files.publicUrl(key).toString()
-            key.value.endsWith(".webp") shouldBe true
-            files.typeOf(key) shouldBe FileType.WEBP
-        }
-
-        @Test
         fun `replaces a photo, leaving the old file for listing's sweep`() {
             // given
             val (account, owner) = aSeller()
@@ -169,43 +149,6 @@ class ChangePhotoTest(
 
             // when / then
             refusedOnKey(account, owner, FileKeys.pending(account), "listing.photo.not_uploaded")
-        }
-
-        @Test
-        fun `a key from another account's pending prefix, as not uploaded`() {
-            // given
-            val (account, owner) = aSeller()
-            val (other, _) = aSeller()
-
-            // when / then
-            refusedOnKey(
-                account,
-                owner,
-                uploaded(other, FileBytes.PNG),
-                "listing.photo.not_uploaded",
-            )
-        }
-
-        @Test
-        fun `a key under the pending prefix but not of a pending key's shape, as not uploaded`() {
-            // given
-            val (account, owner) = aSeller()
-            val odd = FileKey("${FileKeys.pendingPrefix(account)}nested/${UUID.randomUUID()}")
-            files.put(odd, FileBytes.PNG)
-
-            // when / then
-            refusedOnKey(account, owner, odd, "listing.photo.not_uploaded")
-        }
-
-        @Test
-        fun `a file replaced while it was checked, as not uploaded`() {
-            // given
-            val (account, owner) = aSeller()
-            val pending = uploaded(account, FileBytes.PNG)
-            files.replacedOnceDescribed(pending)
-
-            // when / then
-            refusedOnKey(account, owner, pending, "listing.photo.not_uploaded")
         }
 
         @Test

@@ -16,7 +16,6 @@ import com.lumeserve.api.identity.testing.IdentityFixtures
 import com.lumeserve.api.identity.testing.PersonBuilder
 import com.lumeserve.api.identity.testing.TestPerson
 import com.lumeserve.api.platform.command.Dispatcher
-import com.lumeserve.api.platform.files.FileBytes
 import com.lumeserve.api.platform.files.FileKeys
 import com.lumeserve.api.platform.files.FileType
 import com.lumeserve.api.platform.testing.UseCaseTest
@@ -101,7 +100,6 @@ class GetWineTest(
             // given
             val (account, owner) = aSeller()
             val photo = FileKeys.final(account, Module.LISTING, FileType.PNG)
-            files.put(photo, FileBytes.PNG)
             val record = wines.aWine(account, photo = photo)
 
             // when
