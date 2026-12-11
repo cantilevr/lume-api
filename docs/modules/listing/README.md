@@ -9,6 +9,7 @@ by the listing's id, and change listings through `ListingApi`.
 |---|---|
 | [Domain](domain.md) | The listing, its offers and their value types |
 | [Application](application.md) | The front door, the services, permissions, errors and the `Api`'s implementation |
+| [Web](web.md) | The spec schemas of its value types, which a product's requests refer to |
 | [Persistence](persistence.md) | The tables, their policies and the repository |
 | [Jobs](jobs.md) | The daily photo sweep |
 | [Test fixtures](testing.md) | `aListing()` |

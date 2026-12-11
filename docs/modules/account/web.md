@@ -136,13 +136,18 @@ classDiagram
   `permissions` refer to the spec's `Permission` enum.
 
 - A request field built from a value type refers to its schema in the spec (`@field:Schema(ref = ...)`),
-  so the generated client checks it as the API does. `AccountValueSchemas` declares the module's
-  schemas as beans, from the domain's rules: `account.name` from `AccountName.MAX`,
-  `account.whatsapp` from `PhoneNumber.SPEC_PATTERN`, `account.address` from `PublicAddress.SPEC_PATTERN` (the
-  same rule with uppercase and surrounding spaces allowed, since the API trims and lowercases), with
-  every rule's code named `account.address.invalid` in its `x-codes`; being reserved or taken is the
-  API's alone, `account.product` from `Products.keys`, and
-  `account.logo.content_type` and `account.logo.size` from `LogoFiles`' rules.
+  so the generated client checks it as the API does (see `platform/web/openapi.md`).
+  `AccountValueSchemas` declares the module's schemas as beans, from the domain's rules, and
+  `AccountValueSchemasTest` checks their codes against the rules the domain refuses with:
+
+  | Value type | Schema | Rules |
+  |---|---|---|
+  | `AccountName` | `account.name` | `minLength: 1`, `maxLength: 80`, `AccountName.MAX` |
+  | `Products`, a product's key | `account.product` | `enum`: every product's key, `Products.keys`, in `Module`'s order |
+  | `PhoneNumber`, as an account's WhatsApp contact | `account.whatsapp` | `pattern`: international form, `PhoneNumber.SPEC_PATTERN`, spaces allowed |
+  | `PublicAddress` | `account.address` | `pattern`: 3 to 40 letters, digits and single hyphens, `PublicAddress.SPEC_PATTERN`: the same rule with uppercase and surrounding spaces allowed, since the API trims and lowercases; every code `account.address.invalid`, in `x-codes`. Being reserved or taken is the API's alone |
+  | A logo's declared type, `LogoFiles`' rules | `account.logo.content_type` | `enum: [image/png, image/jpeg, image/webp]`; codes `required` and `invalid`: `account.logo.wrong_type` |
+  | A logo's declared size, `LogoFiles`' rules | `account.logo.size` | `integer`, `maximum: 2097152`; code `too_large`: `account.logo.too_large` |
 - `ChangeAccountDetailsRequest`'s `whatsapp` is a `Change<String?>`, so the spec marks it nullable and
   `Fields.change` lets it be cleared; `name` is a `Change<String>`, so `null` is refused there as
   `account.name.required`.

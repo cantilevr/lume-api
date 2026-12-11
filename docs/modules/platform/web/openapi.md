@@ -34,33 +34,20 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   `Fields`, an object whose fields are value types of their own, every one required: each field is its
   own schema, `<schema>.<field>`, which the object's property refers to, so the clients find its
   rules and codes as they find any value type's. The domain knows nothing
-  of the spec. springdoc keeps these schemas even before an endpoint refers to them:
+  of the spec. springdoc keeps these schemas even before an endpoint refers to them. Each module's
+  are in its `web.md`; `shared`'s, which `platform` declares in `ValueSchemas`, are:
 
   | Value type | Schema | Rules |
   |---|---|---|
-  | `AccountName` | `account.name` | `minLength: 1`, `maxLength: 80` |
-  | `PersonName` | `identity.person.name` | `minLength: 1`, `maxLength: 80` |
   | `Email` | `email` | `format: email`, `maxLength: 254` |
   | `Language` | `language` | `enum: [pt, en]` |
   | `Languages` | `languages` | `array` of `language`, `minItems: 1`, `maxItems: 2`, `uniqueItems: true`; codes `languages.required` and `languages.duplicate` |
-  | `Products`, a product's key | `account.product` | `enum`: every product's key, in `Module`'s order |
-  | `PhoneNumber`, as an account's WhatsApp contact | `account.whatsapp` | `pattern`: international form, as `PhoneNumber` defines it, spaces allowed |
-  | `PublicAddress` | `account.address` | `pattern`: 3 to 40 letters, digits and single hyphens, surrounding spaces allowed; every code `account.address.invalid` |
   | `Money` | `money`, its fields `money.cents` and `money.currency` | `cents`: `integer`, `int64`; `currency`: `enum: [EUR]`; both required, and either missing, or another currency, is `request.field.malformed` in `x-codes`, as the API answers it when reading the JSON. `ValueSchemas.moneyOf` builds it, and any money with a rule of its own |
-  | A logo's declared type, `LogoFiles`' rules | `account.logo.content_type` | `enum: [image/png, image/jpeg, image/webp]`; codes `required` and `invalid`: `account.logo.wrong_type` |
-  | A logo's declared size, `LogoFiles`' rules | `account.logo.size` | `integer`, `maximum: 2097152`; code `too_large`: `account.logo.too_large` |
-  | A listing's name, description and offer label, `listing`'s `TranslatedText` | `listing.name`, `listing.description`, `listing.label` | `maxLength`: 120, 2000, 80 |
-  | An offer's units | `listing.offer.units` | `integer`, `minimum: 1`; code `too_small`: `listing.offer.units_invalid` |
-  | An offer's volume in millilitres, `listing`'s `Quantity` | `listing.offer.volume` | `integer`, `minimum: 1`; code `too_small`: `listing.quantity.invalid` |
-  | An offer's price, `Money` above zero | `listing.offer.price`, its fields `listing.offer.price.cents` and `listing.offer.price.currency` | `money`'s, with `cents` at `minimum: 1`; code `too_small`: `listing.offer.price_invalid` |
-  | A wine's `Producer` and `Region` | `cellar.producer`, `cellar.region` | `maxLength: 120` |
-  | A wine's `Grape` | `cellar.grape` | `minLength: 1`, `maxLength: 120` |
-  | A wine's `Grapes` | `cellar.grapes` | `array` of `cellar.grape`, `maxItems: 10` |
-  | A wine's `Vintage` | `cellar.vintage` | `integer`, `minimum: 1800`, its maximum, this year, the API's alone; code `too_small`: `cellar.vintage.invalid` |
-  | A wine's `Alcohol`, in tenths of a percent | `cellar.alcohol` | `integer`, `minimum: 0`, `maximum: 250`; codes `too_small` and `too_large`: `cellar.alcohol.invalid` |
 
 - A value type's codes follow from its schema's name and the rule broken, so a client knows the code
-  without asking; a test checks every value type's codes against this table:
+  without asking. The tests of whoever declares a schema check its codes against this table, with
+  `platform.testing`'s `TextValueType` and `refusalOf`: `ValueCodesTest` for `shared`'s, and for
+  each module's its `*ValueSchemasTest`, beside its `*ValueSchemas`:
 
   | Rule broken | Code |
   |---|---|
@@ -85,7 +72,7 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   since the same codes refuse the file itself, on `key`, where no schema applies. A number's schema
   is an `integer`, `int64`, with its `minimum` and `maximum`. A rule that moves with time, such as a
   vintage being no later than this year, stays out of the spec, which would otherwise change every
-  year: it's the API's alone. `ValueCodesTest` checks the codes against the rules
+  year: it's the API's alone. The same tests check the codes against the rules
   the API refuses with.
 - A rule that depends on what's stored, such as a name required only for a new person, is the API's
   alone, and isn't in the spec.
@@ -97,7 +84,7 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   domain's rule, and names the value type its codes come from in `x-value-type`:
   `@field:ArraySchema(maxItems = ListingRules.OFFERS_MAX, extensions = ...)` gives
   `x-value-type: listing.offers`, `ListingRules.OFFERS`, so a 21st offer is `listing.offers.too_many`;
-  `ValueCodesTest` checks that code is `ListingCodes.OFFERS_TOO_MANY`.
+  `ListingValueSchemasTest` checks that code is `ListingCodes.OFFERS_TOO_MANY`.
 - Each operation names the permission its use case declares, as OpenAPI's own security scope:
   `security: [{session: ["account:details:change"]}]`, written by a springdoc customiser from the use
   case. A controller method names the command or query it sends, `@Sends(ChangeAccountDetails.Command::class)`;

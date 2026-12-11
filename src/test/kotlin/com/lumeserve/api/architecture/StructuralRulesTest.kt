@@ -80,6 +80,10 @@ class StructuralRulesTest {
                     "no type is named by its qualified name",
                     StructuralRules::qualifiedNames,
                 ),
+                Rule(
+                    "platform imports nothing from a module, only platform and shared",
+                    StructuralRules::platformImportsAModule,
+                ),
             )
 
         @JvmStatic
@@ -92,6 +96,10 @@ class StructuralRulesTest {
                 Rule(
                     "no type is named by its qualified name",
                     StructuralRules::qualifiedNames,
+                ),
+                Rule(
+                    "platform imports nothing from a module, only platform and shared",
+                    StructuralRules::platformImportsAModule,
                 ),
             )
     }
