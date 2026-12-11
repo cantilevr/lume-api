@@ -124,7 +124,7 @@ classDiagram
     +count(query) Long
     +insert(wine)
     +update(wine) Wine?
-    +delete(id, version) Boolean
+    +delete(account, id, version) Boolean
     +suggest(field, prefix) List~String~
     +filters() WineFilters
     +sheetKeys() Set~FileKey~

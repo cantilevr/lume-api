@@ -2,6 +2,7 @@ package com.lumeserve.api.cellar.internal.adapter.web
 
 import com.lumeserve.api.cellar.internal.core.application.command.AddWine
 import com.lumeserve.api.cellar.internal.core.application.command.ChangeWine
+import com.lumeserve.api.cellar.internal.core.application.command.RemoveWine
 import com.lumeserve.api.cellar.internal.core.application.port.WineQuery
 import com.lumeserve.api.cellar.internal.core.application.query.GetWine
 import com.lumeserve.api.cellar.internal.core.application.query.ListWines
@@ -22,6 +23,7 @@ import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.media.Schema
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
+import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
@@ -127,6 +129,16 @@ class WineController(
             ),
         )
     }
+
+    @DeleteMapping("/accounts/{accountId}/cellar/wines/{wineId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Sends(RemoveWine.Command::class)
+    @Refuses(CellarErrors.WINE_NOT_FOUND, PlatformErrors.CONFLICT_STALE)
+    fun removeWine(
+        @PathVariable accountId: UUID,
+        @PathVariable wineId: UUID,
+        @RequestParam version: Long,
+    ) = dispatcher.send(RemoveWine.Command(AccountId(accountId), ListingId(wineId), version))
 
     @GetMapping(
         "/accounts/{accountId}/cellar/wines",

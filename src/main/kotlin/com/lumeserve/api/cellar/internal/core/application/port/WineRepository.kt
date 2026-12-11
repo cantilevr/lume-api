@@ -27,4 +27,10 @@ interface WineRepository {
     fun insert(wine: Wine)
 
     fun update(wine: Wine): Wine?
+
+    fun delete(
+        account: AccountId,
+        id: ListingId,
+        version: Long,
+    ): Boolean
 }

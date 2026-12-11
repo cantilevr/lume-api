@@ -33,6 +33,8 @@ classDiagram
   RemoveWine --> WineStore
 ```
 
+It publishes `WineRemoved`, which reaches the account's streams.
+
 ## Refusals
 
 | Status | Code | When |
@@ -58,8 +60,8 @@ sequenceDiagram
   D->>D: cellar:wines:remove, Cellar on, claim under the account
   D->>UC: execute(command)
   UC->>St: remove(account, wine, version)
-  St->>Repo: lock(wine), compare versions
-  St->>Repo: delete(wine, version), its grapes by the cascade
+  St->>Repo: lock(account, wine), held until the transaction ends, compare versions
+  St->>Repo: delete(account, wine, version), its grapes by the cascade
   St->>LA: remove(account, wine)
   LA->>DB: the listing, its offers and texts
   St->>P: publish(WineRemoved), stored in the same transaction

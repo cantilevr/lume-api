@@ -7,6 +7,8 @@ classDiagram
     +aWine(@InAccount account, facts, name, notes, offers, status, sheet) WineRecord
     +load(@InAccount account, id) Wine?
     +update(@InAccount account, wine) Wine?
+    +delete(@InAccount account, id, version) Boolean
+    +removeListing(@InAccount account, id)
     +grapes(names) Grapes
     +grapesUnchecked(names) Grapes
     +aText(values) TranslatedText
@@ -20,8 +22,8 @@ classDiagram
     +failsTimes(n)
     +read(files) List~WineDraft~
   }
-  WineBuilder ..> ListingApi : create, in the same fixture command
-  WineBuilder ..> WineRepository : insert, update
+  WineBuilder ..> ListingApi : create, in the same fixture command; remove
+  WineBuilder ..> WineRepository : insert, update, delete
   WineBuilder ..> ImportRepository : insert
   FakeWineAgent ..|> WineAgent
 ```
@@ -49,4 +51,7 @@ classDiagram
 - `WineRows` reads and writes the tables under each transaction mark, for the policies' tests.
   `changingHeld` raises a wine's version and holds its row until the test releases it, and
   `waitingBehind` counts the transactions waiting on it, for the test of two saves at once.
-- `update()` calls `WineRepository.update` in a fixture command, for the repository's own tests.
+- `update()` and `delete()` call `WineRepository.update` and `delete` in a fixture command, for the
+  repository's own tests.
+- `removeListing()` removes a wine's listing alone through `ListingApi.remove`, leaving the wine, so
+  removing the wine then fails at its listing: the test that the removal is one transaction.

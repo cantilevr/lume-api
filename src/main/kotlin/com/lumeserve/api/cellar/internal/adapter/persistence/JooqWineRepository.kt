@@ -130,6 +130,18 @@ class JooqWineRepository(
         return wineOf(row, facts.grapes)
     }
 
+    override fun delete(
+        account: AccountId,
+        id: ListingId,
+        version: Long,
+    ): Boolean =
+        db
+            .deleteFrom(WINE)
+            .where(WINE.ACCOUNT_ID.eq(account.value))
+            .and(WINE.ID.eq(id.value))
+            .and(WINE.VERSION.eq(version))
+            .execute() > 0
+
     private fun rewriteGrapes(wine: Wine) {
         val account = wine.account.value
         val id = wine.listing.value

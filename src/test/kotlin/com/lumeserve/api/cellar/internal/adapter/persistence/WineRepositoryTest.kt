@@ -274,6 +274,54 @@ class WineRepositoryTest(
         ): Wine = Wine(wine.listing, wine.account, facts, wine.status, wine.createdAt, wine.version)
     }
 
+    @Nested
+    inner class Delete {
+        @Test
+        fun `deletes the wine where its version matches, with its grapes`() {
+            // given
+            val account = accounts.anAccount().id
+            val record = builder.aWine(account, WineFacts(grapes = builder.grapes("Baga", "Bical")))
+
+            // when
+            val deleted = builder.delete(account, record.listing.id, 0)
+
+            // then
+            deleted shouldBe true
+            builder.load(account, record.listing.id).shouldBeNull()
+            rows.grapesIn(account, record.listing.id).shouldBeEmpty()
+        }
+
+        @Test
+        fun `answers false and deletes nothing when the version isn't the wine's`() {
+            // given
+            val account = accounts.anAccount().id
+            val record = builder.aWine(account, WineFacts(grapes = builder.grapes("Baga")))
+
+            // when
+            val deleted = builder.delete(account, record.listing.id, 1)
+
+            // then
+            deleted shouldBe false
+            builder.load(account, record.listing.id).shouldNotBeNull()
+            rows.grapesIn(account, record.listing.id) shouldContainExactly listOf(0 to "Baga")
+        }
+
+        @Test
+        fun `doesn't delete another account's wine`() {
+            // given
+            val account = accounts.anAccount().id
+            val other = accounts.anAccount().id
+            val theirs = builder.aWine(other)
+
+            // when
+            val deleted = builder.delete(account, theirs.listing.id, 0)
+
+            // then
+            deleted shouldBe false
+            builder.load(other, theirs.listing.id).shouldNotBeNull()
+        }
+    }
+
     private infix fun Wine.shouldBeTheSameAs(expected: Wine) {
         listing shouldBe expected.listing
         account shouldBe expected.account
