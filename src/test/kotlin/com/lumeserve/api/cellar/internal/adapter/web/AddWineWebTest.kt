@@ -160,6 +160,18 @@ class AddWineWebTest(
         }
 
         @Test
+        fun `an 11th grape`() {
+            val grapes = (1..11).joinToString { "\"Grape $it\"" }
+            refusedOn("grapes", "cellar.grapes.too_many", """"grapes": [$grapes]""")
+        }
+
+        @Test
+        fun `a 21st offer`() {
+            val offers = (1..21).joinToString { offer(volumeMl = 100 + it) }
+            refusedOn("offers", "listing.offers.too_many", """"offers": [$offers]""")
+        }
+
+        @Test
         fun `a vintage after this year`() {
             val next = Year.now(clock).value + 1
             refusedOn("vintage", "cellar.vintage.invalid", """"vintage": $next""")

@@ -104,12 +104,14 @@ describe.each([
 });
 
 describe("The api client's addWine", () => {
-  it("knows the value type of each of its fields, a translated text's under any language, and a price's", () => {
+  it("knows the value type of each of its fields, a translated text's under any language, a price's, and its lists'", () => {
     expect(app.fieldsOf.AddWineBody).toEqual({
       alcohol: "cellar.alcohol",
+      grapes: "cellar.grapes",
       "grapes[]": "cellar.grape",
       "name.*": "listing.name",
       "notes.*": "listing.description",
+      offers: "listing.offers",
       "offers[].label.*": "listing.label",
       "offers[].price.cents": "listing.offer.price.cents",
       "offers[].price.currency": "listing.offer.price.currency",
@@ -118,6 +120,23 @@ describe("The api client's addWine", () => {
       producer: "cellar.producer",
       region: "cellar.region",
       vintage: "cellar.vintage",
+    });
+  });
+});
+
+describe("The api client's wine bodies", () => {
+  it("export the most grapes and offers a wine takes", () => {
+    expect(app.schemas.addWineBodyGrapesMax).toBe(10);
+    expect(app.schemas.changeWineBodyGrapesMax).toBe(10);
+    expect(app.schemas.addWineBodyOffersMax).toBe(20);
+    expect(app.schemas.changeWineBodyOffersMax).toBe(20);
+  });
+
+  it("know their lists' value types in both bodies", () => {
+    expect(app.fieldsOf.ChangeWineBody).toMatchObject({
+      grapes: "cellar.grapes",
+      "grapes[]": "cellar.grape",
+      offers: "listing.offers",
     });
   });
 });

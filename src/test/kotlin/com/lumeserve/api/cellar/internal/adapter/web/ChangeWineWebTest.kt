@@ -156,6 +156,26 @@ class ChangeWineWebTest(
         }
 
         @Test
+        fun `an 11th grape, on its field`() {
+            val grapes = (1..11).joinToString { "\"Grape $it\"" }
+            refusedOn(
+                "grapes",
+                "cellar.grapes.too_many",
+                """{"version": 0, "grapes": [$grapes], "offers": []}""",
+            )
+        }
+
+        @Test
+        fun `a 21st offer, on its field`() {
+            val offers = (1..21).joinToString { offer(volumeMl = 100 + it) }
+            refusedOn(
+                "offers",
+                "listing.offers.too_many",
+                """{"version": 0, "grapes": [], "offers": [$offers]}""",
+            )
+        }
+
+        @Test
         fun `an offer id the wine doesn't have, on its field`() {
             // given
             val (account, owner) = aSeller()
@@ -262,12 +282,40 @@ class ChangeWineWebTest(
 
     private fun offer(
         id: UUID? = null,
+        volumeMl: Int = 750,
         units: Int = 1,
         cents: Long = 1250,
     ): String =
         """{"id": ${id?.let {
             "\"$it\""
-        }}, "volumeMl": 750, "units": $units, "price": {"cents": $cents, "currency": "EUR"}}"""
+        }}, "volumeMl": $volumeMl, "units": $units, "price": {"cents": $cents, "currency": "EUR"}}"""
+
+    private fun refusedOn(
+        field: String,
+        code: String,
+        body: String,
+    ) {
+        // given
+        val (account, owner) = aSeller()
+        val record = wines.aWine(account)
+
+        // when
+        val response = change(owner, account, record, body)
+
+        // then
+        response
+            .expectStatus()
+            .isEqualTo(422)
+            .expectBody()
+            .jsonPath("$.code")
+            .isEqualTo("request.invalid")
+            .jsonPath("$.errors.length()")
+            .isEqualTo(1)
+            .jsonPath("$.errors[0].field")
+            .isEqualTo(field)
+            .jsonPath("$.errors[0].code")
+            .isEqualTo(code)
+    }
 
     private fun malformedOn(
         field: String,

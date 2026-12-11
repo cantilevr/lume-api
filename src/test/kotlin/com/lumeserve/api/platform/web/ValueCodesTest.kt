@@ -7,6 +7,7 @@ import com.lumeserve.api.account.internal.core.domain.Products
 import com.lumeserve.api.cellar.internal.adapter.web.CellarValueSchemas
 import com.lumeserve.api.cellar.internal.core.domain.Alcohol
 import com.lumeserve.api.cellar.internal.core.domain.Grape
+import com.lumeserve.api.cellar.internal.core.domain.Grapes
 import com.lumeserve.api.cellar.internal.core.domain.Producer
 import com.lumeserve.api.cellar.internal.core.domain.Region
 import com.lumeserve.api.cellar.internal.core.domain.Vintage
@@ -149,6 +150,17 @@ class ValueCodesTest {
             refusalOf { checkNotNull(of("a".repeat(max + 1))) } shouldBe
                 schema.codeOf(ValueRules.TOO_LONG)
         }
+    }
+
+    @Test
+    fun `grapes refuse one too many with the code their schema's maxItems names`() {
+        // given
+        val schema = CellarValueSchemas().grapesSchema()
+        val grapes = (0..schema.maxItems).map { Grape.of("Grape $it") }
+
+        // when, then
+        schema.maxItems shouldBe Grapes.MAX
+        refusalOf { Grapes.of(grapes) } shouldBe schema.codeOf(ValueRules.TOO_MANY)
     }
 
     @Test

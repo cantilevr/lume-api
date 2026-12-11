@@ -10,6 +10,7 @@ object WidgetSchemas {
     const val SIZE = "widget.size"
     const val PARTS = "widget.parts"
     const val PARTS_TOO_FEW = "widget.parts_too_few"
+    const val NAMES = "widget.names"
 
     val name = ValueSchema.Text(NAME, minLength = 1, maxLength = 40)
     val size = ValueSchema.Number(SIZE, minimum = 1, maximum = 99)
@@ -19,6 +20,7 @@ object WidgetSchemas {
             minimum = 2,
             codes = mapOf(ValueRules.TOO_SMALL to PARTS_TOO_FEW),
         )
+    val names = ValueSchema.ListOf(NAMES, items = NAME, maxItems = 3)
 }
 
 data class WidgetRequest(

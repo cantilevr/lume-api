@@ -8,4 +8,5 @@ object ValueRules {
     const val TOO_SMALL = "too_small"
     const val INVALID = "invalid"
     const val DUPLICATE = "duplicate"
+    const val TOO_MANY = "too_many"
 }

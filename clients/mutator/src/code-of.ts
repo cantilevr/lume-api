@@ -70,6 +70,7 @@ function ruleOf(issue: Issue): string | undefined {
       if (isNumber(issue)) return "too_small";
       return Number(issue.minimum) <= 1 ? "required" : "too_short";
     case "too_big":
+      if (issue.origin === "array") return "too_many";
       return isNumber(issue) ? "too_large" : "too_long";
     default:
       return "invalid";

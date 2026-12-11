@@ -26,9 +26,9 @@ sealed interface ValueSchema {
     data class ListOf(
         override val name: String,
         val items: String,
-        val minItems: Int,
         val maxItems: Int,
-        val unique: Boolean,
+        val minItems: Int? = null,
+        val unique: Boolean = false,
         override val codes: Map<String, String> = emptyMap(),
     ) : ValueSchema
 

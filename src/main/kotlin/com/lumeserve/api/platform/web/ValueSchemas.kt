@@ -47,6 +47,19 @@ class ValueSchemas {
             }
         }
 
+    @Bean
+    fun writeListsAsRefs(): GlobalOpenApiCustomizer =
+        GlobalOpenApiCustomizer { openApi ->
+            openApi.components.schemas.values
+                .flatMap { it.properties?.values.orEmpty() }
+                .filter { it.`$ref` != null && it.items != null }
+                .forEach {
+                    it.items = null
+                    it.types = null
+                    it.type = null
+                }
+        }
+
     private fun specOf(schema: ValueSchema): Schema<*> {
         val spec =
             when (schema) {
@@ -85,10 +98,10 @@ class ValueSchemas {
 
     private fun listSpecOf(schema: ValueSchema.ListOf): ArraySchema {
         val spec = ArraySchema()
-        spec.items(Schema<Any>().`$ref`(schema.items))
-        spec.minItems(schema.minItems)
+        spec.items(Schema<Any>().`$ref`("#/components/schemas/${schema.items}"))
+        schema.minItems?.let { spec.minItems(it) }
         spec.maxItems(schema.maxItems)
-        spec.uniqueItems(schema.unique)
+        if (schema.unique) spec.uniqueItems(true)
         return spec
     }
 
