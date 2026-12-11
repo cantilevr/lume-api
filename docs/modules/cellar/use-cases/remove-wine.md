@@ -33,6 +33,8 @@ classDiagram
   RemoveWine --> WineStore
 ```
 
+It publishes `WineRemoved`, which reaches the account's streams.
+
 ## Refusals
 
 | Status | Code | When |

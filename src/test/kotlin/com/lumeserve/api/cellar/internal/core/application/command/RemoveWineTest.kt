@@ -29,6 +29,7 @@ import com.lumeserve.api.shared.ListingId
 import com.lumeserve.api.shared.Module
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -136,6 +137,25 @@ class RemoveWineTest(
             val published = events.stream(WineRemoved::class.java).toList()
             published.map { it.wine } shouldContainExactly listOf(record.listing.id)
             published.single().header.accountId shouldBe account
+        }
+
+        @Test
+        fun `answers a retry with the same id as the remove it already did`(
+            events: ApplicationEvents,
+        ) {
+            // given
+            val (account, owner) = aSeller()
+            val record = wines.aWine(account)
+            val id = CommandId.new(clock)
+            val command = RemoveWine.Command(account, record.listing.id, 0)
+            send(command, by = owner.actor, commandId = id)
+
+            // when
+            send(command, by = owner.actor, commandId = id)
+
+            // then
+            wines.load(account, record.listing.id).shouldBeNull()
+            events.stream(WineRemoved::class.java).toList() shouldHaveSize 1
         }
 
         @Test

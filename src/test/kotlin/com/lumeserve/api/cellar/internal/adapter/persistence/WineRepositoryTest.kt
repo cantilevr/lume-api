@@ -292,7 +292,7 @@ class WineRepositoryTest(
         }
 
         @Test
-        fun `answers false and deletes nothing when the version moved on`() {
+        fun `answers false and deletes nothing when the version isn't the wine's`() {
             // given
             val account = accounts.anAccount().id
             val record = builder.aWine(account, WineFacts(grapes = builder.grapes("Baga")))
