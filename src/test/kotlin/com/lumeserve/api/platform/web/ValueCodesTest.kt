@@ -167,7 +167,11 @@ class ValueCodesTest {
 
     @Test
     fun `offers' value type names the code a listing refuses one too many with`() {
-        "${ListingRules.OFFERS}.${ValueRules.TOO_MANY}" shouldBe ListingCodes.OFFERS_TOO_MANY
+        // given
+        val code = "${ListingRules.OFFERS}.${ValueRules.TOO_MANY}"
+
+        // when, then
+        code shouldBe ListingCodes.OFFERS_TOO_MANY
     }
 
     @Test
