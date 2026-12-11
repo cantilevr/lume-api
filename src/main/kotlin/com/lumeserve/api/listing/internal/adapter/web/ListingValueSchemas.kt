@@ -46,4 +46,24 @@ class ListingValueSchemas {
             minimumCents = 1,
             codes = mapOf(ValueRules.TOO_SMALL to ListingErrors.OFFER_PRICE_INVALID),
         )
+
+    @Bean
+    fun photoContentTypeSchema(): ValueSchema.Text =
+        ValueSchema.Text(
+            "listing.photo.content_type",
+            values = Listing.PHOTO_RULES.types.map { it.mediaType },
+            codes =
+                mapOf(
+                    ValueRules.REQUIRED to ListingErrors.PHOTO_WRONG_TYPE,
+                    ValueRules.INVALID to ListingErrors.PHOTO_WRONG_TYPE,
+                ),
+        )
+
+    @Bean
+    fun photoSizeSchema(): ValueSchema.Number =
+        ValueSchema.Number(
+            "listing.photo.size",
+            maximum = Listing.PHOTO_RULES.maxSize,
+            codes = mapOf(ValueRules.TOO_LARGE to ListingErrors.PHOTO_TOO_LARGE),
+        )
 }

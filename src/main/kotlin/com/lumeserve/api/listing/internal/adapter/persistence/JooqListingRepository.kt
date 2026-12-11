@@ -97,6 +97,7 @@ class JooqListingRepository(
                 .update(LISTING_)
                 .set(LISTING_.NAME_TEXT_ID, listing.name?.id?.value)
                 .set(LISTING_.DESCRIPTION_TEXT_ID, listing.description?.id?.value)
+                .set(LISTING_.PHOTO_KEY, listing.photo?.value)
                 .set(LISTING_.VERSION, LISTING_.VERSION.plus(1))
                 .where(LISTING_.ACCOUNT_ID.eq(listing.account.value))
                 .and(LISTING_.ID.eq(listing.id.value))

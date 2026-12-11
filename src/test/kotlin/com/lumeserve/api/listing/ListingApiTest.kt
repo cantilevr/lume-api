@@ -1,6 +1,7 @@
 package com.lumeserve.api.listing
 
 import com.lumeserve.api.account.testing.AccountFixtures
+import com.lumeserve.api.listing.internal.core.domain.Listing
 import com.lumeserve.api.listing.internal.core.domain.error.ListingErrors
 import com.lumeserve.api.listing.testing.ListingBuilder
 import com.lumeserve.api.listing.testing.ListingFixtures
@@ -8,6 +9,8 @@ import com.lumeserve.api.platform.error.ErrorCode
 import com.lumeserve.api.platform.error.FieldError
 import com.lumeserve.api.platform.error.Invalid
 import com.lumeserve.api.platform.error.NotFound
+import com.lumeserve.api.platform.files.FileKey
+import com.lumeserve.api.platform.files.FileStore
 import com.lumeserve.api.platform.testing.fixtures.CommandRows
 import com.lumeserve.api.platform.testing.fixtures.InCommand
 import com.lumeserve.api.platform.testing.fixtures.TestClock
@@ -42,6 +45,7 @@ class ListingApiTest(
     private val api: ListingApi,
     private val calls: InCommand,
     private val builder: ListingBuilder,
+    private val files: FileStore,
 ) {
     @Nested
     inner class Create {
@@ -450,6 +454,90 @@ class ListingApiTest(
             // then
             refused.code.key shouldBe ListingErrors.LISTING_NOT_FOUND
         }
+    }
+
+    @Nested
+    inner class Photo {
+        @Test
+        fun `sets the photo, which get answers as its public URL`() {
+            // given
+            val account = anAccount()
+            val listing = create(account, aListing())
+            val key = aPhotoKey(account)
+
+            // when
+            val changed = calls.inAccount(account) { api.changePhoto(account, listing.id, key) }
+
+            // then
+            changed.changed shouldBe true
+            changed.listing.photoUrl shouldBe files.publicUrl(key).toString()
+            api.get(account, listing.id).photoUrl shouldBe files.publicUrl(key).toString()
+        }
+
+        @Test
+        fun `answers unchanged when the photo is set again`() {
+            // given
+            val account = anAccount()
+            val listing = create(account, aListing())
+            val key = aPhotoKey(account)
+            calls.inAccount(account) { api.changePhoto(account, listing.id, key) }
+
+            // when
+            val again = calls.inAccount(account) { api.changePhoto(account, listing.id, key) }
+
+            // then
+            again.changed shouldBe false
+        }
+
+        @Test
+        fun `clears the photo, and answers unchanged when there is none`() {
+            // given
+            val account = anAccount()
+            val listing = create(account, aListing())
+            calls.inAccount(account) { api.changePhoto(account, listing.id, aPhotoKey(account)) }
+
+            // when
+            val removed = calls.inAccount(account) { api.removePhoto(account, listing.id) }
+            val again = calls.inAccount(account) { api.removePhoto(account, listing.id) }
+
+            // then
+            removed.changed shouldBe true
+            removed.listing.photoUrl.shouldBeNull()
+            again.changed shouldBe false
+            api.get(account, listing.id).photoUrl.shouldBeNull()
+        }
+
+        @Test
+        fun `refuses another account's listing as not found`() {
+            // given
+            val listing = create(anAccount(), aListing())
+            val account = anAccount()
+
+            // when
+            val changing =
+                shouldThrow<NotFound> {
+                    calls.inAccount(account) {
+                        api.changePhoto(account, listing.id, aPhotoKey(account))
+                    }
+                }
+            val removing =
+                shouldThrow<NotFound> {
+                    calls.inAccount(account) { api.removePhoto(account, listing.id) }
+                }
+
+            // then
+            changing.code.key shouldBe ListingErrors.LISTING_NOT_FOUND
+            removing.code.key shouldBe ListingErrors.LISTING_NOT_FOUND
+        }
+
+        @Test
+        fun `answers listing's photo rules`() {
+            // when, then
+            api.photoRules shouldBe Listing.PHOTO_RULES
+        }
+
+        private fun aPhotoKey(account: AccountId) =
+            FileKey("accounts/${account.value}/listing/${UUID.randomUUID()}.png")
     }
 
     @Nested

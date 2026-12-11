@@ -322,6 +322,22 @@
           "too_small" : "listing.quantity.invalid"
         }
       },
+      "listing.photo.content_type" : {
+        "enum" : [ "image/png", "image/jpeg", "image/webp" ],
+        "type" : "string",
+        "x-codes" : {
+          "invalid" : "listing.photo.wrong_type",
+          "required" : "listing.photo.wrong_type"
+        }
+      },
+      "listing.photo.size" : {
+        "format" : "int64",
+        "maximum" : 5242880,
+        "type" : "integer",
+        "x-codes" : {
+          "too_large" : "listing.photo.too_large"
+        }
+      },
       "money" : {
         "properties" : {
           "cents" : {

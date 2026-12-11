@@ -10,6 +10,7 @@ import com.lumeserve.api.listing.internal.core.domain.TranslatedText
 import com.lumeserve.api.listing.testing.ListingBuilder
 import com.lumeserve.api.listing.testing.ListingFixtures
 import com.lumeserve.api.listing.testing.ListingRows
+import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.platform.testing.fixtures.CommandRows
 import com.lumeserve.api.platform.testing.fixtures.TestClock
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
@@ -260,6 +261,41 @@ class ListingRepositoryTest(
             (label.id.value in texts) shouldBe false
             rows.idsIn(account, "offer") shouldBe setOf(kept.id.value)
         }
+
+        @Test
+        fun `writes the photo set`() {
+            // given
+            val account = accounts.anAccount().id
+            val listing = builder.aListing(account)
+            val key = aPhotoKey()
+            listing.changePhoto(key)
+
+            // when
+            builder.save(account, listing)
+
+            // then
+            builder.load(account, listing.id).shouldNotBeNull().photo shouldBe key
+        }
+
+        @Test
+        fun `clears the photo removed`() {
+            // given
+            val account = accounts.anAccount().id
+            val listing = builder.aListing(account, photo = aPhotoKey())
+            listing.removePhoto()
+
+            // when
+            builder.save(account, listing)
+
+            // then
+            builder
+                .load(account, listing.id)
+                .shouldNotBeNull()
+                .photo
+                .shouldBeNull()
+        }
+
+        private fun aPhotoKey() = FileKey("accounts/a/listing/${UUID.randomUUID()}.png")
 
         @Test
         fun `answers false, writing nothing, when the version moved on`() {

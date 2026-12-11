@@ -13,4 +13,7 @@ object ListingErrors {
     const val OFFER_PRICE_INVALID = "listing.offer.price_invalid"
     const val OFFER_UNITS_INVALID = "listing.offer.units_invalid"
     const val QUANTITY_INVALID = "listing.quantity.invalid"
+    const val PHOTO_WRONG_TYPE = "listing.photo.wrong_type"
+    const val PHOTO_TOO_LARGE = "listing.photo.too_large"
+    const val PHOTO_NOT_UPLOADED = "listing.photo.not_uploaded"
 }

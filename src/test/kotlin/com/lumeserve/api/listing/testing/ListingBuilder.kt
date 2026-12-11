@@ -9,6 +9,7 @@ import com.lumeserve.api.listing.internal.core.domain.QuantityUnit
 import com.lumeserve.api.listing.internal.core.domain.TranslatedText
 import com.lumeserve.api.listing.internal.core.domain.error.ListingErrors
 import com.lumeserve.api.platform.command.InAccount
+import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.platform.testing.fixtures.module.FixtureCommand
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Language
@@ -36,6 +37,7 @@ class ListingBuilder(
         description: TranslatedText? = null,
         offers: List<Offer> = listOf(anOffer()),
         languages: Languages = Languages.DEFAULT,
+        photo: FileKey? = null,
     ): Listing {
         command.logUnlessRunning(account)
         val listing =
@@ -46,6 +48,7 @@ class ListingBuilder(
                 languages,
                 clock.instant(),
             )
+        photo?.let(listing::changePhoto)
         listings.insert(listing)
         return listing
     }

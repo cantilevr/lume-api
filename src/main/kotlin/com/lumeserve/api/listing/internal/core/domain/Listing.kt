@@ -5,6 +5,8 @@ import com.lumeserve.api.platform.error.ErrorCode
 import com.lumeserve.api.platform.error.FieldError
 import com.lumeserve.api.platform.error.Invalid
 import com.lumeserve.api.platform.files.FileKey
+import com.lumeserve.api.platform.files.FileRules
+import com.lumeserve.api.platform.files.FileType
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Languages
 import com.lumeserve.api.shared.ListingId
@@ -16,7 +18,7 @@ class Listing(
     val account: AccountId,
     name: TranslatedText?,
     description: TranslatedText?,
-    val photo: FileKey?,
+    photo: FileKey?,
     offers: List<Offer>,
     val createdAt: Instant,
     val version: Long,
@@ -28,6 +30,9 @@ class Listing(
         private set
 
     var offers = offers
+        private set
+
+    var photo = photo
         private set
 
     fun change(
@@ -81,6 +86,18 @@ class Listing(
         return true
     }
 
+    fun changePhoto(key: FileKey): Boolean {
+        if (key == photo) return false
+        photo = key
+        return true
+    }
+
+    fun removePhoto(): Boolean {
+        if (photo == null) return false
+        photo = null
+        return true
+    }
+
     private fun kept(
         edited: EditedOffer,
         held: Map<OfferId, Offer>,
@@ -127,6 +144,15 @@ class Listing(
         const val NAME_MAX = 120
         const val DESCRIPTION_MAX = 2000
         const val OFFERS_MAX = 20
+
+        val PHOTO_RULES =
+            FileRules(
+                types = setOf(FileType.PNG, FileType.JPEG, FileType.WEBP),
+                maxSize = 5L * 1024 * 1024,
+                wrongType = ListingErrors.PHOTO_WRONG_TYPE,
+                tooLarge = ListingErrors.PHOTO_TOO_LARGE,
+                notUploaded = ListingErrors.PHOTO_NOT_UPLOADED,
+            )
 
         fun create(
             id: ListingId,

@@ -27,4 +27,7 @@ object ListingCodes {
     const val OFFER_PRICE_INVALID = ListingErrors.OFFER_PRICE_INVALID
     const val OFFER_UNITS_INVALID = ListingErrors.OFFER_UNITS_INVALID
     const val QUANTITY_INVALID = ListingErrors.QUANTITY_INVALID
+    const val PHOTO_WRONG_TYPE = ListingErrors.PHOTO_WRONG_TYPE
+    const val PHOTO_TOO_LARGE = ListingErrors.PHOTO_TOO_LARGE
+    const val PHOTO_NOT_UPLOADED = ListingErrors.PHOTO_NOT_UPLOADED
 }
