@@ -25,7 +25,7 @@ class FakeFileStore(
 
     private val unavailable = ConcurrentHashMap.newKeySet<FileKey>()
     private val replacedOnDescribe = ConcurrentHashMap.newKeySet<FileKey>()
-    private val signed = ConcurrentHashMap<FileKey, String>()
+    private val signed = ConcurrentHashMap<FileKey, Signed>()
 
     fun unavailableAt(key: FileKey) {
         unavailable += key
@@ -35,7 +35,9 @@ class FakeFileStore(
         replacedOnDescribe += key
     }
 
-    fun signedTypeOf(key: FileKey): String? = signed[key]
+    fun signedTypeOf(key: FileKey): String? = signed[key]?.contentType
+
+    fun signedTtlOf(key: FileKey): Duration? = signed[key]?.ttl
 
     val files: Map<FileKey, StoredFile>
         get() = stored.mapValues { (key, file) -> file.described(key) }
@@ -54,7 +56,7 @@ class FakeFileStore(
         contentType: String,
         ttl: Duration,
     ): URI {
-        signed[key] = contentType
+        signed[key] = Signed(contentType, ttl)
         return URI.create("$UPLOADS/${key.value}")
     }
 
@@ -94,6 +96,11 @@ class FakeFileStore(
         key: FileKey,
         ttl: Duration,
     ): URI = URI.create("$DOWNLOADS/${key.value}")
+
+    private data class Signed(
+        val contentType: String,
+        val ttl: Duration,
+    )
 
     private class Stored(
         val bytes: ByteArray,

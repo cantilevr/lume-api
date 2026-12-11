@@ -43,6 +43,7 @@ class FileIntakeTest {
             upload.url shouldBe URI.create("https://uploads.test/${upload.key.value}")
             upload.expiresAt shouldBe clock.now().plus(Duration.ofMinutes(10))
             files.signedTypeOf(upload.key) shouldBe "image/webp"
+            files.signedTtlOf(upload.key) shouldBe Duration.ofMinutes(10)
         }
 
         @Test
