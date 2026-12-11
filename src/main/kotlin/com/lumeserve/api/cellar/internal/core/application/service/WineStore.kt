@@ -3,7 +3,9 @@ package com.lumeserve.api.cellar.internal.core.application.service
 import com.lumeserve.api.account.AccountApi
 import com.lumeserve.api.cellar.events.WineAdded
 import com.lumeserve.api.cellar.events.WineChanged
+import com.lumeserve.api.cellar.events.WinePublished
 import com.lumeserve.api.cellar.events.WineRemoved
+import com.lumeserve.api.cellar.events.WineUnpublished
 import com.lumeserve.api.cellar.internal.core.application.port.WineRepository
 import com.lumeserve.api.cellar.internal.core.domain.Wine
 import com.lumeserve.api.cellar.internal.core.domain.WineFacts
@@ -63,6 +65,38 @@ class WineStore(
         if (!factsChanged && !listingChanged) return WineRecord(wine, details, languages)
         val updated = checkNotNull(wines.update(wine)) { "$id moved on while it was locked" }
         events.publish(WineChanged(events.header(), id))
+        return WineRecord(updated, details, languages)
+    }
+
+    @Transactional
+    fun publish(
+        @InAccount account: AccountId,
+        id: ListingId,
+        version: Long,
+    ): WineRecord {
+        val wine = lockAt(account, id, version)
+        val languages = accounts.get(account).languages
+        val details = listings.get(account, id)
+        if (!wine.publish(WineListings.of(details, languages))) {
+            return WineRecord(wine, details, languages)
+        }
+        val updated = checkNotNull(wines.update(wine)) { "$id moved on while it was locked" }
+        events.publish(WinePublished(events.header(), id))
+        return WineRecord(updated, details, languages)
+    }
+
+    @Transactional
+    fun unpublish(
+        @InAccount account: AccountId,
+        id: ListingId,
+        version: Long,
+    ): WineRecord {
+        val wine = lockAt(account, id, version)
+        val languages = accounts.get(account).languages
+        val details = listings.get(account, id)
+        if (!wine.unpublish()) return WineRecord(wine, details, languages)
+        val updated = checkNotNull(wines.update(wine)) { "$id moved on while it was locked" }
+        events.publish(WineUnpublished(events.header(), id))
         return WineRecord(updated, details, languages)
     }
 
