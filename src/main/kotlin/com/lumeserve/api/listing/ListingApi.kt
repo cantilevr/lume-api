@@ -1,5 +1,7 @@
 package com.lumeserve.api.listing
 
+import com.lumeserve.api.platform.files.FileKey
+import com.lumeserve.api.platform.files.FileRules
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Languages
 import com.lumeserve.api.shared.ListingId
@@ -18,6 +20,17 @@ interface ListingApi {
         languages: Languages,
     ): ListingChange
 
+    fun changePhoto(
+        account: AccountId,
+        listing: ListingId,
+        key: FileKey,
+    ): ListingChange
+
+    fun removePhoto(
+        account: AccountId,
+        listing: ListingId,
+    ): ListingChange
+
     fun remove(
         account: AccountId,
         listing: ListingId,
@@ -32,4 +45,7 @@ interface ListingApi {
         account: AccountId,
         listings: List<ListingId>,
     ): List<ListingDetails>
+
+    /** What a listing's photo may be, for the product that accepts it under `listing`'s prefix. */
+    val photoRules: FileRules
 }

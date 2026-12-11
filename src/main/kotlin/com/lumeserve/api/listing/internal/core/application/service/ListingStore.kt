@@ -7,6 +7,7 @@ import com.lumeserve.api.listing.internal.core.domain.ListingEdit
 import com.lumeserve.api.listing.internal.core.domain.error.ListingErrors
 import com.lumeserve.api.platform.command.InAccount
 import com.lumeserve.api.platform.error.NotFound
+import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Languages
 import com.lumeserve.api.shared.ListingId
@@ -37,12 +38,20 @@ class ListingStore(
         id: ListingId,
         edit: ListingEdit,
         languages: Languages,
-    ): Pair<Listing, Boolean> {
-        val listing = find(account, id)
-        val changed = listing.change(edit, languages)
-        if (changed) check(listings.update(listing)) { "$id moved on while its product held it" }
-        return listing to changed
-    }
+    ): Pair<Listing, Boolean> = changed(find(account, id)) { it.change(edit, languages) }
+
+    @Transactional
+    fun changePhoto(
+        @InAccount account: AccountId,
+        id: ListingId,
+        key: FileKey,
+    ): Pair<Listing, Boolean> = changed(find(account, id)) { it.changePhoto(key) }
+
+    @Transactional
+    fun removePhoto(
+        @InAccount account: AccountId,
+        id: ListingId,
+    ): Pair<Listing, Boolean> = changed(find(account, id)) { it.removePhoto() }
 
     @Transactional
     fun remove(
@@ -50,6 +59,17 @@ class ListingStore(
         id: ListingId,
     ) {
         listings.delete(find(account, id))
+    }
+
+    private fun changed(
+        listing: Listing,
+        change: (Listing) -> Boolean,
+    ): Pair<Listing, Boolean> {
+        val changed = change(listing)
+        if (changed) {
+            check(listings.update(listing)) { "${listing.id} moved on while its product held it" }
+        }
+        return listing to changed
     }
 
     private fun find(

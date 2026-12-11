@@ -16,6 +16,7 @@ classDiagram
     +NAME_MAX 120$
     +DESCRIPTION_MAX 2000$
     +OFFERS_MAX 20$
+    +PHOTO_RULES FileRules$
     +create(id, account, content, languages, now)$ Listing
     +change(edit, languages) Boolean
     +rename(name, languages) Boolean
@@ -149,4 +150,9 @@ under a new id, is no change.
   all together, as `Invalid` with a `FieldError` each.
 - **`Quantity`** is above zero, in millilitres or grams (`QuantityUnit`, so as not to hide Kotlin's
   `Unit`), refused with `listing.quantity.invalid`.
-- `changePhoto(key)` sets the photo's key, and `removePhoto()` clears it.
+- `changePhoto(key)` sets the photo's key, and `removePhoto()` clears it; each answers false when
+  the photo was already that key, or already none.
+- **`PHOTO_RULES`** are the photo's `FileRules`, `platform`'s: PNG, JPEG or WebP, up to 5 MB
+  (5242880 bytes), refused with `listing.photo.wrong_type`, `listing.photo.too_large` and
+  `listing.photo.not_uploaded`. `listing` never accepts a file itself: the product does, through
+  `FileIntake`, with these rules.

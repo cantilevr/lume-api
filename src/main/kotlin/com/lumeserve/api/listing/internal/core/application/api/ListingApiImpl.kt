@@ -7,6 +7,9 @@ import com.lumeserve.api.listing.ListingInput
 import com.lumeserve.api.listing.NewListing
 import com.lumeserve.api.listing.internal.core.application.service.ListingReader
 import com.lumeserve.api.listing.internal.core.application.service.ListingStore
+import com.lumeserve.api.listing.internal.core.domain.Listing
+import com.lumeserve.api.platform.files.FileKey
+import com.lumeserve.api.platform.files.FileRules
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Languages
 import com.lumeserve.api.shared.ListingId
@@ -29,11 +32,18 @@ class ListingApiImpl(
         listing: ListingId,
         input: ListingInput,
         languages: Languages,
-    ): ListingChange {
-        val (changedListing, changed) =
-            store.change(account, listing, types.edit(input), languages)
-        return ListingChange(types.details(changedListing), changed)
-    }
+    ): ListingChange = answer(store.change(account, listing, types.edit(input), languages))
+
+    override fun changePhoto(
+        account: AccountId,
+        listing: ListingId,
+        key: FileKey,
+    ): ListingChange = answer(store.changePhoto(account, listing, key))
+
+    override fun removePhoto(
+        account: AccountId,
+        listing: ListingId,
+    ): ListingChange = answer(store.removePhoto(account, listing))
 
     override fun remove(
         account: AccountId,
@@ -49,4 +59,9 @@ class ListingApiImpl(
         account: AccountId,
         listings: List<ListingId>,
     ): List<ListingDetails> = reader.getAll(account, listings).map(types::details)
+
+    override val photoRules: FileRules = Listing.PHOTO_RULES
+
+    private fun answer(change: Pair<Listing, Boolean>): ListingChange =
+        ListingChange(types.details(change.first), change.second)
 }

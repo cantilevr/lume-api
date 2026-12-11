@@ -71,6 +71,24 @@ class ValueCodesTest {
     }
 
     @Test
+    fun `a listing's photo schemas name the codes its rules refuse with`() {
+        // given
+        val listing = ListingValueSchemas()
+        val contentType = listing.photoContentTypeSchema()
+        val size = listing.photoSizeSchema()
+        val rules = Listing.PHOTO_RULES
+
+        // when, then
+        refusalOf { rules.checkDeclared("", 1) } shouldBe contentType.codeOf(ValueRules.REQUIRED)
+        refusalOf { rules.checkDeclared("image/gif", 1) } shouldBe
+            contentType.codeOf(ValueRules.INVALID)
+        contentType.values shouldBe rules.types.map { it.mediaType }
+        refusalOf { rules.checkDeclared("image/png", rules.maxSize + 1) } shouldBe
+            size.codeOf(ValueRules.TOO_LARGE)
+        size.maximum shouldBe rules.maxSize
+    }
+
+    @Test
     fun `languages refuse with the codes their schema's rules name`() {
         // given
         val schema = ValueSchemas().languagesSchema()

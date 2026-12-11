@@ -94,7 +94,8 @@ classDiagram
   moved on. Otherwise it compares with it: a new text is inserted before a row points at it, a text
   with the same id and other values has its translations rewritten, and a text set to none is
   deleted once no row points at it. The listing's row is updated once, with its texts' ids, raising
-  the version where it still matches; a version that moved on in between fails loudly. It writes the
+  the version where it still matches; a version that moved on in between fails loudly. The row's
+  `photo_key` is written with it, so a photo set or cleared is saved. It writes the
   offers as a set: rows whose id is still there are updated only when the offer or its position
   changed, so the history records only what changed; new ids are inserted, missing ids deleted with
   their label's text, so an offer's id lasts as long as the offer. Every statement filters by the

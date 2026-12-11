@@ -1,9 +1,13 @@
 package com.lumeserve.api.listing.internal.core.domain
 
+import com.lumeserve.api.listing.internal.core.domain.error.ListingErrors
 import com.lumeserve.api.platform.error.ErrorCode
 import com.lumeserve.api.platform.error.FieldError
 import com.lumeserve.api.platform.error.Invalid
+import com.lumeserve.api.platform.files.FileKey
+import com.lumeserve.api.platform.files.FileType
 import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.InvalidValue
 import com.lumeserve.api.shared.Language
 import com.lumeserve.api.shared.Language.EN
 import com.lumeserve.api.shared.Language.PT
@@ -433,6 +437,60 @@ class ListingTest {
                     ),
                 )
             offers shouldBe listOf(FieldError("offers[0].id", ErrorCode("listing.offer.not_found")))
+        }
+    }
+
+    @Nested
+    inner class Photo {
+        private val key = FileKey("accounts/a/listing/${UUID.randomUUID()}.png")
+
+        @Test
+        fun `sets the photo, answering whether it changed`() {
+            // given
+            val listing = create()
+
+            // when
+            val changed = listing.changePhoto(key)
+            val again = listing.changePhoto(key)
+
+            // then
+            changed shouldBe true
+            again shouldBe false
+            listing.photo shouldBe key
+        }
+
+        @Test
+        fun `clears the photo, answering whether it had one`() {
+            // given
+            val listing = create().apply { changePhoto(key) }
+
+            // when
+            val removed = listing.removePhoto()
+            val again = listing.removePhoto()
+
+            // then
+            removed shouldBe true
+            again shouldBe false
+            listing.photo.shouldBeNull()
+        }
+    }
+
+    @Nested
+    inner class PhotoRules {
+        @Test
+        fun `take PNG, JPEG or WebP, up to 5 MB, refusing with listing's codes`() {
+            // given
+            val rules = Listing.PHOTO_RULES
+
+            // when, then
+            rules.types shouldBe setOf(FileType.PNG, FileType.JPEG, FileType.WEBP)
+            rules.maxSize shouldBe 5_242_880
+            rules.checkDeclared("image/webp", 5_242_880) shouldBe FileType.WEBP
+            shouldThrow<InvalidValue> { rules.checkDeclared("image/gif", 1) }.code shouldBe
+                ListingErrors.PHOTO_WRONG_TYPE
+            shouldThrow<InvalidValue> { rules.checkDeclared("image/png", 5_242_881) }.code shouldBe
+                ListingErrors.PHOTO_TOO_LARGE
+            rules.notUploaded shouldBe ListingErrors.PHOTO_NOT_UPLOADED
         }
     }
 }

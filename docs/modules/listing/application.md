@@ -105,7 +105,13 @@ classDiagram
   goes through the product's store, which updates its own row with the version check in the same
   transaction. The listing's `version` still rises on every change, as every entity's does.
 - `photoRules`: PNG, JPEG or WebP, up to 5 MB (5242880 bytes), with `listing.photo.wrong_type`,
-  `too_large` and `not_uploaded`.
+  `too_large` and `not_uploaded`. They're the domain's `Listing.PHOTO_RULES`, which
+  `ListingValueSchemas` reads too.
+- **`changePhoto` and `removePhoto`** set and clear a listing's photo, as `change` does its content:
+  `ListingStore` finds the listing, changes it, calls `update` only when something changed, and
+  answers it with whether it did, which `ListingApiImpl` answers as `ListingChange`. Setting the key
+  it already has, or removing none, changes nothing. A missing listing, or one in another account, is
+  refused with `listing.not_found`.
 - **`ListingChange`** says whether the listing changed, so the product's store writes its own row, raises its
   version and publishes its event only when something did. A change that changes nothing writes
   nothing, as `patterns/requests.md` says.
@@ -152,8 +158,8 @@ classDiagram
     -Clock clock
     +create(@InAccount account, content, languages) Listing
     +change(@InAccount account, id, edit, languages) Pair~Listing, Boolean~
-    +changePhoto(@InAccount account, id, key) ListingChange
-    +removePhoto(@InAccount account, id) ListingChange
+    +changePhoto(@InAccount account, id, key) Pair~Listing, Boolean~
+    +removePhoto(@InAccount account, id) Pair~Listing, Boolean~
     +remove(@InAccount account, id)
   }
   class ListingReader {
