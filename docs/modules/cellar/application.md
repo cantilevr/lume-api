@@ -148,7 +148,7 @@ classDiagram
   WineStore ..> ListingApi : create, change, changePhoto, removePhoto, remove, nameOnlyIn
   WineStore ..> WineOffers : check
   WineStore ..> AccountApi : get, for the account's languages
-  FileRefusals ..> FileIntake : its InvalidValue, put on a field
+  FileRefusals ..> InvalidValue : put on a field
   WineReader --> WineRepository
   WineReader --> ImportRepository : runningFileKeys
   WineReader ..> ListingApi : get, getAll
