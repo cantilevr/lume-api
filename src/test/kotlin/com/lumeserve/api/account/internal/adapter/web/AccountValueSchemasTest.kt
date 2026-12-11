@@ -2,6 +2,7 @@ package com.lumeserve.api.account.internal.adapter.web
 
 import com.lumeserve.api.account.internal.core.application.service.LogoFiles
 import com.lumeserve.api.account.internal.core.domain.AccountName
+import com.lumeserve.api.account.internal.core.domain.PhoneNumber
 import com.lumeserve.api.account.internal.core.domain.Products
 import com.lumeserve.api.platform.testing.TextValueType
 import com.lumeserve.api.platform.testing.refusalOf
@@ -16,6 +17,15 @@ class AccountValueSchemasTest {
     @MethodSource("values")
     fun `a value type refuses with the codes its schema's rules name`(value: TextValueType) {
         value.refusesWithItsSchemasCodes()
+    }
+
+    @Test
+    fun `a WhatsApp number refuses what its schema's pattern refuses with its invalid code`() {
+        // given
+        val schema = AccountValueSchemas().whatsappSchema()
+
+        // when, then
+        refusalOf { PhoneNumber.of("12") } shouldBe schema.codeOf(ValueRules.INVALID)
     }
 
     @Test
