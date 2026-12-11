@@ -75,7 +75,7 @@ classDiagram
     +count(query) Long
     +insert(wine)
     +update(wine) Wine?
-    +delete(id, version) Boolean
+    +delete(account, id, version) Boolean
     +suggest(field, prefix) List~String~
     +filters() WineFilters
     +sheetKeys() Set~FileKey~
@@ -96,7 +96,7 @@ classDiagram
   JooqImportRepository ..|> ImportRepository
 ```
 
-`find`, `lock`, `page`, `count`, `insert` and `update` exist; the others come with the use cases that
+`find`, `lock`, `page`, `count`, `insert`, `update` and `delete` exist; the others come with the use cases that
 need them.
 
 - `insert(wine)` writes the wine, then its grapes, each with `position` its index in the list.
@@ -119,7 +119,9 @@ need them.
   The domain's `Grapes` catches the same grape twice on the field `grapes` first; the index catches
   only what the collation holds equal and `String.folded()` doesn't, such as "ß" and "ss". The
   constraint is told with `platform`'s `DuplicateKeyException.violates`.
-- `delete(id, version)` deletes the wine where its version matches, answering false when it doesn't.
+- `delete(account, id, version)` deletes the wine where its version matches, filtered by the account
+  as `find` and `lock` are, answering false when it doesn't. Its grapes go by the cascade. The store
+  holds the wine's lock, so false there is a bug.
 - `sheetKeys` and `runningFileKeys` together are the files under `cellar`'s prefix in use, for the
   daily sweep: a finished import's files are swept the next day, since the seller's files aren't kept
   once they're read.

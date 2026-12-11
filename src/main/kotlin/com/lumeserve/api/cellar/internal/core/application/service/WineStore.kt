@@ -3,6 +3,7 @@ package com.lumeserve.api.cellar.internal.core.application.service
 import com.lumeserve.api.account.AccountApi
 import com.lumeserve.api.cellar.events.WineAdded
 import com.lumeserve.api.cellar.events.WineChanged
+import com.lumeserve.api.cellar.events.WineRemoved
 import com.lumeserve.api.cellar.internal.core.application.port.WineRepository
 import com.lumeserve.api.cellar.internal.core.domain.Wine
 import com.lumeserve.api.cellar.internal.core.domain.WineFacts
@@ -63,6 +64,18 @@ class WineStore(
         val updated = checkNotNull(wines.update(wine)) { "$id moved on while it was locked" }
         events.publish(WineChanged(events.header(), id))
         return WineRecord(updated, details, languages)
+    }
+
+    @Transactional
+    fun remove(
+        @InAccount account: AccountId,
+        id: ListingId,
+        version: Long,
+    ) {
+        lockAt(account, id, version)
+        check(wines.delete(account, id, version)) { "$id moved on while it was locked" }
+        listings.remove(account, id)
+        events.publish(WineRemoved(events.header(), id))
     }
 
     private fun lockAt(

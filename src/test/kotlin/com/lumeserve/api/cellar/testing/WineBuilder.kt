@@ -78,6 +78,25 @@ class WineBuilder(
         return wines.update(wine)
     }
 
+    @Transactional
+    fun delete(
+        @InAccount account: AccountId,
+        id: ListingId,
+        version: Long,
+    ): Boolean {
+        command.logUnlessRunning(account)
+        return wines.delete(account, id, version)
+    }
+
+    @Transactional
+    fun removeListing(
+        @InAccount account: AccountId,
+        id: ListingId,
+    ) {
+        command.logUnlessRunning(account)
+        listings.remove(account, id)
+    }
+
     @Transactional(readOnly = true)
     fun load(
         @InAccount account: AccountId,
