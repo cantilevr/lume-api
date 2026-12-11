@@ -96,7 +96,8 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   and the change requests, has no schema of its own. Its field writes its `maxItems`, from the
   domain's rule, and names the value type its codes come from in `x-value-type`:
   `@field:ArraySchema(maxItems = ListingRules.OFFERS_MAX, extensions = ...)` gives
-  `x-value-type: listing.offers`, so a 21st offer is `listing.offers.too_many`.
+  `x-value-type: listing.offers`, `ListingRules.OFFERS`, so a 21st offer is `listing.offers.too_many`;
+  `ValueCodesTest` checks that code is `ListingCodes.OFFERS_TOO_MANY`.
 - Each operation names the permission its use case declares, as OpenAPI's own security scope:
   `security: [{session: ["account:details:change"]}]`, written by a springdoc customiser from the use
   case. A controller method names the command or query it sends, `@Sends(ChangeAccountDetails.Command::class)`;

@@ -26,7 +26,12 @@ data class AddWineRequest(
         maxItems = ListingRules.OFFERS_MAX,
         extensions = [
             Extension(
-                properties = [ExtensionProperty(name = "x-value-type", value = "listing.offers")],
+                properties = [
+                    ExtensionProperty(
+                        name = "x-value-type",
+                        value = ListingRules.OFFERS,
+                    ),
+                ],
             ),
         ],
     )

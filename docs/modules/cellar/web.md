@@ -246,7 +246,7 @@ classDiagram
   `label`, `units`, `volumeMl` and `price` refer to `listing`'s schemas, which `listing` declares.
   Its `offers` has no schema of its own, since an added wine's and a changed wine's offers differ: each
   request writes on its field `maxItems` 20, `ListingRules.OFFERS_MAX`, and `x-value-type:
-  listing.offers` (see `platform/web/openapi.md`). No grape twice, case and accents ignored, isn't in
+  listing.offers`, `ListingRules.OFFERS` (see `platform/web/openapi.md`). No grape twice, case and accents ignored, isn't in
   the spec, since `uniqueItems` is exact: it's the API's alone.
 - A controller lists among its refusals the `listing` codes its use cases can answer, from
   `ListingCodes`, whose `const val`s `@Refuses` can take.

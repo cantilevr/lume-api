@@ -13,6 +13,8 @@ import com.lumeserve.api.cellar.internal.core.domain.Region
 import com.lumeserve.api.cellar.internal.core.domain.Vintage
 import com.lumeserve.api.identity.PersonName
 import com.lumeserve.api.identity.internal.adapter.web.IdentityValueSchemas
+import com.lumeserve.api.listing.ListingCodes
+import com.lumeserve.api.listing.ListingRules
 import com.lumeserve.api.listing.internal.adapter.web.ListingValueSchemas
 import com.lumeserve.api.listing.internal.core.domain.Listing
 import com.lumeserve.api.listing.internal.core.domain.Offer
@@ -161,6 +163,11 @@ class ValueCodesTest {
         // when, then
         schema.maxItems shouldBe Grapes.MAX
         refusalOf { Grapes.of(grapes) } shouldBe schema.codeOf(ValueRules.TOO_MANY)
+    }
+
+    @Test
+    fun `offers' value type names the code a listing refuses one too many with`() {
+        "${ListingRules.OFFERS}.${ValueRules.TOO_MANY}" shouldBe ListingCodes.OFFERS_TOO_MANY
     }
 
     @Test
