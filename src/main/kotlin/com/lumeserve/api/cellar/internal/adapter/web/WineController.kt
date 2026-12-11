@@ -2,7 +2,9 @@ package com.lumeserve.api.cellar.internal.adapter.web
 
 import com.lumeserve.api.cellar.internal.core.application.command.AddWine
 import com.lumeserve.api.cellar.internal.core.application.command.ChangeWine
+import com.lumeserve.api.cellar.internal.core.application.command.PublishWine
 import com.lumeserve.api.cellar.internal.core.application.command.RemoveWine
+import com.lumeserve.api.cellar.internal.core.application.command.UnpublishWine
 import com.lumeserve.api.cellar.internal.core.application.port.WineQuery
 import com.lumeserve.api.cellar.internal.core.application.query.GetWine
 import com.lumeserve.api.cellar.internal.core.application.query.ListWines
@@ -139,6 +141,44 @@ class WineController(
         @PathVariable wineId: UUID,
         @RequestParam version: Long,
     ) = dispatcher.send(RemoveWine.Command(AccountId(accountId), ListingId(wineId), version))
+
+    @PutMapping(
+        "/accounts/{accountId}/cellar/wines/{wineId}/published",
+        produces = [MediaType.APPLICATION_JSON_VALUE],
+    )
+    @Sends(PublishWine.Command::class)
+    @Refuses(
+        CellarErrors.WINE_INCOMPLETE,
+        CellarErrors.WINE_NOT_FOUND,
+        PlatformErrors.CONFLICT_STALE,
+    )
+    fun publishWine(
+        @PathVariable accountId: UUID,
+        @PathVariable wineId: UUID,
+        @RequestBody request: VersionRequest,
+    ): WineResponse =
+        WineResponse.of(
+            dispatcher.send(
+                PublishWine.Command(AccountId(accountId), ListingId(wineId), request.version),
+            ),
+        )
+
+    @DeleteMapping(
+        "/accounts/{accountId}/cellar/wines/{wineId}/published",
+        produces = [MediaType.APPLICATION_JSON_VALUE],
+    )
+    @Sends(UnpublishWine.Command::class)
+    @Refuses(CellarErrors.WINE_NOT_FOUND, PlatformErrors.CONFLICT_STALE)
+    fun unpublishWine(
+        @PathVariable accountId: UUID,
+        @PathVariable wineId: UUID,
+        @RequestParam version: Long,
+    ): WineResponse =
+        WineResponse.of(
+            dispatcher.send(
+                UnpublishWine.Command(AccountId(accountId), ListingId(wineId), version),
+            ),
+        )
 
     @GetMapping(
         "/accounts/{accountId}/cellar/wines",

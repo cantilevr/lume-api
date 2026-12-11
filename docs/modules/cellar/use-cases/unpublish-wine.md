@@ -38,6 +38,7 @@ sequenceDiagram
   participant D as Dispatcher
   participant UC as UnpublishWine
   participant St as WineStore
+  participant LA as ListingApi
   participant Repo as WineRepository
   participant P as EventPublisher
   participant DB as Postgres
@@ -46,6 +47,7 @@ sequenceDiagram
   D->>UC: execute(command)
   UC->>St: unpublish(account, wine, version)
   St->>Repo: lock(wine), compare versions
+  St->>LA: get(account, wine), for the view
   St->>St: wine.unpublish()
   opt it was published
     St->>Repo: update(wine), raising the version
