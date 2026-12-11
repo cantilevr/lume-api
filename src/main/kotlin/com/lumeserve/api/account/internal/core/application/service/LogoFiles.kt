@@ -93,7 +93,13 @@ class LogoFiles(
         val KEPT_UNUSED: Duration = Duration.ofDays(1)
 
         val RULES =
-            FileRules(TYPES, MAX_SIZE, AccountErrors.LOGO_WRONG_TYPE, AccountErrors.LOGO_TOO_LARGE)
+            FileRules(
+                TYPES,
+                MAX_SIZE,
+                AccountErrors.LOGO_WRONG_TYPE,
+                AccountErrors.LOGO_TOO_LARGE,
+                AccountErrors.LOGO_NOT_UPLOADED,
+            )
         private val UUID_SHAPE =
             Regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
         private const val CONTENT_TYPE = "contentType"
