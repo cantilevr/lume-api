@@ -21,7 +21,8 @@ The API is one Spring Modulith application, made of modules:
   `security`, `event`, `error`, `web`, `persistence`, `files`, `jobs`, `live`, `observability`, and `testing`
   in the test sources. It holds no product's rules, and depends only on `shared`.
 - Modules depend on `shared` and `platform`; `platform` on `shared`; `shared` on nothing. Where
-  `platform` needs a module's answer, it declares an interface that module implements.
+  `platform` needs a module's answer, it declares an interface that module implements. Its tests
+  hold to it too: Konsist checks that nothing in `platform`, main or test, imports a module's code.
 - `platform` is an open module for Spring Modulith (`@ApplicationModule(type = OPEN)`, on
   `PlatformModule`), since every module uses its sub-packages. Its jOOQ classes stay its own, as
   Konsist checks.

@@ -57,8 +57,7 @@ account when someone asks for a link, and inside one by an invite, which sets `a
 doesn't print its token.
 
 The front door's `PersonName` also carries its codes, `REQUIRED` and `TOO_LONG`, for another module's
-`@Refuses`, and its `MAX`, from which `IdentityValueSchemas` declares its `ValueSchema`,
-`identity.person.name`, as a bean.
+`@Refuses`, and its `MAX`, which its spec schema reads (see `web.md`).
 
 ## Services, ports, permissions and the Api's implementation
 

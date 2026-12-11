@@ -237,12 +237,19 @@ classDiagram
   like Console. lume-cellar renders its pages on its own server and calls the API from there, which
   also gives WhatsApp's link previews a page to read; browsers never call the API from
   `cellar.lumeserve.com`, so CORS stays as it is.
-- `CellarValueSchemas` declares the module's schemas from the domain's rules: `cellar.producer`
-  and `cellar.region` (`maxLength` 120), `cellar.grape` (`minLength` 1, `maxLength` 120), `cellar.grapes`
-  (a list of `cellar.grape`, `maxItems` 10, `Grapes.MAX`), `cellar.vintage` (`minimum` 1800 only: its
-  maximum, this year, is the API's alone), `cellar.alcohol` (`minimum` 0, `maximum` 250), each with
-  its own code in `x-codes` (`cellar.vintage.invalid`, `cellar.alcohol.invalid`), and the sheet's and
-  import's file schemas. The request's `grapes` refers to `cellar.grapes`. Its `name`, `notes`, offers'
+- `CellarValueSchemas` declares the module's schemas from the domain's rules, with the sheet's and
+  import's file schemas, and `CellarValueSchemasTest` checks their codes against the rules the domain
+  refuses with (see `platform/web/openapi.md`):
+
+  | Value type | Schema | Rules |
+  |---|---|---|
+  | A wine's `Producer` and `Region` | `cellar.producer`, `cellar.region` | `maxLength: 120` |
+  | A wine's `Grape` | `cellar.grape` | `minLength: 1`, `maxLength: 120` |
+  | A wine's `Grapes` | `cellar.grapes` | `array` of `cellar.grape`, `maxItems: 10`, `Grapes.MAX` |
+  | A wine's `Vintage` | `cellar.vintage` | `integer`, `minimum: 1800`, its maximum, this year, the API's alone; code `too_small`: `cellar.vintage.invalid` |
+  | A wine's `Alcohol`, in tenths of a percent | `cellar.alcohol` | `integer`, `minimum: 0`, `maximum: 250`; codes `too_small` and `too_large`: `cellar.alcohol.invalid` |
+
+  The request's `grapes` refers to `cellar.grapes`. Its `name`, `notes`, offers'
   `label`, `units`, `volumeMl` and `price` refer to `listing`'s schemas, which `listing` declares.
   Its `offers` has no schema of its own, since an added wine's and a changed wine's offers differ:
   each request writes on its field `maxItems` 20, `ListingRules.OFFERS_MAX`, and `x-value-type:

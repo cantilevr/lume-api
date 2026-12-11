@@ -47,3 +47,10 @@ classDiagram
 - Getting and changing me take the person from the `PersonActor`; with no credentials the request is
   refused with a 401, `auth.required`. Both answer `MeResponse`.
 - Every endpoint answers the signed-in person only; none takes a person's id.
+- `IdentityValueSchemas` declares the module's one schema as a bean, from the front door's
+  `PersonName`, which `account`'s invite also refers to, and `IdentityValueSchemasTest` checks its
+  codes against the rules `PersonName` refuses with (see `platform/web/openapi.md`):
+
+  | Value type | Schema | Rules |
+  |---|---|---|
+  | `PersonName` | `identity.person.name` | `minLength: 1`, `maxLength: 80`, `PersonName.MAX` |

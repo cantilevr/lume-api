@@ -116,15 +116,10 @@ classDiagram
   `@Refuses(ListingCodes.NAME_TOO_LONG, ...)`. A test checks `ListingCodes` holds exactly
   `ListingErrors`' codes and `ListingRules` the domain's limits. `ListingRules.OFFERS` names the
   offers' value type, which a product's request writes on its `offers` field as `x-value-type`, since
-  offers have no schema of their own; `ValueCodesTest` checks its `too_many` code is `OFFERS_TOO_MANY`.
-- **`listing`'s spec schemas** are declared by `listing`, in `adapter/web/ListingValueSchemas`,
-  though it has no controller: `listing.name` (`maxLength` 120), `listing.description` (2000),
-  `listing.label` (80), `listing.offer.units` (`minimum` 1, `x-codes` `too_small`:
-  `listing.offer.units_invalid`), `listing.offer.volume` (`minimum` 1, `x-codes` `too_small`:
-  `listing.quantity.invalid`), `listing.offer.price` (`money`'s shape, its `cents` at `minimum` 1,
-  `x-codes` `too_small`: `listing.offer.price_invalid`), and the photo's
-  `listing.photo.content_type` and `listing.photo.size`, which come with the photo. A product's
-  request fields refer to them.
+  offers have no schema of their own; `ListingValueSchemasTest` checks its `too_many` code is
+  `OFFERS_TOO_MANY` (see `web.md`).
+- **`listing`'s spec schemas** are declared by `listing` itself, though it has no controller (see
+  `web.md`). A product's request fields refer to them.
 - **Its refusals inside a transaction** are `Invalid`, with field errors named after the input's fields
   (see `domain.md`). They come in two steps: first the values the domain builds from the input, each
   offer through `Offer.of` (`offers[1].price`); then, once they're built, what spans the listing, from
