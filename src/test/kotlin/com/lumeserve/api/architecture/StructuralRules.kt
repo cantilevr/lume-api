@@ -191,6 +191,19 @@ object StructuralRules {
                     .map { "${file.path} imports ${it.name}" }
             }
 
+    fun platformImportsAModule(scope: KoScope): List<String> =
+        scope.files
+            .filter { it.packagee?.name?.let(::inPlatform) == true }
+            .flatMap { file ->
+                file.imports
+                    .filter { it.name.startsWith("$ROOT.") }
+                    .filterNot { inPlatform(it.name) || it.name.startsWith("$ROOT.shared.") }
+                    .map { "${file.path} imports ${it.name}" }
+            }
+
+    private fun inPlatform(name: String): Boolean =
+        name == "$ROOT.platform" || name.startsWith("$ROOT.platform.")
+
     private fun jooqOwner(import: String): String? =
         jooqImport.find(import)?.groupValues?.let { it[1].ifEmpty { it[2] } }
 

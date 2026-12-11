@@ -52,6 +52,7 @@ The exact versions are set when the repo is, and kept current by Renovate.
 | A `@Transactional` method has exactly one `@InAccount` parameter, unless it's `@OutsideAccount` or `@EveryAccount`; no class is `@Transactional` as a whole | `modules/platform/command/command-log.md` | Konsist |
 | An `@EveryAccount` method is `@Transactional(readOnly = true)`, with no `@InAccount` parameter and no `@OutsideAccount` | `patterns/tenancy.md` | Konsist |
 | No `TransactionTemplate` outside `platform` | `modules/platform/command/command-log.md` | Konsist |
+| Nothing in `platform`, its code or its tests, imports a module's code: only `platform`'s and `shared`'s | `patterns/modules.md` | Konsist |
 | Only `platform` imports the Postgres driver, `org.postgresql` | `modules/platform/persistence/persistence.md` | Konsist |
 | No two `LockSpace` entries share a number | `modules/platform/command/command-log.md` | A test |
 | An id's `toString()` prints its kind and its UUID | `patterns/logging.md` | Konsist |

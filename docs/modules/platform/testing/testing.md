@@ -28,6 +28,13 @@ classDiagram
     <<open>>
     #client RestTestClient
   }
+  class TextValueType {
+    +schema ValueSchema.Text
+    +of(String?) Any
+    +invalid String?
+    +longerThan(Int) String
+    +refusesWithItsSchemasCodes()
+  }
   class Attempt {
     +attempt(block) Result~R~
     +refusalCode(result) String
@@ -115,6 +122,11 @@ classDiagram
 
 - `WebTest` is in `platform.testing`; `TestDatabase` and the other fixtures in
   `platform.testing.fixtures`.
+- `platform.testing` also holds what a value schema's tests share: `refusalOf(build)`, the code a
+  value type refuses with, and `TextValueType`, a text schema with its value type's `of`, whose
+  `refusesWithItsSchemasCodes()` checks its `required`, `too_long` and `invalid` codes against the
+  schema's rules (see `web/openapi.md`). `ValueCodesTest` uses them for `shared`'s values, and each
+  module's `*ValueSchemasTest` for its own.
 - `UseCaseTest` and `WebTest` are declared `open`, since detekt's analysis doesn't load the Spring
   compiler plugin that opens them, and would otherwise see every test that extends them as broken.
 - A fixture that is a bean is a `@TestComponent`, never a `@Component`, `@Service` or bare
@@ -127,9 +139,12 @@ classDiagram
   `lume_owner`. Not `@ServiceConnection`: that connects as the container's own user, a superuser,
   which skips every policy. Migrations run on each Spring context's start, and only the first
   changes anything.
-- `TestDatabase` also imports `notification`'s `FakeEmailSender`, since every Spring test imports
-  it: the test configuration sets `lume.email.sender` to `fake`, so no context has a real sender,
-  and the listener that emails a requested link always finds the fake.
+- `TestDatabase` imports no module's fixtures, since `platform` imports no module's code. A module's
+  fixture that every Spring context needs stays a `@TestComponent`, and the module imports it from a
+  test-only auto-configuration, listed in `src/test/resources/META-INF/spring/`'s
+  `AutoConfiguration.imports`, which every `@SpringBootTest` loads: `notification`'s
+  `FakeEmailSender`, since the test configuration sets `lume.email.sender` to `fake`, so no context
+  has a real sender (see `notification/testing.md`).
 - Each Spring context keeps its own connection pools, and contexts start in parallel. The container
   allows 500 connections (`max_connections`, set in `TestDatabase`), tests keep at most 2 idle
   connections per pool (`spring.datasource.hikari.minimum-idle`, set on the test task), and a new test

@@ -70,6 +70,10 @@ class StructuralRulesTest {
                     "only platform imports the Postgres driver",
                     StructuralRules::driverImportsOutsidePlatform,
                 ),
+                Rule(
+                    "platform imports nothing from a module, only platform and shared",
+                    StructuralRules::platformImportsAModule,
+                ),
             )
 
         @JvmStatic
@@ -78,6 +82,10 @@ class StructuralRulesTest {
                 Rule(
                     "a test that moves TestClock or touches the JVM's logs or Sentry runs alone, @Isolated",
                     StructuralRules::sharedStateWithoutIsolated,
+                ),
+                Rule(
+                    "platform imports nothing from a module, only platform and shared",
+                    StructuralRules::platformImportsAModule,
                 ),
             )
     }
