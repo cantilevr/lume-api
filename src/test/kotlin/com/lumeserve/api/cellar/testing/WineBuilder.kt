@@ -3,8 +3,11 @@ package com.lumeserve.api.cellar.testing
 import com.lumeserve.api.account.AccountApi
 import com.lumeserve.api.cellar.internal.core.application.port.WineRepository
 import com.lumeserve.api.cellar.internal.core.application.service.WineRecord
+import com.lumeserve.api.cellar.internal.core.domain.Alcohol
 import com.lumeserve.api.cellar.internal.core.domain.Grape
 import com.lumeserve.api.cellar.internal.core.domain.Grapes
+import com.lumeserve.api.cellar.internal.core.domain.Producer
+import com.lumeserve.api.cellar.internal.core.domain.Region
 import com.lumeserve.api.cellar.internal.core.domain.Wine
 import com.lumeserve.api.cellar.internal.core.domain.WineFacts
 import com.lumeserve.api.cellar.internal.core.domain.WineStatus
@@ -48,6 +51,31 @@ class WineBuilder(
         val wine = Wine(listing.id, account, facts, status, clock.instant(), version = 0)
         wines.insert(wine)
         return WineRecord(wine, listing, languages)
+    }
+
+    @Transactional
+    @Suppress("LongParameterList")
+    fun aPublishedWine(
+        @InAccount account: AccountId,
+        facts: WineFacts =
+            WineFacts(
+                Producer.of("Luis Pato"),
+                Region.of("Bairrada"),
+                grapes("Baga"),
+                alcohol = Alcohol.of(135),
+            ),
+        name: TranslatedText? = aText(Language.PT to "Vinhas Velhas"),
+        notes: TranslatedText? = null,
+        offers: List<NewOffer> = listOf(anOffer()),
+    ): WineRecord = aWine(account, facts, name, notes, offers, WineStatus.PUBLISHED)
+
+    @Transactional
+    fun update(
+        @InAccount account: AccountId,
+        wine: Wine,
+    ): Wine? {
+        command.logUnlessRunning(account)
+        return wines.update(wine)
     }
 
     @Transactional(readOnly = true)

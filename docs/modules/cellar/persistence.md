@@ -74,7 +74,7 @@ classDiagram
     +page(request, query) Page~Wine~
     +count(query) Long
     +insert(wine)
-    +update(wine) Boolean
+    +update(wine) Wine?
     +delete(id, version) Boolean
     +suggest(field, prefix) List~String~
     +filters() WineFilters
@@ -96,7 +96,8 @@ classDiagram
   JooqImportRepository ..|> ImportRepository
 ```
 
-`find`, `page`, `count` and `insert` exist; the others come with the use cases that need them.
+`find`, `lock`, `page`, `count`, `insert` and `update` exist; the others come with the use cases that
+need them.
 
 - `insert(wine)` writes the wine, then its grapes, each with `position` its index in the list.
 - `find(account, id)` reads the wine, filtered by the account it's given as well as held to it by the
@@ -107,10 +108,11 @@ classDiagram
   its ids. `findAll(ids)` reads the wines with those ids, with their grapes, in the list's order, for
   an import's wines: 200 at most.
 - `ImportRepository.insert` turns a violation of `import_running_key` into `cellar.import.running`.
-- `update(wine)` matches the version and raises it, answering false, writing nothing, when it moved
-  on. The store calls it whenever the wine or its listing changed, since the wine's version guards its
-  listing. It rewrites the wine's grapes only when they changed, deleting the old rows and inserting the
-  new, so the `position` constraint never holds two rows at once.
+- `update(wine)` matches the version and raises it, `update ... returning`, answering the wine as
+  stored, or none, writing nothing, when it moved on. The store calls it whenever the wine or its
+  listing changed, since the wine's version guards its listing; it holds the wine's lock, so none
+  there is a bug. It rewrites the wine's grapes only when they differ from the stored rows, deleting
+  the old rows and inserting the new, so the `position` constraint never holds two rows at once.
 - **`insert` and `update` refuse a violation of `wine_grape_grape_key`** with
   `Refused(cellar.grapes.duplicate)`, no field, the `DuplicateKeyException` its cause; any other
   violation is rethrown. The repository knows nothing of the request, so it can't name the field.

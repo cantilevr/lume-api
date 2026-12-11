@@ -8,15 +8,18 @@ import com.lumeserve.api.cellar.internal.core.domain.Region
 import com.lumeserve.api.cellar.internal.core.domain.Vintage
 import com.lumeserve.api.cellar.internal.core.domain.WineFacts
 import com.lumeserve.api.listing.ListingCodes
+import com.lumeserve.api.listing.ListingInput
 import com.lumeserve.api.listing.ListingRules
 import com.lumeserve.api.listing.NewListing
 import com.lumeserve.api.listing.NewOffer
+import com.lumeserve.api.listing.OfferInput
 import com.lumeserve.api.listing.Quantity
 import com.lumeserve.api.listing.QuantityUnit
 import com.lumeserve.api.listing.TranslatedText
 import com.lumeserve.api.platform.error.Fields
 import com.lumeserve.api.shared.InvalidValue
 import com.lumeserve.api.shared.Language
+import com.lumeserve.api.shared.OfferId
 import com.lumeserve.api.shared.SharedErrors
 import org.springframework.stereotype.Component
 import java.time.Clock
@@ -29,7 +32,7 @@ class WineForm(
 ) {
     fun facts(
         fields: Fields,
-        request: AddWineRequest,
+        request: WineFormRequest,
     ): WineFacts {
         val producer = fields.optional("producer") { Producer.of(request.producer) }
         val region = fields.optional("region") { Region.of(request.region) }
@@ -54,49 +57,76 @@ class WineForm(
         request: AddWineRequest,
     ): NewListing =
         NewListing(
-            name =
-                text(
-                    fields,
-                    "name",
-                    request.name,
-                    ListingRules.NAME_MAX,
-                    ListingCodes.NAME_TOO_LONG,
-                ),
-            description =
-                text(
-                    fields,
-                    "notes",
-                    request.notes,
-                    ListingRules.DESCRIPTION_MAX,
-                    ListingCodes.DESCRIPTION_TOO_LONG,
-                ),
-            offers =
-                request.offers.mapIndexedNotNull {
-                    i,
-                    offer,
-                    ->
-                    offer(fields, "offers[$i]", offer)
-                },
+            name(fields, request),
+            notes(fields, request),
+            request.offers.mapIndexedNotNull { i, offer -> newOffer(fields, "offers[$i]", offer) },
         )
 
-    private fun offer(
+    fun input(
+        fields: Fields,
+        request: ChangeWineRequest,
+    ): ListingInput =
+        ListingInput(
+            name(fields, request),
+            notes(fields, request),
+            request.offers.mapIndexedNotNull {
+                i,
+                offer,
+                ->
+                offerInput(fields, "offers[$i]", offer)
+            },
+        )
+
+    private fun name(
+        fields: Fields,
+        request: WineFormRequest,
+    ): TranslatedText? =
+        text(fields, "name", request.name, ListingRules.NAME_MAX, ListingCodes.NAME_TOO_LONG)
+
+    private fun notes(
+        fields: Fields,
+        request: WineFormRequest,
+    ): TranslatedText? =
+        text(
+            fields,
+            "notes",
+            request.notes,
+            ListingRules.DESCRIPTION_MAX,
+            ListingCodes.DESCRIPTION_TOO_LONG,
+        )
+
+    private fun newOffer(
         fields: Fields,
         field: String,
         offer: NewOfferRequest,
     ): NewOffer? {
-        val label =
-            text(
-                fields,
-                "$field.label",
-                offer.label,
-                ListingRules.LABEL_MAX,
-                ListingCodes.LABEL_TOO_LONG,
-            )
-        val quantity =
-            fields.field("$field.volumeMl") { Quantity.of(offer.volumeMl, QuantityUnit.ML) }
-                ?: return null
+        val label = label(fields, field, offer.label)
+        val quantity = volume(fields, field, offer.volumeMl) ?: return null
         return NewOffer(label, quantity, offer.units, offer.price)
     }
+
+    private fun offerInput(
+        fields: Fields,
+        field: String,
+        offer: OfferRequest,
+    ): OfferInput? {
+        val label = label(fields, field, offer.label)
+        val quantity = volume(fields, field, offer.volumeMl) ?: return null
+        return OfferInput(offer.id?.let(::OfferId), label, quantity, offer.units, offer.price)
+    }
+
+    private fun label(
+        fields: Fields,
+        field: String,
+        label: Map<String, String>?,
+    ): TranslatedText? =
+        text(fields, "$field.label", label, ListingRules.LABEL_MAX, ListingCodes.LABEL_TOO_LONG)
+
+    private fun volume(
+        fields: Fields,
+        field: String,
+        volumeMl: Int,
+    ): Quantity? = fields.field("$field.volumeMl") { Quantity.of(volumeMl, QuantityUnit.ML) }
 
     private fun text(
         fields: Fields,

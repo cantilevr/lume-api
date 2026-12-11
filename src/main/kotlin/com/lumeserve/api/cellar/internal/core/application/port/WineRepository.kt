@@ -12,6 +12,8 @@ interface WineRepository {
         id: ListingId,
     ): Wine?
 
+    fun lock(id: ListingId): Wine?
+
     fun page(
         request: PageRequest,
         query: WineQuery,
@@ -20,4 +22,6 @@ interface WineRepository {
     fun count(query: WineQuery): Long
 
     fun insert(wine: Wine)
+
+    fun update(wine: Wine): Wine?
 }

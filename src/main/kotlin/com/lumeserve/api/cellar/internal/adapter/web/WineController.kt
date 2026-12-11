@@ -1,6 +1,7 @@
 package com.lumeserve.api.cellar.internal.adapter.web
 
 import com.lumeserve.api.cellar.internal.core.application.command.AddWine
+import com.lumeserve.api.cellar.internal.core.application.command.ChangeWine
 import com.lumeserve.api.cellar.internal.core.application.port.WineQuery
 import com.lumeserve.api.cellar.internal.core.application.query.GetWine
 import com.lumeserve.api.cellar.internal.core.application.query.ListWines
@@ -24,6 +25,7 @@ import org.springframework.http.MediaType
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
@@ -71,6 +73,58 @@ class WineController(
         fields.orThrow()
         return WineResponse.of(
             dispatcher.send(AddWine.Command(AccountId(accountId), facts, listing)),
+        )
+    }
+
+    @PutMapping(
+        "/accounts/{accountId}/cellar/wines/{wineId}",
+        produces = [MediaType.APPLICATION_JSON_VALUE],
+    )
+    @Sends(ChangeWine.Command::class)
+    @Refuses(
+        CellarErrors.PRODUCER_TOO_LONG,
+        CellarErrors.REGION_TOO_LONG,
+        CellarErrors.GRAPE_REQUIRED,
+        CellarErrors.GRAPE_TOO_LONG,
+        CellarErrors.GRAPES_DUPLICATE,
+        CellarErrors.GRAPES_TOO_MANY,
+        CellarErrors.VINTAGE_INVALID,
+        CellarErrors.ALCOHOL_INVALID,
+        CellarErrors.WINE_INCOMPLETE,
+        CellarErrors.WINE_NOT_FOUND,
+        ListingCodes.NAME_TOO_LONG,
+        ListingCodes.DESCRIPTION_TOO_LONG,
+        ListingCodes.LABEL_TOO_LONG,
+        ListingCodes.LANGUAGE_UNUSED,
+        ListingCodes.OFFERS_TOO_MANY,
+        ListingCodes.OFFER_NOT_FOUND,
+        ListingCodes.OFFER_REPEATED,
+        ListingCodes.OFFER_DUPLICATE,
+        ListingCodes.OFFER_PRICE_INVALID,
+        ListingCodes.OFFER_UNITS_INVALID,
+        ListingCodes.QUANTITY_INVALID,
+        SharedErrors.LANGUAGE_INVALID,
+        PlatformErrors.CONFLICT_STALE,
+    )
+    fun changeWine(
+        @PathVariable accountId: UUID,
+        @PathVariable wineId: UUID,
+        @RequestBody request: ChangeWineRequest,
+    ): WineResponse {
+        val fields = Fields()
+        val facts = form.facts(fields, request)
+        val listing = form.input(fields, request)
+        fields.orThrow()
+        return WineResponse.of(
+            dispatcher.send(
+                ChangeWine.Command(
+                    AccountId(accountId),
+                    ListingId(wineId),
+                    request.version,
+                    facts,
+                    listing,
+                ),
+            ),
         )
     }
 
