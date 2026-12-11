@@ -12,6 +12,11 @@ interface WineRepository {
         id: ListingId,
     ): Wine?
 
+    fun lock(
+        account: AccountId,
+        id: ListingId,
+    ): Wine?
+
     fun page(
         request: PageRequest,
         query: WineQuery,
@@ -20,4 +25,6 @@ interface WineRepository {
     fun count(query: WineQuery): Long
 
     fun insert(wine: Wine)
+
+    fun update(wine: Wine): Wine?
 }

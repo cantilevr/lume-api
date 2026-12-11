@@ -2,7 +2,9 @@
 
 The controllers, and the request and response types they translate. Each controller builds a command or
 query, with `Fields` collecting refusals, and sends it through the dispatcher. `WineForm` builds a
-wine's facts and its `NewListing` from the form, with the clock's year for the vintage.
+wine's facts from either form, through `WineFormRequest`, the fields `AddWineRequest` and
+`ChangeWineRequest` share, with the clock's year for the vintage; and its `NewListing` when adding,
+or `listing`'s `ListingInput` when changing.
 
 ```mermaid
 classDiagram
@@ -69,7 +71,7 @@ classDiagram
     +Money price
   }
   class OfferRequest {
-    +String? id
+    +UUID? id
     +Map~String,String~? label
     +Int volumeMl
     +Int units
@@ -110,7 +112,8 @@ classDiagram
   the account doesn't have with `listing.language.unused`, since Console shows only the account's.
 - **`alcohol`** is in tenths of a percent, as the domain keeps it: `135` is 13.5%.
 - **`OfferRequest`** has `volumeMl`, which `cellar` maps to `Quantity(volumeMl, ML)`, since a wine's
-  offers are always in millilitres. An offer without an `id` is new; one with an id keeps it.
+  offers are always in millilitres. An offer without an `id` is new; one with an id keeps it. An `id`
+  that isn't a UUID is malformed, as a missing `version` is.
   `NewOfferRequest`, an added wine's, is the same without the `id`: a new wine's offers are all new,
   so an id sent when adding is an unknown field, as a version is. They map to `listing`'s `NewOffer`
   and `OfferInput`.

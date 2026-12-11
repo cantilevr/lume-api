@@ -170,6 +170,110 @@ class WineRepositoryTest(
         }
     }
 
+    @Nested
+    inner class Update {
+        @Test
+        fun `writes the facts and raises the version, answering the stored wine`() {
+            // given
+            val account = accounts.anAccount().id
+            val record = builder.aWine(account, WineFacts(grapes = builder.grapes("Baga")))
+            val facts =
+                WineFacts(
+                    Producer.of("Luis Pato"),
+                    Region.of("Bairrada"),
+                    builder.grapes("Baga"),
+                    Vintage.of(2019, Year.now(clock)),
+                    Alcohol.of(135),
+                )
+
+            // when
+            val updated = builder.update(account, changed(record.wine, facts))
+
+            // then
+            updated.shouldNotBeNull().version shouldBe 1
+            updated.facts shouldBe facts
+            builder.load(account, record.listing.id).shouldNotBeNull() shouldBeTheSameAs updated
+        }
+
+        @Test
+        fun `answers none and writes nothing when the version moved on`() {
+            // given
+            val account = accounts.anAccount().id
+            val record = builder.aWine(account)
+            builder.update(account, changed(record.wine, WineFacts(Producer.of("Luis Pato"))))
+
+            // when
+            val updated =
+                builder.update(account, changed(record.wine, WineFacts(Producer.of("Filipa Pato"))))
+
+            // then
+            updated.shouldBeNull()
+            val stored = builder.load(account, record.listing.id).shouldNotBeNull()
+            stored.facts.producer?.value shouldBe "Luis Pato"
+            stored.version shouldBe 1
+        }
+
+        @Test
+        fun `rewrites grapes put in another order, each at its new position`() {
+            // given
+            val account = accounts.anAccount().id
+            val record =
+                builder.aWine(account, WineFacts(grapes = builder.grapes("Baga", "Bical")))
+
+            // when
+            builder.update(
+                account,
+                changed(record.wine, WineFacts(grapes = builder.grapes("Bical", "Baga", "Arinto"))),
+            )
+
+            // then
+            rows.grapesIn(account, record.listing.id) shouldContainExactly
+                listOf(0 to "Bical", 1 to "Baga", 2 to "Arinto")
+        }
+
+        @Test
+        fun `leaves the grapes' rows alone when they didn't change`() {
+            // given
+            val account = accounts.anAccount().id
+            val record =
+                builder.aWine(account, WineFacts(grapes = builder.grapes("Baga", "Bical")))
+            val before = rows.idsIn(account, "wine_grape")
+
+            // when
+            builder.update(
+                account,
+                changed(
+                    record.wine,
+                    WineFacts(Producer.of("Luis Pato"), grapes = builder.grapes("Baga", "Bical")),
+                ),
+            )
+
+            // then
+            rows.idsIn(account, "wine_grape") shouldBe before
+        }
+
+        @Test
+        fun `refuses two grapes the collation holds equal`() {
+            // given
+            val account = accounts.anAccount().id
+            val record = builder.aWine(account)
+            val facts = WineFacts(grapes = builder.grapes("Weißburgunder", "Weissburgunder"))
+
+            // when
+            val refused =
+                shouldThrow<Refused> { builder.update(account, changed(record.wine, facts)) }
+
+            // then
+            refused.code.key shouldBe CellarErrors.GRAPES_DUPLICATE
+            refused.cause.shouldBeInstanceOf<DuplicateKeyException>()
+        }
+
+        private fun changed(
+            wine: Wine,
+            facts: WineFacts,
+        ): Wine = Wine(wine.listing, wine.account, facts, wine.status, wine.createdAt, wine.version)
+    }
+
     private infix fun Wine.shouldBeTheSameAs(expected: Wine) {
         listing shouldBe expected.listing
         account shouldBe expected.account

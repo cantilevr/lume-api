@@ -6,6 +6,7 @@ classDiagram
     <<test fixture>>
     +aWine(@InAccount account, facts, name, notes, offers, status, sheet) WineRecord
     +load(@InAccount account, id) Wine?
+    +update(@InAccount account, wine) Wine?
     +grapes(names) Grapes
     +grapesUnchecked(names) Grapes
     +aText(values) TranslatedText
@@ -20,7 +21,7 @@ classDiagram
     +read(files) List~WineDraft~
   }
   WineBuilder ..> ListingApi : create, in the same fixture command
-  WineBuilder ..> WineRepository : insert
+  WineBuilder ..> WineRepository : insert, update
   WineBuilder ..> ImportRepository : insert
   FakeWineAgent ..|> WineAgent
 ```
@@ -46,3 +47,6 @@ classDiagram
   import's and the sheet's tests put real bytes in the fake file store and `FileType.detect` reads
   them as it would in production.
 - `WineRows` reads and writes the tables under each transaction mark, for the policies' tests.
+  `changingHeld` raises a wine's version and holds its row until the test releases it, and
+  `waitingBehind` counts the transactions waiting on it, for the test of two saves at once.
+- `update()` calls `WineRepository.update` in a fixture command, for the repository's own tests.

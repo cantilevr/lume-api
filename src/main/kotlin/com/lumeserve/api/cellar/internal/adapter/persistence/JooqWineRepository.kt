@@ -27,6 +27,7 @@ import org.jooq.DSLContext
 import org.jooq.impl.DSL
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.stereotype.Repository
+import java.util.UUID
 import com.lumeserve.api.cellar.internal.adapter.persistence.jooq.tables.records.WineRecord as WineRow
 
 @Repository
@@ -43,15 +44,21 @@ class JooqWineRepository(
                 .where(WINE.ACCOUNT_ID.eq(account.value))
                 .and(WINE.ID.eq(id.value))
                 .fetchOne() ?: return null
-        val grapes =
+        return wineOf(row, Grapes.of(storedGrapes(row.accountId, row.id)))
+    }
+
+    override fun lock(
+        account: AccountId,
+        id: ListingId,
+    ): Wine? {
+        val row =
             db
-                .select(WINE_GRAPE.GRAPE)
-                .from(WINE_GRAPE)
-                .where(WINE_GRAPE.ACCOUNT_ID.eq(account.value))
-                .and(WINE_GRAPE.WINE_ID.eq(id.value))
-                .orderBy(WINE_GRAPE.POSITION)
-                .fetch { (grape) -> Grape.of(grape) }
-        return wineOf(row, Grapes.of(grapes))
+                .selectFrom(WINE)
+                .where(WINE.ACCOUNT_ID.eq(account.value))
+                .and(WINE.ID.eq(id.value))
+                .forUpdate()
+                .fetchOne() ?: return null
+        return wineOf(row, Grapes.of(storedGrapes(row.accountId, row.id)))
     }
 
     override fun page(
@@ -102,6 +109,50 @@ class JooqWineRepository(
             .execute()
         insertGrapes(wine)
     }
+
+    override fun update(wine: Wine): Wine? {
+        val facts = wine.facts
+        val row =
+            db
+                .update(WINE)
+                .set(WINE.PRODUCER, facts.producer?.value)
+                .set(WINE.REGION, facts.region?.value)
+                .set(WINE.VINTAGE, facts.vintage?.year?.toShort())
+                .set(WINE.ALCOHOL, facts.alcohol?.tenths?.toShort())
+                .set(WINE.STATUS, wine.status.name)
+                .set(WINE.VERSION, WINE.VERSION.plus(1))
+                .where(WINE.ACCOUNT_ID.eq(wine.account.value))
+                .and(WINE.ID.eq(wine.listing.value))
+                .and(WINE.VERSION.eq(wine.version))
+                .returning()
+                .fetchOne() ?: return null
+        rewriteGrapes(wine)
+        return wineOf(row, facts.grapes)
+    }
+
+    private fun rewriteGrapes(wine: Wine) {
+        val account = wine.account.value
+        val id = wine.listing.value
+        if (storedGrapes(account, id) == wine.facts.grapes.values) return
+        db
+            .deleteFrom(WINE_GRAPE)
+            .where(WINE_GRAPE.ACCOUNT_ID.eq(account))
+            .and(WINE_GRAPE.WINE_ID.eq(id))
+            .execute()
+        insertGrapes(wine)
+    }
+
+    private fun storedGrapes(
+        account: UUID,
+        id: UUID,
+    ): List<Grape> =
+        db
+            .select(WINE_GRAPE.GRAPE)
+            .from(WINE_GRAPE)
+            .where(WINE_GRAPE.ACCOUNT_ID.eq(account))
+            .and(WINE_GRAPE.WINE_ID.eq(id))
+            .orderBy(WINE_GRAPE.POSITION)
+            .fetch { (grape) -> Grape.of(grape) }
 
     private fun insertGrapes(wine: Wine) {
         try {

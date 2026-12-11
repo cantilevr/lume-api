@@ -7,7 +7,9 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import tools.jackson.databind.exc.InvalidFormatException
+import tools.jackson.databind.exc.MismatchedInputException
 import tools.jackson.databind.json.JsonMapper
+import java.util.UUID
 
 class JsonConfigTest {
     private val json =
@@ -60,6 +62,17 @@ class JsonConfigTest {
             json.readValue("""{"values": {"fr": "Rouge"}}""", Texts::class.java)
         }
     }
+
+    @Test
+    fun `an empty string where a UUID is expected is refused, never read as null`() {
+        shouldThrow<MismatchedInputException> {
+            json.readValue("""{"id": ""}""", Ids::class.java)
+        }
+    }
+
+    private data class Ids(
+        val id: UUID?,
+    )
 
     private data class Texts(
         val values: Map<Language, String>,

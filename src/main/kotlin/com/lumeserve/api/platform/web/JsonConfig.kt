@@ -14,7 +14,10 @@ import tools.jackson.databind.DeserializationFeature
 import tools.jackson.databind.SerializationContext
 import tools.jackson.databind.ValueDeserializer
 import tools.jackson.databind.ValueSerializer
+import tools.jackson.databind.cfg.CoercionAction
+import tools.jackson.databind.cfg.CoercionInputShape
 import tools.jackson.databind.module.SimpleModule
+import tools.jackson.databind.type.LogicalType
 
 @Configuration
 class JsonConfig {
@@ -23,7 +26,9 @@ class JsonConfig {
         JsonMapperBuilderCustomizer { builder ->
             builder
                 .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-                .changeDefaultPropertyInclusion { JsonInclude.Value.construct(ALWAYS, ALWAYS) }
+                .withCoercionConfig(LogicalType.OtherScalar) {
+                    it.setCoercion(CoercionInputShape.EmptyString, CoercionAction.Fail)
+                }.changeDefaultPropertyInclusion { JsonInclude.Value.construct(ALWAYS, ALWAYS) }
                 .addModule(keys())
                 .addModule(changes())
         }

@@ -167,6 +167,69 @@
         },
         "type" : "object"
       },
+      "ChangeWineRequest" : {
+        "properties" : {
+          "alcohol" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/cellar.alcohol"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "grapes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/cellar.grape",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "name" : {
+            "additionalProperties" : {
+              "$ref" : "#/components/schemas/listing.name"
+            },
+            "type" : [ "object", "null" ]
+          },
+          "notes" : {
+            "additionalProperties" : {
+              "$ref" : "#/components/schemas/listing.description"
+            },
+            "type" : [ "object", "null" ]
+          },
+          "offers" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OfferRequest"
+            },
+            "type" : "array"
+          },
+          "producer" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/cellar.producer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "region" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/cellar.region"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "vintage" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/cellar.vintage"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "grapes", "offers", "version" ],
+        "type" : "object"
+      },
       "FieldError" : {
         "properties" : {
           "code" : {
@@ -205,6 +268,35 @@
       },
       "NewOfferRequest" : {
         "properties" : {
+          "label" : {
+            "additionalProperties" : {
+              "$ref" : "#/components/schemas/listing.label"
+            },
+            "type" : [ "object", "null" ]
+          },
+          "price" : {
+            "$ref" : "#/components/schemas/listing.offer.price"
+          },
+          "units" : {
+            "$ref" : "#/components/schemas/listing.offer.units",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "volumeMl" : {
+            "$ref" : "#/components/schemas/listing.offer.volume",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "price", "units", "volumeMl" ],
+        "type" : "object"
+      },
+      "OfferRequest" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
           "label" : {
             "additionalProperties" : {
               "$ref" : "#/components/schemas/listing.label"
@@ -968,6 +1060,72 @@
         },
         "security" : [ {
           "session" : [ "cellar:wines:view" ]
+        } ],
+        "tags" : [ "wine-controller" ]
+      },
+      "put" : {
+        "operationId" : "changeWine",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "wineId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeWineRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WineResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "properties" : {
+                      "code" : {
+                        "enum" : [ "cellar.producer.too_long", "cellar.region.too_long", "cellar.grape.required", "cellar.grape.too_long", "cellar.grapes.duplicate", "cellar.grapes.too_many", "cellar.vintage.invalid", "cellar.alcohol.invalid", "cellar.wine.incomplete", "cellar.wine.not_found", "listing.name.too_long", "listing.description.too_long", "listing.label.too_long", "listing.language.unused", "listing.offers.too_many", "listing.offer.not_found", "listing.offer.repeated", "listing.offer.duplicate", "listing.offer.price_invalid", "listing.offer.units_invalid", "listing.quantity.invalid", "language.invalid", "conflict.stale", "request.malformed", "request.field.malformed", "request.field.unknown", "request.idempotency_key.missing", "request.idempotency_key.invalid", "command.occurred_at.invalid", "auth.required", "access.denied", "product.off", "request.route_unknown", "request.method_not_allowed", "command.in_progress", "command.already_done", "request.unsupported_type", "request.invalid", "command.id_reused", "server.error" ],
+                        "type" : "string"
+                      }
+                    },
+                    "type" : "object"
+                  } ]
+                }
+              }
+            },
+            "description" : "Refused"
+          }
+        },
+        "security" : [ {
+          "session" : [ "cellar:wines:change" ]
         } ],
         "tags" : [ "wine-controller" ]
       }

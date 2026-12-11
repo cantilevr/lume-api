@@ -2,15 +2,22 @@ package com.lumeserve.api.cellar.internal.core.application.service
 
 import com.lumeserve.api.account.AccountApi
 import com.lumeserve.api.cellar.events.WineAdded
+import com.lumeserve.api.cellar.events.WineChanged
 import com.lumeserve.api.cellar.internal.core.application.port.WineRepository
 import com.lumeserve.api.cellar.internal.core.domain.Wine
 import com.lumeserve.api.cellar.internal.core.domain.WineFacts
 import com.lumeserve.api.cellar.internal.core.domain.WineOffers
+import com.lumeserve.api.cellar.internal.core.domain.error.CellarErrors
 import com.lumeserve.api.listing.ListingApi
+import com.lumeserve.api.listing.ListingInput
 import com.lumeserve.api.listing.NewListing
 import com.lumeserve.api.platform.command.InAccount
+import com.lumeserve.api.platform.error.Conflict
+import com.lumeserve.api.platform.error.NotFound
+import com.lumeserve.api.platform.error.PlatformErrors
 import com.lumeserve.api.platform.event.EventPublisher
 import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.ListingId
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
@@ -36,5 +43,35 @@ class WineStore(
         wines.insert(wine)
         events.publish(WineAdded(events.header(), wine.listing))
         return WineRecord(wine, created, languages)
+    }
+
+    @Transactional
+    fun change(
+        @InAccount account: AccountId,
+        id: ListingId,
+        version: Long,
+        facts: WineFacts,
+        listing: ListingInput,
+    ): WineRecord {
+        val wine = lockAt(account, id, version)
+        val languages = accounts.get(account).languages
+        val incoming = WineListings.of(listing, languages)
+        WineOffers.check(incoming.offers)
+        val factsChanged = wine.changeFacts(facts, incoming)
+        val (details, listingChanged) = listings.change(account, id, listing, languages)
+        if (!factsChanged && !listingChanged) return WineRecord(wine, details, languages)
+        val updated = checkNotNull(wines.update(wine)) { "$id moved on while it was locked" }
+        events.publish(WineChanged(events.header(), id))
+        return WineRecord(updated, details, languages)
+    }
+
+    private fun lockAt(
+        account: AccountId,
+        id: ListingId,
+        version: Long,
+    ): Wine {
+        val wine = wines.lock(account, id) ?: throw NotFound(CellarErrors.WINE_NOT_FOUND)
+        if (wine.version != version) throw Conflict(PlatformErrors.CONFLICT_STALE)
+        return wine
     }
 }

@@ -50,6 +50,7 @@ Every field refusal of adding a wine, but `version`'s, and:
 | Status | Code | When |
 |---|---|---|
 | 400 | `request.malformed`, field `version`: `request.field.malformed` | No version |
+| 400 | `request.malformed`, field `offers[i].id`: `request.field.malformed` | An offer id that isn't a UUID |
 | 422 | `request.invalid`, field `offers[i].id`: `listing.offer.not_found` | An offer id the wine doesn't have |
 | 422 | `request.invalid`, field `offers[i].id`: `listing.offer.repeated` | An offer id sent a second time |
 | 422 | `cellar.wine.incomplete`, with `missing` | The wine is published, and the change would leave it incomplete |
@@ -74,7 +75,7 @@ sequenceDiagram
   D->>D: cellar:wines:change, Cellar on, claim under the account
   D->>UC: execute(command)
   UC->>St: change(account, wine, 4, facts, listing)
-  St->>Repo: lock(wine), held until the transaction ends, compare versions
+  St->>Repo: lock(account, wine), held until the transaction ends, compare versions
   St->>St: WineOffers.check(offers), wine.changeFacts(facts)
   alt published, and the change leaves it incomplete
     St-->>D: 422 cellar.wine.incomplete, nothing saved
