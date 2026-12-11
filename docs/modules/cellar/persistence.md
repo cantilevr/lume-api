@@ -70,7 +70,7 @@ classDiagram
     <<interface>>
     +find(account, id) Wine?
     +findAll(ids) List~Wine~
-    +lock(id) Wine?
+    +lock(account, id) Wine?
     +page(request, query) Page~Wine~
     +count(query) Long
     +insert(wine)
@@ -100,8 +100,8 @@ classDiagram
 need them.
 
 - `insert(wine)` writes the wine, then its grapes, each with `position` its index in the list.
-- `find(account, id)` reads the wine, filtered by the account it's given as well as held to it by the
-  policies, as `listing`'s does.
+- `find(account, id)` and `lock(account, id)` read the wine, filtered by the account they're given as
+  well as held to it by the policies, as `listing`'s do.
 - `find` and `page` read each wine with its grapes, in `position` order, `page` in the same query as
   its wines. `lock` reads it after selecting its row `for update`. `page` and `count` take a
   `WineQuery`, its status, its whole producer, region or grape, compared in `cellar.pt_primary`, and

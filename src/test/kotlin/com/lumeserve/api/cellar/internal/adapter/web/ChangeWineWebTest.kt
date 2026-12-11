@@ -115,6 +115,17 @@ class ChangeWineWebTest(
         }
 
         @Test
+        fun `an empty offer id, as a malformed field`() {
+            malformedOn(
+                "offers[0].id",
+                """{"version": 0, "grapes": [], "offers": [${offer().replaceFirst(
+                    "\"id\": null",
+                    "\"id\": \"\"",
+                )}]}""",
+            )
+        }
+
+        @Test
         fun `a producer over 120 characters, on its field`() {
             // given
             val (account, owner) = aSeller()

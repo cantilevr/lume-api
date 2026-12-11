@@ -47,11 +47,15 @@ class JooqWineRepository(
         return wineOf(row, Grapes.of(storedGrapes(row.accountId, row.id)))
     }
 
-    override fun lock(id: ListingId): Wine? {
+    override fun lock(
+        account: AccountId,
+        id: ListingId,
+    ): Wine? {
         val row =
             db
                 .selectFrom(WINE)
-                .where(WINE.ID.eq(id.value))
+                .where(WINE.ACCOUNT_ID.eq(account.value))
+                .and(WINE.ID.eq(id.value))
                 .forUpdate()
                 .fetchOne() ?: return null
         return wineOf(row, Grapes.of(storedGrapes(row.accountId, row.id)))

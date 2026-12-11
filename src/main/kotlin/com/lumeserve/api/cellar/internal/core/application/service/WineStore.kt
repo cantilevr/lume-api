@@ -53,7 +53,7 @@ class WineStore(
         facts: WineFacts,
         listing: ListingInput,
     ): WineRecord {
-        val wine = lockAt(id, version)
+        val wine = lockAt(account, id, version)
         val languages = accounts.get(account).languages
         val incoming = WineListings.of(listing, languages)
         WineOffers.check(incoming.offers)
@@ -66,10 +66,11 @@ class WineStore(
     }
 
     private fun lockAt(
+        account: AccountId,
         id: ListingId,
         version: Long,
     ): Wine {
-        val wine = wines.lock(id) ?: throw NotFound(CellarErrors.WINE_NOT_FOUND)
+        val wine = wines.lock(account, id) ?: throw NotFound(CellarErrors.WINE_NOT_FOUND)
         if (wine.version != version) throw Conflict(PlatformErrors.CONFLICT_STALE)
         return wine
     }

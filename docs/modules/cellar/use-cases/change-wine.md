@@ -75,7 +75,7 @@ sequenceDiagram
   D->>D: cellar:wines:change, Cellar on, claim under the account
   D->>UC: execute(command)
   UC->>St: change(account, wine, 4, facts, listing)
-  St->>Repo: lock(wine), held until the transaction ends, compare versions
+  St->>Repo: lock(account, wine), held until the transaction ends, compare versions
   St->>St: WineOffers.check(offers), wine.changeFacts(facts)
   alt published, and the change leaves it incomplete
     St-->>D: 422 cellar.wine.incomplete, nothing saved

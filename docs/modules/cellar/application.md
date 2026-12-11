@@ -119,7 +119,7 @@ classDiagram
     <<interface>>
     +find(account, id) Wine?
     +findAll(ids) List~Wine~
-    +lock(id) Wine?
+    +lock(account, id) Wine?
     +page(request, query) Page~Wine~
     +count(query) Long
     +insert(wine)

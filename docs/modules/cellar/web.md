@@ -2,7 +2,9 @@
 
 The controllers, and the request and response types they translate. Each controller builds a command or
 query, with `Fields` collecting refusals, and sends it through the dispatcher. `WineForm` builds a
-wine's facts and its `NewListing` from the form, with the clock's year for the vintage.
+wine's facts from either form, through `WineFormRequest`, the fields `AddWineRequest` and
+`ChangeWineRequest` share, with the clock's year for the vintage; and its `NewListing` when adding,
+or `listing`'s `ListingInput` when changing.
 
 ```mermaid
 classDiagram

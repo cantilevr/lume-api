@@ -12,7 +12,10 @@ interface WineRepository {
         id: ListingId,
     ): Wine?
 
-    fun lock(id: ListingId): Wine?
+    fun lock(
+        account: AccountId,
+        id: ListingId,
+    ): Wine?
 
     fun page(
         request: PageRequest,

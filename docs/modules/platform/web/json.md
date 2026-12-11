@@ -20,5 +20,8 @@ How requests and responses are read and written, configured once in `platform`.
   `TranslatedText` has none.
 - A request with a field the API doesn't know is refused with `request.invalid` on that field, so a
   typo is never read as "keep".
+- An empty string where a UUID is expected is malformed, `request.field.malformed`, as any value of
+  the wrong type is, never read as `null`: an offer sent with `"id": ""` would otherwise count as a
+  new one. `JsonConfig` makes Jackson refuse the empty string for every such scalar type.
 - A response field with no value is sent as `null`, never left out, so every response has the same
   fields. That includes a page's `next` on the last page.

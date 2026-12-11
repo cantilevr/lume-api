@@ -238,7 +238,9 @@ class ChangeWineTest(
         }
 
         @Test
-        fun `changes the listing alone, raising the wine's version`() {
+        fun `changes the listing alone, raising the wine's version and publishing WineChanged`(
+            events: ApplicationEvents,
+        ) {
             // given
             val (account, owner) = aSeller()
             val record = wines.aWine(account, name = wines.aText(PT to "Vinhas Velhas"))
@@ -256,6 +258,8 @@ class ChangeWineTest(
             // then
             view.version shouldBe 1
             view.name?.values shouldBe mapOf(PT to "Reserva")
+            events.stream(WineChanged::class.java).map { it.wine }.toList() shouldContainExactly
+                listOf(record.listing.id)
         }
 
         @Test
