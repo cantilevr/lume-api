@@ -7,6 +7,7 @@ class FileRules(
     val maxSize: Long,
     private val wrongType: String,
     private val tooLarge: String,
+    val notUploaded: String,
 ) {
     fun checkDeclared(
         contentType: String,

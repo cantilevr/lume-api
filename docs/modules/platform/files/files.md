@@ -172,6 +172,10 @@ classDiagram
     written a day or more ago, and `delete` deletes them, for the module's daily sweep;
   - `publicUrl` is `FileStore.publicUrl`, for a public file.
 
+  Until Import, files are public only: `FileKeys` and `FileIntake` take no `visibility`, and there
+  is no `acceptAll`, no `FileStore.read` and no private bucket. `unused`'s `current` is a set of
+  keys, since a module may point to several.
+
   A module may accept a file under another's prefix with that module's rules: `cellar` accepts a
   wine's photo under `listing`'s, with `ListingApi.photoRules`. `account`'s logo stays on
   `LogoFiles` in this release; moving it is a task of its own.

@@ -44,6 +44,8 @@ classDiagram
     +files Map~FileKey, StoredFile~
     +put(key, bytes)
     +typeOf(key) FileType?
+    +signedTypeOf(key) String?
+    +signedTtlOf(key) Duration?
   }
   UseCaseTest ..> TestDatabase
   WebTest ..> TestDatabase
@@ -193,6 +195,7 @@ classDiagram
 - `FakeFileStore` keeps files in a map; a test finds its own by key, and stores one with `put`, at
   the clock's time. Like R2, each `put` or `copy` is a new version, with a fresh ETag and the clock's
   time, and `copy` refuses a version that's no longer there; `typeOf` is the type a copy stored.
+  `signedTypeOf` and `signedTtlOf` are the type and lifetime an upload was signed with.
   It's a `@Primary` `@TestComponent` that `UseCaseTest` and `WebTest` import, so
   no test calls R2. Its URLs are made up (`https://uploads.test/<key>`, `https://files.test/<key>`).
 - The test task sets placeholder `lume.files.*` settings, so `R2FileStore` can be made in every

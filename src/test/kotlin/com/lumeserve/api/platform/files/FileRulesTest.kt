@@ -12,6 +12,7 @@ class FileRulesTest {
             maxSize = 2_097_152,
             wrongType = "account.logo.wrong_type",
             tooLarge = "account.logo.too_large",
+            notUploaded = "account.logo.not_uploaded",
         )
 
     @Test
