@@ -41,6 +41,8 @@ classDiagram
   ChangePhoto ..> ChangePhoto_Command
   ChangePhoto --> FileIntake : accept, under listing's prefix
   ChangePhoto --> WineStore
+  ChangePhoto ..> ListingApi : photoRules
+  ChangePhoto ..> FileRefusals : the refusal, on key
 ```
 
 ## Refusals

@@ -18,6 +18,7 @@ import com.lumeserve.api.listing.Quantity
 import com.lumeserve.api.listing.QuantityUnit
 import com.lumeserve.api.listing.TranslatedText
 import com.lumeserve.api.platform.command.InAccount
+import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.platform.testing.fixtures.module.FixtureCommand
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Language
@@ -44,10 +45,13 @@ class WineBuilder(
         notes: TranslatedText? = null,
         offers: List<NewOffer> = emptyList(),
         status: WineStatus = WineStatus.DRAFT,
+        photo: FileKey? = null,
     ): WineRecord {
         command.logUnlessRunning(account)
         val languages = accounts.get(account).languages
-        val listing = listings.create(account, NewListing(name, notes, offers), languages)
+        val created = listings.create(account, NewListing(name, notes, offers), languages)
+        val listing =
+            photo?.let { listings.changePhoto(account, created.id, it).listing } ?: created
         val wine = Wine(listing.id, account, facts, status, clock.instant(), version = 0)
         wines.insert(wine)
         return WineRecord(wine, listing, languages)

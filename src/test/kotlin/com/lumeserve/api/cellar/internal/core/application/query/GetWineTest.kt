@@ -16,7 +16,10 @@ import com.lumeserve.api.identity.testing.IdentityFixtures
 import com.lumeserve.api.identity.testing.PersonBuilder
 import com.lumeserve.api.identity.testing.TestPerson
 import com.lumeserve.api.platform.command.Dispatcher
+import com.lumeserve.api.platform.files.FileKeys
+import com.lumeserve.api.platform.files.FileType
 import com.lumeserve.api.platform.testing.UseCaseTest
+import com.lumeserve.api.platform.testing.fixtures.FakeFileStore
 import com.lumeserve.api.platform.testing.fixtures.attempt
 import com.lumeserve.api.platform.testing.fixtures.refusalCode
 import com.lumeserve.api.shared.AccountId
@@ -44,6 +47,7 @@ class GetWineTest(
     private val accountRows: AccountRows,
     private val people: PersonBuilder,
     private val wines: WineBuilder,
+    private val files: FakeFileStore,
 ) : UseCaseTest(dispatcher, clock) {
     @Nested
     inner class `An owner` {
@@ -89,6 +93,20 @@ class GetWineTest(
             view.status shouldBe WineStatus.PUBLISHED
             view.missing.shouldBeEmpty()
             view.version shouldBe 0
+        }
+
+        @Test
+        fun `answers the photo's public URL`() {
+            // given
+            val (account, owner) = aSeller()
+            val photo = FileKeys.final(account, Module.LISTING, FileType.PNG)
+            val record = wines.aWine(account, photo = photo)
+
+            // when
+            val view = get(account, owner, record.listing.id)
+
+            // then
+            view.photoUrl shouldBe files.publicUrl(photo).toString()
         }
 
         @Test

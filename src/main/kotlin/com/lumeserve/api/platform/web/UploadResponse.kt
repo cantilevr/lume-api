@@ -1,4 +1,4 @@
-package com.lumeserve.api.account.internal.adapter.web
+package com.lumeserve.api.platform.web
 
 import com.lumeserve.api.platform.files.Upload
 import java.time.Instant

@@ -108,8 +108,8 @@ classDiagram
   AdminAccountController ..> PageResponse
 ```
 
-- `UploadResponse` moves to `platform`'s web adapter with the Cellar release, since `cellar` answers it
-  too, and the spec has the one schema.
+- `UploadResponse` is in `platform`'s web adapter, since `cellar` answers it too, and the spec has the
+  one schema.
 
 `RemoveLogo` takes its version from the query string, so it has no request type.
 

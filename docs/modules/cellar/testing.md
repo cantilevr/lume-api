@@ -4,7 +4,7 @@
 classDiagram
   class WineBuilder {
     <<test fixture>>
-    +aWine(@InAccount account, facts, name, notes, offers, status, sheet) WineRecord
+    +aWine(@InAccount account, facts, name, notes, offers, status, photo, sheet) WineRecord
     +load(@InAccount account, id) Wine?
     +update(@InAccount account, wine) Wine?
     +delete(@InAccount account, id, version) Boolean
@@ -22,7 +22,7 @@ classDiagram
     +failsTimes(n)
     +read(files) List~WineDraft~
   }
-  WineBuilder ..> ListingApi : create, in the same fixture command; remove
+  WineBuilder ..> ListingApi : create and changePhoto, in the same fixture command; remove
   WineBuilder ..> WineRepository : insert, update, delete
   WineBuilder ..> ImportRepository : insert
   FakeWineAgent ..|> WineAgent
@@ -31,7 +31,9 @@ classDiagram
 - `aWine()` creates its listing through `ListingApi`, in the same fixture command, as `WineStore`
   does, with the account's languages read through `AccountApi.get`, then the wine. Every argument has
   a default: `facts` none at all (no producer, region, grapes, vintage or alcohol), `name` and `notes`
-  none, `offers` none, `status` `DRAFT`, and `sheet` none. The `sheet` argument comes with the
+  none, `offers` none, `status` `DRAFT`, `photo` none, and `sheet` none. A `photo` is a key under
+  `listing`'s prefix, set with `ListingApi.changePhoto`; the test puts the file in the fake file store
+  when it checks the file itself. The `sheet` argument comes with the
   technical sheet. `cellar`'s fixtures use `listing`'s `Api`, never its fixtures.
 - `grapes()` makes `Grapes` through the domain; `grapesUnchecked()` makes them past its check, for
   the tests of the database's own. `aText()` makes `listing`'s `TranslatedText`, held to 80

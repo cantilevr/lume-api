@@ -12,6 +12,7 @@ import com.lumeserve.api.cellar.internal.core.domain.WineFacts
 import com.lumeserve.api.cellar.internal.core.domain.WineOffers
 import com.lumeserve.api.cellar.internal.core.domain.error.CellarErrors
 import com.lumeserve.api.listing.ListingApi
+import com.lumeserve.api.listing.ListingChange
 import com.lumeserve.api.listing.ListingInput
 import com.lumeserve.api.listing.NewListing
 import com.lumeserve.api.platform.command.InAccount
@@ -19,6 +20,7 @@ import com.lumeserve.api.platform.error.Conflict
 import com.lumeserve.api.platform.error.NotFound
 import com.lumeserve.api.platform.error.PlatformErrors
 import com.lumeserve.api.platform.event.EventPublisher
+import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.ListingId
 import org.springframework.stereotype.Service
@@ -101,6 +103,27 @@ class WineStore(
     }
 
     @Transactional
+    fun changePhoto(
+        @InAccount account: AccountId,
+        id: ListingId,
+        version: Long,
+        key: FileKey,
+    ): WineRecord {
+        val wine = lockAt(account, id, version)
+        return changedListing(wine, listings.changePhoto(account, id, key))
+    }
+
+    @Transactional
+    fun removePhoto(
+        @InAccount account: AccountId,
+        id: ListingId,
+        version: Long,
+    ): WineRecord {
+        val wine = lockAt(account, id, version)
+        return changedListing(wine, listings.removePhoto(account, id))
+    }
+
+    @Transactional
     fun remove(
         @InAccount account: AccountId,
         id: ListingId,
@@ -110,6 +133,18 @@ class WineStore(
         check(wines.delete(account, id, version)) { "$id moved on while it was locked" }
         listings.remove(account, id)
         events.publish(WineRemoved(events.header(), id))
+    }
+
+    private fun changedListing(
+        wine: Wine,
+        change: ListingChange,
+    ): WineRecord {
+        val languages = accounts.get(wine.account).languages
+        if (!change.changed) return WineRecord(wine, change.listing, languages)
+        val updated =
+            checkNotNull(wines.update(wine)) { "${wine.listing} moved on while it was locked" }
+        events.publish(WineChanged(events.header(), wine.listing))
+        return WineRecord(updated, change.listing, languages)
     }
 
     private fun lockAt(

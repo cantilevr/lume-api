@@ -23,7 +23,8 @@ It answers 200 with `url`, `key` and `expiresAt`, 10 minutes ahead, as preparing
 
 ## The query
 
-`PreparePhotoUpload.Query : Query<Upload>, ForAccount`. It calls
+`PreparePhotoUpload.Query : Query<Upload>, ForAccount`, with the account, the wine named in the
+path, though it isn't read, and the declared type and size. It calls
 `FileIntake.prepareUpload(account, ListingApi.photoRules, contentType, size, PUBLIC)`.
 
 ## Refusals

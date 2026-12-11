@@ -17,6 +17,7 @@ import com.lumeserve.api.platform.web.PageRequest
 import com.lumeserve.api.platform.web.PageResponse
 import com.lumeserve.api.platform.web.Refuses
 import com.lumeserve.api.platform.web.Sends
+import com.lumeserve.api.platform.web.UploadResponse
 import com.lumeserve.api.shared.AccountId
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.media.Schema
