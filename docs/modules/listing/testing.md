@@ -4,7 +4,7 @@
 classDiagram
   class ListingBuilder {
     <<test fixture>>
-    +aListing(@InAccount account, name, description, offers, languages) Listing
+    +aListing(@InAccount account, name, description, offers, languages, photo) Listing
     +save(@InAccount account, listing) Boolean
     +delete(@InAccount account, listing)
     +load(@InAccount account, id) Listing?

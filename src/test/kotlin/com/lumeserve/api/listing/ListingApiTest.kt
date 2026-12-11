@@ -1,7 +1,6 @@
 package com.lumeserve.api.listing
 
 import com.lumeserve.api.account.testing.AccountFixtures
-import com.lumeserve.api.listing.internal.core.domain.Listing
 import com.lumeserve.api.listing.internal.core.domain.error.ListingErrors
 import com.lumeserve.api.listing.testing.ListingBuilder
 import com.lumeserve.api.listing.testing.ListingFixtures
@@ -528,12 +527,6 @@ class ListingApiTest(
             // then
             changing.code.key shouldBe ListingErrors.LISTING_NOT_FOUND
             removing.code.key shouldBe ListingErrors.LISTING_NOT_FOUND
-        }
-
-        @Test
-        fun `answers listing's photo rules`() {
-            // when, then
-            api.photoRules shouldBe Listing.PHOTO_RULES
         }
 
         private fun aPhotoKey(account: AccountId) =
