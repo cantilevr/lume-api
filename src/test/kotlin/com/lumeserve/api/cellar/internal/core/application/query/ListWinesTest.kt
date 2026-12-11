@@ -18,7 +18,11 @@ import com.lumeserve.api.identity.testing.TestPerson
 import com.lumeserve.api.platform.command.Dispatcher
 import com.lumeserve.api.platform.error.Invalid
 import com.lumeserve.api.platform.error.PlatformErrors
+import com.lumeserve.api.platform.files.FileBytes
+import com.lumeserve.api.platform.files.FileKeys
+import com.lumeserve.api.platform.files.FileType
 import com.lumeserve.api.platform.testing.UseCaseTest
+import com.lumeserve.api.platform.testing.fixtures.FakeFileStore
 import com.lumeserve.api.platform.testing.fixtures.attempt
 import com.lumeserve.api.platform.testing.fixtures.refusalCode
 import com.lumeserve.api.platform.web.Cursor
@@ -49,6 +53,7 @@ class ListWinesTest(
     private val accountRows: AccountRows,
     private val people: PersonBuilder,
     private val wines: WineBuilder,
+    private val files: FakeFileStore,
 ) : UseCaseTest(dispatcher, clock) {
     @Nested
     inner class `An owner` {
@@ -183,6 +188,23 @@ class ListWinesTest(
                 .single()
                 .label
                 ?.values shouldBe mapOf(EN to "Case")
+        }
+
+        @Test
+        fun `answers each wine's photo's public URL, and none for a wine without one`() {
+            // given
+            val (account, owner) = aSeller()
+            val photo = FileKeys.final(account, Module.LISTING, FileType.PNG)
+            files.put(photo, FileBytes.PNG)
+            wines.aWine(account, WineFacts(producer = Producer.of("A")), photo = photo)
+            wines.aWine(account, WineFacts(producer = Producer.of("B")))
+
+            // when
+            val views = list(account, owner).items
+
+            // then
+            views.map { it.photoUrl } shouldContainExactly
+                listOf(files.publicUrl(photo).toString(), null)
         }
 
         @Test

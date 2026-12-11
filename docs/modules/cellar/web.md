@@ -206,7 +206,7 @@ classDiagram
 | Remove a wine | 204 |
 | List the wines | `PageResponse<WineResponse>`, `WineResponsePage` in the spec, from `?after=`, `?limit=` and `?count=`; filters `?status=`, `?producer=`, `?region=`, `?grape=`. One order, so no `?sort=` |
 | Suggest | `SuggestionsResponse`, from `?field=` (`producer`, `region` or `grape`) and `?prefix=`: at most 10 values; none for a blank prefix, in `cellar.pt_primary`'s order |
-| Prepare an upload | 200, `UploadResponse`, which moves from `account`'s web adapter to `platform`'s, so both modules answer the one schema |
+| Prepare an upload | 200, `UploadResponse`, `platform`'s, the one schema preparing a logo answers too |
 | Start an import | 202, `ImportResponse` |
 | Get an import | `ImportResponse` |
 | Get a seller | `SellerResponse` |

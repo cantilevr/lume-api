@@ -187,7 +187,9 @@ classDiagram
 - **`remove`** deletes the wine where its version matches, then its listing. Its photo and sheet are left
   for the sweeps.
 - **Photos and sheets** are accepted by the use case with `platform`'s `FileIntake` before the store
-  is called: the photo public under `listing`'s prefix, with `ListingApi.photoRules`; the sheet
+  is called, `FileRefusals.onField` putting its refusal on the request's field (`contentType` or
+  `size` when preparing, `key` when changing): the photo public under `listing`'s prefix, with
+  `ListingApi.photoRules`; the sheet
   public under `cellar`'s, with the sheet's rules, PDF up to 10 MB (10485760 bytes), with
   `cellar.sheet.wrong_type`, `too_large` and `not_uploaded`.
 - **Import files are private,** in the private bucket, under `private/accounts/<id>/cellar/`,
