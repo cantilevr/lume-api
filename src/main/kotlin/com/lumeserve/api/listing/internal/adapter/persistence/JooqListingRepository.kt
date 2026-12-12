@@ -110,6 +110,15 @@ class JooqListingRepository(
         return true
     }
 
+    override fun photoKeys(): Set<FileKey> =
+        db
+            .selectDistinct(LISTING_.PHOTO_KEY)
+            .from(LISTING_)
+            .where(LISTING_.PHOTO_KEY.isNotNull)
+            .fetch(LISTING_.PHOTO_KEY)
+            .map { FileKey(checkNotNull(it)) }
+            .toSet()
+
     override fun delete(listing: Listing) {
         db
             .deleteFrom(LISTING_)

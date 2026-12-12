@@ -5,6 +5,7 @@ import com.lumeserve.api.listing.internal.core.domain.Listing
 import com.lumeserve.api.listing.internal.core.domain.error.ListingErrors
 import com.lumeserve.api.platform.command.InAccount
 import com.lumeserve.api.platform.error.NotFound
+import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.ListingId
 import org.springframework.stereotype.Service
@@ -31,4 +32,10 @@ class ListingReader(
         }
         return found
     }
+
+    @Transactional(readOnly = true)
+    fun photosInUse(
+        // Read by @InAccount's aspect, for the row-level security, not by the body.
+        @Suppress("UnusedParameter") @InAccount account: AccountId,
+    ): Set<FileKey> = listings.photoKeys()
 }

@@ -179,6 +179,7 @@ class MetricsTest(
                 "sweep-dead-links",
                 "sweep-ended-sessions",
                 "sweep-unused-logos",
+                "sweep-unused-photos",
                 "delete-old-commands",
                 "delete-delivered-events",
             )

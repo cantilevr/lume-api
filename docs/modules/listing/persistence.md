@@ -78,8 +78,8 @@ classDiagram
   JooqListingRepository ..|> ListingRepository
 ```
 
-`find`, `findAll`, `insert`, `update` and `delete` exist; `photoKeys` comes with the photo sweep, and
-`nameOnlyIn` with the languages' removal.
+`find`, `findAll`, `insert`, `update`, `delete` and `photoKeys` exist; `nameOnlyIn` comes with the
+languages' removal.
 
 - `insert(listing)` writes each text and its translations, then the listing, then its offers, each
   after its label, with `position` its index in the list.
@@ -103,4 +103,5 @@ classDiagram
   swap places within one update.
 - `delete(listing)` deletes the listing, its offers through the cascade, then every text it owns (its
   name, description and every offer's label) in the same transaction.
-- `photoKeys` answers every listing's photo in the account, for the sweep.
+- `photoKeys` answers every listing's photo in the account, each once, for the sweep. It takes no
+  account: the policy holds it to the transaction's, as `ListingReader.photosInUse` sets it.
