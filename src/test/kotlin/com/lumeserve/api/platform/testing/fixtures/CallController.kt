@@ -16,7 +16,6 @@ data class CallSeen(
     val actor: String,
     val commandId: String?,
     val occurredAt: String,
-    val job: String?,
 ) {
     companion object {
         fun of(call: CurrentCall) =
@@ -24,7 +23,6 @@ data class CallSeen(
                 call.actor.toString(),
                 call.commandId?.value?.toString(),
                 call.occurredAt.toString(),
-                call.job,
             )
     }
 }

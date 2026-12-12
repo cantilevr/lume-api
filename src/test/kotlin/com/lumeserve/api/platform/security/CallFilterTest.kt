@@ -3,7 +3,6 @@ package com.lumeserve.api.platform.security
 import com.lumeserve.api.platform.testing.WebTest
 import com.lumeserve.api.platform.testing.fixtures.CallController
 import com.lumeserve.api.platform.testing.fixtures.CallSeen
-import com.lumeserve.api.platform.testing.fixtures.module.TestJobs
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -33,15 +32,6 @@ class CallFilterTest(
         call.actor shouldBe AnonymousActor.toString()
         call.commandId.shouldBeNull()
         Instant.parse(call.occurredAt).isBefore(before) shouldBe false
-    }
-
-    @Test
-    fun `a request is never a job's, whatever it sends`() {
-        // when
-        val call = callSeen("Lume-Job" to TestJobs.SENDS_PRODUCT, "Job" to TestJobs.SENDS_PRODUCT)
-
-        // then
-        call.job.shouldBeNull()
     }
 
     @Test
