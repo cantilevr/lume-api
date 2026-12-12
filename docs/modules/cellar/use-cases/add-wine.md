@@ -94,6 +94,7 @@ sequenceDiagram
   participant Repo as WineRepository
   participant P as EventPublisher
   participant DB as Postgres
+  participant FI as FileIntake
   C->>Ctl: POST /accounts/[accountId]/cellar/wines, with Idempotency-Key
   Ctl->>Ctl: WineForm builds the facts and the listing, Fields collecting refusals
   Ctl->>D: send(AddWine.Command)
@@ -111,6 +112,7 @@ sequenceDiagram
   St->>P: publish(WineAdded), stored in the same transaction
   St->>DB: commit
   St-->>UC: WineRecord
+  UC->>FI: publicUrl(sheet), when the wine has one, never for a new wine
   UC->>UC: WineView.from(record, sheetUrl), with missing, from the record's languages
   UC-->>D: the view
   D->>DB: store the result, marked done

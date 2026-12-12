@@ -18,7 +18,9 @@ answers 200 with the wine.
 
 `RemoveSheet.Command : Command<WineView>, ForAccount`, with the account, the wine and the version. It
 calls `WineStore.removeSheet`, which locks the wine, clears the key with `wine.removeSheet`, reads its
-listing with `ListingApi.get`, and raises the wine's version when it had a sheet.
+listing with `ListingApi.get`, and raises the wine's version when it had a sheet. Its `sheetUrl` is
+then always `null`; it still goes through `FileIntake.publicUrl`, as every use case answering a wine
+does.
 
 When something changed, it publishes `WineChanged`, which reaches the account's streams.
 
@@ -43,6 +45,7 @@ sequenceDiagram
   participant LA as ListingApi
   participant P as EventPublisher
   participant DB as Postgres
+  participant FI as FileIntake
   C->>D: DELETE .../wines/[wineId]/sheet?version=7, through WineFileController
   D->>D: cellar:sheets:remove, Cellar on, claim under the account
   D->>UC: execute(command)
@@ -55,5 +58,6 @@ sequenceDiagram
     St->>P: publish(WineChanged), stored in the same transaction
   end
   St->>DB: commit
+  UC->>FI: publicUrl(sheet), when the wine has one
   UC-->>C: 200, the wine
 ```

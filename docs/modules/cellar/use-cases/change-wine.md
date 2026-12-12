@@ -71,6 +71,7 @@ sequenceDiagram
   participant Repo as WineRepository
   participant P as EventPublisher
   participant DB as Postgres
+  participant FI as FileIntake
   C->>D: PUT .../cellar/wines/[wineId], version 4, through WineController
   D->>D: cellar:wines:change, Cellar on, claim under the account
   D->>UC: execute(command)
@@ -89,5 +90,6 @@ sequenceDiagram
   end
   St->>DB: commit
   St-->>UC: WineRecord
+  UC->>FI: publicUrl(sheet), when the wine has one
   UC-->>C: 200, the wine, version 5, or 4 if nothing changed
 ```
