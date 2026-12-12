@@ -241,8 +241,9 @@ classDiagram
   and `cellar.region` (`maxLength` 120), `cellar.grape` (`minLength` 1, `maxLength` 120), `cellar.grapes`
   (a list of `cellar.grape`, `maxItems` 10, `Grapes.MAX`), `cellar.vintage` (`minimum` 1800 only: its
   maximum, this year, is the API's alone), `cellar.alcohol` (`minimum` 0, `maximum` 250), each with
-  its own code in `x-codes` (`cellar.vintage.invalid`, `cellar.alcohol.invalid`), and the sheet's and
-  import's file schemas. The request's `grapes` refers to `cellar.grapes`. Its `name`, `notes`, offers'
+  its own code in `x-codes` (`cellar.vintage.invalid`, `cellar.alcohol.invalid`), the sheet's
+  `cellar.sheet.content_type` (`application/pdf`) and `cellar.sheet.size` (`maximum` 10485760), from
+  `Wine.SHEET_RULES`, and the import's file schemas. The request's `grapes` refers to `cellar.grapes`. Its `name`, `notes`, offers'
   `label`, `units`, `volumeMl` and `price` refer to `listing`'s schemas, which `listing` declares.
   Its `offers` has no schema of its own, since an added wine's and a changed wine's offers differ:
   each request writes on its field `maxItems` 20, `ListingRules.OFFERS_MAX`, and `x-value-type:

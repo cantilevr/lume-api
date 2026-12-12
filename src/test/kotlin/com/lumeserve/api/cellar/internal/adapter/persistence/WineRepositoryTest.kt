@@ -14,8 +14,11 @@ import com.lumeserve.api.cellar.testing.CellarFixtures
 import com.lumeserve.api.cellar.testing.WineBuilder
 import com.lumeserve.api.cellar.testing.WineRows
 import com.lumeserve.api.platform.error.Refused
+import com.lumeserve.api.platform.files.FileKeys
+import com.lumeserve.api.platform.files.FileType
 import com.lumeserve.api.platform.testing.fixtures.TestClock
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
+import com.lumeserve.api.shared.Module
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
@@ -253,6 +256,25 @@ class WineRepositoryTest(
         }
 
         @Test
+        fun `writes a sheet, and clears it`() {
+            // given
+            val account = accounts.anAccount().id
+            val record = builder.aWine(account)
+            val sheet = FileKeys.final(account, Module.CELLAR, FileType.PDF)
+
+            // when
+            val set =
+                checkNotNull(builder.update(account, record.wine.apply { changeSheet(sheet) }))
+            val stored = builder.load(account, record.listing.id)?.sheet
+            val cleared = builder.update(account, set.apply { removeSheet() })
+
+            // then
+            stored shouldBe sheet
+            cleared?.sheet.shouldBeNull()
+            builder.load(account, record.listing.id)?.sheet.shouldBeNull()
+        }
+
+        @Test
         fun `refuses two grapes the collation holds equal`() {
             // given
             val account = accounts.anAccount().id
@@ -271,7 +293,16 @@ class WineRepositoryTest(
         private fun changed(
             wine: Wine,
             facts: WineFacts,
-        ): Wine = Wine(wine.listing, wine.account, facts, wine.status, wine.createdAt, wine.version)
+        ): Wine =
+            Wine(
+                wine.listing,
+                wine.account,
+                facts,
+                wine.sheet,
+                wine.status,
+                wine.createdAt,
+                wine.version,
+            )
     }
 
     @Nested

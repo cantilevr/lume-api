@@ -206,6 +206,22 @@ class ListWinesTest(
         }
 
         @Test
+        fun `answers each wine's sheet's public URL, and none for a wine without one`() {
+            // given
+            val (account, owner) = aSeller()
+            val sheet = FileKeys.final(account, Module.CELLAR, FileType.PDF)
+            wines.aWine(account, WineFacts(producer = Producer.of("A")), sheet = sheet)
+            wines.aWine(account, WineFacts(producer = Producer.of("B")))
+
+            // when
+            val views = list(account, owner).items
+
+            // then
+            views.map { it.sheetUrl } shouldContainExactly
+                listOf(files.publicUrl(sheet).toString(), null)
+        }
+
+        @Test
         fun `reads none of another account's wines`() {
             // given
             val (account, owner) = aSeller()

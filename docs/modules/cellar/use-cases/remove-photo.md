@@ -42,6 +42,7 @@ sequenceDiagram
   participant LA as ListingApi
   participant Repo as WineRepository
   participant P as EventPublisher
+  participant FI as FileIntake
   participant DB as Postgres
   C->>D: DELETE .../wines/[wineId]/photo?version=7, through WineFileController
   D->>D: cellar:photos:remove, Cellar on, claim under the account
@@ -54,5 +55,6 @@ sequenceDiagram
     St->>P: publish(WineChanged), stored in the same transaction
   end
   St->>DB: commit
+  UC->>FI: publicUrl(sheet), when the wine has one
   UC-->>C: 200, the wine
 ```

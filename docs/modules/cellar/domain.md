@@ -12,6 +12,7 @@ classDiagram
     +WineStatus status
     +Instant createdAt
     +Long version
+    +SHEET_RULES FileRules$
     +add(listing, account, facts, now)$ Wine
     +changeFacts(facts, listing) Boolean
     +changeSheet(key) Boolean
@@ -160,7 +161,10 @@ Each change answers whether anything changed, so the service saves only when it 
   stays so.
 - **`Alcohol`** is kept in tenths of a percent, from 0 to 250 (0.0% to 25.0%), so 13.5% is `135`.
   Alcohol-free wines are 0.
-- **The technical sheet** is a PDF. `changeSheet(key)` sets it, and `removeSheet()` clears it.
+- **The technical sheet** is a PDF. `changeSheet(key)` sets it, and `removeSheet()` clears it; each
+  answers false when the sheet was already that key, or already none. A new wine has none.
+- **`SHEET_RULES`** are the sheet's `FileRules`, `platform`'s: a PDF up to 10 MB (10485760 bytes),
+  refused with `cellar.sheet.wrong_type`, `cellar.sheet.too_large` and `cellar.sheet.not_uploaded`.
 - **`Import`** stays in `cellar`, since what it makes is wines. `finish` and `fail` answer false, and
   change nothing, when it's no longer running. It starts `RUNNING`, and ends either
   `DONE`, with the draft wines it made, or `FAILED`, with why: `UNREADABLE`, the model failed three

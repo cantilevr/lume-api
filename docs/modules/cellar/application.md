@@ -194,9 +194,14 @@ classDiagram
 - **Photos and sheets** are accepted by the use case with `platform`'s `FileIntake` before the store
   is called, `FileRefusals.onField` putting its refusal on the request's field (`contentType` or
   `size` when preparing, `key` when changing): the photo public under `listing`'s prefix, with
-  `ListingApi.photoRules`; the sheet
-  public under `cellar`'s, with the sheet's rules, PDF up to 10 MB (10485760 bytes), with
-  `cellar.sheet.wrong_type`, `too_large` and `not_uploaded`.
+  `ListingApi.photoRules`; the sheet public under `cellar`'s, with the domain's `Wine.SHEET_RULES`, PDF
+  up to 10 MB (10485760 bytes), with `cellar.sheet.wrong_type`, `too_large` and `not_uploaded`.
+- **`changeSheet` and `removeSheet`** lock the wine and apply `wine.changeSheet` or `removeSheet`; only
+  when it changed is the row written, raising its version, and `WineChanged` published. They read the
+  wine's listing with `ListingApi.get`, for the record.
+- **The sheet's URL** is the use case's to make: every use case answering a `WineView` passes
+  `FileIntake.publicUrl` of the wine's sheet, or `null` without one, to `WineView.from(record,
+  sheetUrl)`. The photo's URL is the listing's own.
 - **Import files are private,** in the private bucket, under `private/accounts/<id>/cellar/`,
   uploaded there from the start: a seller's price list is theirs. The import's rules are XLSX, CSV, PDF, PNG, JPEG or WebP, up to 10 MB, with
   `cellar.import.wrong_type`, `too_large` and `not_uploaded`.

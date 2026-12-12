@@ -104,6 +104,25 @@ class ChangePhotoTest(
         }
 
         @Test
+        fun `keeps the sheet, answering its URL`() {
+            // given
+            val (account, owner) = aSeller()
+            val sheet = FileKeys.final(account, Module.CELLAR, FileType.PDF)
+            val wine = wines.aWine(account, sheet = sheet).wine.listing
+
+            // when
+            val view =
+                send(
+                    ChangePhoto.Command(account, wine, 0, uploaded(account, FileBytes.PNG)),
+                    by = owner.actor,
+                )
+
+            // then
+            view.sheetUrl shouldBe files.publicUrl(sheet).toString()
+            wines.load(account, wine)?.sheet shouldBe sheet
+        }
+
+        @Test
         fun `changes a published wine's photo, keeping it published`() {
             // given
             val (account, owner) = aSeller()

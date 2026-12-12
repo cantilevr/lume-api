@@ -86,6 +86,20 @@ class RemovePhotoTest(
         }
 
         @Test
+        fun `keeps the sheet, answering its URL`() {
+            // given
+            val (account, owner) = aSeller()
+            val sheet = FileKeys.final(account, Module.CELLAR, FileType.PDF)
+            val wine = wines.aWine(account, sheet = sheet).wine.listing
+
+            // when
+            val view = send(RemovePhoto.Command(account, wine, 0), by = owner.actor)
+
+            // then
+            view.sheetUrl shouldBe files.publicUrl(sheet).toString()
+        }
+
+        @Test
         fun `publishes WineChanged with the wine's id`(events: ApplicationEvents) {
             // given
             val (account, owner) = aSeller()

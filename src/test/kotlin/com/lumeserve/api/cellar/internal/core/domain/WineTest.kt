@@ -3,10 +3,12 @@ package com.lumeserve.api.cellar.internal.core.domain
 import com.lumeserve.api.listing.Quantity
 import com.lumeserve.api.listing.QuantityUnit
 import com.lumeserve.api.platform.error.Refused
+import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.ListingId
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -41,6 +43,7 @@ class WineTest {
             wine.listing shouldBe listing
             wine.account shouldBe account
             wine.facts shouldBe WineFacts()
+            wine.sheet.shouldBeNull()
             wine.status shouldBe WineStatus.DRAFT
             wine.createdAt shouldBe now
             wine.version shouldBe 0
@@ -227,13 +230,50 @@ class WineTest {
         }
     }
 
+    @Nested
+    inner class Sheet {
+        private val key = FileKey("accounts/a/cellar/sheet.pdf")
+
+        @Test
+        fun `sets a sheet, and the same one again changes nothing`() {
+            // given
+            val wine = aWine(facts)
+
+            // when
+            val changed = wine.changeSheet(key)
+            val again = wine.changeSheet(key)
+
+            // then
+            changed shouldBe true
+            again shouldBe false
+            wine.sheet shouldBe key
+        }
+
+        @Test
+        fun `removes the sheet, and removing none changes nothing`() {
+            // given
+            val wine = aWine(facts, sheet = key)
+
+            // when
+            val removed = wine.removeSheet()
+            val again = wine.removeSheet()
+
+            // then
+            removed shouldBe true
+            again shouldBe false
+            wine.sheet.shouldBeNull()
+        }
+    }
+
     private fun aWine(
         facts: WineFacts,
         status: WineStatus = WineStatus.DRAFT,
+        sheet: FileKey? = null,
     ) = Wine(
         ListingId(UUID.randomUUID()),
         AccountId(UUID.randomUUID()),
         facts,
+        sheet,
         status,
         now,
         version = 3,

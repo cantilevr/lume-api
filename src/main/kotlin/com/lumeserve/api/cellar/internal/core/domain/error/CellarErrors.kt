@@ -11,4 +11,7 @@ object CellarErrors {
     const val GRAPES_TOO_MANY = "cellar.grapes.too_many"
     const val VINTAGE_INVALID = "cellar.vintage.invalid"
     const val ALCOHOL_INVALID = "cellar.alcohol.invalid"
+    const val SHEET_WRONG_TYPE = "cellar.sheet.wrong_type"
+    const val SHEET_TOO_LARGE = "cellar.sheet.too_large"
+    const val SHEET_NOT_UPLOADED = "cellar.sheet.not_uploaded"
 }

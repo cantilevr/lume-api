@@ -1,8 +1,11 @@
 package com.lumeserve.api.cellar.internal.adapter.web
 
 import com.lumeserve.api.cellar.internal.core.application.command.ChangePhoto
+import com.lumeserve.api.cellar.internal.core.application.command.ChangeSheet
 import com.lumeserve.api.cellar.internal.core.application.command.RemovePhoto
+import com.lumeserve.api.cellar.internal.core.application.command.RemoveSheet
 import com.lumeserve.api.cellar.internal.core.application.query.PreparePhotoUpload
+import com.lumeserve.api.cellar.internal.core.application.query.PrepareSheetUpload
 import com.lumeserve.api.cellar.internal.core.domain.error.CellarErrors
 import com.lumeserve.api.listing.ListingCodes
 import com.lumeserve.api.platform.command.Dispatcher
@@ -91,5 +94,71 @@ class WineFileController(
     ): WineResponse =
         WineResponse.of(
             dispatcher.send(RemovePhoto.Command(AccountId(accountId), ListingId(wineId), version)),
+        )
+
+    @PostMapping(
+        "/accounts/{accountId}/cellar/wines/{wineId}/sheet/upload",
+        produces = [MediaType.APPLICATION_JSON_VALUE],
+    )
+    @Sends(PrepareSheetUpload.Query::class)
+    @Refuses(CellarErrors.SHEET_WRONG_TYPE, CellarErrors.SHEET_TOO_LARGE)
+    fun prepareSheetUpload(
+        @PathVariable accountId: UUID,
+        @PathVariable wineId: UUID,
+        @RequestBody request: PrepareSheetUploadRequest,
+    ): UploadResponse =
+        UploadResponse.of(
+            dispatcher.ask(
+                PrepareSheetUpload.Query(
+                    AccountId(accountId),
+                    ListingId(wineId),
+                    request.contentType,
+                    request.size,
+                ),
+            ),
+        )
+
+    @PutMapping(
+        "/accounts/{accountId}/cellar/wines/{wineId}/sheet",
+        produces = [MediaType.APPLICATION_JSON_VALUE],
+    )
+    @Sends(ChangeSheet.Command::class)
+    @Refuses(
+        CellarErrors.SHEET_NOT_UPLOADED,
+        CellarErrors.SHEET_WRONG_TYPE,
+        CellarErrors.SHEET_TOO_LARGE,
+        PlatformErrors.CONFLICT_STALE,
+        CellarErrors.WINE_NOT_FOUND,
+        PlatformErrors.SERVER_UNAVAILABLE,
+    )
+    fun changeSheet(
+        @PathVariable accountId: UUID,
+        @PathVariable wineId: UUID,
+        @RequestBody request: FileRequest,
+    ): WineResponse =
+        WineResponse.of(
+            dispatcher.send(
+                ChangeSheet.Command(
+                    AccountId(accountId),
+                    ListingId(wineId),
+                    request.version,
+                    FileKey(request.key),
+                ),
+            ),
+        )
+
+    @DeleteMapping(
+        "/accounts/{accountId}/cellar/wines/{wineId}/sheet",
+        produces = [MediaType.APPLICATION_JSON_VALUE],
+    )
+    @Sends(RemoveSheet.Command::class)
+    @Refuses(PlatformErrors.CONFLICT_STALE, CellarErrors.WINE_NOT_FOUND)
+    fun removeSheet(
+        @PathVariable accountId: UUID,
+        @PathVariable wineId: UUID,
+        @RequestParam version: Long,
+    ): WineResponse =
+        WineResponse.of(
+            dispatcher.send(RemoveSheet.Command(AccountId(accountId), ListingId(wineId), version)),
         )
 }

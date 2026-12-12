@@ -110,6 +110,20 @@ class GetWineTest(
         }
 
         @Test
+        fun `answers the sheet's public URL`() {
+            // given
+            val (account, owner) = aSeller()
+            val sheet = FileKeys.final(account, Module.CELLAR, FileType.PDF)
+            val record = wines.aWine(account, sheet = sheet)
+
+            // when
+            val view = get(account, owner, record.listing.id)
+
+            // then
+            view.sheetUrl shouldBe files.publicUrl(sheet).toString()
+        }
+
+        @Test
         fun `reads a draft with what it's missing`() {
             // given
             val (account, owner) = aSeller()
