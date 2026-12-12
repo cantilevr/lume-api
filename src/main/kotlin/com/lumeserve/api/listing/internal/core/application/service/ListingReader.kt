@@ -35,7 +35,6 @@ class ListingReader(
 
     @Transactional(readOnly = true)
     fun photosInUse(
-        // Read by @InAccount's aspect, for the row-level security, not by the body.
-        @Suppress("UnusedParameter") @InAccount account: AccountId,
-    ): Set<FileKey> = listings.photoKeys()
+        @InAccount account: AccountId,
+    ): Set<FileKey> = listings.photoKeys(account)
 }

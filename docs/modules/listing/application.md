@@ -176,7 +176,7 @@ classDiagram
     +insert(listing)
     +update(listing) Boolean
     +delete(listing)
-    +photoKeys() Set~FileKey~
+    +photoKeys(account) Set~FileKey~
     +nameOnlyIn(languages) List~ListingId~
   }
   class ListingApiImpl

@@ -22,5 +22,5 @@ interface ListingRepository {
 
     fun delete(listing: Listing)
 
-    fun photoKeys(): Set<FileKey>
+    fun photoKeys(account: AccountId): Set<FileKey>
 }

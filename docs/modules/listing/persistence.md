@@ -71,7 +71,7 @@ classDiagram
     +insert(listing)
     +update(listing) Boolean
     +delete(listing)
-    +photoKeys() Set~FileKey~
+    +photoKeys(account) Set~FileKey~
     +nameOnlyIn(languages) List~ListingId~
   }
   class JooqListingRepository
@@ -103,5 +103,4 @@ languages' removal.
   swap places within one update.
 - `delete(listing)` deletes the listing, its offers through the cascade, then every text it owns (its
   name, description and every offer's label) in the same transaction.
-- `photoKeys` answers every listing's photo in the account, each once, for the sweep. It takes no
-  account: the policy holds it to the transaction's, as `ListingReader.photosInUse` sets it.
+- `photoKeys(account)` answers every listing's photo in the account, each once, for the sweep.
