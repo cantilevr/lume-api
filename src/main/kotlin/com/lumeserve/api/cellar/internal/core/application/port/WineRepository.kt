@@ -33,4 +33,9 @@ interface WineRepository {
         id: ListingId,
         version: Long,
     ): Boolean
+
+    fun suggest(
+        field: SuggestionField,
+        prefix: String,
+    ): List<String>
 }

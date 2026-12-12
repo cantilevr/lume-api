@@ -1,6 +1,7 @@
 package com.lumeserve.api.cellar.internal.core.application.service
 
 import com.lumeserve.api.account.AccountApi
+import com.lumeserve.api.cellar.internal.core.application.port.SuggestionField
 import com.lumeserve.api.cellar.internal.core.application.port.WineQuery
 import com.lumeserve.api.cellar.internal.core.application.port.WineRepository
 import com.lumeserve.api.cellar.internal.core.domain.error.CellarErrors
@@ -43,4 +44,12 @@ class WineReader(
             page.items.zip(listings) { wine, listing -> WineRecord(wine, listing, languages) }
         return Page(records, page.next, total)
     }
+
+    @Transactional(readOnly = true)
+    fun suggest(
+        // Read by @InAccount's aspect, for the row-level security, not by the body.
+        @Suppress("UnusedParameter") @InAccount account: AccountId,
+        field: SuggestionField,
+        prefix: String,
+    ): List<String> = wines.suggest(field, prefix)
 }
