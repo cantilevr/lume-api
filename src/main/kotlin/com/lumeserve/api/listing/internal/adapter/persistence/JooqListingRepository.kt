@@ -112,7 +112,7 @@ class JooqListingRepository(
 
     override fun photoKeys(): Set<FileKey> =
         db
-            .selectDistinct(LISTING_.PHOTO_KEY)
+            .select(LISTING_.PHOTO_KEY)
             .from(LISTING_)
             .where(LISTING_.PHOTO_KEY.isNotNull)
             .fetch(LISTING_.PHOTO_KEY)
