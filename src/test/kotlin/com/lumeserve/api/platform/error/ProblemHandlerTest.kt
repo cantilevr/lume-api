@@ -148,6 +148,14 @@ class ProblemHandlerTest(
     }
 
     @Test
+    fun `a query value of the wrong type in a query object answers 400 with the field`() {
+        val response = http.get("/fixture/ranges?from=soon")
+
+        response.shouldAnswer(400, "request.malformed")
+        response.problem()["errors"][0]["field"].asString() shouldBe "from"
+    }
+
+    @Test
     fun `a required query value left out answers 400 with the field at fault`() {
         val response = http.get("/fixture/counts")
 

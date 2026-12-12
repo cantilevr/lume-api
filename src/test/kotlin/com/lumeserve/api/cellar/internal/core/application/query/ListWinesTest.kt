@@ -166,6 +166,115 @@ class ListWinesTest(
         }
 
         @Test
+        fun `reads a whole producer or region's wines, case and accents ignored, never a prefix`() {
+            // given
+            val (account, owner) = aSeller()
+            theListedWines(account)
+            aWineOf(account, "Alvaro Castro Filhos", "Douro Superior", null)
+
+            // when
+            val byProducer = list(account, owner, query = WineQuery(producer = "ALVARO CASTRO"))
+            val byRegion = list(account, owner, query = WineQuery(region = "dão"))
+
+            // then
+            byProducer.items.map { Triple(it.producer, it.region, it.vintage) } shouldContainExactly
+                listOf(
+                    Triple("Alvaro Castro", "dao", 2012),
+                    Triple("álvaro castro", "Dão", 2015),
+                    Triple("Alvaro Castro", null, 2010),
+                )
+            byRegion.items.map { Triple(it.producer, it.region, it.vintage) } shouldContainExactly
+                listOf(Triple("Alvaro Castro", "dao", 2012), Triple("álvaro castro", "Dão", 2015))
+        }
+
+        @Test
+        fun `reads the wines with a grape among theirs, case and accents ignored, not a prefix`() {
+            // given
+            val (account, owner) = aSeller()
+            val blend =
+                wines.aWine(account, WineFacts(grapes = wines.grapes("Baga", "Touriga Nacional")))
+            wines.aWine(account, WineFacts(grapes = wines.grapes("Touriga Franca")))
+            wines.aWine(account, WineFacts(grapes = wines.grapes("Touriga Nacional Clone")))
+
+            // when
+            val nacional = list(account, owner, query = WineQuery(grape = "touriga nacional"))
+            val baga = list(account, owner, query = WineQuery(grape = "BÁGA"))
+            val touriga = list(account, owner, query = WineQuery(grape = "Touriga"))
+
+            // then
+            nacional.items.map { it.id } shouldContainExactly listOf(blend.listing.id)
+            nacional.items.single().grapes shouldContainExactly listOf("Baga", "Touriga Nacional")
+            baga.items.map { it.id } shouldContainExactly listOf(blend.listing.id)
+            touriga.items.shouldBeEmpty()
+        }
+
+        @Test
+        fun `combines the filters with the status, the total counting the same wines`() {
+            // given
+            val (account, owner) = aSeller()
+            val grapes = wines.grapes("Baga")
+            val douro = WineFacts(producer = Producer.of("Niepoort"), region = Region.of("Douro"))
+            val wanted =
+                wines.aWine(
+                    account,
+                    douro.copy(grapes = grapes),
+                    status = WineStatus.PUBLISHED,
+                )
+            wines.aWine(account, douro.copy(grapes = grapes))
+            wines.aWine(
+                account,
+                douro.copy(grapes = wines.grapes("Rufete")),
+                status = WineStatus.PUBLISHED,
+            )
+            wines.aWine(
+                account,
+                douro.copy(region = Region.of("Bairrada"), grapes = grapes),
+                status = WineStatus.PUBLISHED,
+            )
+            wines.aWine(
+                account,
+                douro.copy(producer = Producer.of("Luis Pato"), grapes = grapes),
+                status = WineStatus.PUBLISHED,
+            )
+
+            // when
+            val page =
+                list(
+                    account,
+                    owner,
+                    PageRequest(null, limit = 50, count = true),
+                    WineQuery(
+                        WineStatus.PUBLISHED,
+                        producer = "niepoort",
+                        region = "douro",
+                        grape = "baga",
+                    ),
+                )
+
+            // then
+            page.items.map { it.id } shouldContainExactly listOf(wanted.listing.id)
+            page.total shouldBe 1
+        }
+
+        @Test
+        fun `pages through a filter, none skipped or repeated`() {
+            // given
+            val (account, owner) = aSeller()
+            theListedWines(account)
+            val query = WineQuery(producer = "alvaro castro")
+
+            // when
+            val first = list(account, owner, PageRequest(null, limit = 2, count = false), query)
+            val second =
+                list(account, owner, PageRequest(first.next, limit = 2, count = false), query)
+
+            // then
+            (first.items + second.items).map { it.vintage } shouldContainExactly
+                listOf(2012, 2015, 2010)
+            second.next.shouldBeNull()
+        }
+
+        @Test
         fun `answers every translation, those in a language the account no longer has included`() {
             // given
             val (account, owner) = aSeller(Languages.of(listOf(PT, EN)))
@@ -260,6 +369,35 @@ class ListWinesTest(
             // then
             refused.errors.map { it.field to it.code.key } shouldContainExactly
                 listOf("after" to PlatformErrors.PAGING_CURSOR_INVALID)
+        }
+
+        @Test
+        fun `a cursor from other filters, as an invalid cursor on after`() {
+            // given
+            val (account, owner) = aSeller()
+            theListedWines(account)
+            val douro = WineQuery(region = "Douro")
+            val next = list(account, owner, PageRequest(null, limit = 1, count = false), douro).next
+
+            // when
+            val others =
+                listOf(
+                    WineQuery(),
+                    WineQuery(region = "douro"),
+                    WineQuery(region = "Douro", producer = "Quinta do Crasto"),
+                    WineQuery(producer = "Douro"),
+                    WineQuery(grape = "Douro"),
+                ).map { query ->
+                    shouldThrow<Invalid> {
+                        list(account, owner, PageRequest(next, limit = 1, count = false), query)
+                    }
+                }
+
+            // then
+            others.forEach { refused ->
+                refused.errors.map { it.field to it.code.key } shouldContainExactly
+                    listOf("after" to PlatformErrors.PAGING_CURSOR_INVALID)
+            }
         }
 
         @Test

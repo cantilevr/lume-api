@@ -103,7 +103,7 @@ classDiagram
   |---|---|
   | The body isn't valid JSON | 400 `request.malformed` |
   | A field of the wrong type, or missing | 400 `request.malformed`, each field at fault as `request.field.malformed` |
-  | A path or query value of the wrong type | 400 `request.malformed`, that parameter as `request.field.malformed` |
+  | A path or query value of the wrong type, bound alone or into a query object | 400 `request.malformed`, that parameter as `request.field.malformed` |
   | A required query value left out | 400 `request.malformed`, that parameter as `request.field.malformed` |
   | A field the API doesn't know | 422 `request.invalid`, that field as `request.field.unknown` |
   | No such path | 404 `request.route_unknown` |
