@@ -8,6 +8,7 @@ import com.lumeserve.api.platform.command.ForAccount
 import com.lumeserve.api.platform.command.QueryUseCase
 import com.lumeserve.api.shared.AccountId
 import org.springframework.stereotype.Component
+import com.lumeserve.api.platform.command.Query as PlatformQuery
 
 @Component
 class Suggest(
@@ -25,7 +26,7 @@ class Suggest(
         override val account: AccountId,
         val field: SuggestionField,
         val prefix: String,
-    ) : com.lumeserve.api.platform.command.Query<List<String>>,
+    ) : PlatformQuery<List<String>>,
         ForAccount
 
     companion object {
