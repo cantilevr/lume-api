@@ -3,6 +3,7 @@ package com.lumeserve.api.cellar.internal.adapter.web
 import com.lumeserve.api.account.testing.AccountBuilder
 import com.lumeserve.api.account.testing.AccountFixtures
 import com.lumeserve.api.cellar.internal.core.domain.Producer
+import com.lumeserve.api.cellar.internal.core.domain.Region
 import com.lumeserve.api.cellar.internal.core.domain.WineFacts
 import com.lumeserve.api.cellar.internal.core.domain.WineStatus
 import com.lumeserve.api.cellar.testing.CellarFixtures
@@ -96,6 +97,80 @@ class ListWinesWebTest(
                         .toString(),
                 ).jsonPath("$.next")
                 .isEqualTo(null)
+        }
+
+        @Test
+        fun `answers only the wines the producer, region and grape match`() {
+            // given
+            val (account, owner) = aSeller()
+            val douro = WineFacts(producer = Producer.of("Niepoort"), region = Region.of("Douro"))
+            val wanted = wines.aWine(account, douro.copy(grapes = wines.grapes("Touriga Nacional")))
+            wines.aWine(account, douro.copy(grapes = wines.grapes("Baga")))
+            wines.aWine(account, WineFacts(producer = Producer.of("Luis Pato")))
+
+            // when
+            val response =
+                list(
+                    owner,
+                    account,
+                    "producer" to "NIEPOORT",
+                    "region" to "dóuro",
+                    "grape" to "touriga nacional",
+                    "count" to true,
+                )
+
+            // then
+            response
+                .expectStatus()
+                .isOk
+                .expectBody()
+                .jsonPath("$.items.length()")
+                .isEqualTo(1)
+                .jsonPath("$.items[0].id")
+                .isEqualTo(
+                    wanted.listing.id.value
+                        .toString(),
+                ).jsonPath("$.total")
+                .isEqualTo(1)
+        }
+
+        @Test
+        fun `takes a blank filter as left out, continuing a cursor made without it`() {
+            // given
+            val (account, owner) = aSeller()
+            wines.aWine(account, WineFacts(producer = Producer.of("Alvaro Castro")))
+            val last = wines.aWine(account, WineFacts(producer = Producer.of("Luis Pato")))
+            val next =
+                list(owner, account, "limit" to 1)
+                    .expectBody(Map::class.java)
+                    .returnResult()
+                    .responseBody
+                    ?.get("next")
+                    .let { checkNotNull(it as String?) }
+
+            // when
+            val response =
+                list(
+                    owner,
+                    account,
+                    "after" to next,
+                    "producer" to "",
+                    "region" to " ",
+                    "grape" to "",
+                )
+
+            // then
+            response
+                .expectStatus()
+                .isOk
+                .expectBody()
+                .jsonPath("$.items.length()")
+                .isEqualTo(1)
+                .jsonPath("$.items[0].id")
+                .isEqualTo(
+                    last.listing.id.value
+                        .toString(),
+                )
         }
     }
 

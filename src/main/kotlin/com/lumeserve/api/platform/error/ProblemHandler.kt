@@ -15,6 +15,7 @@ import org.springframework.http.HttpStatus.TOO_MANY_REQUESTS
 import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.web.HttpMediaTypeNotSupportedException
 import org.springframework.web.HttpRequestMethodNotSupportedException
+import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.MissingServletRequestParameterException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
@@ -53,6 +54,17 @@ class ProblemHandler {
     @ExceptionHandler(MethodArgumentTypeMismatchException::class)
     fun mismatchedArgument(failure: MethodArgumentTypeMismatchException): Problem =
         malformed(failure.name)
+
+    @ExceptionHandler(MethodArgumentNotValidException::class)
+    fun mismatchedQuery(failure: MethodArgumentNotValidException): Problem =
+        Problems.of(
+            HttpStatus.BAD_REQUEST,
+            ErrorCode(REQUEST_MALFORMED),
+            errors =
+                failure.fieldErrors.map {
+                    FieldError(it.field, ErrorCode(REQUEST_FIELD_MALFORMED))
+                },
+        )
 
     @ExceptionHandler(MissingServletRequestParameterException::class)
     fun missingParameter(failure: MissingServletRequestParameterException): Problem =

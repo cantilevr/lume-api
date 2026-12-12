@@ -5,10 +5,8 @@ import com.lumeserve.api.cellar.internal.core.application.command.ChangeWine
 import com.lumeserve.api.cellar.internal.core.application.command.PublishWine
 import com.lumeserve.api.cellar.internal.core.application.command.RemoveWine
 import com.lumeserve.api.cellar.internal.core.application.command.UnpublishWine
-import com.lumeserve.api.cellar.internal.core.application.port.WineQuery
 import com.lumeserve.api.cellar.internal.core.application.query.GetWine
 import com.lumeserve.api.cellar.internal.core.application.query.ListWines
-import com.lumeserve.api.cellar.internal.core.domain.WineStatus
 import com.lumeserve.api.cellar.internal.core.domain.error.CellarErrors
 import com.lumeserve.api.listing.ListingCodes
 import com.lumeserve.api.platform.command.Dispatcher
@@ -23,6 +21,7 @@ import com.lumeserve.api.shared.ListingId
 import com.lumeserve.api.shared.SharedErrors
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.media.Schema
+import org.springdoc.core.annotations.ParameterObject
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -202,14 +201,14 @@ class WineController(
         @RequestParam(required = false)
         limit: Int?,
         @RequestParam(required = false, defaultValue = "false") count: Boolean,
-        @RequestParam(required = false) status: WineStatus?,
+        @ParameterObject filters: WineFiltersRequest,
     ): PageResponse<WineResponse> =
         PageResponse.of(
             dispatcher.ask(
                 ListWines.Query(
                     AccountId(accountId),
                     PageRequest.of(after, limit, count),
-                    WineQuery(status),
+                    filters.query(),
                 ),
             ),
             WineResponse::of,

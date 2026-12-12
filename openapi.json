@@ -993,6 +993,27 @@
             "enum" : [ "DRAFT", "PUBLISHED" ],
             "type" : "string"
           }
+        }, {
+          "in" : "query",
+          "name" : "producer",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "region",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "grape",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "200" : {

@@ -187,10 +187,31 @@ class JooqWineRepository(
     }
 
     private fun conditionOf(query: WineQuery): Condition =
-        query.status?.let { WINE.STATUS.eq(it.name) } ?: DSL.noCondition()
+        DSL.and(
+            listOfNotNull(
+                query.status?.let { WINE.STATUS.eq(it.name) },
+                query.producer?.let { WINE.PRODUCER.collate(PT_PRIMARY).eq(it) },
+                query.region?.let { WINE.REGION.collate(PT_PRIMARY).eq(it) },
+                query.grape?.let { grape ->
+                    DSL.exists(
+                        DSL
+                            .selectOne()
+                            .from(WINE_GRAPE)
+                            .where(WINE_GRAPE.ACCOUNT_ID.eq(WINE.ACCOUNT_ID))
+                            .and(WINE_GRAPE.WINE_ID.eq(WINE.ID))
+                            .and(WINE_GRAPE.GRAPE.collate(PT_PRIMARY).eq(grape)),
+                    )
+                },
+            ),
+        )
 
     private fun filtersOf(query: WineQuery): Map<String, String> =
-        listOfNotNull(query.status?.let { "status" to it.name }).toMap()
+        listOfNotNull(
+            query.status?.let { "status" to it.name },
+            query.producer?.let { "producer" to it },
+            query.region?.let { "region" to it },
+            query.grape?.let { "grape" to it },
+        ).toMap()
 
     private fun cursorAfter(
         wine: Wine,

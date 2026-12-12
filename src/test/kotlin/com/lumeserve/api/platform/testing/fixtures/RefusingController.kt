@@ -26,6 +26,13 @@ class RefusingController {
         @RequestParam count: Int,
     ): Int = count
 
+    @GetMapping("/fixture/ranges")
+    fun ranged(range: QueryRange): Int = range.from
+
+    data class QueryRange(
+        val from: Int = 0,
+    )
+
     @PostMapping("/fixture/things")
     fun echo(
         @RequestBody thing: Thing,
