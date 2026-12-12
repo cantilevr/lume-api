@@ -2,6 +2,7 @@ package com.lumeserve.api.listing.internal.adapter.persistence
 
 import com.lumeserve.api.account.testing.AccountBuilder
 import com.lumeserve.api.account.testing.AccountFixtures
+import com.lumeserve.api.listing.internal.core.application.service.ListingReader
 import com.lumeserve.api.listing.internal.core.domain.EditedOffer
 import com.lumeserve.api.listing.internal.core.domain.Listing
 import com.lumeserve.api.listing.internal.core.domain.ListingEdit
@@ -43,6 +44,7 @@ class ListingRepositoryTest(
     private val builder: ListingBuilder,
     private val rows: ListingRows,
     private val commands: CommandRows,
+    private val reader: ListingReader,
 ) {
     @Nested
     inner class Find {
@@ -394,6 +396,29 @@ class ListingRepositoryTest(
                 listOf(mapOf(PT to "Garrafa"), mapOf(EN to "Glass"), null)
             rows.idsIn(account, "text") shouldBe
                 setOfNotNull(listing.name?.id?.value, label.id.value, hidden.label?.id?.value)
+        }
+    }
+
+    @Nested
+    inner class PhotoKeys {
+        @Test
+        fun `answers the account's listings' photos, once each, and no other account's`() {
+            // given
+            val account = accounts.anAccount().id
+            val photo = FileKey("accounts/$account/listing/${UUID.randomUUID()}.png")
+            val other = FileKey("accounts/$account/listing/${UUID.randomUUID()}.png")
+            builder.aListing(account, photo = photo)
+            builder.aListing(account, photo = photo)
+            builder.aListing(account, photo = other)
+            builder.aListing(account)
+            val elsewhere = accounts.anAccount().id
+            builder.aListing(elsewhere, photo = FileKey("accounts/$elsewhere/listing/x.png"))
+
+            // when
+            val keys = reader.photosInUse(account)
+
+            // then
+            keys shouldBe setOf(photo, other)
         }
     }
 
