@@ -26,7 +26,7 @@ accents ignored, from every wine of the account, draft or published, in `cellar.
 `Suggest.Query : Query<List<String>>, ForAccount`, with the account, a `SuggestionField` and the
 prefix as sent. The use case trims the prefix and, unless it's blank or over 120 characters, calls
 `WineReader.suggest`, which calls `WineRepository.suggest` in a read-only transaction. The
-repository escapes like's wildcards and keeps the 10.
+repository matches with jOOQ's `startsWith`, which escapes like's wildcards, and keeps the 10.
 
 ## Refusals
 

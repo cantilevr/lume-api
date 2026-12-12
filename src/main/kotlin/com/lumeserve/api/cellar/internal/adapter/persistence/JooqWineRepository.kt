@@ -154,21 +154,14 @@ class JooqWineRepository(
     ): List<String> {
         val (column, from) = sourceOf(field)
         val value = column.collate(PT_PRIMARY)
-        val spellings =
-            db
-                .select(column.`as`(SPELLING))
-                .distinctOn(value)
-                .from(from)
-                .where(value.like(likeEscaped(prefix) + "%", LIKE_ESCAPE))
-                .orderBy(value, WINE.CREATED_AT.desc(), WINE.ID.desc())
-                .asTable("spellings")
-        val spelling = checkNotNull(spellings.field(SPELLING, String::class.java))
         return db
-            .select(spelling)
-            .from(spellings)
-            .orderBy(spelling.collate(PT_PRIMARY))
+            .select(column)
+            .distinctOn(value)
+            .from(from)
+            .where(value.startsWith(prefix))
+            .orderBy(value, WINE.CREATED_AT.desc(), WINE.ID.desc())
             .limit(SUGGESTIONS)
-            .fetch(spelling)
+            .fetch(column)
             .map(::checkNotNull)
     }
 
@@ -190,12 +183,6 @@ class JooqWineRepository(
                         .and(WINE.ID.eq(WINE_GRAPE.WINE_ID))
             }
         }
-
-    private fun likeEscaped(text: String): String =
-        text
-            .replace("$LIKE_ESCAPE", "$LIKE_ESCAPE$LIKE_ESCAPE")
-            .replace("%", "$LIKE_ESCAPE%")
-            .replace("_", "${LIKE_ESCAPE}_")
 
     private fun rewriteGrapes(wine: Wine) {
         val account = wine.account.value
@@ -304,8 +291,6 @@ class JooqWineRepository(
     companion object {
         const val GRAPE_KEY = "wine_grape_grape_key"
         private const val SORT = "producer-region-vintage"
-        private const val SPELLING = "spelling"
-        private const val LIKE_ESCAPE = '\\'
         private const val SUGGESTIONS = 10
         private val PT_PRIMARY = DSL.collation(DSL.name("cellar", "pt_primary"))
         private val BY_LIST_ORDER =

@@ -226,7 +226,8 @@ classDiagram
 - **`suggest(field, prefix)`** answers the producers, regions or grapes the account has typed before
   that start with the prefix, ignoring case and accents, so a seller types each the same way every
   time. `SuggestionField` names which one; its `key` is how the query string writes it, `producer`,
-  `region` or `grape`, as `Language`'s `key` is. `page` sorts by producer, region, vintage and id, case and accents ignored, empty values last
+  `region` or `grape`, as `Language`'s `key` is.
+- **`page`** sorts by producer, region, vintage and id, case and accents ignored, empty values last
   (see `persistence.md`). `WineQuery` holds the list's filters, and the ids a cart asks for, 50 at most.
 - **`WineStore` passes the account's languages to `ListingApi`,** read with `AccountApi.get` in the
   same transaction, so a wine's texts are only in the account's languages (see `listing`'s

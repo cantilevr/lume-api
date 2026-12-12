@@ -47,7 +47,8 @@ class WineReader(
 
     @Transactional(readOnly = true)
     fun suggest(
-        @InAccount account: AccountId,
+        // Read by @InAccount's aspect, for the row-level security, not by the body.
+        @Suppress("UnusedParameter") @InAccount account: AccountId,
         field: SuggestionField,
         prefix: String,
     ): List<String> = wines.suggest(field, prefix)

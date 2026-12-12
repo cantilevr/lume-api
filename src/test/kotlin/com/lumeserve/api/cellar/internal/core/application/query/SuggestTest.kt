@@ -27,6 +27,7 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.parallel.Isolated
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.context.annotation.Import
@@ -93,39 +94,16 @@ class SuggestTest(
         }
 
         @Test
-        fun `answers values the collation holds equal once, as the newest wine spells it`() {
-            // given
-            val (account, owner) = aSeller()
-            aWineBy(account, "Niepoort")
-            clock.advance(Duration.ofMinutes(1))
-            aWineBy(account, "NIEPOÓRT")
-            clock.advance(Duration.ofMinutes(1))
-            aWineBy(account, "niepoort")
-            clock.advance(Duration.ofMinutes(1))
-            wines.aWine(account, WineFacts(grapes = wines.grapes("Baga")))
-            clock.advance(Duration.ofMinutes(1))
-            wines.aWine(account, WineFacts(grapes = wines.grapes("BAGA")))
-
-            // when
-            val producers = suggest(account, owner, PRODUCER, "n")
-            val grapes = suggest(account, owner, GRAPE, "b")
-
-            // then
-            producers shouldContainExactly listOf("niepoort")
-            grapes shouldContainExactly listOf("BAGA")
-        }
-
-        @Test
         fun `answers at most 10, the first in order`() {
             // given
             val (account, owner) = aSeller()
-            (12 downTo 1).forEach { aWineBy(account, "Produtor %02d".format(it)) }
+            (12 downTo 1).forEach { aWineBy(account, "Produtor ${it.toString().padStart(2, '0')}") }
 
             // when
             val values = suggest(account, owner, PRODUCER, "produtor")
 
             // then
-            values shouldContainExactly (1..10).map { "Produtor %02d".format(it) }
+            values shouldContainExactly (1..10).map { "Produtor ${it.toString().padStart(2, '0')}" }
         }
 
         @Test
@@ -197,13 +175,13 @@ class SuggestTest(
         }
 
         @Test
-        fun `answers nothing for a prefix over 120 characters`() {
+        fun `answers nothing for a prefix over 120 characters, though it would match`() {
             // given
             val (account, owner) = aSeller()
-            aWineBy(account, "a".repeat(Suggest.PREFIX_MAX))
+            aWineBy(account, "ß".repeat(Suggest.PREFIX_MAX))
 
             // when
-            val values = suggest(account, owner, PRODUCER, "a".repeat(Suggest.PREFIX_MAX + 1))
+            val values = suggest(account, owner, PRODUCER, "s".repeat(Suggest.PREFIX_MAX + 2))
 
             // then
             values.shouldBeEmpty()
@@ -229,6 +207,33 @@ class SuggestTest(
             producers.shouldBeEmpty()
             regions.shouldBeEmpty()
             grapes.shouldBeEmpty()
+        }
+    }
+
+    @Nested
+    @Isolated
+    inner class `Moving the clock` {
+        @Test
+        fun `answers values the collation holds equal once, as the newest wine spells it`() {
+            // given
+            val (account, owner) = aSeller()
+            aWineBy(account, "Niepoort")
+            clock.advance(Duration.ofMinutes(1))
+            aWineBy(account, "NIEPOÓRT")
+            clock.advance(Duration.ofMinutes(1))
+            aWineBy(account, "niepoort")
+            clock.advance(Duration.ofMinutes(1))
+            wines.aWine(account, WineFacts(grapes = wines.grapes("Baga")))
+            clock.advance(Duration.ofMinutes(1))
+            wines.aWine(account, WineFacts(grapes = wines.grapes("BAGA")))
+
+            // when
+            val producers = suggest(account, owner, PRODUCER, "n")
+            val grapes = suggest(account, owner, GRAPE, "b")
+
+            // then
+            producers shouldContainExactly listOf("niepoort")
+            grapes shouldContainExactly listOf("BAGA")
         }
     }
 

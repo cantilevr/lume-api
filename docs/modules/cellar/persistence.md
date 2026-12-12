@@ -56,11 +56,13 @@ erDiagram
   draft's empty producer, region or vintage sorts last, and the cursor carries it as `null` (see
   `platform/web/paging.md`). The public list is the same, over published wines, where the region and
   vintage can be empty.
-- Suggestions and the public filters are `select distinct` over the account's wines and their grapes,
-  the public filters over published wines only, each in `cellar.pt_primary`'s order. Values the
-  collation holds equal ("Douro", "douro") come once, as the spelling of the most recently created
-  wine. The suggestions' prefix escapes `%`, `_` and `\` before `like`. An account has hundreds of
-  wines at most, so they need no index of their own.
+- Suggestions and the public filters are `select distinct on` the value in `cellar.pt_primary` over
+  the account's wines and their grapes, the public filters over published wines only, ordered by that
+  value, then the newest `created_at`, then `id`. So they come in `cellar.pt_primary`'s order, and
+  values the collation holds equal ("Douro", "douro") come once, as the spelling of the most recently
+  created wine. The suggestions match the prefix with jOOQ's `startsWith`, which escapes `%`, `_` and
+  the escape character before `like`. An account has hundreds of wines at most, so they need no index
+  of their own.
 
 ## The repositories
 

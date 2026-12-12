@@ -3,6 +3,7 @@ package com.lumeserve.api.cellar.internal.core.application.query
 import com.lumeserve.api.cellar.internal.core.application.permission.CellarPermissions
 import com.lumeserve.api.cellar.internal.core.application.port.SuggestionField
 import com.lumeserve.api.cellar.internal.core.application.service.WineReader
+import com.lumeserve.api.cellar.internal.core.domain.Producer
 import com.lumeserve.api.platform.command.ForAccount
 import com.lumeserve.api.platform.command.QueryUseCase
 import com.lumeserve.api.shared.AccountId
@@ -28,6 +29,6 @@ class Suggest(
         ForAccount
 
     companion object {
-        const val PREFIX_MAX = 120
+        const val PREFIX_MAX = Producer.MAX
     }
 }
