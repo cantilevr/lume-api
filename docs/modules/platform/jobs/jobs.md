@@ -71,5 +71,5 @@ classDiagram
 | Delete delivered events | `platform` | Daily at 03:30 UTC, `lume.events.delete-delivered-cron` | Deliveries completed over 90 days ago, returning how many |
 | Sweep unused logos | `account` | Daily at 04:15 UTC, `lume.logos.sweep-unused-cron` | Logo files that aren't their account's logo and were written a day or more ago, account by account |
 | Sweep unused photos | `listing` | Daily at 04:30 UTC, `lume.photos.sweep-unused-cron` | Photo files no listing points to, written a day or more ago, account by account |
-| Sweep unused Cellar files | `cellar` | Daily | Sheets no wine points to and finished imports' files, written a day or more ago, account by account |
+| Sweep unused Cellar files | `cellar` | Daily at 04:45 UTC, `lume.cellar-files.sweep-unused-cron` | Sheets no wine points to and finished imports' files, written a day or more ago, account by account |
 | Delete finished imports | `cellar` | Daily | Imports finished over 30 days ago, account by account, returning how many |

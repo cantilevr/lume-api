@@ -18,7 +18,7 @@ classDiagram
 
 | Job | Runs | Sends |
 |---|---|---|
-| `UnusedCellarFileSweep` | Daily at 04:45 UTC, holding the lock `sweep-unused-cellar-files`, as the `SystemActor` | `SweepUnusedFiles`, once per open account, Cellar on or off, in turn |
+| `UnusedCellarFileSweep` | Daily at 04:45 UTC (`lume.cellar-files.sweep-unused-cron`), holding the lock `sweep-unused-cellar-files`, as the `SystemActor` | [`SweepUnusedFiles`](use-cases/sweep-unused-files.md), once per open account, Cellar on or off, in turn |
 | `FinishedImportCleanup` | Daily at 05:00 UTC, holding the lock `delete-finished-imports`, as the `SystemActor` | `DeleteFinishedImports`, once per open account, Cellar on or off, in turn |
 
 - Both work like `account`'s logo sweep: each command is claimed under its account with a fresh

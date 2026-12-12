@@ -148,6 +148,16 @@ class JooqWineRepository(
             .and(WINE.VERSION.eq(version))
             .execute() > 0
 
+    override fun sheetKeys(account: AccountId): Set<FileKey> =
+        db
+            .select(WINE.SHEET_KEY)
+            .from(WINE)
+            .where(WINE.ACCOUNT_ID.eq(account.value))
+            .and(WINE.SHEET_KEY.isNotNull)
+            .fetch(WINE.SHEET_KEY)
+            .map { FileKey(checkNotNull(it)) }
+            .toSet()
+
     override fun suggest(
         field: SuggestionField,
         prefix: String,

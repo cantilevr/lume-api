@@ -32,6 +32,7 @@ from).
 | `lume.sessions.sweep-ended-cron` | Delete ended sessions' schedule; unset, daily at 04:00 UTC. The tests set `-` | Not set |
 | `lume.logos.sweep-unused-cron` | Sweep unused logos' schedule; unset, daily at 04:15 UTC. The tests set `-` | Not set |
 | `lume.photos.sweep-unused-cron` | Sweep unused photos' schedule; unset, daily at 04:30 UTC. The tests set `-` | Not set |
+| `lume.cellar-files.sweep-unused-cron` | Sweep unused Cellar files' schedule; unset, daily at 04:45 UTC. The tests set `-` | Not set |
 | `lume.streams.timeout`, `lume.streams.heartbeat` | How long a stream lives, and how often it's pinged; unset, 30 minutes and 30 seconds. Tests set a short timeout | Not set |
 | `lume.agent.base-url` | The AI model's OpenAI-compatible API, for imports (see `modules/cellar/application.md`) | `https://openrouter.ai/api/v1` |
 | `lume.agent.api-key` | OpenRouter's API key | SOPS |

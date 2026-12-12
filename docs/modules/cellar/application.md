@@ -139,7 +139,7 @@ classDiagram
     +delete(account, id, version) Boolean
     +suggest(field, prefix) List~String~
     +filters() WineFilters
-    +sheetKeys() Set~FileKey~
+    +sheetKeys(account) Set~FileKey~
   }
   class ImportRepository {
     <<interface>>

@@ -2,6 +2,7 @@ package com.lumeserve.api.cellar.internal.adapter.persistence
 
 import com.lumeserve.api.account.testing.AccountBuilder
 import com.lumeserve.api.account.testing.AccountFixtures
+import com.lumeserve.api.cellar.internal.core.application.service.WineReader
 import com.lumeserve.api.cellar.internal.core.domain.Alcohol
 import com.lumeserve.api.cellar.internal.core.domain.Producer
 import com.lumeserve.api.cellar.internal.core.domain.Region
@@ -42,6 +43,7 @@ class WineRepositoryTest(
     private val builder: WineBuilder,
     private val rows: WineRows,
     private val clock: TestClock,
+    private val reader: WineReader,
 ) {
     @Nested
     inner class Find {
@@ -303,6 +305,29 @@ class WineRepositoryTest(
                 wine.createdAt,
                 wine.version,
             )
+    }
+
+    @Nested
+    inner class SheetKeys {
+        @Test
+        fun `answers the account's wines' sheets, once each, and no other account's`() {
+            // given
+            val account = accounts.anAccount().id
+            val sheet = FileKeys.final(account, Module.CELLAR, FileType.PDF)
+            val other = FileKeys.final(account, Module.CELLAR, FileType.PDF)
+            builder.aWine(account, sheet = sheet)
+            builder.aWine(account, sheet = sheet)
+            builder.aWine(account, sheet = other)
+            builder.aWine(account)
+            val elsewhere = accounts.anAccount().id
+            builder.aWine(elsewhere, sheet = FileKeys.final(elsewhere, Module.CELLAR, FileType.PDF))
+
+            // when
+            val keys = reader.filesInUse(account)
+
+            // then
+            keys shouldBe setOf(sheet, other)
+        }
     }
 
     @Nested

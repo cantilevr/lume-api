@@ -80,7 +80,7 @@ classDiagram
     +delete(account, id, version) Boolean
     +suggest(field, prefix) List~String~
     +filters() WineFilters
-    +sheetKeys() Set~FileKey~
+    +sheetKeys(account) Set~FileKey~
   }
   class ImportRepository {
     <<interface>>
@@ -98,8 +98,8 @@ classDiagram
   JooqImportRepository ..|> ImportRepository
 ```
 
-`find`, `lock`, `page`, `count`, `insert`, `update` and `delete` exist; the others come with the use cases that
-need them.
+`find`, `lock`, `page`, `count`, `insert`, `update`, `delete`, `suggest` and `sheetKeys` exist; the
+others come with the use cases that need them.
 
 - `insert(wine)` writes the wine, then its grapes, each with `position` its index in the list.
 - `find(account, id)` and `lock(account, id)` read the wine, filtered by the account they're given as
@@ -124,7 +124,8 @@ need them.
 - `delete(account, id, version)` deletes the wine where its version matches, filtered by the account
   as `find` and `lock` are, answering false when it doesn't. Its grapes go by the cascade. The store
   holds the wine's lock, so false there is a bug.
-- `sheetKeys` and `runningFileKeys` together are the files under `cellar`'s prefix in use, for the
+- `sheetKeys(account)` answers every wine's sheet in the account, each once, filtered by the account
+  as `find` is. With `runningFileKeys`, they are the files under `cellar`'s prefix in use, for the
   daily sweep: a finished import's files are swept the next day, since the seller's files aren't kept
   once they're read.
 - `deleteFinishedBefore(cutoff)` deletes the imports that finished before the cutoff, for the daily

@@ -18,6 +18,7 @@ object CellarPermissions : DeclaredPermissions {
     val SHEETS_UPLOAD = Permission(Module.CELLAR, "sheets", "upload")
     val SHEETS_CHANGE = Permission(Module.CELLAR, "sheets", "change")
     val SHEETS_REMOVE = Permission(Module.CELLAR, "sheets", "remove")
+    val FILES_SWEEP = Permission(Module.CELLAR, "files", "sweep")
 
     override val roles =
         setOf(
@@ -35,4 +36,6 @@ object CellarPermissions : DeclaredPermissions {
             SHEETS_CHANGE,
             SHEETS_REMOVE,
         )
+
+    override val system = setOf(FILES_SWEEP)
 }
