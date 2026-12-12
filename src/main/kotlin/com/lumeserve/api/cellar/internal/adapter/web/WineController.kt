@@ -5,8 +5,10 @@ import com.lumeserve.api.cellar.internal.core.application.command.ChangeWine
 import com.lumeserve.api.cellar.internal.core.application.command.PublishWine
 import com.lumeserve.api.cellar.internal.core.application.command.RemoveWine
 import com.lumeserve.api.cellar.internal.core.application.command.UnpublishWine
+import com.lumeserve.api.cellar.internal.core.application.port.SuggestionField
 import com.lumeserve.api.cellar.internal.core.application.query.GetWine
 import com.lumeserve.api.cellar.internal.core.application.query.ListWines
+import com.lumeserve.api.cellar.internal.core.application.query.Suggest
 import com.lumeserve.api.cellar.internal.core.domain.error.CellarErrors
 import com.lumeserve.api.listing.ListingCodes
 import com.lumeserve.api.platform.command.Dispatcher
@@ -24,8 +26,10 @@ import io.swagger.v3.oas.annotations.media.Schema
 import org.springdoc.core.annotations.ParameterObject
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
+import org.springframework.web.bind.WebDataBinder
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.InitBinder
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
@@ -40,6 +44,11 @@ class WineController(
     private val dispatcher: Dispatcher,
     private val form: WineForm,
 ) {
+    @InitBinder
+    fun bindSuggestionFields(binder: WebDataBinder) {
+        binder.registerCustomEditor(SuggestionField::class.java, SuggestionFieldEditor())
+    }
+
     @PostMapping(
         "/accounts/{accountId}/cellar/wines",
         produces = [MediaType.APPLICATION_JSON_VALUE],
@@ -225,4 +234,20 @@ class WineController(
         @PathVariable wineId: UUID,
     ): WineResponse =
         WineResponse.of(dispatcher.ask(GetWine.Query(AccountId(accountId), ListingId(wineId))))
+
+    @GetMapping(
+        "/accounts/{accountId}/cellar/suggestions",
+        produces = [MediaType.APPLICATION_JSON_VALUE],
+    )
+    @Sends(Suggest.Query::class)
+    fun suggest(
+        @PathVariable accountId: UUID,
+        @Parameter(
+            schema = Schema(type = "string", allowableValues = ["producer", "region", "grape"]),
+        )
+        @RequestParam
+        field: SuggestionField,
+        @RequestParam prefix: String,
+    ): SuggestionsResponse =
+        SuggestionsResponse(dispatcher.ask(Suggest.Query(AccountId(accountId), field, prefix)))
 }

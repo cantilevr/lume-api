@@ -2,6 +2,7 @@ package com.lumeserve.api.cellar.internal.adapter.persistence
 
 import com.lumeserve.api.cellar.internal.adapter.persistence.jooq.tables.references.WINE
 import com.lumeserve.api.cellar.internal.adapter.persistence.jooq.tables.references.WINE_GRAPE
+import com.lumeserve.api.cellar.internal.core.application.port.SuggestionField
 import com.lumeserve.api.cellar.internal.core.application.port.WineQuery
 import com.lumeserve.api.cellar.internal.core.application.port.WineRepository
 import com.lumeserve.api.cellar.internal.core.domain.Alcohol
@@ -25,6 +26,8 @@ import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.ListingId
 import org.jooq.Condition
 import org.jooq.DSLContext
+import org.jooq.Field
+import org.jooq.Table
 import org.jooq.impl.DSL
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.stereotype.Repository
@@ -145,6 +148,55 @@ class JooqWineRepository(
             .and(WINE.VERSION.eq(version))
             .execute() > 0
 
+    override fun suggest(
+        field: SuggestionField,
+        prefix: String,
+    ): List<String> {
+        val (column, from) = sourceOf(field)
+        val value = column.collate(PT_PRIMARY)
+        val spellings =
+            db
+                .select(column.`as`(SPELLING))
+                .distinctOn(value)
+                .from(from)
+                .where(value.like(likeEscaped(prefix) + "%", LIKE_ESCAPE))
+                .orderBy(value, WINE.CREATED_AT.desc(), WINE.ID.desc())
+                .asTable("spellings")
+        val spelling = checkNotNull(spellings.field(SPELLING, String::class.java))
+        return db
+            .select(spelling)
+            .from(spellings)
+            .orderBy(spelling.collate(PT_PRIMARY))
+            .limit(SUGGESTIONS)
+            .fetch(spelling)
+            .map(::checkNotNull)
+    }
+
+    private fun sourceOf(field: SuggestionField): Pair<Field<String?>, Table<*>> =
+        when (field) {
+            SuggestionField.PRODUCER -> {
+                WINE.PRODUCER to WINE
+            }
+
+            SuggestionField.REGION -> {
+                WINE.REGION to WINE
+            }
+
+            SuggestionField.GRAPE -> {
+                WINE_GRAPE.GRAPE to
+                    WINE_GRAPE
+                        .join(WINE)
+                        .on(WINE.ACCOUNT_ID.eq(WINE_GRAPE.ACCOUNT_ID))
+                        .and(WINE.ID.eq(WINE_GRAPE.WINE_ID))
+            }
+        }
+
+    private fun likeEscaped(text: String): String =
+        text
+            .replace("$LIKE_ESCAPE", "$LIKE_ESCAPE$LIKE_ESCAPE")
+            .replace("%", "$LIKE_ESCAPE%")
+            .replace("_", "${LIKE_ESCAPE}_")
+
     private fun rewriteGrapes(wine: Wine) {
         val account = wine.account.value
         val id = wine.listing.value
@@ -252,6 +304,9 @@ class JooqWineRepository(
     companion object {
         const val GRAPE_KEY = "wine_grape_grape_key"
         private const val SORT = "producer-region-vintage"
+        private const val SPELLING = "spelling"
+        private const val LIKE_ESCAPE = '\\'
+        private const val SUGGESTIONS = 10
         private val PT_PRIMARY = DSL.collation(DSL.name("cellar", "pt_primary"))
         private val BY_LIST_ORDER =
             Keyset(

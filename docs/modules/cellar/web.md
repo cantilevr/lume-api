@@ -136,6 +136,11 @@ classDiagram
   `WineQuery`, trimming `producer`, `region` and `grape`, as stored values are, and taking a blank
   one as left out. A `status` that isn't `DRAFT` or `PUBLISHED` is malformed, as any query value of
   the wrong type is.
+- **The suggestions' `?field=`** is a `SuggestionField`, bound by its `key` with
+  `SuggestionFieldEditor`, which `WineController` registers in an `@InitBinder`. An editor, not a
+  `Converter`: when a converter fails, Spring falls back to `Enum.valueOf` and would take `PRODUCER`;
+  an editor's failure is final, so anything but `producer`, `region` or `grape` is malformed on
+  `field`. The spec lists the three keys.
 
 ## Responses
 
@@ -217,7 +222,7 @@ classDiagram
 | Change a wine, publish, unpublish, change or remove the photo or sheet | 200, `WineResponse` |
 | Remove a wine | 204 |
 | List the wines | `PageResponse<WineResponse>`, `WineResponsePage` in the spec, from `?after=`, `?limit=` and `?count=`; filters `?status=`, `?producer=`, `?region=`, `?grape=`. One order, so no `?sort=` |
-| Suggest | `SuggestionsResponse`, from `?field=` (`producer`, `region` or `grape`) and `?prefix=`: at most 10 values; none for a blank prefix, in `cellar.pt_primary`'s order |
+| Suggest | `SuggestionsResponse`, from `?field=` (`producer`, `region` or `grape`) and `?prefix=`: at most 10 values, in `cellar.pt_primary`'s order. The prefix is trimmed; none for a blank one, or one over 120 characters |
 | Prepare an upload | 200, `UploadResponse`, `platform`'s, the one schema preparing a logo answers too |
 | Start an import | 202, `ImportResponse` |
 | Get an import | `ImportResponse` |
