@@ -133,9 +133,9 @@ classDiagram
 - **`StartImportRequest`** takes 1 to 10 pending keys, each prepared on its own with `imports/upload`.
 - **`WineFiltersRequest`** holds the wine list's filters, bound from the query string and kept as
   separate query parameters in the spec by springdoc's `@ParameterObject`. `query()` turns it into a
-  `WineQuery`, trimming `producer`, `region` and `grape`, as stored values are, and taking a blank one
-  as left out. A `status` that isn't
-  `DRAFT` or `PUBLISHED` is malformed, as any query value of the wrong type is.
+  `WineQuery`, trimming `producer`, `region` and `grape`, as stored values are, and taking a blank
+  one as left out. A `status` that isn't `DRAFT` or `PUBLISHED` is malformed, as any query value of
+  the wrong type is.
 
 ## Responses
 

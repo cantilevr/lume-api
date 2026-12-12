@@ -113,9 +113,9 @@ class ListWinesWebTest(
                 list(
                     owner,
                     account,
-                    "producer" to "NIEPOORT",
+                    "producer" to " NIEPOORT",
                     "region" to " dóuro ",
-                    "grape" to "touriga nacional",
+                    "grape" to "touriga nacional ",
                     "count" to true,
                 )
 
