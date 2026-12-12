@@ -32,6 +32,11 @@ class TestJobs(
         calls += dispatcher.send(TestCommand(account))
     }
 
+    @SchedulerLock(name = SENDS_PRODUCT, lockAtLeastFor = "PT0S")
+    fun sendsProduct(account: AccountId) {
+        calls += dispatcher.send(TestProductCommand(account))
+    }
+
     @SchedulerLock(name = SUCCEEDS, lockAtLeastFor = "PT0S")
     fun succeeds() = Unit
 
@@ -47,6 +52,7 @@ class TestJobs(
     companion object {
         const val DAILY = "test-daily"
         const val SENDS = "test-sends"
+        const val SENDS_PRODUCT = "test-sends-product"
         const val SUCCEEDS = "test-succeeds"
         const val FAILS = "test-fails"
         const val NEVER_RUNS = "test-never-runs"
