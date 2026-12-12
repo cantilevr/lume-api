@@ -1,6 +1,7 @@
 package com.lumeserve.api.cellar.internal.core.application.port
 
 import com.lumeserve.api.cellar.internal.core.domain.Wine
+import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.platform.web.Page
 import com.lumeserve.api.platform.web.PageRequest
 import com.lumeserve.api.shared.AccountId
@@ -38,4 +39,6 @@ interface WineRepository {
         field: SuggestionField,
         prefix: String,
     ): List<String>
+
+    fun sheetKeys(account: AccountId): Set<FileKey>
 }

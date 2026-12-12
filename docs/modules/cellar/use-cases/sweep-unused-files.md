@@ -40,3 +40,7 @@ answers the wines' sheets and the running imports' files. `FileIntake.unused(acc
 PUBLIC)` and `unused(account, cellar, those, PRIVATE)` answer the rest, under each prefix, a day old
 or more, which it deletes. A file left from an import refused at its start is never in use, so it
 goes too.
+
+Until Import, files are public only (see `platform/files/files.md`): `filesInUse` answers the wines'
+sheets, `WineRepository.sheetKeys(account)`, and `unused(account, cellar, those)` lists the public
+prefix alone.

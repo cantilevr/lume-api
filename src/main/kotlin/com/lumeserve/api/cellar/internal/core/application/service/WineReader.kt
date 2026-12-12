@@ -8,6 +8,7 @@ import com.lumeserve.api.cellar.internal.core.domain.error.CellarErrors
 import com.lumeserve.api.listing.ListingApi
 import com.lumeserve.api.platform.command.InAccount
 import com.lumeserve.api.platform.error.NotFound
+import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.platform.web.Page
 import com.lumeserve.api.platform.web.PageRequest
 import com.lumeserve.api.shared.AccountId
@@ -52,4 +53,9 @@ class WineReader(
         field: SuggestionField,
         prefix: String,
     ): List<String> = wines.suggest(field, prefix)
+
+    @Transactional(readOnly = true)
+    fun filesInUse(
+        @InAccount account: AccountId,
+    ): Set<FileKey> = wines.sheetKeys(account)
 }

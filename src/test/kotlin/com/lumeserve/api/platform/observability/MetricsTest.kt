@@ -180,6 +180,7 @@ class MetricsTest(
                 "sweep-ended-sessions",
                 "sweep-unused-logos",
                 "sweep-unused-photos",
+                "sweep-unused-cellar-files",
                 "delete-old-commands",
                 "delete-delivered-events",
             )
