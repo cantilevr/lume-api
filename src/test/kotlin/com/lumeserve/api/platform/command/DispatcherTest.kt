@@ -4,6 +4,7 @@ import com.lumeserve.api.platform.error.Unauthenticated
 import com.lumeserve.api.platform.security.AnonymousActor
 import com.lumeserve.api.platform.security.PersonActor
 import com.lumeserve.api.platform.security.SessionId
+import com.lumeserve.api.platform.security.SystemActor
 import com.lumeserve.api.platform.testing.UseCaseTest
 import com.lumeserve.api.platform.testing.fixtures.attempt
 import com.lumeserve.api.platform.testing.fixtures.module.TestCommand
@@ -122,6 +123,19 @@ class DispatcherTest(
 
         // when
         val result = attempt { send(TestProductCommand(account), by = person) }
+
+        // then
+        refusalCode(result) shouldBe "product.off"
+    }
+
+    @Test
+    fun `System's product use case outside a job is still refused with product off`() {
+        // given
+        val account = anAccount()
+        gates.grant(SystemActor, account, TestPermissions.WINES_ADD)
+
+        // when
+        val result = attempt { send(TestProductCommand(account), by = SystemActor) }
 
         // then
         refusalCode(result) shouldBe "product.off"

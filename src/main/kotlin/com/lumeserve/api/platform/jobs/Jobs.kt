@@ -116,7 +116,12 @@ class Jobs(
         val result =
             try {
                 runCatching {
-                    CurrentCall(SystemActor, null, clock.instant()).around { call.proceed() }
+                    CurrentCall(
+                        SystemActor,
+                        null,
+                        clock.instant(),
+                        job = job,
+                    ).around { call.proceed() }
                 }.onFailure { failed(job, it, started) }
                     .getOrThrow()
                     .also { outcome = DONE }
