@@ -49,6 +49,7 @@ sequenceDiagram
   participant Repo as WineRepository
   participant LA as ListingApi
   participant AA as AccountApi
+  participant FI as FileIntake
   C->>D: GET .../cellar/wines?status=DRAFT, through WineController
   D->>D: cellar:wines:list, Cellar on, never claimed
   D->>UC: execute(query)
@@ -60,6 +61,7 @@ sequenceDiagram
   Rd->>LA: getAll(account, the page's ids), in the same read-only transaction
   Rd->>AA: get(account), for its languages
   Rd-->>UC: Page of WineRecord
+  UC->>FI: publicUrl(sheet), for each wine with one
   UC->>UC: WineView.from(record, sheetUrl), each
   UC-->>C: 200, the page
 ```

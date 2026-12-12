@@ -17,9 +17,30 @@ It answers 200 with the wine.
 
 ## The command
 
-`ChangeSheet.Command : Command<WineView>, ForAccount`, with the account, the wine, the version and the
-pending key. It calls `FileIntake.accept(account, cellar, pendingKey, sheetRules)`, outside any
-transaction, then `WineStore.changeSheet`.
+`ChangeSheet.Command : Command<WineView>, ForAccount`. It calls
+`FileIntake.accept(account, cellar, pendingKey, Wine.SHEET_RULES)`, outside any transaction, then
+`WineStore.changeSheet`, which locks the wine, sets the key with `wine.changeSheet` and reads its
+listing with `ListingApi.get`.
+
+```mermaid
+classDiagram
+  class ChangeSheet {
+    <<CommandUseCase>>
+    +permission SHEETS_CHANGE
+    +execute(Command) WineView
+  }
+  class ChangeSheet_Command {
+    +AccountId account
+    +ListingId wine
+    +Long version
+    +FileKey pendingKey
+  }
+  ChangeSheet ..> ChangeSheet_Command
+  ChangeSheet --> FileIntake : accept, under cellar's prefix, and publicUrl
+  ChangeSheet --> WineStore
+  ChangeSheet ..> Wine : SHEET_RULES
+  ChangeSheet ..> FileRefusals : the refusal, on key
+```
 
 When something changed, it publishes `WineChanged`, which reaches the account's streams.
 
@@ -46,20 +67,23 @@ sequenceDiagram
   participant FS as FileStore
   participant St as WineStore
   participant Repo as WineRepository
+  participant LA as ListingApi
   participant P as EventPublisher
   participant DB as Postgres
   C->>D: PUT .../wines/[wineId]/sheet, through WineFileController
   D->>D: cellar:sheets:change, Cellar on, claim under the account
   D->>UC: execute(command)
-  UC->>FI: accept(account, cellar, pendingKey, sheetRules), outside any transaction
+  UC->>FI: accept(account, cellar, pendingKey, Wine.SHEET_RULES), outside any transaction
   FI->>FS: describe, check, copy to accounts/[id]/cellar/[uuid].pdf
   FI-->>UC: the final key
   UC->>St: changeSheet(account, wine, version, key)
   St->>Repo: lock(wine), compare versions
   St->>St: wine.changeSheet(key)
+  St->>LA: get(account, wine)
   St->>Repo: update(wine), raising the version
   St->>P: publish(WineChanged), stored in the same transaction
   St->>DB: commit
+  UC->>FI: publicUrl(sheet)
   UC-->>C: 200, the wine
 ```
 

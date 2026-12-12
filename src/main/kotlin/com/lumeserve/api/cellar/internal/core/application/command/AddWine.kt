@@ -8,12 +8,14 @@ import com.lumeserve.api.listing.NewListing
 import com.lumeserve.api.platform.command.CommandUseCase
 import com.lumeserve.api.platform.command.ForAccount
 import com.lumeserve.api.platform.error.Invalid
+import com.lumeserve.api.platform.files.FileIntake
 import com.lumeserve.api.shared.AccountId
 import org.springframework.stereotype.Component
 
 @Component
 class AddWine(
     private val store: WineStore,
+    private val intake: FileIntake,
 ) : CommandUseCase<AddWine.Command, WineView> {
     override val permission = CellarPermissions.WINES_ADD
 
@@ -24,7 +26,10 @@ class AddWine(
             } catch (invalid: Invalid) {
                 throw ListingFields.onRequest(invalid)
             }
-        return WineView.from(record, sheetUrl = null)
+        return WineView.from(
+            record,
+            sheetUrl = record.wine.sheet?.let { intake.publicUrl(it).toString() },
+        )
     }
 
     data class Command(

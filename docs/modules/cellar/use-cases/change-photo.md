@@ -41,6 +41,7 @@ classDiagram
   ChangePhoto ..> ChangePhoto_Command
   ChangePhoto --> FileIntake : accept, under listing's prefix
   ChangePhoto --> WineStore
+  ChangePhoto --> FileIntake : publicUrl, for the sheet
   ChangePhoto ..> ListingApi : photoRules
   ChangePhoto ..> FileRefusals : the refusal, on key
 ```
@@ -82,6 +83,7 @@ sequenceDiagram
   St->>St: update the wine, raising its version
   St->>P: publish(WineChanged), stored in the same transaction
   St-->>UC: WineRecord
+  UC->>FI: publicUrl(sheet), when the wine has one
   UC-->>C: 200, the wine
 ```
 

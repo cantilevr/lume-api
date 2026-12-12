@@ -15,6 +15,7 @@ import com.lumeserve.api.cellar.internal.core.domain.WineFacts
 import com.lumeserve.api.cellar.internal.core.domain.WineStatus
 import com.lumeserve.api.cellar.internal.core.domain.error.CellarErrors
 import com.lumeserve.api.platform.error.Refused
+import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.platform.persistence.Keyset
 import com.lumeserve.api.platform.persistence.violates
 import com.lumeserve.api.platform.web.Cursor
@@ -103,6 +104,7 @@ class JooqWineRepository(
             .set(WINE.REGION, facts.region?.value)
             .set(WINE.VINTAGE, facts.vintage?.year?.toShort())
             .set(WINE.ALCOHOL, facts.alcohol?.tenths?.toShort())
+            .set(WINE.SHEET_KEY, wine.sheet?.value)
             .set(WINE.STATUS, wine.status.name)
             .set(WINE.CREATED_AT, wine.createdAt)
             .set(WINE.VERSION, wine.version)
@@ -119,6 +121,7 @@ class JooqWineRepository(
                 .set(WINE.REGION, facts.region?.value)
                 .set(WINE.VINTAGE, facts.vintage?.year?.toShort())
                 .set(WINE.ALCOHOL, facts.alcohol?.tenths?.toShort())
+                .set(WINE.SHEET_KEY, wine.sheet?.value)
                 .set(WINE.STATUS, wine.status.name)
                 .set(WINE.VERSION, WINE.VERSION.plus(1))
                 .where(WINE.ACCOUNT_ID.eq(wine.account.value))
@@ -219,6 +222,7 @@ class JooqWineRepository(
                 row.vintage?.let { Vintage.stored(it.toInt()) },
                 row.alcohol?.let { Alcohol.of(it.toInt()) },
             ),
+            row.sheetKey?.let(::FileKey),
             WineStatus.valueOf(row.status),
             row.createdAt,
             row.version,

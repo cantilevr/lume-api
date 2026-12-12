@@ -33,8 +33,8 @@ classDiagram
   a default: `facts` none at all (no producer, region, grapes, vintage or alcohol), `name` and `notes`
   none, `offers` none, `status` `DRAFT`, `photo` none, and `sheet` none. A `photo` is a key under
   `listing`'s prefix, set with `ListingApi.changePhoto`; the test puts the file in the fake file store
-  when it checks the file itself. The `sheet` argument comes with the
-  technical sheet. `cellar`'s fixtures use `listing`'s `Api`, never its fixtures.
+  when it checks the file itself. A `sheet` is a key under `cellar`'s prefix, written on the wine's
+  row. `cellar`'s fixtures use `listing`'s `Api`, never its fixtures.
 - `grapes()` makes `Grapes` through the domain; `grapesUnchecked()` makes them past its check, for
   the tests of the database's own. `aText()` makes `listing`'s `TranslatedText`, held to 80
   characters, a label's limit, as `listing`'s is, so it's valid in any field. `anOffer()` makes a

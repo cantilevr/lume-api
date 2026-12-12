@@ -34,6 +34,7 @@ sequenceDiagram
   participant UC as GetWine
   participant Rd as WineReader
   participant LA as ListingApi
+  participant FI as FileIntake
   C->>D: GET .../cellar/wines/[wineId], through WineController
   D->>D: cellar:wines:view, Cellar on, never claimed
   D->>UC: execute(query)
@@ -42,6 +43,7 @@ sequenceDiagram
     Rd-->>C: 404 cellar.wine.not_found
   end
   Rd->>LA: get(account, wine)
+  UC->>FI: publicUrl(sheet), when the wine has one
   UC->>UC: WineView.from(record, sheetUrl)
   UC-->>C: 200, the wine
 ```

@@ -46,13 +46,14 @@ class WineBuilder(
         offers: List<NewOffer> = emptyList(),
         status: WineStatus = WineStatus.DRAFT,
         photo: FileKey? = null,
+        sheet: FileKey? = null,
     ): WineRecord {
         command.logUnlessRunning(account)
         val languages = accounts.get(account).languages
         val created = listings.create(account, NewListing(name, notes, offers), languages)
         val listing =
             photo?.let { listings.changePhoto(account, created.id, it).listing } ?: created
-        val wine = Wine(listing.id, account, facts, status, clock.instant(), version = 0)
+        val wine = Wine(listing.id, account, facts, sheet, status, clock.instant(), version = 0)
         wines.insert(wine)
         return WineRecord(wine, listing, languages)
     }
@@ -71,7 +72,8 @@ class WineBuilder(
         name: TranslatedText? = aText(Language.PT to "Vinhas Velhas"),
         notes: TranslatedText? = null,
         offers: List<NewOffer> = listOf(anOffer()),
-    ): WineRecord = aWine(account, facts, name, notes, offers, WineStatus.PUBLISHED)
+        sheet: FileKey? = null,
+    ): WineRecord = aWine(account, facts, name, notes, offers, WineStatus.PUBLISHED, sheet = sheet)
 
     @Transactional
     fun update(

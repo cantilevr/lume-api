@@ -12,8 +12,11 @@ import com.lumeserve.api.identity.testing.TestPerson
 import com.lumeserve.api.listing.ListingApi
 import com.lumeserve.api.platform.command.CommandId
 import com.lumeserve.api.platform.command.Dispatcher
+import com.lumeserve.api.platform.files.FileKeys
+import com.lumeserve.api.platform.files.FileType
 import com.lumeserve.api.platform.testing.UseCaseTest
 import com.lumeserve.api.platform.testing.fixtures.CommandRows
+import com.lumeserve.api.platform.testing.fixtures.FakeFileStore
 import com.lumeserve.api.platform.testing.fixtures.attempt
 import com.lumeserve.api.platform.testing.fixtures.refusalCode
 import com.lumeserve.api.shared.AccountId
@@ -41,6 +44,7 @@ class UnpublishWineTest(
     private val wines: WineBuilder,
     private val commands: CommandRows,
     private val listings: ListingApi,
+    private val files: FakeFileStore,
 ) : UseCaseTest(dispatcher, clock) {
     @Nested
     inner class `An owner` {
@@ -69,6 +73,21 @@ class UnpublishWineTest(
             wine?.version shouldBe 1
             listings.get(account, record.listing.id) shouldBe record.listing
             commands.logged(account, id)?.name shouldBe "cellar:wines:unpublish"
+        }
+
+        @Test
+        fun `answers the sheet's URL`() {
+            // given
+            val (account, owner) = aSeller()
+            val sheet = FileKeys.final(account, Module.CELLAR, FileType.PDF)
+            val record = wines.aPublishedWine(account, sheet = sheet)
+
+            // when
+            val view =
+                send(UnpublishWine.Command(account, record.listing.id, 0), by = owner.actor)
+
+            // then
+            view.sheetUrl shouldBe files.publicUrl(sheet).toString()
         }
 
         @Test

@@ -124,6 +124,27 @@ class WineStore(
     }
 
     @Transactional
+    fun changeSheet(
+        @InAccount account: AccountId,
+        id: ListingId,
+        version: Long,
+        key: FileKey,
+    ): WineRecord {
+        val wine = lockAt(account, id, version)
+        return changedWine(wine, wine.changeSheet(key))
+    }
+
+    @Transactional
+    fun removeSheet(
+        @InAccount account: AccountId,
+        id: ListingId,
+        version: Long,
+    ): WineRecord {
+        val wine = lockAt(account, id, version)
+        return changedWine(wine, wine.removeSheet())
+    }
+
+    @Transactional
     fun remove(
         @InAccount account: AccountId,
         id: ListingId,
@@ -145,6 +166,19 @@ class WineStore(
             checkNotNull(wines.update(wine)) { "${wine.listing} moved on while it was locked" }
         events.publish(WineChanged(events.header(), wine.listing))
         return WineRecord(updated, change.listing, languages)
+    }
+
+    private fun changedWine(
+        wine: Wine,
+        changed: Boolean,
+    ): WineRecord {
+        val languages = accounts.get(wine.account).languages
+        val listing = listings.get(wine.account, wine.listing)
+        if (!changed) return WineRecord(wine, listing, languages)
+        val updated =
+            checkNotNull(wines.update(wine)) { "${wine.listing} moved on while it was locked" }
+        events.publish(WineChanged(events.header(), wine.listing))
+        return WineRecord(updated, listing, languages)
     }
 
     private fun lockAt(

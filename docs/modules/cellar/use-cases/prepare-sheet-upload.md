@@ -17,8 +17,10 @@ The seller asks to upload a wine's technical sheet. As preparing a photo (see
 
 ## The query
 
-`PrepareSheetUpload.Query : Query<Upload>, ForAccount`. It calls `FileIntake.prepareUpload` with the
-sheet's `FileRules`, which `cellar` declares.
+`PrepareSheetUpload.Query : Query<Upload>, ForAccount`, with the account, the wine named in the
+path, though it isn't read, and the declared type and size. It calls
+`FileIntake.prepareUpload(account, Wine.SHEET_RULES, contentType, size, PUBLIC)`, the sheet's
+`FileRules`, which `cellar`'s domain declares.
 
 ## Refusals
 
@@ -40,7 +42,10 @@ sequenceDiagram
   C->>D: POST .../wines/[wineId]/sheet/upload, through WineFileController
   D->>D: cellar:sheets:upload, Cellar on, never claimed
   D->>UC: execute(query)
-  UC->>FI: prepareUpload(account, sheetRules, contentType, size, PUBLIC)
+  UC->>FI: prepareUpload(account, Wine.SHEET_RULES, contentType, size, PUBLIC)
+  alt wrong type or too large
+    UC-->>C: 422, on contentType or size
+  end
   FI->>FS: signUpload(a pending key, application/pdf, 10 minutes)
   UC-->>C: 200, url, key and expiresAt
 ```

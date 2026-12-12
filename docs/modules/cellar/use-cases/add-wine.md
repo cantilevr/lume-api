@@ -51,8 +51,9 @@ classDiagram
 `WineForm`, in the web adapter, builds the facts and the listing through `Fields`, `Vintage` with the
 clock's year.
 
-The sheet comes with the technical sheet's task: until then the view's `sheetUrl` is `null`, and
-`AddWine` doesn't call `FileIntake`. The photo's URL is the listing's, `null` until a photo is added.
+A new wine has no sheet, so its `sheetUrl` is `null`; `AddWine` reads it through
+`FileIntake.publicUrl` as every use case answering a wine does. The photo's URL is the listing's,
+`null` until a photo is added.
 
 ## Refusals
 

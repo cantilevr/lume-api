@@ -57,6 +57,7 @@ sequenceDiagram
   participant LA as ListingApi
   participant Repo as WineRepository
   participant P as EventPublisher
+  participant FI as FileIntake
   C->>D: PUT .../wines/[wineId]/published, through WineController
   D->>D: cellar:wines:publish, Cellar on, claim under the account
   D->>UC: execute(command)
@@ -72,5 +73,6 @@ sequenceDiagram
     St->>P: publish(WinePublished), stored in the same transaction
   end
   St-->>UC: WineRecord
+  UC->>FI: publicUrl(sheet), when the wine has one
   UC-->>C: 200, the wine
 ```

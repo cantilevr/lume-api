@@ -234,6 +234,22 @@
         "maxLength" : 120,
         "type" : "string"
       },
+      "cellar.sheet.content_type" : {
+        "enum" : [ "application/pdf" ],
+        "type" : "string",
+        "x-codes" : {
+          "invalid" : "cellar.sheet.wrong_type",
+          "required" : "cellar.sheet.wrong_type"
+        }
+      },
+      "cellar.sheet.size" : {
+        "format" : "int64",
+        "maximum" : 10485760,
+        "type" : "integer",
+        "x-codes" : {
+          "too_large" : "cellar.sheet.too_large"
+        }
+      },
       "cellar.vintage" : {
         "format" : "int64",
         "minimum" : 1800,

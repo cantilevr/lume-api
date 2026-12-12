@@ -17,7 +17,8 @@ answers 200 with the wine.
 ## The command
 
 `RemoveSheet.Command : Command<WineView>, ForAccount`, with the account, the wine and the version. It
-calls `WineStore.removeSheet`.
+calls `WineStore.removeSheet`, which locks the wine, clears the key with `wine.removeSheet`, reads its
+listing with `ListingApi.get`, and raises the wine's version when it had a sheet.
 
 When something changed, it publishes `WineChanged`, which reaches the account's streams.
 
@@ -39,6 +40,7 @@ sequenceDiagram
   participant UC as RemoveSheet
   participant St as WineStore
   participant Repo as WineRepository
+  participant LA as ListingApi
   participant P as EventPublisher
   participant DB as Postgres
   C->>D: DELETE .../wines/[wineId]/sheet?version=7, through WineFileController
@@ -47,6 +49,7 @@ sequenceDiagram
   UC->>St: removeSheet(account, wine, version)
   St->>Repo: lock(wine), compare versions
   St->>St: wine.removeSheet()
+  St->>LA: get(account, wine)
   opt it had a sheet
     St->>Repo: update(wine), raising the version
     St->>P: publish(WineChanged), stored in the same transaction

@@ -27,9 +27,10 @@ class ChangePhoto(
             FileRefusals.onField({ KEY }) {
                 intake.accept(input.account, Module.LISTING, input.pendingKey, listings.photoRules)
             }
+        val record = store.changePhoto(input.account, input.wine, input.version, key)
         return WineView.from(
-            store.changePhoto(input.account, input.wine, input.version, key),
-            sheetUrl = null,
+            record,
+            sheetUrl = record.wine.sheet?.let { intake.publicUrl(it).toString() },
         )
     }
 

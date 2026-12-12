@@ -26,8 +26,11 @@ import com.lumeserve.api.platform.command.CommandId
 import com.lumeserve.api.platform.command.Dispatcher
 import com.lumeserve.api.platform.error.Invalid
 import com.lumeserve.api.platform.event.eventually
+import com.lumeserve.api.platform.files.FileKeys
+import com.lumeserve.api.platform.files.FileType
 import com.lumeserve.api.platform.testing.UseCaseTest
 import com.lumeserve.api.platform.testing.fixtures.CommandRows
+import com.lumeserve.api.platform.testing.fixtures.FakeFileStore
 import com.lumeserve.api.platform.testing.fixtures.attempt
 import com.lumeserve.api.platform.testing.fixtures.refusalCode
 import com.lumeserve.api.shared.AccountId
@@ -68,6 +71,7 @@ class ChangeWineTest(
     private val rows: WineRows,
     private val commands: CommandRows,
     private val listings: ListingApi,
+    private val files: FakeFileStore,
 ) : UseCaseTest(dispatcher, clock) {
     @Nested
     inner class `An owner` {
@@ -212,6 +216,21 @@ class ChangeWineTest(
             val published = events.stream(WineChanged::class.java).toList()
             published.map { it.wine } shouldContainExactly listOf(record.listing.id)
             published.single().header.accountId shouldBe account
+        }
+
+        @Test
+        fun `keeps the sheet, answering its URL`() {
+            // given
+            val (account, owner) = aSeller()
+            val sheet = FileKeys.final(account, Module.CELLAR, FileType.PDF)
+            val record = wines.aWine(account, sheet = sheet)
+
+            // when
+            val view = change(account, owner, record, WineFacts(producer = Producer.of("Niepoort")))
+
+            // then
+            view.sheetUrl shouldBe files.publicUrl(sheet).toString()
+            wines.load(account, record.listing.id)?.sheet shouldBe sheet
         }
 
         @Test
