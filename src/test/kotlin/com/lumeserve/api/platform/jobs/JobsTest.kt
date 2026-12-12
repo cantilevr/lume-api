@@ -58,6 +58,21 @@ class JobsTest(
     }
 
     @Test
+    fun `a job's command runs in an account with its product off`() {
+        // given
+        val account = AccountId(UUID.randomUUID())
+        gates.grant(SystemActor, account, TestPermissions.WINES_ADD)
+
+        // when
+        testJobs.sendsProduct(account)
+
+        // then
+        val call = testJobs.calls.last()
+        call.actor shouldBe SystemActor
+        call.job shouldBe TestJobs.SENDS_PRODUCT
+    }
+
+    @Test
     fun `a job that hasn't run since the API started shows the start time as its last success`() {
         // given
         val contextStarted = context.startupDate / MILLIS_PER_SECOND

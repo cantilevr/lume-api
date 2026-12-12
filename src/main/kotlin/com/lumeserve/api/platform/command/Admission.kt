@@ -10,6 +10,7 @@ import com.lumeserve.api.platform.security.CurrentCall
 import com.lumeserve.api.platform.security.Permission
 import com.lumeserve.api.platform.security.PermissionGate
 import com.lumeserve.api.platform.security.ProductGate
+import com.lumeserve.api.shared.AccountId
 import org.springframework.stereotype.Component
 
 @Component
@@ -21,15 +22,19 @@ class Admission(
         permission: Permission,
         input: Any,
     ) {
-        val actor = CurrentCall.get().actor
+        val call = CurrentCall.get()
+        val actor = call.actor
         val account = (input as? ForAccount)?.account
         if (!permissionGate.allows(actor, account, permission)) throw denied(actor)
-        if (permission.module.isProduct &&
-            (account == null || !productGate.hasProduct(account, permission.module))
-        ) {
+        if (permission.module.isProduct && call.job == null && !hasProduct(account, permission)) {
             throw NotAllowed(PlatformErrors.PRODUCT_OFF)
         }
     }
+
+    private fun hasProduct(
+        account: AccountId?,
+        permission: Permission,
+    ): Boolean = account != null && productGate.hasProduct(account, permission.module)
 
     private fun denied(actor: Actor): Refusal =
         if (actor == AnonymousActor) {
