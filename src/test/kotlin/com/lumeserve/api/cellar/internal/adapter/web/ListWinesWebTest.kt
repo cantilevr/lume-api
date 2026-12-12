@@ -100,7 +100,7 @@ class ListWinesWebTest(
         }
 
         @Test
-        fun `answers only the wines the producer, region and grape match`() {
+        fun `answers only the wines the producer, region and grape match, each trimmed`() {
             // given
             val (account, owner) = aSeller()
             val douro = WineFacts(producer = Producer.of("Niepoort"), region = Region.of("Douro"))
@@ -114,7 +114,7 @@ class ListWinesWebTest(
                     owner,
                     account,
                     "producer" to "NIEPOORT",
-                    "region" to "dóuro",
+                    "region" to " dóuro ",
                     "grape" to "touriga nacional",
                     "count" to true,
                 )

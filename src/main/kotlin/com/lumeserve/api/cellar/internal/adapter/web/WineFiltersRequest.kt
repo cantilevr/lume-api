@@ -9,8 +9,7 @@ data class WineFiltersRequest(
     val region: String? = null,
     val grape: String? = null,
 ) {
-    fun query() =
-        WineQuery(status, producer.unlessBlank(), region.unlessBlank(), grape.unlessBlank())
+    fun query() = WineQuery(status, producer.trimmed(), region.trimmed(), grape.trimmed())
 
-    private fun String?.unlessBlank(): String? = this?.takeIf { it.isNotBlank() }
+    private fun String?.trimmed(): String? = this?.trim()?.takeIf { it.isNotEmpty() }
 }

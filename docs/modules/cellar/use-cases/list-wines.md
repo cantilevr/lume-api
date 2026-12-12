@@ -17,7 +17,7 @@ vintage and id, case and accents ignored. Each comes whole, with its offers and 
 |---|---|
 | `after`, `limit`, `count` | As `patterns/paging.md` says |
 | `status` | `DRAFT` or `PUBLISHED`; both when left out |
-| `producer`, `region`, `grape` | A whole value, case and accents ignored, in `cellar.pt_primary`; a wine matches `grape` when it's among its grapes. Blank, as left out |
+| `producer`, `region`, `grape` | A whole value, case and accents ignored, in `cellar.pt_primary`; a wine matches `grape` when it's among its grapes. Trimmed, as stored values are; blank, as left out |
 
 It answers `WineResponsePage`. No `?sort=`: the list has one order, producer, region, vintage and id,
 empty values last.
@@ -26,10 +26,11 @@ empty values last.
 
 `ListWines.Query : Query<Page<WineView>>, ForAccount`, with the account, the `PageRequest` and a
 `WineQuery`, the filters, from `WineFiltersRequest`. The filters combine with "and", and the cursor
-holds each as sent, so a cursor from other filters, `"douro"` for `"Douro"` included, is refused. It calls `WineReader.page`, which, in one read-only transaction, reads the
-page in `cellar`, its total with `WineRepository.count(query)` when `?count=true` asks for it, the
-listings in one `ListingApi.getAll` and the account's languages. The use case then builds each
-`WineView` with its sheet's URL.
+holds each as trimmed, so a cursor from other filters, `"douro"` for `"Douro"` included, is refused.
+It calls `WineReader.page`, which, in one read-only transaction, reads the page in `cellar`, its
+total with `WineRepository.count(query)` when `?count=true` asks for it, the listings in one
+`ListingApi.getAll` and the account's languages. The use case then builds each `WineView` with its
+sheet's URL.
 
 ## Refusals
 

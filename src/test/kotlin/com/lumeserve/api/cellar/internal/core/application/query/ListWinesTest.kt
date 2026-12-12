@@ -198,7 +198,7 @@ class ListWinesTest(
 
             // when
             val nacional = list(account, owner, query = WineQuery(grape = "touriga nacional"))
-            val baga = list(account, owner, query = WineQuery(grape = "BAGA"))
+            val baga = list(account, owner, query = WineQuery(grape = "BÁGA"))
             val touriga = list(account, owner, query = WineQuery(grape = "Touriga"))
 
             // then
