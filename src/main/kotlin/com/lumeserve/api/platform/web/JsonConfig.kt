@@ -18,6 +18,7 @@ import tools.jackson.databind.cfg.CoercionAction
 import tools.jackson.databind.cfg.CoercionInputShape
 import tools.jackson.databind.module.SimpleModule
 import tools.jackson.databind.type.LogicalType
+import tools.jackson.databind.KeyDeserializer as JacksonKeyDeserializer
 
 @Configuration
 class JsonConfig {
@@ -83,7 +84,7 @@ class JsonConfig {
     private class MapKeyDeserializer<T : Any>(
         private val type: Class<T>,
         private val fromKey: (String) -> T?,
-    ) : tools.jackson.databind.KeyDeserializer() {
+    ) : JacksonKeyDeserializer() {
         override fun deserializeKey(
             key: String,
             context: DeserializationContext,

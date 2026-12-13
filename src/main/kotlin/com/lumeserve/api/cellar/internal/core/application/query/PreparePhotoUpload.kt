@@ -11,6 +11,7 @@ import com.lumeserve.api.platform.files.Upload
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.ListingId
 import org.springframework.stereotype.Component
+import com.lumeserve.api.platform.command.Query as PlatformQuery
 
 @Component
 class PreparePhotoUpload(
@@ -29,7 +30,7 @@ class PreparePhotoUpload(
         val wine: ListingId,
         val contentType: String,
         val size: Long,
-    ) : com.lumeserve.api.platform.command.Query<Upload>,
+    ) : PlatformQuery<Upload>,
         ForAccount
 
     private companion object {

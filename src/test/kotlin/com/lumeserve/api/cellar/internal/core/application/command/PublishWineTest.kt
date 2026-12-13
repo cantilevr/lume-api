@@ -42,6 +42,7 @@ import org.springframework.test.context.event.ApplicationEvents
 import org.springframework.test.context.event.RecordApplicationEvents
 import java.time.Clock
 import java.util.UUID
+import com.lumeserve.api.platform.error.Refused as PlatformRefused
 
 @RecordApplicationEvents
 @Import(AccountFixtures::class, IdentityFixtures::class, CellarFixtures::class, CommandRows::class)
@@ -195,7 +196,7 @@ class PublishWineTest(
 
             // when
             val refused =
-                shouldThrow<com.lumeserve.api.platform.error.Refused> {
+                shouldThrow<PlatformRefused> {
                     publish(account, owner, record.listing.id, 0)
                 }
 
@@ -218,7 +219,7 @@ class PublishWineTest(
 
             // when
             val refused =
-                shouldThrow<com.lumeserve.api.platform.error.Refused> {
+                shouldThrow<PlatformRefused> {
                     publish(account, owner, record.listing.id, 0)
                 }
 

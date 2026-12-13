@@ -5,6 +5,7 @@ import com.lumeserve.api.listing.internal.core.domain.Offer
 import com.lumeserve.api.listing.internal.core.domain.error.ListingErrors
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
+import java.lang.reflect.Modifier
 
 class ListingRulesTest {
     @Test
@@ -28,8 +29,7 @@ class ListingRulesTest {
     private fun constants(holder: Any): Map<String, Any?> =
         holder.javaClass.declaredFields
             .filter {
-                java.lang.reflect.Modifier
-                    .isStatic(it.modifiers) &&
+                Modifier.isStatic(it.modifiers) &&
                     it.type == String::class.java
             }.associate { it.name to it.get(null) }
 }

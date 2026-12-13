@@ -13,6 +13,7 @@ import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.ListingId
 import com.lumeserve.api.shared.Module
 import org.springframework.stereotype.Component
+import com.lumeserve.api.platform.command.Command as PlatformCommand
 
 @Component
 class ChangeSheet(
@@ -38,7 +39,7 @@ class ChangeSheet(
         val wine: ListingId,
         val version: Long,
         val pendingKey: FileKey,
-    ) : com.lumeserve.api.platform.command.Command<WineView>,
+    ) : PlatformCommand<WineView>,
         ForAccount
 
     private companion object {

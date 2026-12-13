@@ -8,6 +8,7 @@ import com.lumeserve.api.platform.web.Change
 import com.lumeserve.api.shared.Language
 import com.lumeserve.api.shared.PersonId
 import org.springframework.stereotype.Component
+import com.lumeserve.api.platform.command.Command as PlatformCommand
 
 @Component
 class ChangeMyLanguage(
@@ -21,5 +22,5 @@ class ChangeMyLanguage(
     data class Command(
         val person: PersonId,
         val language: Change<Language>,
-    ) : com.lumeserve.api.platform.command.Command<MeView>
+    ) : PlatformCommand<MeView>
 }

@@ -15,6 +15,7 @@ import com.lumeserve.api.shared.AccountId
 import org.springframework.stereotype.Component
 import java.text.Collator
 import java.util.Locale
+import com.lumeserve.api.platform.command.Query as PlatformQuery
 
 @Component
 class ListMyAccounts(
@@ -69,7 +70,7 @@ class ListMyAccounts(
 
     data class Query(
         val page: PageRequest,
-    ) : com.lumeserve.api.platform.command.Query<Page<AccountView>>
+    ) : PlatformQuery<Page<AccountView>>
 
     private companion object {
         const val SORT = "name"
