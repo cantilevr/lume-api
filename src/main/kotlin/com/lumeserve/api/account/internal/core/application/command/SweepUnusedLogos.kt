@@ -7,6 +7,7 @@ import com.lumeserve.api.platform.command.CommandUseCase
 import com.lumeserve.api.platform.command.ForAccount
 import com.lumeserve.api.shared.AccountId
 import org.springframework.stereotype.Component
+import com.lumeserve.api.platform.command.Command as PlatformCommand
 
 @Component
 class SweepUnusedLogos(
@@ -22,6 +23,6 @@ class SweepUnusedLogos(
 
     data class Command(
         override val account: AccountId,
-    ) : com.lumeserve.api.platform.command.Command<Unit>,
+    ) : PlatformCommand<Unit>,
         ForAccount
 }

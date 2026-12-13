@@ -4,6 +4,7 @@ import com.lumeserve.api.identity.internal.core.application.permission.IdentityP
 import com.lumeserve.api.identity.internal.core.application.service.LinkStore
 import com.lumeserve.api.platform.command.CommandUseCase
 import org.springframework.stereotype.Component
+import com.lumeserve.api.platform.command.Command as PlatformCommand
 
 @Component
 class DeleteDeadLinks(
@@ -13,5 +14,5 @@ class DeleteDeadLinks(
 
     override fun execute(input: Command) = store.deleteDead()
 
-    data object Command : com.lumeserve.api.platform.command.Command<Int>
+    data object Command : PlatformCommand<Int>
 }

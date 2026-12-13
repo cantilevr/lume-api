@@ -7,6 +7,7 @@ import com.lumeserve.api.platform.command.QueryUseCase
 import com.lumeserve.api.platform.web.Page
 import com.lumeserve.api.platform.web.PageRequest
 import org.springframework.stereotype.Component
+import com.lumeserve.api.platform.command.Query as PlatformQuery
 
 @Component
 class ListAccounts(
@@ -26,5 +27,5 @@ class ListAccounts(
 
     data class Query(
         val page: PageRequest,
-    ) : com.lumeserve.api.platform.command.Query<Page<AdminAccountView>>
+    ) : PlatformQuery<Page<AdminAccountView>>
 }

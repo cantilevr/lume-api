@@ -5,6 +5,7 @@ import com.lumeserve.api.identity.internal.core.application.service.PersonStore
 import com.lumeserve.api.platform.command.CommandUseCase
 import com.lumeserve.api.shared.Email
 import org.springframework.stereotype.Component
+import com.lumeserve.api.platform.command.Command as PlatformCommand
 
 @Component
 class RequestSignInLink(
@@ -16,5 +17,5 @@ class RequestSignInLink(
 
     data class Command(
         val email: Email,
-    ) : com.lumeserve.api.platform.command.Command<Unit>
+    ) : PlatformCommand<Unit>
 }

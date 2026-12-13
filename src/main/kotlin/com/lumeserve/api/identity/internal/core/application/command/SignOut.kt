@@ -5,6 +5,7 @@ import com.lumeserve.api.identity.internal.core.application.service.SessionStore
 import com.lumeserve.api.platform.command.CommandUseCase
 import com.lumeserve.api.platform.security.SessionId
 import org.springframework.stereotype.Component
+import com.lumeserve.api.platform.command.Command as PlatformCommand
 
 @Component
 class SignOut(
@@ -16,5 +17,5 @@ class SignOut(
 
     data class Command(
         val session: SessionId,
-    ) : com.lumeserve.api.platform.command.Command<Unit>
+    ) : PlatformCommand<Unit>
 }

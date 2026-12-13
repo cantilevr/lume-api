@@ -12,6 +12,7 @@ import com.lumeserve.api.platform.files.FileIntake
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.ListingId
 import org.springframework.stereotype.Component
+import com.lumeserve.api.platform.command.Command as PlatformCommand
 
 @Component
 class ChangeWine(
@@ -39,6 +40,6 @@ class ChangeWine(
         val version: Long,
         val facts: WineFacts,
         val listing: ListingInput,
-    ) : com.lumeserve.api.platform.command.Command<WineView>,
+    ) : PlatformCommand<WineView>,
         ForAccount
 }

@@ -7,6 +7,7 @@ import com.lumeserve.api.platform.command.ForAccount
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.ListingId
 import org.springframework.stereotype.Component
+import com.lumeserve.api.platform.command.Command as PlatformCommand
 
 @Component
 class RemoveWine(
@@ -20,6 +21,6 @@ class RemoveWine(
         override val account: AccountId,
         val wine: ListingId,
         val version: Long,
-    ) : com.lumeserve.api.platform.command.Command<Unit>,
+    ) : PlatformCommand<Unit>,
         ForAccount
 }

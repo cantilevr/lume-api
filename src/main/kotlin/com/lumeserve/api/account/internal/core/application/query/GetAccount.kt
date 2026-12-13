@@ -10,6 +10,7 @@ import com.lumeserve.api.platform.command.QueryUseCase
 import com.lumeserve.api.platform.security.CurrentCall
 import com.lumeserve.api.shared.AccountId
 import org.springframework.stereotype.Component
+import com.lumeserve.api.platform.command.Query as PlatformQuery
 
 @Component
 class GetAccount(
@@ -30,6 +31,6 @@ class GetAccount(
 
     data class Query(
         override val account: AccountId,
-    ) : com.lumeserve.api.platform.command.Query<AccountView>,
+    ) : PlatformQuery<AccountView>,
         ForAccount
 }

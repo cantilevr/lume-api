@@ -32,6 +32,7 @@ The exact versions are set when the repo is, and kept current by Renovate.
 | Dependencies come through the constructor, never `@Autowired` on a field | Konsist |
 | Read-only collection types (`List`, `Set`, `Map`) in every signature | Konsist |
 | No wildcard imports | ktlint |
+| A type is imported, never named by its qualified name outside `package` and `import` lines, string literals and comments. A name that clashes is imported under one alias everywhere: `platform`'s `Command` and `Query` as `PlatformCommand` and `PlatformQuery`, and `Refused` as `PlatformRefused` where a test's `@Nested` class is called `Refused`. The generated jOOQ classes are left out | Konsist |
 | Time comes from the injected `Clock`, never `Instant.now()` (see `patterns/time.md`) | Konsist |
 | Logging goes through `LogContext` and `LogField`, never `println` (see `patterns/logging.md`) | detekt `ForbiddenMethodCall` |
 | Comments only for what the code doesn't already say (see the Engineering conventions) | Review |

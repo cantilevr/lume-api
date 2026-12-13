@@ -11,6 +11,7 @@ import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.platform.security.CurrentCall
 import com.lumeserve.api.shared.AccountId
 import org.springframework.stereotype.Component
+import com.lumeserve.api.platform.command.Command as PlatformCommand
 
 @Component
 class ChangeLogo(
@@ -34,6 +35,6 @@ class ChangeLogo(
         override val account: AccountId,
         val version: Long,
         val pendingKey: FileKey,
-    ) : com.lumeserve.api.platform.command.Command<AccountView>,
+    ) : PlatformCommand<AccountView>,
         ForAccount
 }

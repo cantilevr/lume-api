@@ -11,6 +11,7 @@ import com.lumeserve.api.platform.error.Invalid
 import com.lumeserve.api.platform.files.FileIntake
 import com.lumeserve.api.shared.AccountId
 import org.springframework.stereotype.Component
+import com.lumeserve.api.platform.command.Command as PlatformCommand
 
 @Component
 class AddWine(
@@ -36,6 +37,6 @@ class AddWine(
         override val account: AccountId,
         val facts: WineFacts,
         val listing: NewListing,
-    ) : com.lumeserve.api.platform.command.Command<WineView>,
+    ) : PlatformCommand<WineView>,
         ForAccount
 }

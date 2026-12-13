@@ -16,6 +16,7 @@ import com.lumeserve.api.shared.Language
 import com.lumeserve.api.shared.Module
 import org.springframework.stereotype.Component
 import java.time.Clock
+import com.lumeserve.api.platform.command.Command as PlatformCommand
 
 @Component
 class InviteOwner(
@@ -42,7 +43,7 @@ class InviteOwner(
         val language: Language,
         val accountName: AccountName?,
         val products: Set<Module>,
-    ) : com.lumeserve.api.platform.command.Command<Invited>
+    ) : PlatformCommand<Invited>
 
     data class Invited(
         val account: AccountId,

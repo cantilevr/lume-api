@@ -16,7 +16,7 @@ class StructuralRulesTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("testRules")
     fun `the tests follow the rule`(rule: Rule) {
-        rule.check(Konsist.scopeFromTest()).shouldBeEmpty()
+        rule.check(Konsist.scopeFromTest().slice { FIXTURES !in it.path }).shouldBeEmpty()
     }
 
     class Rule(
@@ -27,6 +27,8 @@ class StructuralRulesTest {
     }
 
     companion object {
+        private const val FIXTURES = "/src/test/resources/"
+
         @JvmStatic
         fun rules(): List<Rule> =
             listOf(
@@ -70,6 +72,10 @@ class StructuralRulesTest {
                     "only platform imports the Postgres driver",
                     StructuralRules::driverImportsOutsidePlatform,
                 ),
+                Rule(
+                    "no type is named by its qualified name",
+                    StructuralRules::qualifiedNames,
+                ),
             )
 
         @JvmStatic
@@ -78,6 +84,10 @@ class StructuralRulesTest {
                 Rule(
                     "a test that moves TestClock or touches the JVM's logs or Sentry runs alone, @Isolated",
                     StructuralRules::sharedStateWithoutIsolated,
+                ),
+                Rule(
+                    "no type is named by its qualified name",
+                    StructuralRules::qualifiedNames,
                 ),
             )
     }

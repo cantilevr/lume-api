@@ -7,6 +7,7 @@ import com.lumeserve.api.platform.command.QueryUseCase
 import com.lumeserve.api.platform.files.Upload
 import com.lumeserve.api.shared.AccountId
 import org.springframework.stereotype.Component
+import com.lumeserve.api.platform.command.Query as PlatformQuery
 
 @Component
 class PrepareLogoUpload(
@@ -21,6 +22,6 @@ class PrepareLogoUpload(
         override val account: AccountId,
         val contentType: String,
         val size: Long,
-    ) : com.lumeserve.api.platform.command.Query<Upload>,
+    ) : PlatformQuery<Upload>,
         ForAccount
 }
