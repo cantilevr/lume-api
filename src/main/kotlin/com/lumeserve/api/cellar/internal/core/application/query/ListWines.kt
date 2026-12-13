@@ -11,6 +11,7 @@ import com.lumeserve.api.platform.web.Page
 import com.lumeserve.api.platform.web.PageRequest
 import com.lumeserve.api.shared.AccountId
 import org.springframework.stereotype.Component
+import com.lumeserve.api.platform.command.Query as PlatformQuery
 
 @Component
 class ListWines(
@@ -37,6 +38,6 @@ class ListWines(
         override val account: AccountId,
         val page: PageRequest,
         val wines: WineQuery,
-    ) : com.lumeserve.api.platform.command.Query<Page<WineView>>,
+    ) : PlatformQuery<Page<WineView>>,
         ForAccount
 }

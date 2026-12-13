@@ -59,6 +59,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import com.lumeserve.api.platform.error.Refused as PlatformRefused
 
 @RecordApplicationEvents
 @Import(AccountFixtures::class, IdentityFixtures::class, CellarFixtures::class, CommandRows::class)
@@ -363,7 +364,7 @@ class ChangeWineTest(
 
             // when
             val refused =
-                shouldThrow<com.lumeserve.api.platform.error.Refused> {
+                shouldThrow<PlatformRefused> {
                     change(
                         account,
                         owner,

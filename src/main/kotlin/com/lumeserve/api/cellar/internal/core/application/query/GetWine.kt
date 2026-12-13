@@ -9,6 +9,7 @@ import com.lumeserve.api.platform.files.FileIntake
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.ListingId
 import org.springframework.stereotype.Component
+import com.lumeserve.api.platform.command.Query as PlatformQuery
 
 @Component
 class GetWine(
@@ -28,6 +29,6 @@ class GetWine(
     data class Query(
         override val account: AccountId,
         val wine: ListingId,
-    ) : com.lumeserve.api.platform.command.Query<WineView>,
+    ) : PlatformQuery<WineView>,
         ForAccount
 }

@@ -7,6 +7,7 @@ import com.lumeserve.api.platform.command.ForAccount
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Module
 import org.springframework.stereotype.Component
+import com.lumeserve.api.platform.command.Command as PlatformCommand
 
 @Component
 class TurnProductOff(
@@ -19,6 +20,6 @@ class TurnProductOff(
     data class Command(
         override val account: AccountId,
         val product: Module,
-    ) : com.lumeserve.api.platform.command.Command<Unit>,
+    ) : PlatformCommand<Unit>,
         ForAccount
 }

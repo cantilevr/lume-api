@@ -9,6 +9,7 @@ import com.lumeserve.api.platform.command.ForAccount
 import com.lumeserve.api.platform.security.CurrentCall
 import com.lumeserve.api.shared.AccountId
 import org.springframework.stereotype.Component
+import com.lumeserve.api.platform.command.Command as PlatformCommand
 
 @Component
 class RemoveLogo(
@@ -29,6 +30,6 @@ class RemoveLogo(
     data class Command(
         override val account: AccountId,
         val version: Long,
-    ) : com.lumeserve.api.platform.command.Command<AccountView>,
+    ) : PlatformCommand<AccountView>,
         ForAccount
 }

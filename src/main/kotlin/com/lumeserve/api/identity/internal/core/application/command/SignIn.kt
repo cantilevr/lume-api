@@ -7,6 +7,7 @@ import com.lumeserve.api.platform.command.CommandUseCase
 import com.lumeserve.api.platform.security.SessionId
 import org.springframework.stereotype.Component
 import java.time.Instant
+import com.lumeserve.api.platform.command.Command as PlatformCommand
 
 @Component
 class SignIn(
@@ -23,7 +24,7 @@ class SignIn(
         val token: Token,
         val userAgent: String,
         val replacing: SessionId? = null,
-    ) : com.lumeserve.api.platform.command.Command<OpenedSession>
+    ) : PlatformCommand<OpenedSession>
 
     data class OpenedSession(
         val token: Token,

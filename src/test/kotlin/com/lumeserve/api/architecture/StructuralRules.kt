@@ -45,8 +45,39 @@ object StructuralRules {
     private const val ACCOUNT_ID = "$ROOT.shared.AccountId"
     private const val PORT_PACKAGE = ".internal.core.application.port"
     private val acrossAccounts = setOf("account", "identity")
+    private val literalOrComment =
+        Regex(
+            listOf(
+                "\"\"\"[\\s\\S]*?\"\"\"",
+                """"(?:[^"\\\n]|\\.)*"""",
+                """'(?:[^'\\\n]|\\.)+'""",
+                """/\*[\s\S]*?\*/""",
+                """//[^\n]*""",
+                """`[^`\n]*`""",
+            ).joinToString("|"),
+        )
+    private val notNewline = Regex("""[^\n]""")
+    private val packageOrImport = Regex("""^\s*(package|import)\s""")
+    private val qualifiedName =
+        Regex("""\b(?:kotlin|[a-z][A-Za-z0-9_]*(?:\.[a-z][A-Za-z0-9_]*)+)\.[A-Z]\w*""")
     private val mutableType =
         Regex("""\b(Mutable[A-Z]\w*|ArrayList|HashMap|HashSet|LinkedHashMap|LinkedHashSet)\b""")
+
+    fun qualifiedNames(scope: KoScope): List<String> =
+        scope.files
+            .filterNot { "/jooq/" in it.path }
+            .flatMap { file ->
+                codeOf(file.text).lineSequence().flatMapIndexed { index, line ->
+                    if (packageOrImport.containsMatchIn(line)) {
+                        emptySequence()
+                    } else {
+                        qualifiedName.findAll(line).map { "${file.path}:${index + 1}: ${it.value}" }
+                    }
+                }
+            }
+
+    private fun codeOf(text: String): String =
+        literalOrComment.replace(text) { it.value.replace(notNewline, " ") }
 
     fun otherModulesJooq(scope: KoScope): List<String> =
         scope.files.flatMap { file ->

@@ -6,6 +6,7 @@ import com.lumeserve.api.identity.internal.core.application.view.MeView
 import com.lumeserve.api.platform.command.QueryUseCase
 import com.lumeserve.api.shared.PersonId
 import org.springframework.stereotype.Component
+import com.lumeserve.api.platform.command.Query as PlatformQuery
 
 @Component
 class GetMe(
@@ -17,5 +18,5 @@ class GetMe(
 
     data class Query(
         val person: PersonId,
-    ) : com.lumeserve.api.platform.command.Query<MeView>
+    ) : PlatformQuery<MeView>
 }

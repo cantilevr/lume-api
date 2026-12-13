@@ -13,6 +13,7 @@ import com.lumeserve.api.platform.security.CurrentCall
 import com.lumeserve.api.platform.web.Change
 import com.lumeserve.api.shared.AccountId
 import org.springframework.stereotype.Component
+import com.lumeserve.api.platform.command.Command as PlatformCommand
 
 @Component
 class ChangeAccountDetails(
@@ -36,6 +37,6 @@ class ChangeAccountDetails(
         val version: Long,
         val name: Change<AccountName>,
         val whatsapp: Change<PhoneNumber?>,
-    ) : com.lumeserve.api.platform.command.Command<AccountView>,
+    ) : PlatformCommand<AccountView>,
         ForAccount
 }
