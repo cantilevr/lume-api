@@ -66,6 +66,7 @@ class JooqWineRepository(
     }
 
     override fun page(
+        account: AccountId,
         request: PageRequest,
         query: WineQuery,
     ): Page<Wine> {
@@ -84,7 +85,7 @@ class JooqWineRepository(
             db
                 .select(WINE.asterisk(), grapes)
                 .from(WINE)
-                .where(conditionOf(query))
+                .where(conditionOf(account, query))
                 .and(BY_LIST_ORDER.after(after))
                 .orderBy(BY_LIST_ORDER.order)
                 .limit(request.limit + 1)
@@ -95,7 +96,10 @@ class JooqWineRepository(
         return Page(items, next, total = null)
     }
 
-    override fun count(query: WineQuery): Long = db.fetchCount(WINE, conditionOf(query)).toLong()
+    override fun count(
+        account: AccountId,
+        query: WineQuery,
+    ): Long = db.fetchCount(WINE, conditionOf(account, query)).toLong()
 
     override fun insert(wine: Wine) {
         val facts = wine.facts
@@ -159,40 +163,50 @@ class JooqWineRepository(
             .toSet()
 
     override fun suggest(
+        account: AccountId,
         field: SuggestionField,
         prefix: String,
     ): List<String> {
-        val (column, from) = sourceOf(field)
+        val (column, from, inAccount) = sourceOf(account, field)
         val value = column.collate(PT_PRIMARY)
         return db
             .select(column)
             .distinctOn(value)
             .from(from)
-            .where(value.startsWith(prefix))
+            .where(inAccount)
+            .and(value.startsWith(prefix))
             .orderBy(value, WINE.CREATED_AT.desc(), WINE.ID.desc())
             .limit(SUGGESTIONS)
             .fetch(column)
             .map(::checkNotNull)
     }
 
-    private fun sourceOf(field: SuggestionField): Pair<Field<String?>, Table<*>> =
-        when (field) {
+    private fun sourceOf(
+        account: AccountId,
+        field: SuggestionField,
+    ): Source {
+        val inAccount = WINE.ACCOUNT_ID.eq(account.value)
+        return when (field) {
             SuggestionField.PRODUCER -> {
-                WINE.PRODUCER to WINE
+                Source(WINE.PRODUCER, WINE, inAccount)
             }
 
             SuggestionField.REGION -> {
-                WINE.REGION to WINE
+                Source(WINE.REGION, WINE, inAccount)
             }
 
             SuggestionField.GRAPE -> {
-                WINE_GRAPE.GRAPE to
+                Source(
+                    WINE_GRAPE.GRAPE,
                     WINE_GRAPE
                         .join(WINE)
                         .on(WINE.ACCOUNT_ID.eq(WINE_GRAPE.ACCOUNT_ID))
-                        .and(WINE.ID.eq(WINE_GRAPE.WINE_ID))
+                        .and(WINE.ID.eq(WINE_GRAPE.WINE_ID)),
+                    inAccount.and(WINE_GRAPE.ACCOUNT_ID.eq(account.value)),
+                )
             }
         }
+    }
 
     private fun rewriteGrapes(wine: Wine) {
         val account = wine.account.value
@@ -235,9 +249,13 @@ class JooqWineRepository(
         }
     }
 
-    private fun conditionOf(query: WineQuery): Condition =
+    private fun conditionOf(
+        account: AccountId,
+        query: WineQuery,
+    ): Condition =
         DSL.and(
             listOfNotNull(
+                WINE.ACCOUNT_ID.eq(account.value),
                 query.status?.let { WINE.STATUS.eq(it.name) },
                 query.producer?.let { WINE.PRODUCER.collate(PT_PRIMARY).eq(it) },
                 query.region?.let { WINE.REGION.collate(PT_PRIMARY).eq(it) },
@@ -297,6 +315,12 @@ class JooqWineRepository(
             row.createdAt,
             row.version,
         )
+
+    private data class Source(
+        val column: Field<String?>,
+        val from: Table<*>,
+        val inAccount: Condition,
+    )
 
     companion object {
         const val GRAPE_KEY = "wine_grape_grape_key"

@@ -37,8 +37,8 @@ class WineReader(
         request: PageRequest,
         query: WineQuery,
     ): Page<WineRecord> {
-        val page = wines.page(request, query)
-        val total = if (request.count) wines.count(query) else null
+        val page = wines.page(account, request, query)
+        val total = if (request.count) wines.count(account, query) else null
         val listings = listings.getAll(account, page.items.map { it.listing })
         val languages = accounts.get(account).languages
         val records =
@@ -48,11 +48,10 @@ class WineReader(
 
     @Transactional(readOnly = true)
     fun suggest(
-        // Read by @InAccount's aspect, for the row-level security, not by the body.
-        @Suppress("UnusedParameter") @InAccount account: AccountId,
+        @InAccount account: AccountId,
         field: SuggestionField,
         prefix: String,
-    ): List<String> = wines.suggest(field, prefix)
+    ): List<String> = wines.suggest(account, field, prefix)
 
     @Transactional(readOnly = true)
     fun filesInUse(

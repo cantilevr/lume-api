@@ -1,6 +1,8 @@
 package com.lumeserve.api.cellar.testing
 
 import com.lumeserve.api.account.AccountApi
+import com.lumeserve.api.cellar.internal.core.application.port.SuggestionField
+import com.lumeserve.api.cellar.internal.core.application.port.WineQuery
 import com.lumeserve.api.cellar.internal.core.application.port.WineRepository
 import com.lumeserve.api.cellar.internal.core.application.service.WineRecord
 import com.lumeserve.api.cellar.internal.core.domain.Alcohol
@@ -20,6 +22,8 @@ import com.lumeserve.api.listing.TranslatedText
 import com.lumeserve.api.platform.command.InAccount
 import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.platform.testing.fixtures.module.FixtureCommand
+import com.lumeserve.api.platform.web.Page
+import com.lumeserve.api.platform.web.PageRequest
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Language
 import com.lumeserve.api.shared.ListingId
@@ -108,6 +112,25 @@ class WineBuilder(
         @InAccount account: AccountId,
         id: ListingId,
     ): Wine? = wines.find(account, id)
+
+    @Transactional(readOnly = true)
+    @Suppress("UnusedParameter")
+    fun pageAndCount(
+        @InAccount inAccount: AccountId,
+        given: AccountId,
+        query: WineQuery = WineQuery(),
+    ): Pair<Page<Wine>, Long> =
+        wines.page(given, PageRequest(null, PageRequest.MAX_LIMIT, count = true), query) to
+            wines.count(given, query)
+
+    @Transactional(readOnly = true)
+    @Suppress("UnusedParameter")
+    fun suggest(
+        @InAccount inAccount: AccountId,
+        given: AccountId,
+        field: SuggestionField,
+        prefix: String,
+    ): List<String> = wines.suggest(given, field, prefix)
 
     fun grapes(vararg names: String): Grapes = Grapes.of(names.map(Grape::of))
 
