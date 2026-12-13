@@ -231,10 +231,11 @@ describe("Retries", () => {
     expect(error).toMatchObject({ code: "client.api.unreachable", status: 503 });
   });
 
-  it("time an attempt out after 30 seconds, and retry it", async () => {
+  it("abandon an attempt with no answer after 5 seconds, and retry it with the same key", async () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.999_999);
     answering();
     const call = outcomeOf(admin.inviteOwner(invite));
-    await vi.advanceTimersByTimeAsync(29_999);
+    await vi.advanceTimersByTimeAsync(4_999);
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     answering(json(201, invited));
@@ -242,6 +243,54 @@ describe("Retries", () => {
     await vi.advanceTimersByTimeAsync(250);
 
     expect((await call).value).toEqual(invited);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(sent(1).headers.get("Idempotency-Key")).toBe(sent(0).headers.get("Idempotency-Key"));
+  });
+
+  it.each([
+    ["a write", () => admin.inviteOwner(invite)],
+    ["a read", () => lumeFetch("/slow")],
+  ])("give %s with no answer up after 10 seconds", async (_, request) => {
+    const call = outcomeOf(request());
+    let done = false;
+    void call.then(() => (done = true));
+
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect((await call).error).toMatchObject({ code: "client.api.unreachable", status: null });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("retry 503s with backoff after an abandoned attempt, and succeed within the 10 seconds", async () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.999_999);
+    answering();
+    const call = outcomeOf(admin.inviteOwner(invite));
+    await vi.advanceTimersByTimeAsync(5_000);
+    answering(html(503), html(503), json(201, invited));
+
+    await vi.advanceTimersByTimeAsync(250 + 1000 + 1_999);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect((await call).value).toEqual(invited);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
+  it("throw the last attempt's failure when the call runs out of time while waiting", async () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.999_999);
+    admin.configure({ baseUrl: "https://api.test", callTimeoutMs: 1000 });
+    answering(html(503), problem(409, "command.in_progress"), json(201, invited));
+    const call = outcomeOf(admin.inviteOwner(invite));
+    let done = false;
+    void call.then(() => (done = true));
+
+    await vi.advanceTimersByTimeAsync(999);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect((await call).error).toMatchObject({ status: 409, code: "command.in_progress" });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
@@ -264,8 +313,8 @@ describe("Retries", () => {
     expect(error).toMatchObject({ code: "client.api.unreachable" });
   });
 
-  it("wait for a configured timeout", async () => {
-    admin.configure({ baseUrl: "https://api.test", timeoutMs: 1000 });
+  it("wait for a configured attempt timeout", async () => {
+    admin.configure({ baseUrl: "https://api.test", attemptTimeoutMs: 1000 });
     answering();
     const call = outcomeOf(lumeFetch("/slow", { retry: false }));
     let done = false;
@@ -279,13 +328,23 @@ describe("Retries", () => {
   });
 
   it("keep their defaults when configure is given undefined", async () => {
-    admin.configure({ baseUrl: "https://api.test", retries: undefined, timeoutMs: undefined });
-    answering(html(503), html(503), html(503), html(503), html(503), json(201, invited));
+    vi.spyOn(Math, "random").mockReturnValue(0.999_999);
+    admin.configure({
+      baseUrl: "https://api.test",
+      retries: undefined,
+      attemptTimeoutMs: undefined,
+      callTimeoutMs: undefined,
+    });
     const call = outcomeOf(admin.inviteOwner(invite));
+    let done = false;
+    void call.then(() => (done = true));
 
-    await vi.advanceTimersByTimeAsync(29_999 + 250 + 1000 + 2000 + 4000);
+    await vi.advanceTimersByTimeAsync(5_000 + 250);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(4_749);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
 
-    expect(fetchMock).toHaveBeenCalledTimes(5);
     expect((await call).error).toMatchObject({ code: "client.api.unreachable" });
     expect(sent(0).url).toBe("https://api.test/admin/invites");
   });
@@ -293,7 +352,7 @@ describe("Retries", () => {
   it("retry an attempt that times out while its refusal is read", async () => {
     answering(stalled(409, "application/problem+json"));
     const call = outcomeOf(admin.inviteOwner(invite));
-    await vi.advanceTimersByTimeAsync(30_000);
+    await vi.advanceTimersByTimeAsync(5_000);
     answering(json(201, invited));
 
     await vi.advanceTimersByTimeAsync(250);

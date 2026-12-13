@@ -5,12 +5,19 @@ export type Settings = {
   baseUrl: string;
   headers: Record<string, string>;
   retries: number;
-  timeoutMs: number;
+  attemptTimeoutMs: number;
+  callTimeoutMs: number;
 };
 
 export type LumeRequestInit = RequestInit & { retry?: boolean };
 
-const defaults: Settings = { baseUrl: "", headers: {}, retries: 4, timeoutMs: 30_000 };
+const defaults: Settings = {
+  baseUrl: "",
+  headers: {},
+  retries: 4,
+  attemptTimeoutMs: 5_000,
+  callTimeoutMs: 10_000,
+};
 
 let settings: Settings = defaults;
 
@@ -37,47 +44,77 @@ type Problem = {
 
 type Attempt = { retry: boolean; error: LumeApiError };
 
+type Call = {
+  url: string;
+  request: RequestInit;
+  signal: AbortSignal | null | undefined;
+  cancel: AbortSignal;
+};
+
 export async function lumeFetch<T>(url: string, init: LumeRequestInit = {}): Promise<T> {
   const { retry = true, signal, ...request } = init;
+  const deadline = timeout(settings.callTimeoutMs);
+  const call: Call = {
+    url: settings.baseUrl + url,
+    request: { ...request, headers: headersOf(request) },
+    signal,
+    cancel: signal ? AbortSignal.any([signal, deadline.signal]) : deadline.signal,
+  };
+  try {
+    return await attempts<T>(call, retry ? settings.retries : 0);
+  } finally {
+    deadline.clear();
+  }
+}
+
+function headersOf(request: RequestInit): Headers {
   const headers = new Headers(settings.headers);
   new Headers(request.headers).forEach((value, name) => headers.set(name, value));
   if (!unchanging.has((request.method ?? "GET").toUpperCase())) {
     headers.set("Idempotency-Key", v7());
   }
-  const retries = retry ? settings.retries : 0;
+  return headers;
+}
+
+async function attempts<T>(call: Call, retries: number): Promise<T> {
   for (let attempt = 0; ; attempt++) {
-    const outcome = await send<T>(settings.baseUrl + url, { ...request, headers }, signal);
+    const outcome = await send<T>(call);
     if (!("error" in outcome)) return outcome.data;
     if (!outcome.retry || attempt >= retries) throw outcome.error;
-    await wait(jittered(waitBefore(attempt + 1)), signal);
+    await waitToRetry(call, attempt + 1, outcome.error);
   }
 }
 
-async function send<T>(
-  url: string,
-  request: RequestInit,
-  signal: AbortSignal | null | undefined,
-): Promise<{ data: T } | Attempt> {
-  const timeout = new AbortController();
-  const timer = setTimeout(() => timeout.abort(), settings.timeoutMs);
+async function send<T>(call: Call): Promise<{ data: T } | Attempt> {
+  const limit = timeout(settings.attemptTimeoutMs);
   try {
-    let response: Response;
-    let body: string;
-    try {
-      response = await fetch(url, {
-        ...request,
-        credentials: "include",
-        signal: signal ? AbortSignal.any([signal, timeout.signal]) : timeout.signal,
-      });
-      body = await bodyOf(response);
-    } catch (cause) {
-      if (signal?.aborted) throw signal.reason;
-      return unreachable(null, null, cause);
-    }
+    const response = await fetch(call.url, {
+      ...call.request,
+      credentials: "include",
+      signal: AbortSignal.any([call.cancel, limit.signal]),
+    });
+    const body = await bodyOf(response);
     return response.ok ? dataOf<T>(response, body) : refusalOf(response, body);
+  } catch (cause) {
+    if (call.signal?.aborted) throw call.signal.reason;
+    return unreachable(null, null, cause);
   } finally {
-    clearTimeout(timer);
+    limit.clear();
   }
+}
+
+async function waitToRetry(call: Call, retry: number, last: LumeApiError): Promise<void> {
+  try {
+    await wait(jittered(waitBefore(retry)), call.cancel);
+  } catch (reason) {
+    throw call.signal?.aborted ? reason : last;
+  }
+}
+
+function timeout(ms: number): { signal: AbortSignal; clear: () => void } {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  return { signal: controller.signal, clear: () => clearTimeout(timer) };
 }
 
 async function bodyOf(response: Response): Promise<string> {
@@ -155,17 +192,17 @@ function jittered(ms: number): number {
   return Math.round(ms / 2 + Math.random() * (ms / 2));
 }
 
-function wait(ms: number, signal: AbortSignal | null | undefined): Promise<void> {
+function wait(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
-    if (signal?.aborted) return reject(signal.reason);
+    if (signal.aborted) return reject(signal.reason);
     const timer = setTimeout(() => {
-      signal?.removeEventListener("abort", stop);
+      signal.removeEventListener("abort", stop);
       resolve();
     }, ms);
     const stop = () => {
       clearTimeout(timer);
-      reject(signal!.reason);
+      reject(signal.reason);
     };
-    signal?.addEventListener("abort", stop, { once: true });
+    signal.addEventListener("abort", stop, { once: true });
   });
 }

@@ -129,8 +129,9 @@ classDiagram
   clients are made by `FilesConfig` and make no call at startup.
   - The client connects within 2 seconds (the SDK's default), gives each attempt 3 seconds and each
     call 8 seconds in all, with the SDK's standard retries, 3 attempts. A request that makes three
-    calls, as changing a logo does, so answers within about 24 seconds, before the client's own
-    30-second attempt gives up.
+    calls, as changing a logo does, so answers within about 24 seconds, past the client's 10 seconds
+    for a call: the app then sees 409 `command.in_progress`, and the change may still land
+    ([OpenAPI](../web/openapi.md)).
   - `signUpload` presigns a `PUT` that signs the `Content-Type`, so the upload must send the type
     declared. The size isn't signed, so nothing enforces it at upload (see `patterns/files.md`).
   - `describe` is a `HEAD` for the size and the ETag, then a ranged `GET` of the first

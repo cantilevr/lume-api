@@ -160,12 +160,12 @@ beside Orval's configuration and shared by both packages.
 
 | The mutator | Does |
 |---|---|
-| Setup | An app calls `configure({ baseUrl, headers, retries, timeoutMs })` once, at startup: Console with `VITE_API_URL`, `lume-cli` with its address and its API key header. A setting left out, or given as `undefined`, keeps its default |
+| Setup | An app calls `configure({ baseUrl, headers, retries, attemptTimeoutMs, callTimeoutMs })` once, at startup: Console with `VITE_API_URL`, `lume-cli` with its address and its API key header. A setting left out, or given as `undefined`, keeps its default |
 | Credentials | Every request is sent with `credentials: 'include'`, so the session cookie crosses to the API's origin |
 | `Idempotency-Key` | Made, a UUIDv7, for every request that changes something (any method but `GET` and `HEAD`), and reused on that request's retries |
-| Retries | As below; an app can change the retries and the timeout |
+| Retries | As below; an app can change the retries and both timeouts |
 | Failures | Throws `LumeApiError`, which the hooks also type their errors as (Orval's `ErrorType`): `status`, `code`, `params`, `fields` (each with its field, code and params) and `traceId`, from the problem response and `Lume-Trace-Id` |
-| No answer | After the retries, a network error, a timeout, or a 502, 503 or 504 throws `LumeApiError` too, with the code `client.api.unreachable`, the status when there was one, and the original error as its `cause` |
+| No answer | After the retries, or once the call is out of time, a network error, a timeout, or a 502, 503 or 504 throws `LumeApiError` too, with the code `client.api.unreachable`, the status when there was one, and the original error as its `cause` |
 | An answer that isn't a problem | Any other failure that isn't `application/problem+json`, or a 2xx whose body isn't JSON, throws `LumeApiError` with the code `client.api.unexpected` and its status, without retrying. A body the client doesn't read is cancelled, so it doesn't hold the connection |
 | Cancelled | A call its caller cancels, through its `signal`, even while its answer is still being read, stops at once, and the cancellation is rethrown as it is, so TanStack Query sees a cancellation |
 
@@ -180,7 +180,11 @@ beside Orval's configuration and shared by both packages.
   429.
 - By default, at most 4 retries, 5 attempts in all, waiting 250 ms, 1, 2 then 4 seconds, each wait a
   random time between half and all of it, so clients that failed together don't retry together.
-  Each attempt times out after 30 seconds; the call as a whole has no limit.
+  Each attempt times out after 5 seconds (`attemptTimeoutMs`), and the call as a whole after 10
+  (`callTimeoutMs`). A retry still runs while time is left, cut to what remains; when the time runs
+  out, during an attempt or a wait, the call throws its last attempt's failure. A write still
+  running then throws 409 `command.in_progress`, and may still land: a logo change whose R2 calls
+  are slow can take about 24 seconds ([Files](../files/files.md)).
 - A call can turn the retries off for itself, `retry: false`, when it must see a failure at once.
 - `codeOf(issue, schema)` turns a Zod schema's failure into its lume code, by the table above, so an
   app shows the same sentence before sending as after. A Zod issue names the field but not its value
