@@ -313,7 +313,7 @@ class WineRepositoryTest(
     @Nested
     inner class PageAndCount {
         @Test
-        fun `given its own account, finds the account's wines, and the totals agree`() {
+        fun `page and count find the account's wines, and agree`() {
             // given
             val account = accounts.anAccount().id
             builder.aWine(account)
@@ -329,7 +329,7 @@ class WineRepositoryTest(
         }
 
         @Test
-        fun `given another account, finds none of the transaction's account's wines`() {
+        fun `page and count filter by the account given, not only the transaction's`() {
             // given
             val account = accounts.anAccount().id
             builder.aWine(account)
@@ -349,7 +349,7 @@ class WineRepositoryTest(
     inner class Suggest {
         @ParameterizedTest(name = "{0}")
         @EnumSource(SuggestionField::class)
-        fun `given another account, offers none of the transaction's account's values`(
+        fun `suggests none of another account's producers, regions or grapes`(
             field: SuggestionField,
         ) {
             // given

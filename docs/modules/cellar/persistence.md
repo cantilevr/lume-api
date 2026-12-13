@@ -102,16 +102,16 @@ classDiagram
 others come with the use cases that need them.
 
 - **Every read and delete takes the account** and filters by it, as well as being held to it by the
-  policies (see `patterns/tenancy.md`, whose Konsist rule checks it); `insert` and `update` take it on
-  the `Wine` or `Import` they write. The jobs' reads take it too, since they go account by account.
-  `suggest` filters `cellar.wine_grape` by it as well, for grapes.
+  policies (see `patterns/tenancy.md`, whose Konsist rule checks it); `insert` and `update` take it
+  on the `Wine` or `Import` they write. The jobs' reads take it too, since they go account by
+  account. `suggest` filters `cellar.wine_grape` by it as well, for grapes.
 - `insert(wine)` writes the wine, then its grapes, each with `position` its index in the list.
 - `find(account, id)` and `lock(account, id)` read the wine.
 - `find` and `page` read each wine with its grapes, in `position` order, `page` in the same query as
   its wines. `lock` reads it after selecting its row `for update`. `page` and `count` take a
   `WineQuery`, its status, its whole producer, region or grape, compared in `cellar.pt_primary`, and
-  its ids. `findAll(account, ids)` reads the account's wines with those ids, with their grapes, in the list's order, for
-  an import's wines: 200 at most.
+  its ids. `findAll(account, ids)` reads the account's wines with those ids, with their grapes, in
+  the list's order, for an import's wines: 200 at most.
 - `ImportRepository.insert` turns a violation of `import_running_key` into `cellar.import.running`.
 - `update(wine)` matches the version and raises it, `update ... returning`, answering the wine as
   stored, or none, writing nothing, when it moved on. The store calls it whenever the wine or its
@@ -125,12 +125,11 @@ others come with the use cases that need them.
   only what the collation holds equal and `String.folded()` doesn't, such as "ß" and "ss". The
   constraint is told with `platform`'s `DuplicateKeyException.violates`.
 - `delete(account, id, version)` deletes the wine where its version matches, answering false when it
-  doesn't. Its grapes go by the cascade. The store
-  holds the wine's lock, so false there is a bug.
-- `sheetKeys(account)` answers every wine's sheet in the account, each once. With `runningFileKeys`, they are the files under `cellar`'s prefix in use, for the
-  daily sweep: a finished import's files are swept the next day, since the seller's files aren't kept
-  once they're read.
+  doesn't. Its grapes go by the cascade. The store holds the wine's lock, so false there is a bug.
+- `sheetKeys(account)` answers every wine's sheet in the account, each once. With `runningFileKeys`,
+  they are the files under `cellar`'s prefix in use, for the daily sweep: a finished import's files
+  are swept the next day, since the seller's files aren't kept once they're read.
 - `deleteFinishedBefore(account, cutoff)` deletes the account's imports that finished before the
   cutoff, for the daily cleanup. Its rows keep the keys of files already swept, which point at
-  nothing. `runningSince(account, cutoff)` answers the account's imports started before the cutoff and
-  still running, for failing them.
+  nothing. `runningSince(account, cutoff)` answers the account's imports started before the cutoff
+  and still running, for failing them.

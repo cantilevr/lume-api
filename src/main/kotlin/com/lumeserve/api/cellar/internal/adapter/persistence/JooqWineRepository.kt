@@ -167,13 +167,13 @@ class JooqWineRepository(
         field: SuggestionField,
         prefix: String,
     ): List<String> {
-        val (column, from, inAccount) = sourceOf(account, field)
+        val (column, from) = sourceOf(account, field)
         val value = column.collate(PT_PRIMARY)
         return db
             .select(column)
             .distinctOn(value)
             .from(from)
-            .where(inAccount)
+            .where(WINE.ACCOUNT_ID.eq(account.value))
             .and(value.startsWith(prefix))
             .orderBy(value, WINE.CREATED_AT.desc(), WINE.ID.desc())
             .limit(SUGGESTIONS)
@@ -184,29 +184,25 @@ class JooqWineRepository(
     private fun sourceOf(
         account: AccountId,
         field: SuggestionField,
-    ): Source {
-        val inAccount = WINE.ACCOUNT_ID.eq(account.value)
-        return when (field) {
+    ): Pair<Field<String?>, Table<*>> =
+        when (field) {
             SuggestionField.PRODUCER -> {
-                Source(WINE.PRODUCER, WINE, inAccount)
+                WINE.PRODUCER to WINE
             }
 
             SuggestionField.REGION -> {
-                Source(WINE.REGION, WINE, inAccount)
+                WINE.REGION to WINE
             }
 
             SuggestionField.GRAPE -> {
-                Source(
-                    WINE_GRAPE.GRAPE,
+                WINE_GRAPE.GRAPE to
                     WINE_GRAPE
                         .join(WINE)
                         .on(WINE.ACCOUNT_ID.eq(WINE_GRAPE.ACCOUNT_ID))
-                        .and(WINE.ID.eq(WINE_GRAPE.WINE_ID)),
-                    inAccount.and(WINE_GRAPE.ACCOUNT_ID.eq(account.value)),
-                )
+                        .and(WINE.ID.eq(WINE_GRAPE.WINE_ID))
+                        .and(WINE_GRAPE.ACCOUNT_ID.eq(account.value))
             }
         }
-    }
 
     private fun rewriteGrapes(wine: Wine) {
         val account = wine.account.value
@@ -315,12 +311,6 @@ class JooqWineRepository(
             row.createdAt,
             row.version,
         )
-
-    private data class Source(
-        val column: Field<String?>,
-        val from: Table<*>,
-        val inAccount: Condition,
-    )
 
     companion object {
         const val GRAPE_KEY = "wine_grape_grape_key"

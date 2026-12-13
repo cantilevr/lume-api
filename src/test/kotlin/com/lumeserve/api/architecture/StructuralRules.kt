@@ -210,15 +210,10 @@ object StructuralRules {
 
     private fun carriesAccount(type: KoTypeDeclaration): Boolean {
         val cls = classOf(type) ?: return false
-        if (cls.fullyQualifiedName == ACCOUNT_ID) return true
-        val constructed =
-            cls.primaryConstructor
-                ?.parameters
-                .orEmpty()
-                .filter { it.isVal || it.isVar }
-                .map { it.type }
-        val declared = cls.properties(includeNested = false).mapNotNull { it.type }
-        return (constructed + declared).any { classOf(it)?.fullyQualifiedName == ACCOUNT_ID }
+        return cls.fullyQualifiedName == ACCOUNT_ID ||
+            cls.properties(includeNested = false).any { property ->
+                property.type?.let(::classOf)?.fullyQualifiedName == ACCOUNT_ID
+            }
     }
 
     private fun classOf(type: KoTypeDeclaration): KoClassDeclaration? =
