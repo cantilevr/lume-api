@@ -263,17 +263,19 @@ describe("Retries", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("succeed after 503s when a retry is answered within the 10 seconds", async () => {
+  it("retry 503s with backoff after an abandoned attempt, and succeed within the 10 seconds", async () => {
     vi.spyOn(Math, "random").mockReturnValue(0.999_999);
-    answering(html(503), html(503), html(503), html(503), json(201, invited));
+    answering();
     const call = outcomeOf(admin.inviteOwner(invite));
+    await vi.advanceTimersByTimeAsync(5_000);
+    answering(html(503), html(503), json(201, invited));
 
-    await vi.advanceTimersByTimeAsync(250 + 1000 + 2000 + 3_999);
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    await vi.advanceTimersByTimeAsync(250 + 1000 + 1_999);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
     await vi.advanceTimersByTimeAsync(1);
 
     expect((await call).value).toEqual(invited);
-    expect(fetchMock).toHaveBeenCalledTimes(5);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 
   it("throw the last attempt's failure when the call runs out of time while waiting", async () => {

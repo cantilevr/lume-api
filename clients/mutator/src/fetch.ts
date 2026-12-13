@@ -63,7 +63,7 @@ export async function lumeFetch<T>(url: string, init: LumeRequestInit = {}): Pro
         cancel,
       );
       if (!("error" in outcome)) return outcome.data;
-      if (!outcome.retry || attempt >= retries || deadline.signal.aborted) throw outcome.error;
+      if (!outcome.retry || attempt >= retries) throw outcome.error;
       try {
         await wait(jittered(waitBefore(attempt + 1)), cancel);
       } catch (reason) {
