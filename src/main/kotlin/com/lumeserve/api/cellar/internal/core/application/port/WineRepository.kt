@@ -19,11 +19,15 @@ interface WineRepository {
     ): Wine?
 
     fun page(
+        account: AccountId,
         request: PageRequest,
         query: WineQuery,
     ): Page<Wine>
 
-    fun count(query: WineQuery): Long
+    fun count(
+        account: AccountId,
+        query: WineQuery,
+    ): Long
 
     fun insert(wine: Wine)
 
@@ -36,6 +40,7 @@ interface WineRepository {
     ): Boolean
 
     fun suggest(
+        account: AccountId,
         field: SuggestionField,
         prefix: String,
     ): List<String>

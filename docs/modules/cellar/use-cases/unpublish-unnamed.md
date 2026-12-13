@@ -42,7 +42,7 @@ sequenceDiagram
   UC->>St: unpublishUnnamed(account, removed)
   St->>LA: nameOnlyIn(account, removed), in the same transaction
   loop each of those wines that's published
-    St->>Repo: lock(wine), then wine.unpublish(), update(wine)
+    St->>Repo: lock(account, wine), then wine.unpublish(), update(wine)
     St->>P: publish(WineUnpublished)
   end
   St-->>UC: how many

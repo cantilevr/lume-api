@@ -130,26 +130,26 @@ classDiagram
   class WineRepository {
     <<interface>>
     +find(account, id) Wine?
-    +findAll(ids) List~Wine~
+    +findAll(account, ids) List~Wine~
     +lock(account, id) Wine?
-    +page(request, query) Page~Wine~
-    +count(query) Long
+    +page(account, request, query) Page~Wine~
+    +count(account, query) Long
     +insert(wine)
     +update(wine) Wine?
     +delete(account, id, version) Boolean
-    +suggest(field, prefix) List~String~
-    +filters() WineFilters
+    +suggest(account, field, prefix) List~String~
+    +filters(account) WineFilters
     +sheetKeys(account) Set~FileKey~
   }
   class ImportRepository {
     <<interface>>
-    +find(id) Import?
-    +lock(id) Import?
+    +find(account, id) Import?
+    +lock(account, id) Import?
     +insert(import)
     +update(import) Boolean
-    +runningFileKeys() Set~FileKey~
-    +deleteFinishedBefore(cutoff) Int
-    +runningSince(cutoff) List~Import~
+    +runningFileKeys(account) Set~FileKey~
+    +deleteFinishedBefore(account, cutoff) Int
+    +runningSince(account, cutoff) List~Import~
   }
   WineStore --> WineRepository
   WineStore ..> EventPublisher : WineAdded, WineChanged, WinePublished, WineUnpublished, WineRemoved
@@ -223,10 +223,10 @@ classDiagram
 - **Both jobs go through every open account,** Cellar on or off, like `listing`'s photo sweep: a
   seller's private files and stuck imports are cleaned up whatever the product's state (see
   `jobs.md`).
-- **`suggest(field, prefix)`** answers the producers, regions or grapes the account has typed before
-  that start with the prefix, ignoring case and accents, so a seller types each the same way every
-  time. `SuggestionField` names which one; its `key` is how the query string writes it, `producer`,
-  `region` or `grape`, as `Language`'s `key` is.
+- **`suggest(account, field, prefix)`** answers the producers, regions or grapes the account has
+  typed before that start with the prefix, ignoring case and accents, so a seller types each the
+  same way every time. `SuggestionField` names which one; its `key` is how the query string writes
+  it, `producer`, `region` or `grape`, as `Language`'s `key` is.
 - **`page`** sorts by producer, region, vintage and id, case and accents ignored, empty values last
   (see `persistence.md`). `WineQuery` holds the list's filters, and the ids a cart asks for, 50 at most.
 - **`WineStore` passes the account's languages to `ListingApi`,** read with `AccountApi.get` in the

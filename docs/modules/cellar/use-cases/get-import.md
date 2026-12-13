@@ -44,7 +44,7 @@ sequenceDiagram
   alt no such import
     Rd-->>C: 404 cellar.import.not_found
   end
-  Rd->>WR: findAll(the import's wine ids)
+  Rd->>WR: findAll(account, the import's wine ids)
   Rd->>L: getAll(account, those ids)
   UC-->>C: 200, ImportResponse, with its wines
 ```

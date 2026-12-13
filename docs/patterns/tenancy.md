@@ -17,7 +17,11 @@ holds every query to it.
 
 ## Row-level security
 
-- Every query is held to one account by a policy on its table, as well as by its own filter.
+- Every query is held to one account by a policy on its table, as well as by its own filter. So
+  every repository port method, in every module but `account` and `identity`, whose tables and reads
+  go across accounts on purpose, takes the account: an `AccountId`, or a type that declares a
+  property of type `AccountId`, such as `Wine` or `Listing`. A job's reads take it too, since jobs
+  go account by account. A Konsist rule checks it.
 - At the start of each transaction, the machinery sets `app.account_id` to the account the service
   is acting on, with `set_config(..., true)`, so the setting ends with the transaction. A service
   that acts on an account takes it as an argument, so which account a transaction serves is visible

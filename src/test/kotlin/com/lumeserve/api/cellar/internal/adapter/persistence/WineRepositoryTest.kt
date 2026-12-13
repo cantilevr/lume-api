@@ -2,6 +2,7 @@ package com.lumeserve.api.cellar.internal.adapter.persistence
 
 import com.lumeserve.api.account.testing.AccountBuilder
 import com.lumeserve.api.account.testing.AccountFixtures
+import com.lumeserve.api.cellar.internal.core.application.port.SuggestionField
 import com.lumeserve.api.cellar.internal.core.application.service.WineReader
 import com.lumeserve.api.cellar.internal.core.domain.Alcohol
 import com.lumeserve.api.cellar.internal.core.domain.Producer
@@ -23,6 +24,7 @@ import com.lumeserve.api.shared.Module
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -31,6 +33,7 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.EnumSource
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import org.springframework.dao.DuplicateKeyException
@@ -304,6 +307,70 @@ class WineRepositoryTest(
                 wine.status,
                 wine.createdAt,
                 wine.version,
+            )
+    }
+
+    @Nested
+    inner class PageAndCount {
+        @Test
+        fun `page and count find the account's wines, and agree`() {
+            // given
+            val account = accounts.anAccount().id
+            builder.aWine(account)
+            builder.aWine(account)
+
+            // when
+            val (page, count) = builder.pageAndCount(account, given = account)
+
+            // then
+            page.items.map { it.account }.distinct() shouldContainExactly listOf(account)
+            count shouldBe page.items.size.toLong()
+            count shouldBe 2
+        }
+
+        @Test
+        fun `page and count filter by the account given, not only the transaction's`() {
+            // given
+            val account = accounts.anAccount().id
+            builder.aWine(account)
+            builder.aWine(account, status = WineStatus.PUBLISHED)
+            val other = accounts.anAccount().id
+
+            // when
+            val (page, count) = builder.pageAndCount(account, given = other)
+
+            // then
+            page.items.shouldBeEmpty()
+            count shouldBe 0
+        }
+    }
+
+    @Nested
+    inner class Suggest {
+        @ParameterizedTest(name = "{0}")
+        @EnumSource(SuggestionField::class)
+        fun `suggests none of another account's producers, regions or grapes`(
+            field: SuggestionField,
+        ) {
+            // given
+            val account = accounts.anAccount().id
+            builder.aWine(account, startingWithT())
+            val other = accounts.anAccount().id
+
+            // when
+            val own = builder.suggest(account, given = account, field, "T")
+            val suggested = builder.suggest(account, given = other, field, "T")
+
+            // then
+            own.shouldNotBeEmpty()
+            suggested.shouldBeEmpty()
+        }
+
+        private fun startingWithT(): WineFacts =
+            WineFacts(
+                Producer.of("Tiago Cabaço"),
+                Region.of("Trás-os-Montes"),
+                builder.grapes("Touriga Nacional"),
             )
     }
 

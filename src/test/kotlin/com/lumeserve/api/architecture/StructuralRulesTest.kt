@@ -70,6 +70,10 @@ class StructuralRulesTest {
                     "only platform imports the Postgres driver",
                     StructuralRules::driverImportsOutsidePlatform,
                 ),
+                Rule(
+                    "a repository method takes the account, but in account and identity",
+                    StructuralRules::repositoryMethodsWithoutAnAccount,
+                ),
             )
 
         @JvmStatic

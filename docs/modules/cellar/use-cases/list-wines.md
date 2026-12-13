@@ -28,7 +28,7 @@ empty values last.
 `WineQuery`, the filters, from `WineFiltersRequest`. The filters combine with "and", and the cursor
 holds each as trimmed, so a cursor from other filters, `"douro"` for `"Douro"` included, is refused.
 It calls `WineReader.page`, which, in one read-only transaction, reads the page in `cellar`, its
-total with `WineRepository.count(query)` when `?count=true` asks for it, the listings in one
+total with `WineRepository.count(account, query)` when `?count=true` asks for it, the listings in one
 `ListingApi.getAll` and the account's languages. The use case then builds each `WineView` with its
 sheet's URL.
 
@@ -56,9 +56,9 @@ sequenceDiagram
   D->>D: cellar:wines:list, Cellar on, never claimed
   D->>UC: execute(query)
   UC->>Rd: page(account, request, filters)
-  Rd->>Repo: page(request, filters), with the grapes
+  Rd->>Repo: page(account, request, filters), with the grapes
   opt ?count=true
-    Rd->>Repo: count(filters)
+    Rd->>Repo: count(account, filters)
   end
   Rd->>LA: getAll(account, the page's ids), in the same read-only transaction
   Rd->>AA: get(account), for its languages
