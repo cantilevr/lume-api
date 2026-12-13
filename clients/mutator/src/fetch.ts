@@ -5,12 +5,19 @@ export type Settings = {
   baseUrl: string;
   headers: Record<string, string>;
   retries: number;
-  timeoutMs: number;
+  attemptTimeoutMs: number;
+  callTimeoutMs: number;
 };
 
 export type LumeRequestInit = RequestInit & { retry?: boolean };
 
-const defaults: Settings = { baseUrl: "", headers: {}, retries: 4, timeoutMs: 30_000 };
+const defaults: Settings = {
+  baseUrl: "",
+  headers: {},
+  retries: 4,
+  attemptTimeoutMs: 5_000,
+  callTimeoutMs: 10_000,
+};
 
 let settings: Settings = defaults;
 
@@ -45,11 +52,27 @@ export async function lumeFetch<T>(url: string, init: LumeRequestInit = {}): Pro
     headers.set("Idempotency-Key", v7());
   }
   const retries = retry ? settings.retries : 0;
-  for (let attempt = 0; ; attempt++) {
-    const outcome = await send<T>(settings.baseUrl + url, { ...request, headers }, signal);
-    if (!("error" in outcome)) return outcome.data;
-    if (!outcome.retry || attempt >= retries) throw outcome.error;
-    await wait(jittered(waitBefore(attempt + 1)), signal);
+  const deadline = timeout(settings.callTimeoutMs);
+  const cancel = signal ? AbortSignal.any([signal, deadline.signal]) : deadline.signal;
+  try {
+    for (let attempt = 0; ; attempt++) {
+      const outcome = await send<T>(
+        settings.baseUrl + url,
+        { ...request, headers },
+        signal,
+        cancel,
+      );
+      if (!("error" in outcome)) return outcome.data;
+      if (!outcome.retry || attempt >= retries || deadline.signal.aborted) throw outcome.error;
+      try {
+        await wait(jittered(waitBefore(attempt + 1)), cancel);
+      } catch (reason) {
+        if (signal?.aborted) throw reason;
+        throw outcome.error;
+      }
+    }
+  } finally {
+    deadline.clear();
   }
 }
 
@@ -57,9 +80,9 @@ async function send<T>(
   url: string,
   request: RequestInit,
   signal: AbortSignal | null | undefined,
+  cancel: AbortSignal,
 ): Promise<{ data: T } | Attempt> {
-  const timeout = new AbortController();
-  const timer = setTimeout(() => timeout.abort(), settings.timeoutMs);
+  const limit = timeout(settings.attemptTimeoutMs);
   try {
     let response: Response;
     let body: string;
@@ -67,7 +90,7 @@ async function send<T>(
       response = await fetch(url, {
         ...request,
         credentials: "include",
-        signal: signal ? AbortSignal.any([signal, timeout.signal]) : timeout.signal,
+        signal: AbortSignal.any([cancel, limit.signal]),
       });
       body = await bodyOf(response);
     } catch (cause) {
@@ -76,8 +99,14 @@ async function send<T>(
     }
     return response.ok ? dataOf<T>(response, body) : refusalOf(response, body);
   } finally {
-    clearTimeout(timer);
+    limit.clear();
   }
+}
+
+function timeout(ms: number): { signal: AbortSignal; clear: () => void } {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  return { signal: controller.signal, clear: () => clearTimeout(timer) };
 }
 
 async function bodyOf(response: Response): Promise<string> {
@@ -155,17 +184,17 @@ function jittered(ms: number): number {
   return Math.round(ms / 2 + Math.random() * (ms / 2));
 }
 
-function wait(ms: number, signal: AbortSignal | null | undefined): Promise<void> {
+function wait(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
-    if (signal?.aborted) return reject(signal.reason);
+    if (signal.aborted) return reject(signal.reason);
     const timer = setTimeout(() => {
-      signal?.removeEventListener("abort", stop);
+      signal.removeEventListener("abort", stop);
       resolve();
     }, ms);
     const stop = () => {
       clearTimeout(timer);
-      reject(signal!.reason);
+      reject(signal.reason);
     };
-    signal?.addEventListener("abort", stop, { once: true });
+    signal.addEventListener("abort", stop, { once: true });
   });
 }
