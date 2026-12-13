@@ -3,6 +3,7 @@ package com.lumeserve.api.architecture
 import com.lemonappdev.konsist.api.container.KoScope
 import com.lemonappdev.konsist.api.declaration.KoClassDeclaration
 import com.lemonappdev.konsist.api.declaration.KoFileDeclaration
+import com.lemonappdev.konsist.api.declaration.type.KoTypeDeclaration
 
 object StructuralRules {
     private const val ROOT = "com.lumeserve.api"
@@ -41,6 +42,9 @@ object StructuralRules {
             "PatchMapping",
             "DeleteMapping",
         )
+    private const val ACCOUNT_ID = "$ROOT.shared.AccountId"
+    private const val PORT_PACKAGE = ".internal.core.application.port"
+    private val acrossAccounts = setOf("account", "identity")
     private val mutableType =
         Regex("""\b(Mutable[A-Z]\w*|ArrayList|HashMap|HashSet|LinkedHashMap|LinkedHashSet)\b""")
 
@@ -190,6 +194,35 @@ object StructuralRules {
                     .filter { it.name.startsWith("org.postgresql.") }
                     .map { "${file.path} imports ${it.name}" }
             }
+
+    fun repositoryMethodsWithoutAnAccount(scope: KoScope): List<String> =
+        scope
+            .interfaces(includeNested = false)
+            .filter { it.name.endsWith("Repository") }
+            .filter { it.packagee?.name?.endsWith(PORT_PACKAGE) == true }
+            .filterNot { moduleOf(it.containingFile) in acrossAccounts }
+            .flatMap { repository ->
+                repository
+                    .functions(includeNested = false, includeLocal = false)
+                    .filterNot { function -> function.parameters.any { carriesAccount(it.type) } }
+                    .map { "${it.path}: ${repository.name}.${it.name}" }
+            }
+
+    private fun carriesAccount(type: KoTypeDeclaration): Boolean {
+        val cls = classOf(type) ?: return false
+        if (cls.fullyQualifiedName == ACCOUNT_ID) return true
+        val constructed =
+            cls.primaryConstructor
+                ?.parameters
+                .orEmpty()
+                .filter { it.isVal || it.isVar }
+                .map { it.type }
+        val declared = cls.properties(includeNested = false).mapNotNull { it.type }
+        return (constructed + declared).any { classOf(it)?.fullyQualifiedName == ACCOUNT_ID }
+    }
+
+    private fun classOf(type: KoTypeDeclaration): KoClassDeclaration? =
+        type.sourceDeclaration?.asClassDeclaration()
 
     private fun jooqOwner(import: String): String? =
         jooqImport.find(import)?.groupValues?.let { it[1].ifEmpty { it[2] } }

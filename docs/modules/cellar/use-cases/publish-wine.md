@@ -62,7 +62,7 @@ sequenceDiagram
   D->>D: cellar:wines:publish, Cellar on, claim under the account
   D->>UC: execute(command)
   UC->>St: publish(account, wine, version)
-  St->>Repo: lock(wine), compare versions
+  St->>Repo: lock(account, wine), compare versions
   St->>LA: get(account, wine)
   St->>St: wine.publish(WineListing from the listing)
   alt incomplete

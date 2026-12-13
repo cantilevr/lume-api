@@ -17,7 +17,7 @@ once per open account, Cellar on or off: a job's command isn't checked for the p
 
 `DeleteFinishedImports.Command : Command<Int>, ForAccount`, answering how many it deleted. It calls
 `ImportStore.cleanUp(account)`, its one writing transaction, which deletes through
-`ImportRepository.deleteFinishedBefore` with the clock's now less 30 days, then fails, as
+`ImportRepository.deleteFinishedBefore` with the account and the clock's now less 30 days, then fails, as
 `UNREADABLE`, the imports `runningSince` finds started over an hour ago and still running, publishing
 `ImportFinished` for each.
 
@@ -42,7 +42,7 @@ sequenceDiagram
     J->>D: send(DeleteFinishedImports.Command)
     D->>UC: execute(command), claimed under the account
     UC->>St: cleanUp(account), one transaction
-    St->>Repo: deleteFinishedBefore(now less 30 days)
-    St->>Repo: runningSince(now less 1 hour), then fail each as UNREADABLE, with ImportFinished
+    St->>Repo: deleteFinishedBefore(account, now less 30 days)
+    St->>Repo: runningSince(account, now less 1 hour), then fail each as UNREADABLE, with ImportFinished
   end
 ```

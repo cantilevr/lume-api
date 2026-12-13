@@ -48,7 +48,7 @@ sequenceDiagram
   D->>D: cellar:photos:remove, Cellar on, claim under the account
   D->>UC: execute(command)
   UC->>St: removePhoto(account, wine, version)
-  St->>Repo: lock(wine), compare versions
+  St->>Repo: lock(account, wine), compare versions
   St->>LA: removePhoto(account, wine)
   opt the listing had a photo
     St->>Repo: update(wine), raising the version

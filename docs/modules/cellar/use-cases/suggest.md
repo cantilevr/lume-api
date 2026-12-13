@@ -53,6 +53,6 @@ sequenceDiagram
     UC-->>C: 200, no values
   end
   UC->>Rd: suggest(account, field, prefix)
-  Rd->>Repo: suggest(field, prefix), which escapes like's wildcards
+  Rd->>Repo: suggest(account, field, prefix), which escapes like's wildcards
   UC-->>C: 200, at most 10 values
 ```
