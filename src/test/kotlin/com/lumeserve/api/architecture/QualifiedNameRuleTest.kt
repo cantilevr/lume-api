@@ -15,6 +15,6 @@ class QualifiedNameRuleTest {
 
         // then
         found.map { it.substringAfter("Shelf.kt") } shouldContainExactly
-            listOf(":19: java.time.Duration")
+            listOf(":19: java.time.Duration", ":22: java.time.Duration", ":24: kotlin.Result")
     }
 }

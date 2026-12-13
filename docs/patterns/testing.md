@@ -31,7 +31,9 @@ Use case tests carry the weight. Web tests stay thin.
 - A web test signs in per request: `.headers(signedIn.signedIn(owner))`, with `SessionBuilder` injected as `signedIn`, a real session's cookie.
 - Not used: `@Sql` scripts, and identity annotations such as `@WithMockUser`. Both fix data when the
   code is compiled, which clashes with fresh ids and parallel runs.
-- Database and architecture tests aren't scenarios; each is named as the rule it checks.
+- Database and architecture tests aren't scenarios; each is named as the rule it checks. A rule's own
+  test runs it over fixture `.kt` files under `src/test/resources/architecture/`, which the rules over
+  the tests leave out.
 
 ## The database
 

@@ -54,7 +54,8 @@ object StructuralRules {
         )
     private val notNewline = Regex("""[^\n]""")
     private val packageOrImport = Regex("""^\s*(package|import)\s""")
-    private val qualifiedName = Regex("""\b[a-z][A-Za-z0-9_]*(\.[a-z][A-Za-z0-9_]*)+\.[A-Z]\w*""")
+    private val qualifiedName =
+        Regex("""\b(?:kotlin|[a-z][A-Za-z0-9_]*(?:\.[a-z][A-Za-z0-9_]*)+)\.[A-Z]\w*""")
     private val mutableType =
         Regex("""\b(Mutable[A-Z]\w*|ArrayList|HashMap|HashSet|LinkedHashMap|LinkedHashSet)\b""")
 

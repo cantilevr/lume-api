@@ -6,7 +6,7 @@ import com.lumeserve.api.platform.command.Command as PlatformCommand
 
 // A comment may name java.time.Instant.
 
-// So may a block comment: java.time.Duration.
+/** So may KDoc: [java.time.Duration]. */
 class Shelf(
     val placed: Instant,
 ) {
@@ -16,5 +16,10 @@ class Shelf(
     val raw = """java.util.UUID"""
 
     @Test
-    fun `a name's dots`() = java.time.Duration.ZERO
+    fun `in code`() = java.time.Duration.ZERO
+
+    @Test
+    fun `the wine's days`() = java.time.Duration.ofDays('a'.code.toLong())
+
+    val result: kotlin.Result<Unit> = Result.success(Unit)
 }
