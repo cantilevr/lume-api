@@ -7,6 +7,7 @@ import com.lumeserve.api.platform.testing.UseCaseTest
 import com.lumeserve.api.platform.testing.fixtures.CommandRows
 import com.lumeserve.api.platform.testing.fixtures.EventBench
 import com.lumeserve.api.platform.testing.fixtures.LogLines
+import com.lumeserve.api.platform.testing.fixtures.module.EventPermissions
 import com.lumeserve.api.platform.testing.fixtures.module.PublishWidgetCommand
 import com.lumeserve.api.platform.testing.fixtures.module.TestGates
 import com.lumeserve.api.platform.testing.fixtures.module.WidgetAdded
@@ -31,7 +32,7 @@ import java.time.Clock
 class EventsTest(
     dispatcher: Dispatcher,
     private val clock: Clock,
-    gates: TestGates,
+    private val gates: TestGates,
     private val bench: EventBench,
     private val commands: CommandRows,
 ) : UseCaseTest(dispatcher, clock) {
@@ -153,6 +154,28 @@ class EventsTest(
         line.text("level") shouldBe "WARN"
         line.text("outcome") shouldBe "skipped"
         line.text("code") shouldBe "fixture.widget.refused"
+        line.text("attempt") shouldBe "1"
+    }
+
+    @Test
+    fun `a listener's command for a product that's off runs nothing, and is written as INFO`(
+        output: CapturedOutput,
+    ) {
+        // given
+        val name = aWidgetName()
+        bench.hearings.inCellar += name
+        gates.grant(SystemActor, account, EventPermissions.WIDGETS_HEAR_IN_CELLAR)
+
+        // when
+        val header = send(PublishWidgetCommand(account, name), by = person)
+
+        // then
+        eventually { bench.statusOf(header) shouldBe "COMPLETED" }
+        bench.hearings.runsOf(name) shouldBe 0
+        val line = LogLines.from(output, Listening::class.java.name).single { it.isFor(header) }
+        line.text("level") shouldBe "INFO"
+        line.text("outcome") shouldBe "skipped"
+        line.text("code") shouldBe "product.off"
         line.text("attempt") shouldBe "1"
     }
 
