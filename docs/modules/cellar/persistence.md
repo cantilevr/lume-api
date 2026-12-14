@@ -75,6 +75,7 @@ classDiagram
     +lock(account, id) Wine?
     +page(account, request, query) Page~Wine~
     +count(account, query) Long
+    +countPublished(account, ids) Long
     +insert(wine)
     +update(wine) Wine?
     +delete(account, id, version) Boolean

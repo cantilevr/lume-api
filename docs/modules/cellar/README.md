@@ -29,6 +29,7 @@ is refused with `product.off` while the account has Cellar off.
 | [List the wines](use-cases/list-wines.md) | Query | `GET /accounts/{accountId}/cellar/wines` | `cellar:wines:list` |
 | [Get a wine](use-cases/get-wine.md) | Query | `GET /accounts/{accountId}/cellar/wines/{wineId}` | `cellar:wines:view` |
 | [Suggest producers, regions and grapes](use-cases/suggest.md) | Query | `GET /accounts/{accountId}/cellar/suggestions` | `cellar:wines:list` |
+| [Count the wines named only in a language](use-cases/count-named-only-in.md) | Query | `GET /accounts/{accountId}/cellar/named-only-in` | `cellar:wines:list` |
 | [Prepare a photo upload](use-cases/prepare-photo-upload.md) | Query | `POST /accounts/{accountId}/cellar/wines/{wineId}/photo/upload` | `cellar:photos:upload` |
 | [Change the photo](use-cases/change-photo.md) | Command | `PUT /accounts/{accountId}/cellar/wines/{wineId}/photo` | `cellar:photos:change` |
 | [Remove the photo](use-cases/remove-photo.md) | Command | `DELETE /accounts/{accountId}/cellar/wines/{wineId}/photo` | `cellar:photos:remove` |
@@ -59,7 +60,7 @@ is refused with `product.off` while the account has Cellar off.
 |---|---|---|
 | `listing` | `create`, `change`, `changePhoto`, `removePhoto`, `remove` | Each wine's listing, in the wine's transaction |
 | `listing` | `get`, `getAll` | Reading each wine's listing |
-| `listing` | `nameOnlyIn` | Unpublishing the wines a removed language leaves without a name |
+| `listing` | `nameOnlyIn` | Unpublishing the wines a removed language leaves without a name, and counting them before |
 | `listing` | `photoRules` | Preparing and accepting a wine's photo |
 | `account` | `byAddress(address)` | The public endpoints: the account behind an address |
 | `account` | `get(accountId)` | The seller's name, logo, WhatsApp, products and languages |

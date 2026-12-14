@@ -132,6 +132,14 @@ class WineBuilder(
         prefix: String,
     ): List<String> = wines.suggest(given, field, prefix)
 
+    @Transactional(readOnly = true)
+    @Suppress("UnusedParameter")
+    fun countPublished(
+        @InAccount inAccount: AccountId,
+        given: AccountId,
+        ids: List<ListingId>,
+    ): Long = wines.countPublished(given, ids)
+
     fun grapes(vararg names: String): Grapes = Grapes.of(names.map(Grape::of))
 
     fun grapesUnchecked(vararg names: String): Grapes =

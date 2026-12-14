@@ -66,6 +66,7 @@ classDiagram
     +published(@InAccount account, id) WineRecord
     +filters(@InAccount account) WineFilters
     +suggest(@InAccount account, field, prefix) List~String~
+    +countNamedOnlyIn(@InAccount account, language) Long
     +filesInUse(@InAccount account) Set~FileKey~
     +withPublished(accounts) Set~AccountId~ @EveryAccount
   }
@@ -165,7 +166,7 @@ classDiagram
   FileRefusals ..> InvalidValue : put on a field
   WineReader --> WineRepository
   WineReader --> ImportRepository : runningFileKeys
-  WineReader ..> ListingApi : get, getAll
+  WineReader ..> ListingApi : get, getAll, nameOnlyIn
   WineReader ..> AccountApi : get, for the account's languages
   SellerReader ..> AccountApi : byAddress, get
   SellerReader --> Seller
@@ -244,6 +245,11 @@ classDiagram
   for each (see `use-cases/unpublish-unnamed.md`). It locks each wine and writes only the published
   ones. The listener `cellar:unpublish-unnamed`, `UnpublishUnnamedListener` in `adapter/event/`, sends
   it on `account`'s `LanguagesChanged`, when it names a language removed.
+- **`WineReader.countNamedOnlyIn(account, language)`** answers how many wines `unpublishUnnamed`
+  would take back to drafts if that language were removed, in one read-only transaction: the ids from
+  `ListingApi.nameOnlyIn(account, [language])`, then `WineRepository.countPublished(account, ids)`.
+  Its own repository method, not `count(account, WineQuery)`, since `WineQuery`'s ids are a cart's, 50
+  at most, and a removal may name any number of wines (see `use-cases/count-named-only-in.md`).
 - **`SellerReader.resolve(address)`** holds no transaction of its own: it calls `AccountApi.byAddress`,
   outside any account, with the address as typed in the link, then `AccountApi.get`, each in its own.
   It answers none when no account has the address or the account has Cellar off. The public use cases

@@ -12,6 +12,8 @@ import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.platform.web.Page
 import com.lumeserve.api.platform.web.PageRequest
 import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.Language
+import com.lumeserve.api.shared.Languages
 import com.lumeserve.api.shared.ListingId
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -52,6 +54,13 @@ class WineReader(
         field: SuggestionField,
         prefix: String,
     ): List<String> = wines.suggest(account, field, prefix)
+
+    @Transactional(readOnly = true)
+    fun countNamedOnlyIn(
+        @InAccount account: AccountId,
+        language: Language,
+    ): Long =
+        wines.countPublished(account, listings.nameOnlyIn(account, Languages.of(listOf(language))))
 
     @Transactional(readOnly = true)
     fun filesInUse(
