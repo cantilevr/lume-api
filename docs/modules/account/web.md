@@ -117,6 +117,10 @@ classDiagram
   `account.address` in the spec, and answers 200 with `AccountResponse`.
 - `PUT /accounts/{accountId}/languages` takes `ChangeLanguagesRequest`, whose `languages` refers to
   `languages` in the spec, and answers 200 with `AccountResponse`.
+  Each item is built with `Language.of` at `languages[i]`, a blank one `language.invalid`, since the
+  endpoint never answers `language.required`; the list's own codes, `languages.required` and
+  `languages.duplicate`, are checked only when every item is a language, as the clients' Zod schema
+  does.
 - `GET /accounts/{accountId}/stream` answers `text/event-stream`, described in the spec as a string of
   that media type, so the client doesn't try to read it as JSON (see `platform/live/streams.md`).
 

@@ -63,7 +63,7 @@ springdoc generates the spec from the controllers, and the typed clients are gen
 
   Of the list rows, the clients' `codeOf` reads `minItems: 1`, as `<schema>.required`, and
   `maxItems`, as `<schema>.too_many`. Orval's Zod schemas don't check `uniqueItems`, so
-  `scripts/extras.ts` rewrites `api.zod.ts`: a list whose schema has it gets a refinement whose
+  `scripts/extras.ts` rewrites `api.zod.ts`: a request body's list whose schema has it gets a refinement whose
   issue carries `params.rule: "duplicate"`, which `codeOf` reads as `<schema>.duplicate`. Such a
   list's items are an enum no longer than its `maxItems`, so being unique keeps it within it, and
   the refinement replaces its `max`: `languages` with three of `pt` and `en` is
