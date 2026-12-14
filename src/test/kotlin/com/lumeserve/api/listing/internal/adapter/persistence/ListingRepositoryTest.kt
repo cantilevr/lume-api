@@ -22,6 +22,7 @@ import com.lumeserve.api.shared.ListingId
 import com.lumeserve.api.shared.Money
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -419,6 +420,79 @@ class ListingRepositoryTest(
 
             // then
             keys shouldBe setOf(photo, other)
+        }
+    }
+
+    @Nested
+    inner class NameOnlyIn {
+        @Test
+        fun `answers the listings whose name has no translation outside the languages given`() {
+            // given
+            val account = accounts.anAccount(languages = BOTH).id
+            val english =
+                builder.aListing(
+                    account,
+                    name = builder.aText(EN to "Valley"),
+                    languages = BOTH,
+                )
+            builder.aListing(
+                account,
+                name = builder.aText(PT to "Vale", EN to "Valley"),
+                languages = BOTH,
+            )
+            builder.aListing(account, name = builder.aText(PT to "Vale"), languages = BOTH)
+            builder.aListing(account, name = null, languages = BOTH)
+            builder.aListing(
+                account,
+                name = builder.aText(PT to "Vale"),
+                description = builder.aText(EN to "Dry"),
+                languages = BOTH,
+            )
+
+            // when
+            val found = reader.nameOnlyIn(account, Languages.of(listOf(EN)))
+
+            // then
+            found shouldContainExactly listOf(english.id)
+        }
+
+        @Test
+        fun `answers every named listing when given each language its names use`() {
+            // given
+            val account = accounts.anAccount(languages = BOTH).id
+            val english =
+                builder.aListing(
+                    account,
+                    name = builder.aText(EN to "Valley"),
+                    languages = BOTH,
+                )
+            val both =
+                builder.aListing(
+                    account,
+                    name = builder.aText(PT to "Vale", EN to "Valley"),
+                    languages = BOTH,
+                )
+            builder.aListing(account, name = null, languages = BOTH)
+
+            // when
+            val found = reader.nameOnlyIn(account, BOTH)
+
+            // then
+            found shouldContainExactlyInAnyOrder listOf(english.id, both.id)
+        }
+
+        @Test
+        fun `answers no other account's listing`() {
+            // given
+            val account = accounts.anAccount().id
+            val mine = builder.aListing(account)
+            builder.aListing(accounts.anAccount().id)
+
+            // when
+            val found = reader.nameOnlyIn(account, Languages.DEFAULT)
+
+            // then
+            found shouldContainExactly listOf(mine.id)
         }
     }
 

@@ -17,11 +17,13 @@ import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Currency
 import com.lumeserve.api.shared.Language
+import com.lumeserve.api.shared.Languages
 import com.lumeserve.api.shared.ListingId
 import com.lumeserve.api.shared.Money
 import com.lumeserve.api.shared.OfferId
 import com.lumeserve.api.shared.TextId
 import org.jooq.DSLContext
+import org.jooq.impl.DSL.boolAnd
 import org.springframework.stereotype.Repository
 import java.util.UUID
 
@@ -119,6 +121,22 @@ class JooqListingRepository(
             .fetch(LISTING_.PHOTO_KEY)
             .map { FileKey(checkNotNull(it)) }
             .toSet()
+
+    override fun nameOnlyIn(
+        account: AccountId,
+        languages: Languages,
+    ): List<ListingId> =
+        db
+            .select(LISTING_.ID)
+            .from(LISTING_)
+            .join(TRANSLATION)
+            .on(TRANSLATION.ACCOUNT_ID.eq(LISTING_.ACCOUNT_ID))
+            .and(TRANSLATION.TEXT_ID.eq(LISTING_.NAME_TEXT_ID))
+            .where(LISTING_.ACCOUNT_ID.eq(account.value))
+            .groupBy(LISTING_.ID)
+            .having(boolAnd(TRANSLATION.LANGUAGE.`in`(languages.values.map { it.key })))
+            .fetch(LISTING_.ID)
+            .map { ListingId(checkNotNull(it)) }
 
     override fun delete(listing: Listing) {
         db

@@ -60,6 +60,11 @@ class ListingApiImpl(
         listings: List<ListingId>,
     ): List<ListingDetails> = reader.getAll(account, listings).map(types::details)
 
+    override fun nameOnlyIn(
+        account: AccountId,
+        languages: Languages,
+    ): List<ListingId> = reader.nameOnlyIn(account, languages)
+
     override val photoRules: FileRules = Listing.PHOTO_RULES
 
     private fun answer(change: Pair<Listing, Boolean>): ListingChange =
