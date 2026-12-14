@@ -4,6 +4,7 @@ import com.lumeserve.api.account.events.LanguagesChanged
 import com.lumeserve.api.account.internal.core.application.command.ChangeLanguages
 import com.lumeserve.api.account.testing.AccountBuilder
 import com.lumeserve.api.account.testing.AccountFixtures
+import com.lumeserve.api.cellar.internal.core.application.query.GetWine
 import com.lumeserve.api.cellar.internal.core.domain.Wine
 import com.lumeserve.api.cellar.internal.core.domain.WineStatus
 import com.lumeserve.api.cellar.testing.CellarFixtures
@@ -24,6 +25,8 @@ import com.lumeserve.api.shared.Language
 import com.lumeserve.api.shared.Languages
 import com.lumeserve.api.shared.ListingId
 import com.lumeserve.api.shared.Module
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -102,6 +105,47 @@ class UnpublishUnnamedListenerTest(
         // then
         eventually { deliveriesOf(event, output) shouldBe 2 }
         statusOf(account, english.listing.id) shouldBe WineStatus.PUBLISHED
+    }
+
+    @Test
+    fun `with Cellar off, the wines stay as they were and the delivery completes`(
+        events: ApplicationEvents,
+    ) {
+        // given
+        val account =
+            accounts
+                .anAccount(languages = Languages.of(listOf(Language.PT, Language.EN)))
+                .id
+        val owner = people.anOwner(account)
+        val english = wines.aPublishedWine(account, name = wines.aText(Language.EN to "Old Vines"))
+
+        // when
+        changeLanguages(account, owner, Language.PT)
+
+        // then
+        delivered(events.stream(LanguagesChanged::class.java).toList().single())
+        val stored = wines.load(account, english.listing.id)
+        stored?.status shouldBe WineStatus.PUBLISHED
+        stored?.version shouldBe 0
+    }
+
+    @Test
+    fun `after English is added back, the wine no longer misses its name and stays a draft`() {
+        // given
+        val (account, owner) = aSellerIn(Language.PT, Language.EN)
+        val english = wines.aPublishedWine(account, name = wines.aText(Language.EN to "Old Vines"))
+        changeLanguages(account, owner, Language.PT)
+        eventually { statusOf(account, english.listing.id) shouldBe WineStatus.DRAFT }
+        ask(GetWine.Query(account, english.listing.id), by = owner.actor).missing shouldContain
+            "name"
+
+        // when
+        changeLanguages(account, owner, Language.PT, Language.EN)
+
+        // then
+        val view = ask(GetWine.Query(account, english.listing.id), by = owner.actor)
+        view.missing shouldNotContain "name"
+        view.status shouldBe WineStatus.DRAFT
     }
 
     private fun aSellerIn(vararg languages: Language): Pair<AccountId, TestPerson> {

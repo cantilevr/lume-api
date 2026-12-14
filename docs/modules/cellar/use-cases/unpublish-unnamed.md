@@ -65,9 +65,12 @@ sequenceDiagram
   D->>UC: execute(command)
   UC->>St: unpublishUnnamed(account, removed)
   St->>LA: nameOnlyIn(account, removed), in the same transaction
-  loop each of those wines that's published
-    St->>Repo: lock(account, wine), then wine.unpublish(), update(wine)
-    St->>P: publish(WineUnpublished)
+  loop each of those wines
+    St->>Repo: lock(account, wine), then wine.unpublish()
+    opt it was published
+      St->>Repo: update(wine), raising the version
+      St->>P: publish(WineUnpublished)
+    end
   end
   St-->>UC: how many
 ```

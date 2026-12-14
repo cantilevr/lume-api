@@ -54,6 +54,7 @@ classDiagram
   `changingHeld` raises a wine's version and holds its row until the test releases it, and
   `waitingBehind` counts the transactions waiting on it, for the test of two saves at once.
 - `update()` and `delete()` call `WineRepository.update` and `delete` in a fixture command, for the
-  repository's own tests.
+  repository's own tests. `update()` also puts an unpublished wine back to published, for the test
+  that `LanguagesChanged` delivered twice unpublishes once.
 - `removeListing()` removes a wine's listing alone through `ListingApi.remove`, leaving the wine, so
   removing the wine then fails at its listing: the test that the removal is one transaction.
