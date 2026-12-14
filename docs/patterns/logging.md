@@ -44,7 +44,7 @@ removed when that scope ends.
 
 - A refusal is never WARN or ERROR. It shows on the request's line, with its status and code. The
   one exception is a listener's command refused on its event's first delivery, a WARN, since no one
-  else sees it (see `modules/platform/event/events.md`).
+  else sees it, but for the refusals `modules/platform/event/events.md` lists.
 - One place writes each kind of work's ERROR: `RequestBoundary` for a request, `Listening` for an
   event, `Jobs` for a job. Code further down throws, and doesn't log the same failure on the way up.
   For a request, `ProblemHandler` answers an exception thrown inside Spring MVC with the 500 and
@@ -62,7 +62,7 @@ The machinery writes these lines. A use case adds its own only for something non
 | Line | Written by | Fields, beyond the context |
 |---|---|---|
 | One per request, when it ends | `RequestBoundary`, in `platform` | `method`; `route`, the path's template, such as `/accounts/{accountId}/logo`, left out when no route matched; `status`; `code`, when refused, and `server.error` for a 500; `duration_ms` |
-| One per event a listener handles: INFO; WARN when it fails, or is refused on its first attempt; ERROR on its 10th failed attempt | `Listening` | `event`, such as `SignInLinkRequested`; `outcome`: handled, skipped (its command refused) or failed; `code`, when refused; `attempt`; `duration_ms` |
+| One per event a listener handles: INFO; WARN when it fails, or is refused on its first attempt but for the refusals `events.md` lists; ERROR on its 10th failed attempt | `Listening` | `event`, such as `SignInLinkRequested`; `outcome`: handled, skipped (its command refused) or failed; `code`, when refused; `attempt`; `duration_ms` |
 | One per job run, INFO when done and ERROR when it fails | `Jobs` | `outcome`; `count`, the items it handled, when the job returns it; `duration_ms` |
 | One per call to an outside service | That service's adapter, such as `resend/` | `service`; `operation`; `outcome`: done or failed; `status`, when the service answered; `duration_ms`; `external_id`, the service's own id when it returns one |
 

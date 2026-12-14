@@ -139,7 +139,7 @@ class Listening(
         refusal: Refusal?,
         attempt: Int,
     ): Level =
-        if (refusal != null && attempt == 1 && refusal.code.key !in ALREADY_HANDLED) {
+        if (refusal != null && attempt == 1 && refusal.code.key !in QUIET_ON_FIRST_ATTEMPT) {
             Level.WARN
         } else {
             Level.INFO
@@ -175,7 +175,7 @@ class Listening(
         private const val SKIPPED = "skipped"
         private const val FAILED = "failed"
         private const val NANOS_PER_MILLI = 1_000_000L
-        private val ALREADY_HANDLED =
+        private val QUIET_ON_FIRST_ATTEMPT =
             setOf(
                 PlatformErrors.COMMAND_ALREADY_DONE,
                 PlatformErrors.COMMAND_ID_REUSED,

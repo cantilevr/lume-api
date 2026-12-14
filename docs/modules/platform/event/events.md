@@ -87,11 +87,11 @@ classDiagram
 - `Listening` reads the delivery's attempt from the registry: 1 the first time, one more on each
   retry.
 - `Listening` counts as delivered, `skipped`, any refusal but trying later: `command.already_done`,
-  a stored refusal and `command.id_reused` mean its command was already handled, and any other
-  refusal would get the same answer forever. A refusal on the first attempt is written as a WARN,
+  a stored refusal and `command.id_reused` mean its command was already handled, `product.off`
+  means the account has nothing for that product's listener to do (see `patterns/tenancy.md`), and
+  any other refusal would get the same answer forever. A refusal on the first attempt is written as a WARN,
   since no one sees a listener's refusal otherwise, except `already_done`, `id_reused` and
-  `product.off`: an account with the product off has nothing for that product's listener to do (see
-  `patterns/tenancy.md`). On a later attempt a refusal may be a replay, so it's written as INFO with
+  `product.off`. On a later attempt a refusal may be a replay, so it's written as INFO with
   its code. A fresh refusal after earlier failures is therefore INFO too.
   `TryLater`, `Unavailable` and `command.in_progress` fail the delivery, to be retried.
 - A failed delivery is written as a WARN, and as an ERROR on its 10th attempt (none if that attempt
