@@ -85,3 +85,6 @@ sequenceDiagram
   languages before the removal commits, so it still finds the name in the language going, and it
   commits after `nameOnlyIn` has read, so this command doesn't see the wine. Such a wine stays
   published, its name showing as in the case above, until the seller changes or unpublishes it.
+- The other way round is accepted too: `nameOnlyIn` reads the names before any wine is locked, so a
+  change that names a wine in a language the account keeps, committing while this command waits on
+  that wine's lock, is unpublished anyway. The seller publishes it again.
