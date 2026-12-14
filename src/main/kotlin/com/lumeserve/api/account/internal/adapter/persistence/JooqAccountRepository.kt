@@ -114,6 +114,7 @@ class JooqAccountRepository(
         if (!current || (rowChanged(stored, account) && !updateRow(account))) return false
         insertProducts(account.id, account.turnedOn, now)
         deleteProducts(account.id, account.turnedOff)
+        if (stored.languages != account.languages) replaceLanguages(account.id, account.languages)
         return true
     }
 
@@ -123,7 +124,8 @@ class JooqAccountRepository(
     ): Boolean =
         stored.name != account.name ||
             stored.logo != account.logo ||
-            stored.whatsapp != account.whatsapp
+            stored.whatsapp != account.whatsapp ||
+            stored.languages != account.languages
 
     private fun updateRow(account: Account): Boolean =
         db
@@ -191,6 +193,17 @@ class JooqAccountRepository(
                 .set(ACCOUNT_LANGUAGE.POSITION, (index + 1).toShort())
                 .execute()
         }
+    }
+
+    private fun replaceLanguages(
+        account: AccountId,
+        languages: Languages,
+    ) {
+        db
+            .deleteFrom(ACCOUNT_LANGUAGE)
+            .where(ACCOUNT_LANGUAGE.ACCOUNT_ID.eq(account.value))
+            .execute()
+        insertLanguages(account, languages)
     }
 
     private fun languagesOf(account: UUID): Languages =

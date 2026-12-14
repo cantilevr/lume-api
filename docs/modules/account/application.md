@@ -123,6 +123,7 @@ classDiagram
   AccountStore --> AccountRepository
   AccountStore --> Clock
   AccountStore --> TransactionLocks
+  AccountStore ..> EventPublisher : LanguagesChanged
   AccountStore ..> IdentityApi : accountOwnedBy, inviteOwner
   AccountReader --> AccountRepository
   AccountReader ..> IdentityApi : accountOwnedBy, accountsOf, ownersOf

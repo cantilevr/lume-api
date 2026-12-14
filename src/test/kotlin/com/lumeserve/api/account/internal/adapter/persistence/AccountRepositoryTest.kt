@@ -13,6 +13,7 @@ import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import com.lumeserve.api.platform.web.Cursor
 import com.lumeserve.api.platform.web.PageRequest
 import com.lumeserve.api.shared.Language
+import com.lumeserve.api.shared.Languages
 import com.lumeserve.api.shared.Module
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
@@ -156,7 +157,7 @@ class AccountRepositoryTest(
     }
 
     @Nested
-    inner class Languages {
+    inner class `Its languages` {
         @Test
         fun `reads the languages by their position, not by when they were written`() {
             // given
@@ -174,10 +175,31 @@ class AccountRepositoryTest(
             paged.id shouldBe account.id
             paged.languages.values shouldContainExactly listOf(Language.EN, Language.PT)
         }
+
+        @Test
+        fun `replaces the language rows when they change, raising the version`() {
+            // given
+            val account = builder.anAccount()
+
+            // when
+            val saved =
+                builder.save(
+                    account.id,
+                    account.with(languages = Languages.of(listOf(Language.EN, Language.PT))),
+                    clock.instant(),
+                )
+
+            // then
+            saved shouldBe true
+            rows.versionOf(account.id) shouldBe account.version + 1
+            builder.load(account.id).languages.values shouldContainExactly
+                listOf(Language.EN, Language.PT)
+        }
     }
 
     private fun Account.with(
         name: AccountName = this.name,
         whatsapp: PhoneNumber? = this.whatsapp,
+        languages: Languages = this.languages,
     ) = Account(id, name, logo, whatsapp, products, languages, openedAt, version)
 }

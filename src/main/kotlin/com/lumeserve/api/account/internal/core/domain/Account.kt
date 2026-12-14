@@ -2,6 +2,7 @@ package com.lumeserve.api.account.internal.core.domain
 
 import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.Language
 import com.lumeserve.api.shared.Languages
 import com.lumeserve.api.shared.Module
 import java.time.Instant
@@ -12,7 +13,7 @@ class Account(
     logo: FileKey?,
     whatsapp: PhoneNumber?,
     products: Set<Module>,
-    val languages: Languages,
+    languages: Languages,
     val openedAt: Instant,
     val version: Long,
 ) {
@@ -24,6 +25,13 @@ class Account(
 
     var whatsapp = whatsapp
         private set
+
+    var languages = languages
+        private set
+
+    private val loadedLanguages = languages
+
+    val removedLanguages: List<Language> get() = loadedLanguages.values - languages.values.toSet()
 
     private val loaded = products.toSet()
     private val productsOn = products.toMutableSet()
@@ -57,6 +65,12 @@ class Account(
     fun removeLogo(): Boolean {
         if (logo == null) return false
         logo = null
+        return true
+    }
+
+    fun changeLanguages(languages: Languages): Boolean {
+        if (languages == this.languages) return false
+        this.languages = languages
         return true
     }
 

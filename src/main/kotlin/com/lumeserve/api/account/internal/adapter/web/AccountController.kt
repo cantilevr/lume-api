@@ -1,6 +1,7 @@
 package com.lumeserve.api.account.internal.adapter.web
 
 import com.lumeserve.api.account.internal.core.application.command.ChangeAccountDetails
+import com.lumeserve.api.account.internal.core.application.command.ChangeLanguages
 import com.lumeserve.api.account.internal.core.application.command.ChangeLogo
 import com.lumeserve.api.account.internal.core.application.command.RemoveLogo
 import com.lumeserve.api.account.internal.core.application.query.GetAccount
@@ -19,6 +20,10 @@ import com.lumeserve.api.platform.web.Refuses
 import com.lumeserve.api.platform.web.Sends
 import com.lumeserve.api.platform.web.UploadResponse
 import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.InvalidValue
+import com.lumeserve.api.shared.Language
+import com.lumeserve.api.shared.Languages
+import com.lumeserve.api.shared.SharedErrors
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.media.Schema
 import org.springframework.http.MediaType
@@ -135,4 +140,37 @@ class AccountController(
         @RequestParam version: Long,
     ): AccountResponse =
         AccountResponse.of(dispatcher.send(RemoveLogo.Command(AccountId(accountId), version)))
+
+    @PutMapping("/accounts/{accountId}/languages", produces = [MediaType.APPLICATION_JSON_VALUE])
+    @Sends(ChangeLanguages.Command::class)
+    @Refuses(
+        SharedErrors.LANGUAGES_REQUIRED,
+        SharedErrors.LANGUAGES_DUPLICATE,
+        SharedErrors.LANGUAGE_INVALID,
+        PlatformErrors.CONFLICT_STALE,
+        AccountErrors.ACCOUNT_NOT_FOUND,
+    )
+    fun changeLanguages(
+        @PathVariable accountId: UUID,
+        @RequestBody request: ChangeLanguagesRequest,
+    ): AccountResponse {
+        val fields = Fields()
+        val each =
+            request.languages.mapIndexedNotNull { i, key ->
+                fields.field("languages[$i]") { languageOf(key) }
+            }
+        val languages =
+            if (each.size == request.languages.size) {
+                fields.field("languages") { Languages.of(each) }
+            } else {
+                null
+            }
+        fields.orThrow()
+        val command =
+            ChangeLanguages.Command(AccountId(accountId), request.version, checkNotNull(languages))
+        return AccountResponse.of(dispatcher.send(command))
+    }
+
+    private fun languageOf(key: String): Language =
+        if (key.isBlank()) throw InvalidValue(SharedErrors.LANGUAGE_INVALID) else Language.of(key)
 }

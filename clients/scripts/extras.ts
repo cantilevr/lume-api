@@ -11,6 +11,9 @@ type Schema = {
   "x-held-outside-accounts"?: string[];
   "x-codes"?: Record<string, string>;
   "x-value-type"?: string;
+  enum?: string[];
+  maxItems?: number;
+  uniqueItems?: boolean;
 };
 
 type Operation = {
@@ -136,7 +139,43 @@ export type RefusalCode = ${refusalCodes.length ? refusalCodes.map((code) => `'$
 ${own}`;
 }
 
-for (const [dir, spec] of Object.entries(clients)) {
-  const extras = extrasOf(JSON.parse(readFileSync(spec, "utf8")));
+// Orval's Zod ignores uniqueItems, so each unique list gets a refinement whose issue names the
+// rule, read by codeOf as `duplicate`. Its items are an enum no longer than its maxItems, so
+// uniqueness keeps it within that maximum, and the list's max, which would give a code the API
+// never answers, is replaced by the refinement.
+function withUniqueLists(zod: string, fieldsOf: Extras["fieldsOf"], spec: Spec): string {
+  const schemas = spec.components?.schemas ?? {};
+  return Object.entries(fieldsOf).reduce(
+    (text, [body, fields]) =>
+      Object.entries(fields)
+        .filter(([, name]) => schemas[name]?.uniqueItems)
+        .reduce((current, [path, name]) => {
+          const list = schemas[name]!;
+          const items = list.items?.$ref?.replace("#/components/schemas/", "");
+          const values = items ? schemas[items]?.enum : undefined;
+          if (!values || values.length > list.maxItems!) {
+            throw new Error(`${name}'s items aren't an enum within its maxItems`);
+          }
+          const max = `.max(${constantOf(body, path)})`;
+          if (!current.includes(max)) throw new Error(`${body} has no ${max} for ${path}`);
+          return current.replaceAll(max, UNIQUE);
+        }, text),
+    zod,
+  );
+}
+
+const UNIQUE =
+  '.refine((items) => new Set(items).size === items.length, { params: { rule: "duplicate" } })';
+
+function constantOf(body: string, path: string): string {
+  const parts = path.split(".").map((part) => `${part[0]!.toUpperCase()}${part.slice(1)}`);
+  return `${body[0]!.toLowerCase()}${body.slice(1)}${parts.join("")}Max`;
+}
+
+for (const [dir, file] of Object.entries(clients)) {
+  const spec: Spec = JSON.parse(readFileSync(file, "utf8"));
+  const extras = extrasOf(spec);
   writeFileSync(`${dir}/src/generated/extras.ts`, render(extras));
+  const zod = `${dir}/src/generated/api.zod.ts`;
+  writeFileSync(zod, withUniqueLists(readFileSync(zod, "utf8"), extras.fieldsOf, spec));
 }

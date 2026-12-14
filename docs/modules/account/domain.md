@@ -22,6 +22,7 @@ classDiagram
     +turnOff(product) Boolean
     +claimAddress(address) Boolean
     +changeLanguages(languages) Boolean
+    +removedLanguages List~Language~
     +turnedOn Set~Module~
     +turnedOff Set~Module~
   }
@@ -75,5 +76,7 @@ Each change answers whether anything changed, so the service saves only when it 
 - **`languages`** are the account's languages, `shared`'s `Languages`: the languages its content is
   written in, the first its main one. An account opens with `Languages.DEFAULT`, Portuguese alone.
   `changeLanguages(languages)` sets them, order included, answering whether they changed.
+  `removedLanguages` are the languages it had when loaded that it no longer has, which
+  `LanguagesChanged` names.
 - `claimAddress(address)` sets the address, answering whether it changed. Claiming a new one ends the
   old one. Being unique across lume is the database's to check, refused as `account.address.taken`.

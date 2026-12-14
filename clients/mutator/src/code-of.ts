@@ -6,6 +6,7 @@ export type Issue = {
   origin?: string;
   expected?: string;
   errors?: Issue[][];
+  params?: { rule?: string };
 };
 
 type Fields = Record<string, Record<string, string>>;
@@ -69,6 +70,8 @@ function ruleOf(issue: Issue): string | undefined {
     case "too_small":
       if (isNumber(issue)) return "too_small";
       return Number(issue.minimum) <= 1 ? "required" : "too_short";
+    case "custom":
+      return issue.params?.rule === "duplicate" ? "duplicate" : "invalid";
     case "too_big":
       if (issue.origin === "array") return "too_many";
       return isNumber(issue) ? "too_large" : "too_long";
