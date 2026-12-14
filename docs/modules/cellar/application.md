@@ -50,6 +50,11 @@ classDiagram
     +addDrafts(@InAccount account, drafts) List~ListingId~
     +unpublishUnnamed(@InAccount account, removed) Int
   }
+  class UnpublishUnnamedListener {
+    <<Component, adapter/event>>
+    +NAME = "cellar:unpublish-unnamed"
+    +on(LanguagesChanged)
+  }
   class FileRefusals {
     <<object>>
     +onField(field, intake) T
@@ -156,6 +161,7 @@ classDiagram
   WineStore ..> ListingApi : create, change, changePhoto, removePhoto, remove, nameOnlyIn
   WineStore ..> WineOffers : check
   WineStore ..> AccountApi : get, for the account's languages
+  UnpublishUnnamedListener ..> Dispatcher : UnpublishUnnamed, on LanguagesChanged
   FileRefusals ..> InvalidValue : put on a field
   WineReader --> WineRepository
   WineReader --> ImportRepository : runningFileKeys
@@ -235,8 +241,9 @@ classDiagram
   one of the account's languages, so a name only in a removed language doesn't count.
 - **`unpublishUnnamed(account, removed)`** takes back to drafts the published wines whose name was
   only in the languages removed, found with `ListingApi.nameOnlyIn`, publishing a `WineUnpublished`
-  for each (see `use-cases/unpublish-unnamed.md`). The listener `cellar:unpublish-unnamed` sends it
-  on `account`'s `LanguagesChanged`, when it names a language removed.
+  for each (see `use-cases/unpublish-unnamed.md`). It locks each wine and writes only the published
+  ones. The listener `cellar:unpublish-unnamed`, `UnpublishUnnamedListener` in `adapter/event/`, sends
+  it on `account`'s `LanguagesChanged`, when it names a language removed.
 - **`SellerReader.resolve(address)`** holds no transaction of its own: it calls `AccountApi.byAddress`,
   outside any account, with the address as typed in the link, then `AccountApi.get`, each in its own.
   It answers none when no account has the address or the account has Cellar off. The public use cases
@@ -427,8 +434,9 @@ classDiagram
   is asked. Each text is `TranslatedText.shownIn(language, languages)`: it falls back to the account's
   other language, and a text in a language the account removed never shows. They hold only published
   wines, whose name is always in one of the account's languages: publishing needs it, and removing a
-  language unpublishes the wines it leaves unnamed (see `use-cases/unpublish-unnamed.md`). The one
-  exception, a wine left so while Cellar was off, shows its name in whatever language it has.
+  language unpublishes the wines it leaves unnamed (see `use-cases/unpublish-unnamed.md`). Two
+  exceptions show their name in whatever language it has: a wine left so while Cellar was off, and
+  one whose publish or change raced the removal.
 - **The technical sheet is public, like the photo,** since buyers download it from the shared link.
 
 ## Two flows

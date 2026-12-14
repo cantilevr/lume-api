@@ -10,6 +10,7 @@ object CellarPermissions : DeclaredPermissions {
     val WINES_REMOVE = Permission(Module.CELLAR, "wines", "remove")
     val WINES_PUBLISH = Permission(Module.CELLAR, "wines", "publish")
     val WINES_UNPUBLISH = Permission(Module.CELLAR, "wines", "unpublish")
+    val WINES_UNPUBLISH_UNNAMED = Permission(Module.CELLAR, "wines", "unpublish-unnamed")
     val WINES_LIST = Permission(Module.CELLAR, "wines", "list")
     val WINES_VIEW = Permission(Module.CELLAR, "wines", "view")
     val PHOTOS_UPLOAD = Permission(Module.CELLAR, "photos", "upload")
@@ -37,5 +38,5 @@ object CellarPermissions : DeclaredPermissions {
             SHEETS_REMOVE,
         )
 
-    override val system = setOf(FILES_SWEEP)
+    override val system = setOf(FILES_SWEEP, WINES_UNPUBLISH_UNNAMED)
 }

@@ -22,6 +22,8 @@ import com.lumeserve.api.platform.error.PlatformErrors
 import com.lumeserve.api.platform.event.EventPublisher
 import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.Language
+import com.lumeserve.api.shared.Languages
 import com.lumeserve.api.shared.ListingId
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -101,6 +103,19 @@ class WineStore(
         events.publish(WineUnpublished(events.header(), id))
         return WineRecord(updated, details, languages)
     }
+
+    @Transactional
+    fun unpublishUnnamed(
+        @InAccount account: AccountId,
+        removed: List<Language>,
+    ): Int =
+        listings.nameOnlyIn(account, Languages.of(removed)).count { id ->
+            val wine = checkNotNull(wines.lock(account, id)) { "$id is a listing with no wine" }
+            if (!wine.unpublish()) return@count false
+            checkNotNull(wines.update(wine)) { "$id moved on while it was locked" }
+            events.publish(WineUnpublished(events.header(), id))
+            true
+        }
 
     @Transactional
     fun changePhoto(
