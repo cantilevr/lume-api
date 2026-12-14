@@ -46,7 +46,7 @@ interface ListingApi {
         listings: List<ListingId>,
     ): List<ListingDetails>
 
-    /** The listings whose name has a text in [languages] and in no other. */
+    /** The account's listings whose name has a text in [languages] and in no other. */
     fun nameOnlyIn(
         account: AccountId,
         languages: Languages,
