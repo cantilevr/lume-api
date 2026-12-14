@@ -176,7 +176,11 @@ class Listening(
         private const val FAILED = "failed"
         private const val NANOS_PER_MILLI = 1_000_000L
         private val ALREADY_HANDLED =
-            setOf(PlatformErrors.COMMAND_ALREADY_DONE, PlatformErrors.COMMAND_ID_REUSED)
+            setOf(
+                PlatformErrors.COMMAND_ALREADY_DONE,
+                PlatformErrors.COMMAND_ID_REUSED,
+                PlatformErrors.PRODUCT_OFF,
+            )
 
         fun commandIdFor(
             event: EventId,

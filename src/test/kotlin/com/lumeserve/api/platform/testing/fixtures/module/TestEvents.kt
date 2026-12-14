@@ -33,6 +33,7 @@ import java.util.concurrent.atomic.AtomicInteger
     WidgetPublisher::class,
     PublishWidgetUseCase::class,
     HearWidgetUseCase::class,
+    HearWidgetInCellarUseCase::class,
     WidgetListener::class,
     Hearings::class,
     EventRows::class,
@@ -43,6 +44,7 @@ class TestEvents
 object EventPermissions {
     val WIDGETS_PUBLISH = Permission(Module.ACCOUNT, "widgets", "publish")
     val WIDGETS_HEAR = Permission(Module.ACCOUNT, "widgets", "hear")
+    val WIDGETS_HEAR_IN_CELLAR = Permission(Module.CELLAR, "widgets", "hear")
 }
 
 data class WidgetAdded(
@@ -58,6 +60,12 @@ data class PublishWidgetCommand(
     ForAccount
 
 data class HearWidgetCommand(
+    override val account: AccountId,
+    val name: String,
+) : Command<Unit>,
+    ForAccount
+
+data class HearWidgetInCellarCommand(
     override val account: AccountId,
     val name: String,
 ) : Command<Unit>,
@@ -120,6 +128,17 @@ class HearWidgetUseCase(
 }
 
 @TestComponent
+class HearWidgetInCellarUseCase(
+    private val hearings: Hearings,
+) : CommandUseCase<HearWidgetInCellarCommand, Unit> {
+    override val permission = EventPermissions.WIDGETS_HEAR_IN_CELLAR
+
+    override fun execute(input: HearWidgetInCellarCommand) {
+        hearings.ran(input.name)
+    }
+}
+
+@TestComponent
 class WidgetListener(
     private val dispatcher: Dispatcher,
     private val hearings: Hearings,
@@ -128,7 +147,12 @@ class WidgetListener(
     fun on(event: WidgetAdded) {
         hearings.delivered(event.name)
         if (hearings.fails(event.name)) error("the listener fails")
-        dispatcher.send(HearWidgetCommand(checkNotNull(event.header.accountId), event.name))
+        val account = checkNotNull(event.header.accountId)
+        if (event.name in hearings.inCellar) {
+            dispatcher.send(HearWidgetInCellarCommand(account, event.name))
+        } else {
+            dispatcher.send(HearWidgetCommand(account, event.name))
+        }
     }
 
     companion object {
@@ -141,6 +165,7 @@ class Hearings {
     val heard = ConcurrentHashMap<String, Hearing>()
     private val failing = ConcurrentHashMap<String, AtomicInteger>()
     val refusing = ConcurrentHashMap<String, String>()
+    val inCellar: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private val runs = ConcurrentHashMap<String, AtomicInteger>()
     private val deliveries = ConcurrentHashMap<String, AtomicInteger>()
 
