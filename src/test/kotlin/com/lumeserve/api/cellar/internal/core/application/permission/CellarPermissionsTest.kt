@@ -16,12 +16,14 @@ class CellarPermissionsTest {
     private val catalogue = PermissionCatalogue(listOf(CellarPermissions))
 
     @Test
-    fun `every permission but the sweep is a role's, so the OWNER's`() {
+    fun `every permission but the system's is a role's, so the OWNER's`() {
         // when
         val roles = catalogue.roles.map { it.key }.toSet()
 
         // then
-        catalogue.declared shouldBe catalogue.roles + CellarPermissions.FILES_SWEEP
+        catalogue.declared shouldBe
+            catalogue.roles + CellarPermissions.FILES_SWEEP +
+            CellarPermissions.WINES_UNPUBLISH_UNNAMED
         roles shouldBe
             setOf(
                 "cellar:wines:add",
@@ -41,7 +43,7 @@ class CellarPermissionsTest {
     }
 
     @Test
-    fun `none is held outside an account, and the system holds only the sweep`() {
+    fun `none is held outside an account, and the system holds only its own two`() {
         // given
         val person = PersonActor(PersonId(UUID.randomUUID()), SessionId(UUID.randomUUID()))
 
@@ -50,6 +52,7 @@ class CellarPermissionsTest {
         catalogue.own(person).shouldBeEmpty()
         catalogue.own(AnonymousActor).shouldBeEmpty()
         catalogue.own(AdminActor).shouldBeEmpty()
-        catalogue.own(SystemActor).map { it.key } shouldBe listOf("cellar:files:sweep")
+        catalogue.own(SystemActor).map { it.key } shouldBe
+            listOf("cellar:files:sweep", "cellar:wines:unpublish-unnamed")
     }
 }
