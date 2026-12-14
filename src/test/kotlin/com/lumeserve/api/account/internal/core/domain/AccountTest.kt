@@ -189,6 +189,51 @@ class AccountTest {
         }
     }
 
+    @Nested
+    inner class `Its languages` {
+        @Test
+        fun `changes them, order included, answering whether they changed`() {
+            // given
+            val account = anAccount()
+            val both = Languages.of(listOf(Language.PT, Language.EN))
+
+            // when
+            val added = account.changeLanguages(both)
+            val again = account.changeLanguages(both)
+            val swapped = account.changeLanguages(Languages.of(listOf(Language.EN, Language.PT)))
+
+            // then
+            added shouldBe true
+            again shouldBe false
+            swapped shouldBe true
+            account.languages.values shouldBe listOf(Language.EN, Language.PT)
+        }
+
+        @Test
+        fun `names the languages removed since it was loaded`() {
+            // given
+            val account = anAccount()
+
+            // when
+            account.changeLanguages(Languages.of(listOf(Language.EN)))
+
+            // then
+            account.removedLanguages shouldBe listOf(Language.PT)
+        }
+
+        @Test
+        fun `names none when a language is only added or the main one swapped`() {
+            // given
+            val account = anAccount()
+
+            // when
+            account.changeLanguages(Languages.of(listOf(Language.EN, Language.PT)))
+
+            // then
+            account.removedLanguages.shouldBeEmpty()
+        }
+    }
+
     private fun anAccount(products: Set<Module>) =
         Account(
             AccountId(UUID.randomUUID()),

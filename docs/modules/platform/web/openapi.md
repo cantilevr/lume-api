@@ -62,8 +62,14 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   | `uniqueItems`, of a list | `<schema>.duplicate` |
 
   Of the list rows, the clients' `codeOf` reads `minItems: 1`, as `<schema>.required`, and
-  `maxItems`, as `<schema>.too_many`: Orval's Zod schemas don't check `uniqueItems`, so `duplicate`
-  is the API's alone for now.
+  `maxItems`, as `<schema>.too_many`. Orval's Zod schemas don't check `uniqueItems`, so
+  `scripts/extras.ts` rewrites `api.zod.ts`: a request body's list whose schema has it gets a
+  refinement whose issue carries `params.rule: "duplicate"`, which `codeOf` reads as
+  `<schema>.duplicate`. Such a list's items are an enum no longer than its `maxItems`, so being unique keeps it within it, and
+  the refinement replaces its `max`: `languages` with three of `pt` and `en` is
+  `languages.duplicate`, as the API answers it, never `languages.too_many`. A list's items are read
+  at `<field>[]`, so an item that isn't `pt` or `en` is `language.invalid`, as the API answers it
+  on `languages[i]`.
 
 - A schema may name its own code for a rule, when the module's code says more than the rule's: its
   `ValueSchema`'s `codes`, by the rule's name as in the table (`required`, `too_short`,

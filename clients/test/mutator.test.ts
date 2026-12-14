@@ -553,6 +553,33 @@ describe("codeOf", () => {
     });
   });
 
+  describe("for a list of languages", () => {
+    const languages = app.schemas.ChangeLanguagesBody;
+    const codesIn = (list: unknown[]) =>
+      languages
+        .safeParse({ version: 1, languages: list }, { reportInput: true })
+        .error!.issues.map((issue) => ({
+          field: issue.path.join("."),
+          code: app.codeOf(issue, languages),
+        }));
+
+    it.each([
+      ["none", [], "languages", "languages.required"],
+      ["a language twice", ["pt", "pt"], "languages", "languages.duplicate"],
+      ["three of pt and en", ["pt", "en", "pt"], "languages", "languages.duplicate"],
+      ["a language other than pt or en", ["pt", "fr"], "languages.1", "language.invalid"],
+      ["a blank language", [" "], "languages.0", "language.invalid"],
+    ])("gives %s what the API gives", (_, list, field, code) => {
+      expect(codesIn(list)).toEqual([{ field, code }]);
+    });
+
+    it("takes one or two of pt and en, in either order", () => {
+      for (const list of [["pt"], ["en"], ["pt", "en"], ["en", "pt"]]) {
+        expect(languages.safeParse({ version: 1, languages: list }).success).toBe(true);
+      }
+    });
+  });
+
   describe("where the endpoint never answers the field's required code", () => {
     const details = app.schemas.ChangeAccountDetailsBody;
 

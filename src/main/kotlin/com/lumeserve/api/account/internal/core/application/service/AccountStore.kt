@@ -1,5 +1,6 @@
 package com.lumeserve.api.account.internal.core.application.service
 
+import com.lumeserve.api.account.events.LanguagesChanged
 import com.lumeserve.api.account.internal.core.application.command.InviteOwner
 import com.lumeserve.api.account.internal.core.application.port.AccountRepository
 import com.lumeserve.api.account.internal.core.domain.Account
@@ -13,11 +14,13 @@ import com.lumeserve.api.platform.command.TransactionLocks
 import com.lumeserve.api.platform.error.Conflict
 import com.lumeserve.api.platform.error.NotFound
 import com.lumeserve.api.platform.error.PlatformErrors
+import com.lumeserve.api.platform.event.EventPublisher
 import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.platform.web.Change
 import com.lumeserve.api.platform.web.or
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Email
+import com.lumeserve.api.shared.Languages
 import com.lumeserve.api.shared.Module
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -29,6 +32,7 @@ class AccountStore(
     private val accounts: AccountRepository,
     private val identity: IdentityApi,
     private val locks: TransactionLocks,
+    private val events: EventPublisher,
     private val clock: Clock,
 ) {
     @Transactional
@@ -81,6 +85,19 @@ class AccountStore(
     ): Account {
         val account = findAt(id, version)
         return save(account, account.removeLogo())
+    }
+
+    @Transactional
+    fun changeLanguages(
+        @InAccount id: AccountId,
+        version: Long,
+        languages: Languages,
+    ): Account {
+        val account = findAt(id, version)
+        if (!account.changeLanguages(languages)) return account
+        val saved = save(account, changed = true)
+        events.publish(LanguagesChanged(events.header(), account.removedLanguages))
+        return saved
     }
 
     @Transactional

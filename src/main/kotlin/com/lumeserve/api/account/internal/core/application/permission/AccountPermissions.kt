@@ -16,9 +16,17 @@ object AccountPermissions : DeclaredPermissions {
     val LOGO_CHANGE = Permission(Module.ACCOUNT, "logo", "change")
     val LOGO_REMOVE = Permission(Module.ACCOUNT, "logo", "remove")
     val LOGOS_SWEEP = Permission(Module.ACCOUNT, "logos", "sweep")
+    val LANGUAGES_CHANGE = Permission(Module.ACCOUNT, "languages", "change")
 
     override val roles =
-        setOf(ACCOUNTS_VIEW, DETAILS_CHANGE, LOGO_UPLOAD, LOGO_CHANGE, LOGO_REMOVE)
+        setOf(
+            ACCOUNTS_VIEW,
+            DETAILS_CHANGE,
+            LOGO_UPLOAD,
+            LOGO_CHANGE,
+            LOGO_REMOVE,
+            LANGUAGES_CHANGE,
+        )
     override val person = setOf(ACCOUNTS_LIST_MINE)
     override val admin = setOf(OWNERS_INVITE, PRODUCTS_TURN_ON, PRODUCTS_TURN_OFF, ACCOUNTS_LIST)
     override val system = setOf(LOGOS_SWEEP)

@@ -45,6 +45,7 @@ class AccountPermissionsTest {
                 "account:logo:upload",
                 "account:logo:change",
                 "account:logo:remove",
+                "account:languages:change",
             )
         anonymous.shouldBeEmpty()
     }
