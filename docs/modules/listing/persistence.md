@@ -72,14 +72,11 @@ classDiagram
     +update(listing) Boolean
     +delete(listing)
     +photoKeys(account) Set~FileKey~
-    +nameOnlyIn(languages) List~ListingId~
+    +nameOnlyIn(account, languages) List~ListingId~
   }
   class JooqListingRepository
   JooqListingRepository ..|> ListingRepository
 ```
-
-`find`, `findAll`, `insert`, `update`, `delete` and `photoKeys` exist; `nameOnlyIn` comes with the
-languages' removal.
 
 - `insert(listing)` writes each text and its translations, then the listing, then its offers, each
   after its label, with `position` its index in the list.
@@ -88,8 +85,9 @@ languages' removal.
   every translation: three queries, whatever the number of listings, each filtered by the account
   it's given as well as held to it by the policies. `findAll` answers in the order
   asked, and leaves out an id with no listing in the account; `ListingReader` decides what that means.
-- `nameOnlyIn(languages)` answers the listings whose name has a translation in those languages and
-  none in any other, one query over `translation`.
+- `nameOnlyIn(account, languages)` answers the account's listings whose name has a translation in
+  those languages and none in any other, in no order: one query joining each listing to its name's
+  translations. A listing with no name has none, so it isn't answered.
 - `update(listing)` reads the stored listing and answers false, writing nothing, when its version
   moved on. Otherwise it compares with it: a new text is inserted before a row points at it, a text
   with the same id and other values has its translations rewritten, and a text set to none is

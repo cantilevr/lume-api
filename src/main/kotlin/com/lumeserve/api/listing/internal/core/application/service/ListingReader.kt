@@ -7,6 +7,7 @@ import com.lumeserve.api.platform.command.InAccount
 import com.lumeserve.api.platform.error.NotFound
 import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.Languages
 import com.lumeserve.api.shared.ListingId
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -32,6 +33,12 @@ class ListingReader(
         }
         return found
     }
+
+    @Transactional(readOnly = true)
+    fun nameOnlyIn(
+        @InAccount account: AccountId,
+        languages: Languages,
+    ): List<ListingId> = listings.nameOnlyIn(account, languages)
 
     @Transactional(readOnly = true)
     fun photosInUse(

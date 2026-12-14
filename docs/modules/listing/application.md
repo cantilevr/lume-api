@@ -172,7 +172,7 @@ classDiagram
     +update(listing) Boolean
     +delete(listing)
     +photoKeys(account) Set~FileKey~
-    +nameOnlyIn(languages) List~ListingId~
+    +nameOnlyIn(account, languages) List~ListingId~
   }
   class ListingApiImpl
   class FrontDoorTypes {

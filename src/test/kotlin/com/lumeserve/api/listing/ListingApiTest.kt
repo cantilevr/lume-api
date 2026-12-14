@@ -290,6 +290,41 @@ class ListingApiTest(
     }
 
     @Nested
+    inner class NameOnlyIn {
+        @Test
+        fun `answers those named in English alone, not also in Portuguese or with no name`() {
+            // given
+            val account = anAccount()
+            val english = create(account, named(text(EN to "Valley Estate")), BOTH)
+            create(account, named(text(PT to "Quinta do Vale", EN to "Valley Estate")), BOTH)
+            create(account, named(text(PT to "Quinta do Vale")), BOTH)
+            create(account, named(null), BOTH)
+
+            // when
+            val found = api.nameOnlyIn(account, Languages.of(listOf(EN)))
+
+            // then
+            found shouldContainExactly listOf(english.id)
+        }
+
+        @Test
+        fun `answers only the account's listings`() {
+            // given
+            val account = anAccount()
+            val mine = create(account, named(text(EN to "Valley Estate")), BOTH)
+            create(anAccount(), named(text(EN to "Valley Estate")), BOTH)
+
+            // when
+            val found = api.nameOnlyIn(account, Languages.of(listOf(EN)))
+
+            // then
+            found shouldContainExactly listOf(mine.id)
+        }
+
+        private fun named(name: TranslatedText?) = NewListing(name, null, listOf(anOffer()))
+    }
+
+    @Nested
     inner class Change {
         @Test
         fun `keeps an offer sent with its id, adds one sent without, drops the ones left out`() {
