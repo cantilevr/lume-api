@@ -17,6 +17,7 @@ classDiagram
     +PUT /accounts/[accountId]/cellar/wines/[wineId]/published
     +DELETE /accounts/[accountId]/cellar/wines/[wineId]/published
     +GET /accounts/[accountId]/cellar/suggestions
+    +GET /accounts/[accountId]/cellar/named-only-in
   }
   class WineFileController {
     +POST /accounts/[accountId]/cellar/wines/[wineId]/photo/upload
@@ -141,6 +142,9 @@ classDiagram
   `Converter`: when a converter fails, Spring falls back to `Enum.valueOf` and would take `PRODUCER`;
   an editor's failure is final, so anything but `producer`, `region` or `grape` is malformed on
   `field`. The spec lists the three keys.
+- **The count's `?language=`** is `shared`'s `Language`, bound by its `key` with `LanguageEditor`,
+  registered in the same `@InitBinder`, for the same reason: anything but `pt` or `en` as written,
+  `EN` included, or left out, is malformed on `language`. The spec's parameter refers to `language`.
 
 ## Responses
 
@@ -171,6 +175,9 @@ classDiagram
   }
   class SuggestionsResponse {
     +List~String~ values
+  }
+  class NamedOnlyInResponse {
+    +Long total
   }
   class ImportResponse {
     +String id
@@ -223,6 +230,7 @@ classDiagram
 | Remove a wine | 204 |
 | List the wines | `PageResponse<WineResponse>`, `WineResponsePage` in the spec, from `?after=`, `?limit=` and `?count=`; filters `?status=`, `?producer=`, `?region=`, `?grape=`. One order, so no `?sort=` |
 | Suggest | `SuggestionsResponse`, from `?field=` (`producer`, `region` or `grape`) and `?prefix=`: at most 10 values, in `cellar.pt_primary`'s order. The prefix is trimmed; none for a blank one, or one over 120 characters |
+| Count the wines named only in a language | `NamedOnlyInResponse`, from `?language=` (`pt` or `en`): `total`, how many published wines have their name only in that language, named and typed as a page's total |
 | Prepare an upload | 200, `UploadResponse`, `platform`'s, the one schema preparing a logo answers too |
 | Start an import | 202, `ImportResponse` |
 | Get an import | `ImportResponse` |

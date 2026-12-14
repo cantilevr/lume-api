@@ -101,6 +101,19 @@ class JooqWineRepository(
         query: WineQuery,
     ): Long = db.fetchCount(WINE, conditionOf(account, query)).toLong()
 
+    override fun countPublished(
+        account: AccountId,
+        ids: List<ListingId>,
+    ): Long =
+        db
+            .fetchCount(
+                WINE,
+                WINE.ACCOUNT_ID
+                    .eq(account.value)
+                    .and(WINE.STATUS.eq(WineStatus.PUBLISHED.name))
+                    .and(WINE.ID.`in`(ids.map { it.value })),
+            ).toLong()
+
     override fun insert(wine: Wine) {
         val facts = wine.facts
         db

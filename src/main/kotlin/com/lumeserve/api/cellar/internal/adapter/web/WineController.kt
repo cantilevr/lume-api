@@ -6,6 +6,7 @@ import com.lumeserve.api.cellar.internal.core.application.command.PublishWine
 import com.lumeserve.api.cellar.internal.core.application.command.RemoveWine
 import com.lumeserve.api.cellar.internal.core.application.command.UnpublishWine
 import com.lumeserve.api.cellar.internal.core.application.port.SuggestionField
+import com.lumeserve.api.cellar.internal.core.application.query.CountNamedOnlyIn
 import com.lumeserve.api.cellar.internal.core.application.query.GetWine
 import com.lumeserve.api.cellar.internal.core.application.query.ListWines
 import com.lumeserve.api.cellar.internal.core.application.query.Suggest
@@ -19,6 +20,7 @@ import com.lumeserve.api.platform.web.PageResponse
 import com.lumeserve.api.platform.web.Refuses
 import com.lumeserve.api.platform.web.Sends
 import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.Language
 import com.lumeserve.api.shared.ListingId
 import com.lumeserve.api.shared.SharedErrors
 import io.swagger.v3.oas.annotations.Parameter
@@ -45,8 +47,9 @@ class WineController(
     private val form: WineForm,
 ) {
     @InitBinder
-    fun bindSuggestionFields(binder: WebDataBinder) {
+    fun bindQueryValues(binder: WebDataBinder) {
         binder.registerCustomEditor(SuggestionField::class.java, SuggestionFieldEditor())
+        binder.registerCustomEditor(Language::class.java, LanguageEditor())
     }
 
     @PostMapping(
@@ -250,4 +253,19 @@ class WineController(
         @RequestParam prefix: String,
     ): SuggestionsResponse =
         SuggestionsResponse(dispatcher.ask(Suggest.Query(AccountId(accountId), field, prefix)))
+
+    @GetMapping(
+        "/accounts/{accountId}/cellar/named-only-in",
+        produces = [MediaType.APPLICATION_JSON_VALUE],
+    )
+    @Sends(CountNamedOnlyIn.Query::class)
+    fun countNamedOnlyIn(
+        @PathVariable accountId: UUID,
+        @Parameter(schema = Schema(ref = "#/components/schemas/language"))
+        @RequestParam
+        language: Language,
+    ): NamedOnlyInResponse =
+        NamedOnlyInResponse(
+            dispatcher.ask(CountNamedOnlyIn.Query(AccountId(accountId), language)),
+        )
 }

@@ -75,6 +75,7 @@ classDiagram
     +lock(account, id) Wine?
     +page(account, request, query) Page~Wine~
     +count(account, query) Long
+    +countPublished(account, ids) Long
     +insert(wine)
     +update(wine) Wine?
     +delete(account, id, version) Boolean
@@ -98,8 +99,8 @@ classDiagram
   JooqImportRepository ..|> ImportRepository
 ```
 
-`find`, `lock`, `page`, `count`, `insert`, `update`, `delete`, `suggest` and `sheetKeys` exist; the
-others come with the use cases that need them.
+`find`, `lock`, `page`, `count`, `countPublished`, `insert`, `update`, `delete`, `suggest` and
+`sheetKeys` exist; the others come with the use cases that need them.
 
 - **Every read and delete takes the account** and filters by it, as well as being held to it by the
   policies (see `patterns/tenancy.md`, whose Konsist rule checks it); `insert` and `update` take it
@@ -112,6 +113,8 @@ others come with the use cases that need them.
   `WineQuery`, its status, its whole producer, region or grape, compared in `cellar.pt_primary`, and
   its ids. `findAll(account, ids)` reads the account's wines with those ids, with their grapes, in
   the list's order, for an import's wines: 200 at most.
+- `countPublished(account, ids)` counts the account's published wines among `ids`, any number of
+  them, for the count before a language's removal; no ids count 0.
 - `ImportRepository.insert` turns a violation of `import_running_key` into `cellar.import.running`.
 - `update(wine)` matches the version and raises it, `update ... returning`, answering the wine as
   stored, or none, writing nothing, when it moved on. The store calls it whenever the wine or its

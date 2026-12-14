@@ -375,6 +375,57 @@ class WineRepositoryTest(
     }
 
     @Nested
+    inner class CountPublished {
+        @Test
+        fun `counts the published wines among the ids, leaving out drafts and wines not named`() {
+            // given
+            val account = accounts.anAccount().id
+            val published = builder.aPublishedWine(account)
+            val other = builder.aPublishedWine(account)
+            val draft = builder.aWine(account)
+            builder.aPublishedWine(account)
+
+            // when
+            val count =
+                builder.countPublished(
+                    account,
+                    given = account,
+                    listOf(published, other, draft).map { it.listing.id },
+                )
+
+            // then
+            count shouldBe 2
+        }
+
+        @Test
+        fun `counts none of another account's wines`() {
+            // given
+            val account = accounts.anAccount().id
+            val published = builder.aPublishedWine(account)
+            val other = accounts.anAccount().id
+
+            // when
+            val count = builder.countPublished(account, given = other, listOf(published.listing.id))
+
+            // then
+            count shouldBe 0
+        }
+
+        @Test
+        fun `answers 0 for no ids`() {
+            // given
+            val account = accounts.anAccount().id
+            builder.aPublishedWine(account)
+
+            // when
+            val count = builder.countPublished(account, given = account, emptyList())
+
+            // then
+            count shouldBe 0
+        }
+    }
+
+    @Nested
     inner class SheetKeys {
         @Test
         fun `answers the account's wines' sheets, once each, and no other account's`() {

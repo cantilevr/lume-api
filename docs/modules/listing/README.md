@@ -30,7 +30,7 @@ where they are, and each product's form is one request.
 |---|---|---|
 | `ListingApi` | `create`, `change`, `changePhoto`, `removePhoto`, `remove` | `cellar`'s `WineStore` |
 | `ListingApi` | `get`, `getAll` | `cellar`'s `WineReader` |
-| `ListingApi` | `nameOnlyIn` | `cellar`, unpublishing the wines a removed language leaves without a name |
+| `ListingApi` | `nameOnlyIn` | `cellar`, unpublishing the wines a removed language leaves without a name, and counting them before |
 | `ListingApi` | `photoRules` | `cellar`, to prepare and accept a wine's photo |
 | `ListingRules`, `ListingCodes` | The limits, and every code `listing` refuses with, as constants | `cellar`'s controllers and value schemas |
 
