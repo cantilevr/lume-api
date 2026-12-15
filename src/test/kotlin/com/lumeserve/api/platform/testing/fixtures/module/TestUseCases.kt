@@ -20,6 +20,8 @@ import org.springframework.context.annotation.Import
     TestQueryUseCase::class,
     TestOutsideUseCase::class,
     TestProductUseCase::class,
+    TestProductQueryUseCase::class,
+    TestPublicProductUseCase::class,
     CountedUseCase::class,
     CountedOutsideUseCase::class,
     ContextSeenUseCase::class,
@@ -33,6 +35,7 @@ object TestPermissions {
     val WIDGETS_READ = Permission(Module.ACCOUNT, "widgets", "read")
     val WIDGETS_COUNT_ALL = Permission(Module.ACCOUNT, "widgets", "count-all")
     val WINES_ADD = Permission(Module.CELLAR, "wines", "add")
+    val WINES_READ = Permission(Module.CELLAR, "wines", "read")
     val WIDGETS_COUNT = Permission(Module.ACCOUNT, "widgets", "count")
     val WIDGETS_COUNT_OUTSIDE = Permission(Module.ACCOUNT, "widgets", "count-outside")
     val WIDGETS_LOOK = Permission(Module.ACCOUNT, "widgets", "look")
@@ -82,6 +85,27 @@ class TestProductUseCase : CommandUseCase<TestProductCommand, CurrentCall> {
     override val permission = TestPermissions.WINES_ADD
 
     override fun execute(input: TestProductCommand): CurrentCall = CurrentCall.get()
+}
+
+data class TestProductQuery(
+    override val account: AccountId,
+) : Query<CurrentCall>,
+    ForAccount
+
+@TestComponent
+class TestProductQueryUseCase : QueryUseCase<TestProductQuery, CurrentCall> {
+    override val permission = TestPermissions.WINES_READ
+
+    override fun execute(input: TestProductQuery): CurrentCall = CurrentCall.get()
+}
+
+data object TestPublicProductQuery : Query<CurrentCall>
+
+@TestComponent
+class TestPublicProductUseCase : QueryUseCase<TestPublicProductQuery, CurrentCall> {
+    override val permission = TestPermissions.WINES_READ
+
+    override fun execute(input: TestPublicProductQuery): CurrentCall = CurrentCall.get()
 }
 
 data class CountedCommand(

@@ -72,7 +72,8 @@ classDiagram
   }
   class TestUseCases {
     <<test sources>>
-    TestCommand, TestQuery, TestOutsideCommand, TestProductCommand
+    TestCommand, TestQuery, TestOutsideCommand, TestProductCommand,
+    TestProductQuery, TestPublicProductQuery
     CountedCommand, CountedOutsideCommand, ContextSeenCommand, FailingQuery
     their use cases, under TestPermissions
   }
