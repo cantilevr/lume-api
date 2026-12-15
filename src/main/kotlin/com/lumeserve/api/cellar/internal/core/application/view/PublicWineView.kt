@@ -26,9 +26,10 @@ data class PublicWineView(
         fun from(
             record: WineRecord,
             language: Language,
+            languages: Languages,
             sheetUrl: String?,
         ): PublicWineView {
-            val (wine, listing, languages) = record
+            val (wine, listing) = record
             val facts = wine.facts
             val name =
                 checkNotNull(listing.name) { "The published wine ${wine.listing} has no name" }

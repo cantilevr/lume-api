@@ -111,6 +111,7 @@ classDiagram
     +String? producer
     +String? region
     +String? grape
+    +trimmed() PublicWineFiltersRequest
   }
   AddWineRequest --> NewOfferRequest
   ChangeWineRequest --> OfferRequest

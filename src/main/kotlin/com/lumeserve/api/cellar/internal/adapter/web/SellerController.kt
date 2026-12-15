@@ -69,14 +69,15 @@ class SellerController(
         @ParameterObject filters: PublicWineFiltersRequest,
         @RequestHeader(HttpHeaders.ACCEPT_LANGUAGE, required = false) acceptLanguage: String?,
     ): ResponseEntity<PageResponse<PublicWineResponse>> {
+        val trimmed = filters.trimmed()
         val wines =
             dispatcher.ask(
                 ListSellerWines.Query(
                     address,
                     PageRequest.of(after, limit, count = false),
-                    filters.producer.trimmed(),
-                    filters.region.trimmed(),
-                    filters.grape.trimmed(),
+                    trimmed.producer,
+                    trimmed.region,
+                    trimmed.grape,
                     AcceptedLanguages.of(acceptLanguage),
                 ),
             )

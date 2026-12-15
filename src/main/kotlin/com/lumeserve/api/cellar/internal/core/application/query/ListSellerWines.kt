@@ -37,19 +37,20 @@ class ListSellerWines(
                 PublicWineView.from(
                     record,
                     language,
+                    languages,
                     sheetUrl = record.wine.sheet?.let { intake.publicUrl(it).toString() },
                 )
             }
-        return InLanguage(language, Page(views, page.next, total = null))
+        return InLanguage(language, Page(views, page.next, page.total))
     }
 
     /** The address as typed in the link; [accepted], the languages `Accept-Language` accepts, in its order. */
     data class Query(
         val address: String,
         val page: PageRequest,
-        val producer: String? = null,
-        val region: String? = null,
-        val grape: String? = null,
-        val accepted: List<Language> = emptyList(),
+        val producer: String?,
+        val region: String?,
+        val grape: String?,
+        val accepted: List<Language>,
     ) : PlatformQuery<InLanguage<Page<PublicWineView>>>
 }

@@ -434,7 +434,7 @@ class ListSellerWinesTest(
         accepted: List<Language> = emptyList(),
         by: Actor = AnonymousActor,
     ): InLanguage<Page<PublicWineView>> =
-        ask(ListSellerWines.Query(address, page, accepted = accepted), by = by)
+        ask(ListSellerWines.Query(address, page, null, null, null, accepted), by = by)
 
     private fun filtered(
         address: String,
@@ -443,7 +443,7 @@ class ListSellerWinesTest(
         grape: String? = null,
     ): InLanguage<Page<PublicWineView>> =
         ask(
-            ListSellerWines.Query(address, FIRST_PAGE, producer, region, grape),
+            ListSellerWines.Query(address, FIRST_PAGE, producer, region, grape, emptyList()),
             by = AnonymousActor,
         )
 

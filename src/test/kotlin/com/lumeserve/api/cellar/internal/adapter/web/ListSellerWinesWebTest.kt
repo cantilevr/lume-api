@@ -113,6 +113,27 @@ class ListSellerWinesWebTest(
         }
 
         @Test
+        fun `ignores a status, answering only published wines`() {
+            // given
+            val (account, address) = aSeller()
+            wines.aPublishedWine(account, facts("Luis Pato"))
+            wines.aWine(account, facts("A Draft Producer"))
+
+            // when
+            val response = list(address, null, "status" to "DRAFT")
+
+            // then
+            response
+                .expectStatus()
+                .isOk
+                .expectBody()
+                .jsonPath("$.items.length()")
+                .isEqualTo(1)
+                .jsonPath("$.items[0].producer")
+                .isEqualTo("Luis Pato")
+        }
+
+        @Test
         fun `answers in the seller's main language without Accept-Language`() {
             // given
             val (_, address) = aSeller()
