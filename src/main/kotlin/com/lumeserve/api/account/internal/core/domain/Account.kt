@@ -13,7 +13,7 @@ class Account(
     logo: FileKey?,
     whatsapp: PhoneNumber?,
     products: Set<Module>,
-    val address: PublicAddress?,
+    address: PublicAddress?,
     languages: Languages,
     val openedAt: Instant,
     val version: Long,
@@ -25,6 +25,9 @@ class Account(
         private set
 
     var whatsapp = whatsapp
+        private set
+
+    var address = address
         private set
 
     var languages = languages
@@ -66,6 +69,12 @@ class Account(
     fun removeLogo(): Boolean {
         if (logo == null) return false
         logo = null
+        return true
+    }
+
+    fun claimAddress(address: PublicAddress): Boolean {
+        if (address == this.address) return false
+        this.address = address
         return true
     }
 

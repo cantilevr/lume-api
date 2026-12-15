@@ -3,12 +3,14 @@ package com.lumeserve.api.account.internal.adapter.web
 import com.lumeserve.api.account.internal.core.application.command.ChangeAccountDetails
 import com.lumeserve.api.account.internal.core.application.command.ChangeLanguages
 import com.lumeserve.api.account.internal.core.application.command.ChangeLogo
+import com.lumeserve.api.account.internal.core.application.command.ClaimAddress
 import com.lumeserve.api.account.internal.core.application.command.RemoveLogo
 import com.lumeserve.api.account.internal.core.application.query.GetAccount
 import com.lumeserve.api.account.internal.core.application.query.ListMyAccounts
 import com.lumeserve.api.account.internal.core.application.query.PrepareLogoUpload
 import com.lumeserve.api.account.internal.core.domain.AccountName
 import com.lumeserve.api.account.internal.core.domain.PhoneNumber
+import com.lumeserve.api.account.internal.core.domain.PublicAddress
 import com.lumeserve.api.account.internal.core.domain.error.AccountErrors
 import com.lumeserve.api.platform.command.Dispatcher
 import com.lumeserve.api.platform.error.Fields
@@ -140,6 +142,25 @@ class AccountController(
         @RequestParam version: Long,
     ): AccountResponse =
         AccountResponse.of(dispatcher.send(RemoveLogo.Command(AccountId(accountId), version)))
+
+    @PutMapping("/accounts/{accountId}/address", produces = [MediaType.APPLICATION_JSON_VALUE])
+    @Sends(ClaimAddress.Command::class)
+    @Refuses(
+        AccountErrors.ADDRESS_INVALID,
+        AccountErrors.ADDRESS_RESERVED,
+        AccountErrors.ADDRESS_TAKEN,
+        AccountErrors.ACCOUNT_NOT_FOUND,
+    )
+    fun claimAddress(
+        @PathVariable accountId: UUID,
+        @RequestBody request: ClaimAddressRequest,
+    ): AccountResponse {
+        val fields = Fields()
+        val address = fields.field("address") { PublicAddress.of(request.address) }
+        fields.orThrow()
+        val command = ClaimAddress.Command(AccountId(accountId), checkNotNull(address))
+        return AccountResponse.of(dispatcher.send(command))
+    }
 
     @PutMapping("/accounts/{accountId}/languages", produces = [MediaType.APPLICATION_JSON_VALUE])
     @Sends(ChangeLanguages.Command::class)

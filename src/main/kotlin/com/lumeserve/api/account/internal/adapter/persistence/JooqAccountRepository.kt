@@ -10,8 +10,13 @@ import com.lumeserve.api.account.internal.core.domain.Account
 import com.lumeserve.api.account.internal.core.domain.AccountName
 import com.lumeserve.api.account.internal.core.domain.PhoneNumber
 import com.lumeserve.api.account.internal.core.domain.PublicAddress
+import com.lumeserve.api.account.internal.core.domain.error.AccountErrors
+import com.lumeserve.api.platform.error.ErrorCode
+import com.lumeserve.api.platform.error.FieldError
+import com.lumeserve.api.platform.error.Invalid
 import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.platform.persistence.Keyset
+import com.lumeserve.api.platform.persistence.violates
 import com.lumeserve.api.platform.web.Cursor
 import com.lumeserve.api.platform.web.Page
 import com.lumeserve.api.platform.web.PageRequest
@@ -23,6 +28,7 @@ import org.jooq.DSLContext
 import org.jooq.Field
 import org.jooq.Record
 import org.jooq.impl.DSL
+import org.springframework.dao.DuplicateKeyException
 import org.springframework.stereotype.Repository
 import java.time.Instant
 import java.util.UUID
@@ -123,21 +129,41 @@ class JooqAccountRepository(
     ): Boolean {
         val stored = checkNotNull(find(account.id)) { "${account.id} doesn't exist" }
         val current = stored.version == account.version
-        if (!current || (rowChanged(stored, account) && !updateRow(account))) return false
+        val rowChanged =
+            stored.name != account.name ||
+                stored.logo != account.logo ||
+                stored.whatsapp != account.whatsapp ||
+                stored.languages != account.languages
+        if (!current || (rowChanged && !updateRow(account))) return false
         insertProducts(account.id, account.turnedOn, now)
         deleteProducts(account.id, account.turnedOff)
         if (stored.languages != account.languages) replaceLanguages(account.id, account.languages)
+        account.address?.takeIf { it != stored.address }?.let { upsertAddress(account.id, it, now) }
         return true
     }
 
-    private fun rowChanged(
-        stored: Account,
-        account: Account,
-    ): Boolean =
-        stored.name != account.name ||
-            stored.logo != account.logo ||
-            stored.whatsapp != account.whatsapp ||
-            stored.languages != account.languages
+    private fun upsertAddress(
+        account: AccountId,
+        address: PublicAddress,
+        claimedAt: Instant,
+    ) {
+        try {
+            db
+                .insertInto(PUBLIC_ADDRESS)
+                .set(PUBLIC_ADDRESS.ACCOUNT_ID, account.value)
+                .set(PUBLIC_ADDRESS.ADDRESS, address.value)
+                .set(PUBLIC_ADDRESS.CLAIMED_AT, claimedAt)
+                .onConflict(PUBLIC_ADDRESS.ACCOUNT_ID)
+                .doUpdate()
+                .set(PUBLIC_ADDRESS.ADDRESS, address.value)
+                .set(PUBLIC_ADDRESS.CLAIMED_AT, claimedAt)
+                .execute()
+        } catch (duplicate: DuplicateKeyException) {
+            if (!duplicate.violates(ADDRESS_KEY)) throw duplicate
+            throw Invalid(listOf(FieldError(ADDRESS_FIELD, ErrorCode(AccountErrors.ADDRESS_TAKEN))))
+                .apply { initCause(duplicate) }
+        }
+    }
 
     private fun updateRow(account: Account): Boolean =
         db
@@ -261,6 +287,8 @@ class JooqAccountRepository(
 
     private companion object {
         const val SORT = "name"
+        const val ADDRESS_KEY = "public_address_address_key"
+        const val ADDRESS_FIELD = "address"
         val NO_FILTERS = emptyMap<String, String>()
         val ADDRESS =
             DSL

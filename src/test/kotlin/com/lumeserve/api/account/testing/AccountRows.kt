@@ -108,6 +108,16 @@ class AccountRows(
             .fetch()
             .associate { (id, address) -> checkNotNull(id) to checkNotNull(address) }
 
+    @Transactional(readOnly = true)
+    fun claimedAt(
+        @InAccount account: AccountId,
+    ): Instant? =
+        db
+            .select(PUBLIC_ADDRESS.CLAIMED_AT)
+            .from(PUBLIC_ADDRESS)
+            .where(PUBLIC_ADDRESS.ACCOUNT_ID.eq(account.value))
+            .fetchOne { (claimedAt) -> claimedAt }
+
     @Transactional
     fun insertAddressIn(
         @InAccount account: AccountId,

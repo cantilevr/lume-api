@@ -16,6 +16,7 @@ object AccountPermissions : DeclaredPermissions {
     val LOGO_CHANGE = Permission(Module.ACCOUNT, "logo", "change")
     val LOGO_REMOVE = Permission(Module.ACCOUNT, "logo", "remove")
     val LOGOS_SWEEP = Permission(Module.ACCOUNT, "logos", "sweep")
+    val ADDRESS_CLAIM = Permission(Module.ACCOUNT, "address", "claim")
     val LANGUAGES_CHANGE = Permission(Module.ACCOUNT, "languages", "change")
 
     override val roles =
@@ -25,6 +26,7 @@ object AccountPermissions : DeclaredPermissions {
             LOGO_UPLOAD,
             LOGO_CHANGE,
             LOGO_REMOVE,
+            ADDRESS_CLAIM,
             LANGUAGES_CHANGE,
         )
     override val person = setOf(ACCOUNTS_LIST_MINE)

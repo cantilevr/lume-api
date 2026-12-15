@@ -6,6 +6,7 @@ import com.lumeserve.api.account.internal.core.application.port.AccountRepositor
 import com.lumeserve.api.account.internal.core.domain.Account
 import com.lumeserve.api.account.internal.core.domain.AccountName
 import com.lumeserve.api.account.internal.core.domain.PhoneNumber
+import com.lumeserve.api.account.internal.core.domain.PublicAddress
 import com.lumeserve.api.account.internal.core.domain.error.AccountErrors
 import com.lumeserve.api.identity.IdentityApi
 import com.lumeserve.api.platform.command.InAccount
@@ -88,6 +89,18 @@ class AccountStore(
     }
 
     @Transactional
+    fun claimAddress(
+        @InAccount id: AccountId,
+        address: PublicAddress,
+    ): Account {
+        val account = locked(id)
+        if (account.claimAddress(address)) {
+            check(accounts.update(account, clock.instant())) { "$id changed while claiming" }
+        }
+        return account
+    }
+
+    @Transactional
     fun changeLanguages(
         @InAccount id: AccountId,
         version: Long,
@@ -116,10 +129,13 @@ class AccountStore(
         id: AccountId,
         turn: (Account) -> Boolean,
     ) {
-        val account = accounts.lock(id) ?: throw NotFound(AccountErrors.ACCOUNT_NOT_FOUND)
+        val account = locked(id)
         if (!turn(account)) return
         check(accounts.update(account, clock.instant())) { "$id changed while turning a product" }
     }
+
+    private fun locked(id: AccountId): Account =
+        accounts.lock(id) ?: throw NotFound(AccountErrors.ACCOUNT_NOT_FOUND)
 
     private fun save(
         account: Account,
