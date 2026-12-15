@@ -12,6 +12,7 @@ import com.lumeserve.api.platform.testing.fixtures.module.TestGates
 import com.lumeserve.api.platform.testing.fixtures.module.TestOutsideCommand
 import com.lumeserve.api.platform.testing.fixtures.module.TestPermissions
 import com.lumeserve.api.platform.testing.fixtures.module.TestProductCommand
+import com.lumeserve.api.platform.testing.fixtures.module.TestPublicProductQuery
 import com.lumeserve.api.platform.testing.fixtures.module.TestQuery
 import com.lumeserve.api.platform.testing.fixtures.refusalCode
 import com.lumeserve.api.shared.AccountId
@@ -154,6 +155,18 @@ class DispatcherTest(
 
         // then
         call.actor shouldBe person
+    }
+
+    @Test
+    fun `a product's query that names no account reaches its use case with no product check`() {
+        // given
+        gates.grant(AnonymousActor, null, TestPermissions.WINES_READ)
+
+        // when
+        val call = ask(TestPublicProductQuery, by = AnonymousActor)
+
+        // then
+        call.actor shouldBe AnonymousActor
     }
 
     @Test
