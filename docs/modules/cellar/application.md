@@ -96,6 +96,7 @@ classDiagram
   class Seller {
     +AccountId account
     +AccountSummary details
+    +languageFor(accepted) Language
   }
   class ImportStore {
     <<Transactional>>
@@ -255,6 +256,7 @@ classDiagram
   outside any account, with the address as typed in the link, then `AccountApi.get`, each in its own.
   It answers none when no account has the address or the account has Cellar off. The public use cases
   refuse none with 404 `cellar.seller.not_found`, then read inside the account it names.
+  `Seller.languageFor(accepted)` picks the language they answer in, as the views below say.
 - **`ImportReader.get`** answers the import with its wines, whole, in one read-only transaction: the
   wines whose ids it holds, through `WineRepository.findAll`, and their listings through
   `ListingApi.getAll`, in the wine list's order. A wine removed since isn't there. The import keeps
@@ -505,15 +507,16 @@ sequenceDiagram
   Buyer->>L: cellar.lumeserve.com/quinta-x/[wineId]
   L->>Q: GET /cellar/sellers/quinta-x/wines/[wineId], as the anonymous actor
   Q->>SR: resolve(quinta-x)
-  SR->>A: byAddress(quinta-x), outside any account
+  SR->>A: byAddress(quinta-x), outside any account, then get(account)
   alt no account, or Cellar off
     Q-->>L: 404 cellar.seller.not_found
   end
+  Q->>Q: Seller.languageFor(accepted): the first of the account's languages Accept-Language accepts, else the main one
   Q->>WR: published(account, id), in that account
   alt no such wine, or a draft
     Q-->>L: 404 cellar.wine.not_found
   end
-  Q-->>L: 200, PublicWineView in the buyer's language
+  Q-->>L: 200, PublicWineView in that language, Content-Language, Vary: Accept-Language
   L-->>Buyer: the wine's page
 ```
 

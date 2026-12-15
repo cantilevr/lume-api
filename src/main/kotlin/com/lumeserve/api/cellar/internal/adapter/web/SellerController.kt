@@ -1,6 +1,7 @@
 package com.lumeserve.api.cellar.internal.adapter.web
 
 import com.lumeserve.api.cellar.internal.core.application.query.GetSeller
+import com.lumeserve.api.cellar.internal.core.application.query.GetSellerWine
 import com.lumeserve.api.cellar.internal.core.application.query.ListSellerWines
 import com.lumeserve.api.cellar.internal.core.domain.error.CellarErrors
 import com.lumeserve.api.platform.command.Dispatcher
@@ -9,6 +10,7 @@ import com.lumeserve.api.platform.web.PageRequest
 import com.lumeserve.api.platform.web.PageResponse
 import com.lumeserve.api.platform.web.Refuses
 import com.lumeserve.api.platform.web.Sends
+import com.lumeserve.api.shared.ListingId
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.headers.Header
 import io.swagger.v3.oas.annotations.media.Schema
@@ -22,6 +24,7 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
+import java.util.UUID
 
 @RestController
 class SellerController(
@@ -86,5 +89,41 @@ class SellerController(
             .header(HttpHeaders.CONTENT_LANGUAGE, wines.language.key)
             .header(HttpHeaders.VARY, HttpHeaders.ACCEPT_LANGUAGE)
             .body(PageResponse.of(wines.value, PublicWineResponse::of))
+    }
+
+    @GetMapping(
+        "/cellar/sellers/{address}/wines/{wineId}",
+        produces = [MediaType.APPLICATION_JSON_VALUE],
+    )
+    @Sends(GetSellerWine.Query::class)
+    @Refuses(CellarErrors.SELLER_NOT_FOUND, CellarErrors.WINE_NOT_FOUND)
+    @ApiResponse(
+        responseCode = "200",
+        headers = [
+            Header(
+                name = HttpHeaders.CONTENT_LANGUAGE,
+                description = "The language the wine is in",
+                schema = Schema(ref = "#/components/schemas/language"),
+            ),
+        ],
+    )
+    fun getSellerWine(
+        @PathVariable address: String,
+        @PathVariable wineId: UUID,
+        @RequestHeader(HttpHeaders.ACCEPT_LANGUAGE, required = false) acceptLanguage: String?,
+    ): ResponseEntity<PublicWineResponse> {
+        val wine =
+            dispatcher.ask(
+                GetSellerWine.Query(
+                    address,
+                    ListingId(wineId),
+                    AcceptedLanguages.of(acceptLanguage),
+                ),
+            )
+        return ResponseEntity
+            .ok()
+            .header(HttpHeaders.CONTENT_LANGUAGE, wine.language.key)
+            .header(HttpHeaders.VARY, HttpHeaders.ACCEPT_LANGUAGE)
+            .body(PublicWineResponse.of(wine.value))
     }
 }

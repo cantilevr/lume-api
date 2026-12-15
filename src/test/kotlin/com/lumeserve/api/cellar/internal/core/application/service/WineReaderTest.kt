@@ -79,4 +79,62 @@ class WineReaderTest(
             refused.code.key shouldBe CellarErrors.WINE_NOT_FOUND
         }
     }
+
+    @Nested
+    inner class Published {
+        @Test
+        fun `answers a published wine with its listing and the account's languages`() {
+            // given
+            val languages = Languages.of(listOf(EN, PT))
+            val account = accounts.anAccount(languages = languages).id
+            val record = builder.aPublishedWine(account)
+
+            // when
+            val found = reader.published(account, record.listing.id)
+
+            // then
+            found.wine.facts shouldBe record.wine.facts
+            found.listing shouldBe record.listing
+            found.languages shouldBe languages
+        }
+
+        @Test
+        fun `refuses a draft as not found`() {
+            // given
+            val account = accounts.anAccount().id
+            val draft = builder.aWine(account)
+
+            // when
+            val refused = shouldThrow<NotFound> { reader.published(account, draft.listing.id) }
+
+            // then
+            refused.code.key shouldBe CellarErrors.WINE_NOT_FOUND
+        }
+
+        @Test
+        fun `refuses another account's wine as not found`() {
+            // given
+            val theirs = builder.aPublishedWine(accounts.anAccount().id)
+            val mine = accounts.anAccount().id
+
+            // when
+            val refused = shouldThrow<NotFound> { reader.published(mine, theirs.listing.id) }
+
+            // then
+            refused.code.key shouldBe CellarErrors.WINE_NOT_FOUND
+        }
+
+        @Test
+        fun `refuses an id with no wine as not found`() {
+            // given
+            val account = accounts.anAccount().id
+
+            // when
+            val refused =
+                shouldThrow<NotFound> { reader.published(account, ListingId(UUID.randomUUID())) }
+
+            // then
+            refused.code.key shouldBe CellarErrors.WINE_NOT_FOUND
+        }
+    }
 }
