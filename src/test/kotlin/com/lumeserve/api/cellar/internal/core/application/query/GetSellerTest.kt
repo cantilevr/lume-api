@@ -136,7 +136,7 @@ class GetSellerTest(
         }
 
         @Test
-        fun `reads another seller's wines only`() {
+        fun `leaves out another seller's wines`() {
             // given
             val (account, address) = aSeller()
             wines.aPublishedWine(account, facts("Luis Pato", "Bairrada", "Baga"))
