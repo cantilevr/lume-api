@@ -4,10 +4,12 @@ import com.lumeserve.api.account.internal.adapter.persistence.jooq.tables.record
 import com.lumeserve.api.account.internal.adapter.persistence.jooq.tables.references.ACCOUNT_
 import com.lumeserve.api.account.internal.adapter.persistence.jooq.tables.references.ACCOUNT_LANGUAGE
 import com.lumeserve.api.account.internal.adapter.persistence.jooq.tables.references.ACCOUNT_PRODUCT
+import com.lumeserve.api.account.internal.adapter.persistence.jooq.tables.references.PUBLIC_ADDRESS
 import com.lumeserve.api.account.internal.core.application.port.AccountRepository
 import com.lumeserve.api.account.internal.core.domain.Account
 import com.lumeserve.api.account.internal.core.domain.AccountName
 import com.lumeserve.api.account.internal.core.domain.PhoneNumber
+import com.lumeserve.api.account.internal.core.domain.PublicAddress
 import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.platform.persistence.Keyset
 import com.lumeserve.api.platform.web.Cursor
@@ -31,16 +33,19 @@ class JooqAccountRepository(
 ) : AccountRepository {
     override fun find(id: AccountId): Account? =
         db
-            .selectFrom(ACCOUNT_)
+            .select(ACCOUNT_.asterisk(), ADDRESS)
+            .from(ACCOUNT_)
             .where(ACCOUNT_.ID.eq(id.value))
             .fetchOne()
             ?.let { accountOf(it) }
 
     override fun lock(id: AccountId): Account? =
         db
-            .selectFrom(ACCOUNT_)
+            .select(ACCOUNT_.asterisk(), ADDRESS)
+            .from(ACCOUNT_)
             .where(ACCOUNT_.ID.eq(id.value))
             .forUpdate()
+            .of(ACCOUNT_)
             .fetchOne()
             ?.let { accountOf(it) }
 
@@ -72,14 +77,14 @@ class JooqAccountRepository(
                 ).`as`("languages")
         val rows =
             db
-                .select(ACCOUNT_.asterisk(), products, languages)
+                .select(ACCOUNT_.asterisk(), products, languages, ADDRESS)
                 .from(ACCOUNT_)
                 .where(BY_NAME.after(after))
                 .orderBy(BY_NAME.order)
                 .limit(request.limit + 1)
                 .fetch { row ->
                     accountOf(
-                        row.into(ACCOUNT_),
+                        row,
                         productsOf(row, products),
                         languagesOf(row.get(languages)),
                     )
@@ -103,6 +108,14 @@ class JooqAccountRepository(
             .execute()
         insertProducts(account.id, account.products, account.openedAt)
         insertLanguages(account.id, account.languages)
+        account.address?.let { address ->
+            db
+                .insertInto(PUBLIC_ADDRESS)
+                .set(PUBLIC_ADDRESS.ACCOUNT_ID, account.id.value)
+                .set(PUBLIC_ADDRESS.ADDRESS, address.value)
+                .set(PUBLIC_ADDRESS.CLAIMED_AT, account.openedAt)
+                .execute()
+        }
     }
 
     override fun update(
@@ -166,20 +179,23 @@ class JooqAccountRepository(
     }
 
     private fun accountOf(
-        row: AccountRecord,
-        products: Set<Module> = productsOf(row.id),
-        languages: Languages = languagesOf(row.id),
-    ): Account =
-        Account(
-            AccountId(row.id),
-            AccountName.of(row.name),
-            row.logoKey?.let(::FileKey),
-            row.whatsapp?.let(PhoneNumber::of),
+        row: Record,
+        products: Set<Module> = productsOf(row.into(ACCOUNT_).id),
+        languages: Languages = languagesOf(row.into(ACCOUNT_).id),
+    ): Account {
+        val account = row.into(ACCOUNT_)
+        return Account(
+            AccountId(account.id),
+            AccountName.of(account.name),
+            account.logoKey?.let(::FileKey),
+            account.whatsapp?.let(PhoneNumber::of),
             products,
+            row.get(ADDRESS)?.let(PublicAddress::of),
             languages,
-            row.openedAt,
-            row.version,
+            account.openedAt,
+            account.version,
         )
+    }
 
     private fun insertLanguages(
         account: AccountId,
@@ -247,6 +263,14 @@ class JooqAccountRepository(
     private companion object {
         const val SORT = "name"
         val NO_FILTERS = emptyMap<String, String>()
+        val ADDRESS =
+            DSL
+                .field(
+                    DSL
+                        .select(PUBLIC_ADDRESS.ADDRESS)
+                        .from(PUBLIC_ADDRESS)
+                        .where(PUBLIC_ADDRESS.ACCOUNT_ID.eq(ACCOUNT_.ID)),
+                ).`as`("address")
         val BY_NAME =
             Keyset(
                 listOf(ACCOUNT_.NAME.collate(DSL.collation(DSL.name("account", "pt_primary")))),

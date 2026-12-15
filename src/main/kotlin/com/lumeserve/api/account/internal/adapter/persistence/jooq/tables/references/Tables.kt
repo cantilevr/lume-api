@@ -21,3 +21,8 @@ val ACCOUNT_LANGUAGE: com.lumeserve.api.account.`internal`.adapter.persistence.j
  * The table <code>account.account_product</code>.
  */
 val ACCOUNT_PRODUCT: com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.AccountProduct = com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.AccountProduct.ACCOUNT_PRODUCT
+
+/**
+ * The table <code>account.public_address</code>.
+ */
+val PUBLIC_ADDRESS: com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.PublicAddress = com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.PublicAddress.PUBLIC_ADDRESS

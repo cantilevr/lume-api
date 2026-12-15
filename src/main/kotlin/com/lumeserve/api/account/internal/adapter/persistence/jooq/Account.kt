@@ -40,11 +40,17 @@ open class Account : SchemaImpl(DSL.name("account"), com.lumeserve.api.account.`
      */
     val ACCOUNT_PRODUCT: com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.AccountProduct get() = com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.AccountProduct.ACCOUNT_PRODUCT
 
+    /**
+     * The table <code>account.public_address</code>.
+     */
+    val PUBLIC_ADDRESS: com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.PublicAddress get() = com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.PublicAddress.PUBLIC_ADDRESS
+
     override fun getCatalog(): Catalog = com.lumeserve.api.account.`internal`.adapter.persistence.jooq.DefaultCatalog.DEFAULT_CATALOG
 
     override fun getTables(): List<Table<*>> = listOf(
         com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.Account.ACCOUNT_,
         com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.AccountLanguage.ACCOUNT_LANGUAGE,
-        com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.AccountProduct.ACCOUNT_PRODUCT
+        com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.AccountProduct.ACCOUNT_PRODUCT,
+        com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.PublicAddress.PUBLIC_ADDRESS
     )
 }

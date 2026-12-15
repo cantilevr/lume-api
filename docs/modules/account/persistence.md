@@ -87,7 +87,7 @@ classDiagram
   sees every account. `count()` counts every account.
 - `find`, `lock` and `page` read the account's address too. `findByAddress(address)` answers the
   account with that address, for `byAddress`.
-- `insert` writes the account, its address when it has one, its product rows, each turned on when the account opened, and a language row for each of its languages, in their order from 1.
+- `insert` writes the account, its address when it has one, claimed when the account opened, its product rows, each turned on when the account opened, and a language row for each of its languages, in their order from 1.
 - `update(account, now)` writes only what changed. The account's row is written only when its name,
   logo, WhatsApp or languages changed, where the version matches, raising it, and its language rows
   are replaced when its languages changed; it answers false, writing nothing, when the version moved

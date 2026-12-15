@@ -3,6 +3,9 @@
     "schemas" : {
       "AccountResponse" : {
         "properties" : {
+          "address" : {
+            "type" : [ "string", "null" ]
+          },
           "id" : {
             "type" : "string"
           },
@@ -38,7 +41,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "id", "languages", "logoUrl", "name", "permissions", "products", "version", "whatsapp" ],
+        "required" : [ "address", "id", "languages", "logoUrl", "name", "permissions", "products", "version", "whatsapp" ],
         "type" : "object"
       },
       "AccountResponsePage" : {
@@ -593,6 +596,18 @@
         },
         "required" : [ "items", "next", "total" ],
         "type" : "object"
+      },
+      "account.address" : {
+        "maxLength" : 40,
+        "minLength" : 3,
+        "pattern" : "^ *[A-Za-z0-9]+(-[A-Za-z0-9]+)* *$",
+        "type" : "string",
+        "x-codes" : {
+          "invalid" : "account.address.invalid",
+          "required" : "account.address.invalid",
+          "too_long" : "account.address.invalid",
+          "too_short" : "account.address.invalid"
+        }
       },
       "account.logo.content_type" : {
         "enum" : [ "image/png", "image/jpeg", "image/webp" ],

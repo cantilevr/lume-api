@@ -4,6 +4,7 @@ import com.lumeserve.api.account.internal.core.application.service.LogoFiles
 import com.lumeserve.api.account.internal.core.domain.AccountName
 import com.lumeserve.api.account.internal.core.domain.PhoneNumber
 import com.lumeserve.api.account.internal.core.domain.Products
+import com.lumeserve.api.account.internal.core.domain.PublicAddress
 import com.lumeserve.api.platform.testing.TextValueType
 import com.lumeserve.api.platform.testing.refusalOf
 import com.lumeserve.api.platform.web.ValueRules
@@ -26,6 +27,30 @@ class AccountValueSchemasTest {
 
         // when, then
         refusalOf { PhoneNumber.of("12") } shouldBe schema.codeOf(ValueRules.INVALID)
+    }
+
+    @Test
+    fun `an address's schema carries its rules, and refuses each with the invalid code`() {
+        // given
+        val schema = AccountValueSchemas().addressSchema()
+        val pattern = Regex(checkNotNull(schema.pattern))
+
+        // when, then
+        schema.minLength shouldBe 3
+        schema.maxLength shouldBe 40
+        refusalOf { PublicAddress.of("ab") } shouldBe schema.codeOf(ValueRules.TOO_SHORT)
+        refusalOf { PublicAddress.of("a--b") } shouldBe schema.codeOf(ValueRules.INVALID)
+        listOf(ValueRules.REQUIRED, ValueRules.TOO_SHORT, ValueRules.TOO_LONG, ValueRules.INVALID)
+            .map(schema::codeOf)
+            .toSet() shouldBe setOf("account.address.invalid")
+        listOf(" Casa-Ferreira ", "abc", "a-1-b").forEach {
+            pattern.matches(it) shouldBe true
+            PublicAddress.of(it)
+        }
+        listOf("-abc", "abc-", "a--b", "casa_ferreira", "casa ferreira").forEach {
+            pattern.matches(it) shouldBe false
+            refusalOf { PublicAddress.of(it) } shouldBe schema.codeOf(ValueRules.INVALID)
+        }
     }
 
     @Test
@@ -53,6 +78,7 @@ class AccountValueSchemasTest {
             return listOf(
                 TextValueType(account.accountNameSchema(), AccountName::of),
                 TextValueType(account.productSchema(), Products::of, "billing"),
+                TextValueType(account.addressSchema(), PublicAddress::of, "a--b"),
             )
         }
     }

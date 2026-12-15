@@ -149,7 +149,7 @@ classDiagram
   | `AccountName` | `account.name` | `minLength: 1`, `maxLength: 80`, `AccountName.MAX` |
   | `Products`, a product's key | `account.product` | `enum`: every product's key, `Products.keys`, in `Module`'s order |
   | `PhoneNumber`, as an account's WhatsApp contact | `account.whatsapp` | `pattern`: international form, `PhoneNumber.SPEC_PATTERN`, spaces allowed |
-  | `PublicAddress` | `account.address` | `pattern`: 3 to 40 letters, digits and single hyphens, `PublicAddress.SPEC_PATTERN`: the same rule with uppercase and surrounding spaces allowed, since the API trims and lowercases; every code `account.address.invalid`, in `x-codes`. Being reserved or taken is the API's alone |
+  | `PublicAddress` | `account.address` | `minLength: 3`, `maxLength: 40`, `PublicAddress.MIN` and `MAX`; `pattern`: letters, digits and single hyphens, `PublicAddress.SPEC_PATTERN`: the same rule with uppercase and surrounding spaces allowed, since the API trims and lowercases; every code `account.address.invalid`, in `x-codes`. Being reserved or taken is the API's alone |
   | A logo's declared type, `LogoFiles`' rules | `account.logo.content_type` | `enum: [image/png, image/jpeg, image/webp]`; codes `required` and `invalid`: `account.logo.wrong_type` |
   | A logo's declared size, `LogoFiles`' rules | `account.logo.size` | `integer`, `maximum: 2097152`; code `too_large`: `account.logo.too_large` |
 - `ChangeAccountDetailsRequest`'s `whatsapp` is a `Change<String?>`, so the spec marks it nullable and

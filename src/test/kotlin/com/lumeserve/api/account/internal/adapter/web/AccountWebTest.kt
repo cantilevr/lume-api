@@ -1,6 +1,7 @@
 package com.lumeserve.api.account.internal.adapter.web
 
 import com.lumeserve.api.account.internal.core.domain.AccountName
+import com.lumeserve.api.account.internal.core.domain.PublicAddress
 import com.lumeserve.api.account.testing.AccountBuilder
 import com.lumeserve.api.account.testing.AccountFixtures
 import com.lumeserve.api.identity.testing.IdentityFixtures
@@ -59,6 +60,8 @@ class AccountWebTest(
                 .jsonPath("$.items[0].logoUrl")
                 .isEqualTo(null)
                 .jsonPath("$.items[0].whatsapp")
+                .isEqualTo(null)
+                .jsonPath("$.items[0].address")
                 .isEqualTo(null)
                 .jsonPath("$.items[0].products[0]")
                 .isEqualTo("menu")
@@ -186,9 +189,11 @@ class AccountWebTest(
         @Test
         fun `answers 200 with the account`() {
             // given
+            val address = PublicAddress.of("casa-ferreira-${UUID.randomUUID().toString().take(8)}")
             val account =
                 accounts.anAccount(
                     name = AccountName.of("Casa Ferreira"),
+                    address = address,
                     languages = Languages.of(listOf(Language.EN, Language.PT)),
                 )
             val owner = people.anOwner(account.id)
@@ -210,6 +215,8 @@ class AccountWebTest(
                 .isEqualTo(account.id.value.toString())
                 .jsonPath("$.name")
                 .isEqualTo("Casa Ferreira")
+                .jsonPath("$.address")
+                .isEqualTo(address.value)
                 .jsonPath("$.languages")
                 .isEqualTo(listOf("en", "pt"))
                 .jsonPath("$.permissions[?(@ == 'account:accounts:view')]")

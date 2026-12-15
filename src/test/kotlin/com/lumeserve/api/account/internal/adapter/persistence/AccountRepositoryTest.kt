@@ -4,6 +4,7 @@ import com.lumeserve.api.account.internal.core.application.service.AccountReader
 import com.lumeserve.api.account.internal.core.domain.Account
 import com.lumeserve.api.account.internal.core.domain.AccountName
 import com.lumeserve.api.account.internal.core.domain.PhoneNumber
+import com.lumeserve.api.account.internal.core.domain.PublicAddress
 import com.lumeserve.api.account.testing.AccountBuilder
 import com.lumeserve.api.account.testing.AccountFixtures
 import com.lumeserve.api.account.testing.AccountRows
@@ -157,6 +158,48 @@ class AccountRepositoryTest(
     }
 
     @Nested
+    inner class `Its address` {
+        @Test
+        fun `find, lock and page read the account's address`() {
+            // given
+            val name = "Endereço ${UUID.randomUUID()}"
+            val address = PublicAddress.of("e-${UUID.randomUUID().toString().take(8)}")
+            val account = builder.anAccount(name = AccountName.of(name), address = address)
+            val first = Cursor.encode("name", emptyMap(), listOf(name), UUID(0, 0))
+
+            // when
+            val found = builder.load(account.id)
+            val locked = builder.lock(account.id)
+            val paged = reader.page(PageRequest(first, 1, false)).items.single()
+
+            // then
+            found.address shouldBe address
+            locked.address shouldBe address
+            paged.id shouldBe account.id
+            paged.address shouldBe address
+        }
+
+        @Test
+        fun `find, lock and page read no address for an account without one`() {
+            // given
+            val name = "Sem endereço ${UUID.randomUUID()}"
+            val account = builder.anAccount(name = AccountName.of(name))
+            val first = Cursor.encode("name", emptyMap(), listOf(name), UUID(0, 0))
+
+            // when
+            val found = builder.load(account.id)
+            val locked = builder.lock(account.id)
+            val paged = reader.page(PageRequest(first, 1, false)).items.single()
+
+            // then
+            found.address shouldBe null
+            locked.address shouldBe null
+            paged.id shouldBe account.id
+            paged.address shouldBe null
+        }
+    }
+
+    @Nested
     inner class `Its languages` {
         @Test
         fun `reads the languages by their position, not by when they were written`() {
@@ -201,5 +244,5 @@ class AccountRepositoryTest(
         name: AccountName = this.name,
         whatsapp: PhoneNumber? = this.whatsapp,
         languages: Languages = this.languages,
-    ) = Account(id, name, logo, whatsapp, products, languages, openedAt, version)
+    ) = Account(id, name, logo, whatsapp, products, address, languages, openedAt, version)
 }
