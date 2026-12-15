@@ -107,6 +107,11 @@ classDiagram
     +String? grape
     +query() WineQuery
   }
+  class PublicWineFiltersRequest {
+    +String? producer
+    +String? region
+    +String? grape
+  }
   AddWineRequest --> NewOfferRequest
   ChangeWineRequest --> OfferRequest
 ```
@@ -137,6 +142,9 @@ classDiagram
   `WineQuery`, trimming `producer`, `region` and `grape`, as stored values are, and taking a blank
   one as left out. A `status` that isn't `DRAFT` or `PUBLISHED` is malformed, as any query value of
   the wrong type is.
+- **`PublicWineFiltersRequest`** is a seller's catalogue's filters, the same three trimmed the same
+  way, without `status`: the catalogue holds only published wines, so a `?status=` there is ignored,
+  as any undeclared parameter.
 - **The suggestions' `?field=`** is a `SuggestionField`, bound by its `key` with
   `SuggestionFieldEditor`, which `WineController` registers in an `@InitBinder`. An editor, not a
   `Converter`: when a converter fails, Spring falls back to `Enum.valueOf` and would take `PRODUCER`;
@@ -249,7 +257,9 @@ classDiagram
   than usual.
 - **The public wine endpoints answer in one language,** the first of the account's languages that
   `Accept-Language` accepts, otherwise the account's main one. They say which with `Content-Language`, and send
-  `Vary: Accept-Language`.
+  `Vary: Accept-Language`. `AcceptedLanguages` reads the header: its languages in order of `q`, those
+  with `q=0` left out, each by its primary tag. A header it can't read counts as none, never a
+  refusal: a buyer's browser wrote it, not the buyer.
 - **`GET /cellar/sellers`** answers `PageResponse<String>`, `SellerAddressPage` in the spec: the
   addresses, from `?after=` and `?limit=`, up to 200 a page.
 - **`SellerResponse.languages`** are the seller's languages, the main one first: lume-cellar shows its

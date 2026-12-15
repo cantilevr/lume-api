@@ -85,9 +85,10 @@ classDiagram
 - `TranslatedText` and `Quantity`, with `QuantityUnit`, are copied into the front door, with the
   same rules, as `patterns/modules.md` says for a value type other modules need. A test checks both
   copies refuse and keep the same values. The front door's `TranslatedText` holds the values alone,
-  `of(values, max, tooLong)`, with no id: `listing` gives each text its id when it's saved. A product
-  builds its texts with it, through `Fields`, so a text too long is refused on its request's field,
-  `name.pt`, before `ListingApi` is called. If Menu's own content later needs `TranslatedText` too,
+  `of(values, max, tooLong)`, with no id: `listing` gives each text its id when it's saved. It has
+  the domain's `shownIn(language, languages)` too, for a product's public views, and the test checks
+  both copies show the same text. A product builds its texts with it, through `Fields`, so a text
+  too long is refused on its request's field, `name.pt`, before `ListingApi` is called. If Menu's own content later needs `TranslatedText` too,
   that's when to ask whether it moves to `shared`.
 - **`create` takes a `NewListing`, `change` a `ListingInput`.** A new listing's offers are all new,
   so `NewOffer` has no id, and a product's add form has none to send.

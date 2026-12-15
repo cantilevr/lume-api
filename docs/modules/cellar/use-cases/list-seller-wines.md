@@ -24,12 +24,35 @@ With `Accept-Language`. It answers `PublicWineResponsePage`, with `Content-Langu
 
 ## The query
 
-`ListSellerWines.Query : Query<Page<PublicWineView>>`, with the address, the `PageRequest`, the
-filters and the languages `Accept-Language` accepts, in its order. Like getting a seller, it isn't
-`ForAccount`: `SellerReader.resolve` finds the account and checks Cellar is on. It then reads
-`WineReader.page` in that account, with `WineQuery(status = PUBLISHED, ids)`, and picks the language as
-`application.md`'s views say: each text falls back to the account's other language, and a text in a
-language the account removed never shows.
+`ListSellerWines.Query : Query<InLanguage<Page<PublicWineView>>>`, with the address, the
+`PageRequest`, the filters and the languages `Accept-Language` accepts, in its order. Like getting a
+seller, it isn't `ForAccount`: `SellerReader.resolve` finds the account and checks Cellar is on. It
+then reads `WineReader.page` in that account, with `WineQuery(status = PUBLISHED, ids)`, and picks the
+language as `application.md`'s views say: the first of the account's languages the query accepts, else
+its main one. Each text falls back to the account's other language, and a text in a language the
+account removed never shows. It answers the page with that language, which the controller sends as
+`Content-Language`, even on a page with no wine.
+
+```mermaid
+classDiagram
+  class ListSellerWines {
+    <<QueryUseCase>>
+    +permission CATALOGUE_LIST
+    +execute(Query) InLanguage~Page~PublicWineView~~
+  }
+  class ListSellerWines_Query {
+    +String address
+    +PageRequest page
+    +String? producer
+    +String? region
+    +String? grape
+    +List~Language~ accepted
+  }
+  ListSellerWines ..> ListSellerWines_Query
+  ListSellerWines --> SellerReader : resolve
+  ListSellerWines --> WineReader : page(account, request, WineQuery(status = PUBLISHED))
+  ListSellerWines ..> PublicWineView : TranslatedText.shownIn(language, languages)
+```
 
 ## Refusals
 
@@ -45,3 +68,27 @@ language the account removed never shows.
 - **`ids`** reads the cart's wines in one call, today's prices included. 50 is the cart's own limit
   of lines, and the default page, so a whole cart comes in one page. A wine removed, unpublished or of
   another seller is left out, so the cart drops it; the ids combine with the filters like any other.
+
+## The flow
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant L as lume-cellar
+  participant D as Dispatcher
+  participant UC as ListSellerWines
+  participant SR as SellerReader
+  participant A as AccountApi
+  participant Rd as WineReader
+  L->>D: GET /cellar/sellers/[address]/wines?producer=..., Accept-Language, as the anonymous actor, through SellerController
+  D->>D: cellar:catalogue:list, held by everyone, and no product check without an account
+  D->>UC: execute(query)
+  UC->>SR: resolve(address)
+  SR->>A: byAddress(address), outside any account, then get(account)
+  alt no account, or Cellar off
+    UC-->>L: 404 cellar.seller.not_found
+  end
+  UC->>UC: the first of the account's languages Accept-Language accepts, else the main one
+  UC->>Rd: page(account, request, published, the filters), in that account
+  UC-->>L: 200, a page of PublicWineView, Content-Language, Vary: Accept-Language
+```

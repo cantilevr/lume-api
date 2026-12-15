@@ -420,6 +420,10 @@ classDiagram
     +Int units
     +Money price
   }
+  class InLanguage~T~ {
+    +Language language
+    +T value
+  }
   class ImportView {
     +ImportId id
     +ImportStatus status
@@ -430,6 +434,7 @@ classDiagram
   WineView --> OfferView
   SellerView --> WineFilters
   PublicWineView --> PublicOfferView
+  InLanguage~T~ ..> PublicWineView
 ```
 
 - **`missing`** lists what keeps a draft from being published, so Console shows it before the seller
@@ -444,6 +449,9 @@ classDiagram
   language unpublishes the wines it leaves unnamed (see `use-cases/unpublish-unnamed.md`). Two
   exceptions show their name in whatever language it has: a wine left so while Cellar was off, and
   one whose publish or change raced the removal.
+- **A public use case answers `InLanguage`,** its view with the language chosen, so the controller
+  says it in `Content-Language` even when a page holds no wine: listing answers
+  `InLanguage<Page<PublicWineView>>`, getting one wine `InLanguage<PublicWineView>`.
 - **The technical sheet is public, like the photo,** since buyers download it from the shared link.
 
 ## Two flows
