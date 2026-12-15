@@ -247,7 +247,7 @@ classDiagram
   more than 200,000 characters of text.
 - **`startedAt`** is when the import started, so Console tells a seller when a run is taking longer
   than usual.
-- **The public endpoints answer in one language,** the first of the account's languages that
+- **The public wine endpoints answer in one language,** the first of the account's languages that
   `Accept-Language` accepts, otherwise the account's main one. They say which with `Content-Language`, and send
   `Vary: Accept-Language`.
 - **`GET /cellar/sellers`** answers `PageResponse<String>`, `SellerAddressPage` in the spec: the
