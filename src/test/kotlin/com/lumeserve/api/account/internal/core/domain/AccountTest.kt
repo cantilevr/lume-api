@@ -190,6 +190,28 @@ class AccountTest {
     }
 
     @Nested
+    inner class `Its address` {
+        @Test
+        fun `claims an address, answering whether it changed`() {
+            // given
+            val account = anAccount()
+            val first = PublicAddress.of("quinta-x")
+            val second = PublicAddress.of("quinta-y")
+
+            // when
+            val claimed = account.claimAddress(first)
+            val again = account.claimAddress(first)
+            val replaced = account.claimAddress(second)
+
+            // then
+            claimed shouldBe true
+            again shouldBe false
+            replaced shouldBe true
+            account.address shouldBe second
+        }
+    }
+
+    @Nested
     inner class `Its languages` {
         @Test
         fun `changes them, order included, answering whether they changed`() {

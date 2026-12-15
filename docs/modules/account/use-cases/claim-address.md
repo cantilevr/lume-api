@@ -40,6 +40,7 @@ classDiagram
   ClaimAddress --> AccountStore
   ClaimAddress ..> AccountView : AccountView.from(account, logoUrl, permissions)
   ClaimAddress --> AccountAccess
+  ClaimAddress --> LogoFiles
 ```
 
 ## Refusals
@@ -61,6 +62,8 @@ sequenceDiagram
   participant UC as ClaimAddress
   participant St as AccountStore
   participant Repo as AccountRepository
+  participant LF as LogoFiles
+  participant Ac as AccountAccess
   participant DB as Postgres
   C->>D: PUT /accounts/[accountId]/address, through AccountController
   D->>D: account:address:claim, claim under the account
@@ -71,10 +74,13 @@ sequenceDiagram
   opt it changed
     St->>Repo: update(account): upsert public_address on account_id
     alt another account holds it
-      DB-->>St: unique violation
-      St-->>D: account.address.taken, on address
+      DB-->>Repo: unique violation on public_address_address_key
+      Repo-->>D: account.address.taken, on address, and the transaction rolls back
     end
   end
   St->>DB: commit
-  UC-->>C: 200, the account
+  St-->>UC: the Account
+  UC->>LF: publicUrl(the logo's key), if it has one
+  UC->>Ac: permissionsOf(PersonActor, account)
+  UC-->>C: 200, AccountView.from(account, logoUrl, permissions)
 ```

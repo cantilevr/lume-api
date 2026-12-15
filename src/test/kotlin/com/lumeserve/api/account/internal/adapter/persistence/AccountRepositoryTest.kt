@@ -8,6 +8,7 @@ import com.lumeserve.api.account.internal.core.domain.PublicAddress
 import com.lumeserve.api.account.testing.AccountBuilder
 import com.lumeserve.api.account.testing.AccountFixtures
 import com.lumeserve.api.account.testing.AccountRows
+import com.lumeserve.api.platform.error.Invalid
 import com.lumeserve.api.platform.testing.fixtures.CommandRows
 import com.lumeserve.api.platform.testing.fixtures.TestClock
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
@@ -16,6 +17,7 @@ import com.lumeserve.api.platform.web.PageRequest
 import com.lumeserve.api.shared.Language
 import com.lumeserve.api.shared.Languages
 import com.lumeserve.api.shared.Module
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Nested
@@ -200,6 +202,64 @@ class AccountRepositoryTest(
     }
 
     @Nested
+    inner class `Claiming an address` {
+        @Test
+        fun `writes the first address, claimed at the time given, keeping the version`() {
+            // given
+            val account = builder.anAccount()
+            val address = anAddress()
+            val locked = builder.lock(account.id).apply { claimAddress(address) }
+            val now = clock.instant().plus(Duration.ofMinutes(5))
+
+            // when
+            val saved = builder.save(account.id, locked, now)
+
+            // then
+            saved shouldBe true
+            builder.load(account.id).address shouldBe address
+            rows.claimedAt(account.id) shouldBe now
+            rows.versionOf(account.id) shouldBe account.version
+            commands.changes(account.id).map { it.table }.last() shouldBe
+                "account.public_address"
+        }
+
+        @Test
+        fun `replaces the address in its row, freeing the old one`() {
+            // given
+            val old = anAddress()
+            val account = builder.anAccount(address = old)
+            val address = anAddress()
+            val locked = builder.lock(account.id).apply { claimAddress(address) }
+
+            // when
+            builder.save(account.id, locked, clock.instant())
+
+            // then
+            rows.addressesIn(account.id)[account.id.value] shouldBe address.value
+            val next = builder.anAccount(address = old)
+            builder.load(next.id).address shouldBe old
+        }
+
+        @Test
+        fun `refuses another account's address on the field address, as taken`() {
+            // given
+            val address = anAddress()
+            builder.anAccount(address = address)
+            val account = builder.anAccount()
+            val locked = builder.lock(account.id).apply { claimAddress(address) }
+
+            // when
+            val refused =
+                shouldThrow<Invalid> { builder.save(account.id, locked, clock.instant()) }
+
+            // then
+            refused.errors.map { it.field to it.code.key } shouldContainExactly
+                listOf("address" to "account.address.taken")
+            builder.load(account.id).address shouldBe null
+        }
+    }
+
+    @Nested
     inner class `Its languages` {
         @Test
         fun `reads the languages by their position, not by when they were written`() {
@@ -239,6 +299,8 @@ class AccountRepositoryTest(
                 listOf(Language.EN, Language.PT)
         }
     }
+
+    private fun anAddress() = PublicAddress.of("a-${UUID.randomUUID().toString().take(8)}")
 
     private fun Account.with(
         name: AccountName = this.name,
