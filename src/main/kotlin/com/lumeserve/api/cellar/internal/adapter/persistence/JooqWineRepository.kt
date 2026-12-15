@@ -3,6 +3,7 @@ package com.lumeserve.api.cellar.internal.adapter.persistence
 import com.lumeserve.api.cellar.internal.adapter.persistence.jooq.tables.references.WINE
 import com.lumeserve.api.cellar.internal.adapter.persistence.jooq.tables.references.WINE_GRAPE
 import com.lumeserve.api.cellar.internal.core.application.port.SuggestionField
+import com.lumeserve.api.cellar.internal.core.application.port.WineFilters
 import com.lumeserve.api.cellar.internal.core.application.port.WineQuery
 import com.lumeserve.api.cellar.internal.core.application.port.WineRepository
 import com.lumeserve.api.cellar.internal.core.domain.Alcohol
@@ -179,43 +180,42 @@ class JooqWineRepository(
         account: AccountId,
         field: SuggestionField,
         prefix: String,
+    ): List<String> =
+        distinctValues(account, field, SUGGESTIONS) { value -> value.startsWith(prefix) }
+
+    override fun filters(account: AccountId): WineFilters {
+        fun published(field: SuggestionField): List<String> =
+            distinctValues(account, field) { WINE.STATUS.eq(WineStatus.PUBLISHED.name) }
+        return WineFilters(
+            published(SuggestionField.PRODUCER),
+            published(SuggestionField.REGION),
+            published(SuggestionField.GRAPE),
+        )
+    }
+
+    /**
+     * The field's values over the account's wines that meet [condition], once per value as
+     * `cellar.pt_primary` compares them, in its order, each spelled as the newest wine spells it.
+     */
+    private fun distinctValues(
+        account: AccountId,
+        field: SuggestionField,
+        limit: Int? = null,
+        condition: (Field<String?>) -> Condition,
     ): List<String> {
         val (column, from) = sourceOf(account, field)
         val value = column.collate(PT_PRIMARY)
-        return db
-            .select(column)
-            .distinctOn(value)
-            .from(from)
-            .where(WINE.ACCOUNT_ID.eq(account.value))
-            .and(value.startsWith(prefix))
-            .orderBy(value, WINE.CREATED_AT.desc(), WINE.ID.desc())
-            .limit(SUGGESTIONS)
-            .fetch(column)
-            .map(::checkNotNull)
+        val query =
+            db
+                .select(column)
+                .distinctOn(value)
+                .from(from)
+                .where(WINE.ACCOUNT_ID.eq(account.value))
+                .and(column.isNotNull)
+                .and(condition(value))
+                .orderBy(value, WINE.CREATED_AT.desc(), WINE.ID.desc())
+        return (if (limit == null) query else query.limit(limit)).fetch(column).map(::checkNotNull)
     }
-
-    private fun sourceOf(
-        account: AccountId,
-        field: SuggestionField,
-    ): Pair<Field<String?>, Table<*>> =
-        when (field) {
-            SuggestionField.PRODUCER -> {
-                WINE.PRODUCER to WINE
-            }
-
-            SuggestionField.REGION -> {
-                WINE.REGION to WINE
-            }
-
-            SuggestionField.GRAPE -> {
-                WINE_GRAPE.GRAPE to
-                    WINE_GRAPE
-                        .join(WINE)
-                        .on(WINE.ACCOUNT_ID.eq(WINE_GRAPE.ACCOUNT_ID))
-                        .and(WINE.ID.eq(WINE_GRAPE.WINE_ID))
-                        .and(WINE_GRAPE.ACCOUNT_ID.eq(account.value))
-            }
-        }
 
     private fun rewriteGrapes(wine: Wine) {
         val account = wine.account.value
@@ -339,5 +339,28 @@ class JooqWineRepository(
                 ),
                 WINE.ID,
             )
+
+        private fun sourceOf(
+            account: AccountId,
+            field: SuggestionField,
+        ): Pair<Field<String?>, Table<*>> =
+            when (field) {
+                SuggestionField.PRODUCER -> {
+                    WINE.PRODUCER to WINE
+                }
+
+                SuggestionField.REGION -> {
+                    WINE.REGION to WINE
+                }
+
+                SuggestionField.GRAPE -> {
+                    WINE_GRAPE.GRAPE to
+                        WINE_GRAPE
+                            .join(WINE)
+                            .on(WINE.ACCOUNT_ID.eq(WINE_GRAPE.ACCOUNT_ID))
+                            .and(WINE.ID.eq(WINE_GRAPE.WINE_ID))
+                            .and(WINE_GRAPE.ACCOUNT_ID.eq(account.value))
+                }
+            }
     }
 }

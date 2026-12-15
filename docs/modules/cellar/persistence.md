@@ -99,13 +99,13 @@ classDiagram
   JooqImportRepository ..|> ImportRepository
 ```
 
-`find`, `lock`, `page`, `count`, `countPublished`, `insert`, `update`, `delete`, `suggest` and
-`sheetKeys` exist; the others come with the use cases that need them.
+`find`, `lock`, `page`, `count`, `countPublished`, `insert`, `update`, `delete`, `suggest`,
+`filters` and `sheetKeys` exist; the others come with the use cases that need them.
 
 - **Every read and delete takes the account** and filters by it, as well as being held to it by the
   policies (see `patterns/tenancy.md`, whose Konsist rule checks it); `insert` and `update` take it
   on the `Wine` or `Import` they write. The jobs' reads take it too, since they go account by
-  account. `suggest` filters `cellar.wine_grape` by it as well, for grapes.
+  account. `suggest` and `filters` filter `cellar.wine_grape` by it as well, for grapes.
 - `insert(wine)` writes the wine, then its grapes, each with `position` its index in the list.
 - `find(account, id)` and `lock(account, id)` read the wine.
 - `find` and `page` read each wine with its grapes, in `position` order, `page` in the same query as

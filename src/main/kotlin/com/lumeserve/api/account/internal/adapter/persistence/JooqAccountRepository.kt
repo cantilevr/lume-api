@@ -101,6 +101,14 @@ class JooqAccountRepository(
 
     override fun count(): Long = db.fetchCount(ACCOUNT_).toLong()
 
+    override fun findByAddress(address: PublicAddress): AccountId? =
+        db
+            .select(PUBLIC_ADDRESS.ACCOUNT_ID)
+            .from(PUBLIC_ADDRESS)
+            .where(PUBLIC_ADDRESS.ADDRESS.eq(address.value))
+            .fetchOne(PUBLIC_ADDRESS.ACCOUNT_ID)
+            ?.let(::AccountId)
+
     override fun insert(account: Account) {
         db
             .insertInto(ACCOUNT_)
@@ -258,9 +266,6 @@ class JooqAccountRepository(
                 .toTypedArray(),
         )
 
-    private fun languagesOf(keys: Array<String?>?): Languages =
-        Languages.of(keys?.map { Language.of(it) })
-
     private fun productsOf(account: UUID): Set<Module> =
         db
             .select(ACCOUNT_PRODUCT.PRODUCT)
@@ -279,9 +284,6 @@ class JooqAccountRepository(
             .map(::productOf)
             .toSet()
 
-    private fun productOf(key: String?): Module =
-        checkNotNull(key?.let(Module::ofKey)) { "Unknown product $key" }
-
     private fun cursorAfter(account: Account): Cursor =
         Cursor.encode(SORT, NO_FILTERS, listOf(account.name.value), account.id.value)
 
@@ -290,6 +292,15 @@ class JooqAccountRepository(
         const val ADDRESS_KEY = "public_address_address_key"
         const val ADDRESS_FIELD = "address"
         val NO_FILTERS = emptyMap<String, String>()
+
+        fun productOf(key: String?): Module =
+            checkNotNull(key?.let(Module::ofKey)) {
+                "Unknown product $key"
+            }
+
+        fun languagesOf(keys: Array<String?>?): Languages =
+            Languages.of(keys?.map { Language.of(it) })
+
         val ADDRESS =
             DSL
                 .field(

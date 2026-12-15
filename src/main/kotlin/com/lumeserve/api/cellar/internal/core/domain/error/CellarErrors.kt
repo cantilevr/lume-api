@@ -14,4 +14,5 @@ object CellarErrors {
     const val SHEET_WRONG_TYPE = "cellar.sheet.wrong_type"
     const val SHEET_TOO_LARGE = "cellar.sheet.too_large"
     const val SHEET_NOT_UPLOADED = "cellar.sheet.not_uploaded"
+    const val SELLER_NOT_FOUND = "cellar.seller.not_found"
 }
