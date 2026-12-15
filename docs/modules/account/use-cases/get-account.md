@@ -2,7 +2,7 @@
 
 ## What it does
 
-A member reads one account: its name, logo, WhatsApp, products, languages and `version`, and what they may do in
+A member reads one account: its name, logo, WhatsApp, public address, products, languages and `version`, and what they may do in
 it, as `permissions`.
 
 ## Who
@@ -11,7 +11,7 @@ it, as `permissions`.
 
 ## The endpoint
 
-`GET /accounts/{accountId}`. It answers 200 with `id`, `name`, `logoUrl`, `whatsapp`, `products`,
+`GET /accounts/{accountId}`. It answers 200 with `id`, `name`, `logoUrl`, `whatsapp`, `address` (none until one is claimed), `products`,
 `languages`, `permissions` and `version`. `permissions` are the caller's in this account, spelled out and limited to
 the products that are on (see `AccountAccess` in `application.md`).
 
