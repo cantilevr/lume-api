@@ -276,6 +276,30 @@
         "required" : [ "key", "version" ],
         "type" : "object"
       },
+      "FiltersResponse" : {
+        "properties" : {
+          "grapes" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "producers" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "regions" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "grapes", "producers", "regions" ],
+        "type" : "object"
+      },
       "MeResponse" : {
         "properties" : {
           "email" : {
@@ -388,9 +412,9 @@
         "type" : "object"
       },
       "Permission" : {
-        "enum" : [ "account:accounts:list-mine", "account:accounts:view", "account:address:claim", "account:details:change", "account:languages:change", "account:logo:change", "account:logo:remove", "account:logo:upload", "account:logos:sweep", "cellar:files:sweep", "cellar:photos:change", "cellar:photos:remove", "cellar:photos:upload", "cellar:sheets:change", "cellar:sheets:remove", "cellar:sheets:upload", "cellar:wines:add", "cellar:wines:change", "cellar:wines:list", "cellar:wines:publish", "cellar:wines:remove", "cellar:wines:unpublish", "cellar:wines:unpublish-unnamed", "cellar:wines:view", "identity:links:delete-dead", "identity:me:change-language", "identity:me:view", "identity:sessions:delete-ended", "identity:sessions:end", "identity:sessions:open", "identity:sign-in-links:request", "listing:photos:sweep", "notification:sign-in-emails:send" ],
+        "enum" : [ "account:accounts:list-mine", "account:accounts:view", "account:address:claim", "account:details:change", "account:languages:change", "account:logo:change", "account:logo:remove", "account:logo:upload", "account:logos:sweep", "cellar:files:sweep", "cellar:photos:change", "cellar:photos:remove", "cellar:photos:upload", "cellar:sellers:view", "cellar:sheets:change", "cellar:sheets:remove", "cellar:sheets:upload", "cellar:wines:add", "cellar:wines:change", "cellar:wines:list", "cellar:wines:publish", "cellar:wines:remove", "cellar:wines:unpublish", "cellar:wines:unpublish-unnamed", "cellar:wines:view", "identity:links:delete-dead", "identity:me:change-language", "identity:me:view", "identity:sessions:delete-ended", "identity:sessions:end", "identity:sessions:open", "identity:sign-in-links:request", "listing:photos:sweep", "notification:sign-in-emails:send" ],
         "type" : "string",
-        "x-held-outside-accounts" : [ "account:accounts:list-mine", "identity:me:change-language", "identity:me:view", "identity:sessions:end", "identity:sessions:open", "identity:sign-in-links:request" ]
+        "x-held-outside-accounts" : [ "account:accounts:list-mine", "cellar:sellers:view", "identity:me:change-language", "identity:me:view", "identity:sessions:end", "identity:sessions:open", "identity:sign-in-links:request" ]
       },
       "PrepareLogoUploadRequest" : {
         "properties" : {
@@ -473,6 +497,27 @@
           }
         },
         "required" : [ "email" ],
+        "type" : "object"
+      },
+      "SellerResponse" : {
+        "properties" : {
+          "filters" : {
+            "$ref" : "#/components/schemas/FiltersResponse"
+          },
+          "languages" : {
+            "$ref" : "#/components/schemas/languages"
+          },
+          "logoUrl" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "whatsapp" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "filters", "languages", "logoUrl", "name", "whatsapp" ],
         "type" : "object"
       },
       "SignInRequest" : {
@@ -2296,6 +2341,55 @@
           "session" : [ "account:logo:upload" ]
         } ],
         "tags" : [ "account-controller" ]
+      }
+    },
+    "/cellar/sellers/{address}" : {
+      "get" : {
+        "operationId" : "getSeller",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "address",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SellerResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "properties" : {
+                      "code" : {
+                        "enum" : [ "cellar.seller.not_found", "request.malformed", "request.field.malformed", "request.field.unknown", "request.idempotency_key.missing", "request.idempotency_key.invalid", "command.occurred_at.invalid", "auth.required", "access.denied", "product.off", "request.route_unknown", "request.method_not_allowed", "conflict.stale", "command.in_progress", "command.already_done", "request.unsupported_type", "request.invalid", "command.id_reused", "server.error" ],
+                        "type" : "string"
+                      }
+                    },
+                    "type" : "object"
+                  } ]
+                }
+              }
+            },
+            "description" : "Refused"
+          }
+        },
+        "security" : [ { }, {
+          "session" : [ "cellar:sellers:view" ]
+        } ],
+        "tags" : [ "seller-controller" ]
       }
     },
     "/identity/me" : {

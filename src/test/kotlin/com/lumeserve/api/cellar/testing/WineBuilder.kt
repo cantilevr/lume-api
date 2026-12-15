@@ -2,6 +2,7 @@ package com.lumeserve.api.cellar.testing
 
 import com.lumeserve.api.account.AccountApi
 import com.lumeserve.api.cellar.internal.core.application.port.SuggestionField
+import com.lumeserve.api.cellar.internal.core.application.port.WineFilters
 import com.lumeserve.api.cellar.internal.core.application.port.WineQuery
 import com.lumeserve.api.cellar.internal.core.application.port.WineRepository
 import com.lumeserve.api.cellar.internal.core.application.service.WineRecord
@@ -131,6 +132,13 @@ class WineBuilder(
         field: SuggestionField,
         prefix: String,
     ): List<String> = wines.suggest(given, field, prefix)
+
+    @Transactional(readOnly = true)
+    @Suppress("UnusedParameter")
+    fun filters(
+        @InAccount inAccount: AccountId,
+        given: AccountId,
+    ): WineFilters = wines.filters(given)
 
     @Transactional(readOnly = true)
     @Suppress("UnusedParameter")

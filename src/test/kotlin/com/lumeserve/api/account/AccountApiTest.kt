@@ -3,6 +3,7 @@ package com.lumeserve.api.account
 import com.lumeserve.api.account.internal.core.application.api.AccountApiImpl
 import com.lumeserve.api.account.internal.core.application.permission.AccountPermissions
 import com.lumeserve.api.account.internal.core.domain.PhoneNumber
+import com.lumeserve.api.account.internal.core.domain.PublicAddress
 import com.lumeserve.api.account.testing.AccountBuilder
 import com.lumeserve.api.account.testing.AccountFixtures
 import com.lumeserve.api.platform.error.NotFound
@@ -88,6 +89,55 @@ class AccountApiTest(
             // then
             refused.code.key shouldBe "account.account.not_found"
         }
+    }
+
+    @Nested
+    inner class ByAddress {
+        @Test
+        fun `answers the account with that address`() {
+            // given
+            val address = anAddress()
+            val account = builder.anAccount(address = PublicAddress.of(address))
+
+            // when
+            val found = api.byAddress(address)
+
+            // then
+            found shouldBe account.id
+        }
+
+        @Test
+        fun `finds the account by the address in another case`() {
+            // given
+            val address = anAddress()
+            val account = builder.anAccount(address = PublicAddress.of(address))
+
+            // when
+            val found = api.byAddress(address.uppercase())
+
+            // then
+            found shouldBe account.id
+        }
+
+        @Test
+        fun `answers none for an address no account has`() {
+            // when
+            val found = api.byAddress(anAddress())
+
+            // then
+            found shouldBe null
+        }
+
+        @Test
+        fun `answers none for an invalid address, never a refusal`() {
+            // when
+            val found = api.byAddress("not an address!")
+
+            // then
+            found shouldBe null
+        }
+
+        private fun anAddress(): String = "casa-${UUID.randomUUID().toString().take(8)}"
     }
 
     @Nested

@@ -2,6 +2,7 @@ package com.lumeserve.api.account.internal.core.application.service
 
 import com.lumeserve.api.account.internal.core.application.port.AccountRepository
 import com.lumeserve.api.account.internal.core.domain.Account
+import com.lumeserve.api.account.internal.core.domain.PublicAddress
 import com.lumeserve.api.account.internal.core.domain.error.AccountErrors
 import com.lumeserve.api.identity.IdentityApi
 import com.lumeserve.api.platform.command.EveryAccount
@@ -54,4 +55,8 @@ class AccountReader(
     @Transactional(readOnly = true)
     @OutsideAccount
     fun idsOf(person: PersonId): List<AccountId> = identity.accountsOf(person)
+
+    @Transactional(readOnly = true)
+    @OutsideAccount
+    fun byAddress(address: PublicAddress): AccountId? = accounts.findByAddress(address)
 }

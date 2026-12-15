@@ -3,6 +3,7 @@ package com.lumeserve.api.cellar.internal.adapter.persistence
 import com.lumeserve.api.account.testing.AccountBuilder
 import com.lumeserve.api.account.testing.AccountFixtures
 import com.lumeserve.api.cellar.internal.core.application.port.SuggestionField
+import com.lumeserve.api.cellar.internal.core.application.port.WineFilters
 import com.lumeserve.api.cellar.internal.core.application.service.WineReader
 import com.lumeserve.api.cellar.internal.core.domain.Alcohol
 import com.lumeserve.api.cellar.internal.core.domain.Producer
@@ -372,6 +373,25 @@ class WineRepositoryTest(
                 Region.of("Trás-os-Montes"),
                 builder.grapes("Touriga Nacional"),
             )
+    }
+
+    @Nested
+    inner class Filters {
+        @Test
+        fun `reads none of another account's published wines`() {
+            // given
+            val account = accounts.anAccount().id
+            builder.aPublishedWine(account)
+            val other = accounts.anAccount().id
+
+            // when
+            val own = builder.filters(account, given = account)
+            val filters = builder.filters(account, given = other)
+
+            // then
+            own.producers.shouldNotBeEmpty()
+            filters shouldBe WineFilters(emptyList(), emptyList(), emptyList())
+        }
     }
 
     @Nested

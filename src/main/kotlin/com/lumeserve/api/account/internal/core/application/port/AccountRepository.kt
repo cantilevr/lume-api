@@ -1,6 +1,7 @@
 package com.lumeserve.api.account.internal.core.application.port
 
 import com.lumeserve.api.account.internal.core.domain.Account
+import com.lumeserve.api.account.internal.core.domain.PublicAddress
 import com.lumeserve.api.platform.web.Page
 import com.lumeserve.api.platform.web.PageRequest
 import com.lumeserve.api.shared.AccountId
@@ -16,6 +17,8 @@ interface AccountRepository {
     fun page(request: PageRequest): Page<Account>
 
     fun count(): Long
+
+    fun findByAddress(address: PublicAddress): AccountId?
 
     fun insert(account: Account)
 

@@ -4,6 +4,7 @@ import com.lumeserve.api.account.AccountApi
 import com.lumeserve.api.account.AccountSummary
 import com.lumeserve.api.account.internal.core.application.service.AccountReader
 import com.lumeserve.api.account.internal.core.application.service.LogoFiles
+import com.lumeserve.api.account.internal.core.domain.PublicAddress
 import com.lumeserve.api.platform.jobs.AccountDirectory
 import com.lumeserve.api.platform.security.ProductGate
 import com.lumeserve.api.shared.AccountId
@@ -28,6 +29,9 @@ class AccountApiImpl(
                 account.languages,
             )
         }
+
+    override fun byAddress(address: String): AccountId? =
+        PublicAddress.parse(address)?.let(reader::byAddress)
 
     override fun hasProduct(
         account: AccountId,

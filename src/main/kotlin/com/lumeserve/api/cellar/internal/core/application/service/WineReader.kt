@@ -2,6 +2,7 @@ package com.lumeserve.api.cellar.internal.core.application.service
 
 import com.lumeserve.api.account.AccountApi
 import com.lumeserve.api.cellar.internal.core.application.port.SuggestionField
+import com.lumeserve.api.cellar.internal.core.application.port.WineFilters
 import com.lumeserve.api.cellar.internal.core.application.port.WineQuery
 import com.lumeserve.api.cellar.internal.core.application.port.WineRepository
 import com.lumeserve.api.cellar.internal.core.domain.error.CellarErrors
@@ -54,6 +55,11 @@ class WineReader(
         field: SuggestionField,
         prefix: String,
     ): List<String> = wines.suggest(account, field, prefix)
+
+    @Transactional(readOnly = true)
+    fun filters(
+        @InAccount account: AccountId,
+    ): WineFilters = wines.filters(account)
 
     @Transactional(readOnly = true)
     fun countNamedOnlyIn(
