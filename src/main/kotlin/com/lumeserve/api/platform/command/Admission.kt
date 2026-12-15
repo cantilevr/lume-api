@@ -26,13 +26,8 @@ class Admission(
         val account = (input as? ForAccount)?.account
         if (!permissionGate.allows(actor, account, permission)) throw denied(actor)
         if (account == null || !permission.module.isProduct || call.job != null) return
-        if (!productGate.hasProduct(
-                account,
-                permission.module,
-            )
-        ) {
-            throw NotAllowed(PlatformErrors.PRODUCT_OFF)
-        }
+        if (productGate.hasProduct(account, permission.module)) return
+        throw NotAllowed(PlatformErrors.PRODUCT_OFF)
     }
 
     private fun denied(actor: Actor): Refusal =

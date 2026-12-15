@@ -86,9 +86,7 @@ classDiagram
   picks its accounts itself (see `patterns/tenancy.md`); `CurrentCall.job` marks a job's call. A
   product's command or query that isn't `ForAccount`, such as Cellar's public queries, which name an
   address, has no account to check, so `Admission` skips the product check, and the use case makes it
-  itself, as `cellar`'s `SellerReader` does, answering 404. This changes `Admission`, which
-  refused such a query with `product.off`; `DispatcherTest` covers both. A
-  command type with no use case is a bug, answered 500.
+  itself, as `cellar`'s `SellerReader` does, answering 404. A command type with no use case is a bug, answered 500.
 - `UseCaseRoutes`' `permissions` is every use case's permission, and `permissionOf(type)` the permission of the use
   case that takes a type, for the spec (see `web/openapi.md`).
 - `send` fails at once when it's called inside a running command or an open transaction: its claim

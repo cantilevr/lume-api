@@ -20,6 +20,7 @@ import org.springframework.context.annotation.Import
     TestQueryUseCase::class,
     TestOutsideUseCase::class,
     TestProductUseCase::class,
+    TestProductQueryUseCase::class,
     TestPublicProductUseCase::class,
     CountedUseCase::class,
     CountedOutsideUseCase::class,
@@ -84,6 +85,18 @@ class TestProductUseCase : CommandUseCase<TestProductCommand, CurrentCall> {
     override val permission = TestPermissions.WINES_ADD
 
     override fun execute(input: TestProductCommand): CurrentCall = CurrentCall.get()
+}
+
+data class TestProductQuery(
+    override val account: AccountId,
+) : Query<CurrentCall>,
+    ForAccount
+
+@TestComponent
+class TestProductQueryUseCase : QueryUseCase<TestProductQuery, CurrentCall> {
+    override val permission = TestPermissions.WINES_READ
+
+    override fun execute(input: TestProductQuery): CurrentCall = CurrentCall.get()
 }
 
 data object TestPublicProductQuery : Query<CurrentCall>
