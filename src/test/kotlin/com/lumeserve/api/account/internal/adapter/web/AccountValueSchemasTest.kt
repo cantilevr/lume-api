@@ -4,6 +4,7 @@ import com.lumeserve.api.account.internal.core.application.service.LogoFiles
 import com.lumeserve.api.account.internal.core.domain.AccountName
 import com.lumeserve.api.account.internal.core.domain.PhoneNumber
 import com.lumeserve.api.account.internal.core.domain.Products
+import com.lumeserve.api.account.internal.core.domain.PublicAddress
 import com.lumeserve.api.platform.testing.TextValueType
 import com.lumeserve.api.platform.testing.refusalOf
 import com.lumeserve.api.platform.web.ValueRules
@@ -26,6 +27,44 @@ class AccountValueSchemasTest {
 
         // when, then
         refusalOf { PhoneNumber.of("12") } shouldBe schema.codeOf(ValueRules.INVALID)
+    }
+
+    @Test
+    fun `an address's schema carries its rules in its pattern, each refused as invalid`() {
+        // given
+        val schema = AccountValueSchemas().addressSchema()
+        val pattern = Regex(checkNotNull(schema.pattern))
+        val accepted =
+            listOf(
+                " Casa-Ferreira ",
+                "abc",
+                "a-1-b",
+                "a".repeat(40),
+                "a".repeat(40) + " ",
+            )
+        val refused =
+            listOf(
+                "ab",
+                "ab ",
+                "a".repeat(41),
+                "-abc",
+                "abc-",
+                "a--b",
+                "casa_ferreira",
+                "casa ferreira",
+            )
+
+        // when, then
+        listOf(ValueRules.REQUIRED, ValueRules.INVALID).map(schema::codeOf).toSet() shouldBe
+            setOf("account.address.invalid")
+        accepted.forEach {
+            pattern.containsMatchIn(it) shouldBe true
+            PublicAddress.of(it)
+        }
+        refused.forEach {
+            pattern.containsMatchIn(it) shouldBe false
+            refusalOf { PublicAddress.of(it) } shouldBe schema.codeOf(ValueRules.INVALID)
+        }
     }
 
     @Test
@@ -53,6 +92,7 @@ class AccountValueSchemasTest {
             return listOf(
                 TextValueType(account.accountNameSchema(), AccountName::of),
                 TextValueType(account.productSchema(), Products::of, "billing"),
+                TextValueType(account.addressSchema(), PublicAddress::of, "a--b"),
             )
         }
     }

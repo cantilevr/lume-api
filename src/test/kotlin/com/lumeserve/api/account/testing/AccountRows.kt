@@ -3,6 +3,7 @@ package com.lumeserve.api.account.testing
 import com.lumeserve.api.account.internal.adapter.persistence.jooq.tables.references.ACCOUNT_
 import com.lumeserve.api.account.internal.adapter.persistence.jooq.tables.references.ACCOUNT_LANGUAGE
 import com.lumeserve.api.account.internal.adapter.persistence.jooq.tables.references.ACCOUNT_PRODUCT
+import com.lumeserve.api.account.internal.adapter.persistence.jooq.tables.references.PUBLIC_ADDRESS
 import com.lumeserve.api.platform.command.EveryAccount
 import com.lumeserve.api.platform.command.InAccount
 import com.lumeserve.api.platform.command.OutsideAccount
@@ -95,6 +96,31 @@ class AccountRows(
         written.forEach { (language, position) ->
             addLanguageIn(account, account, language, position)
         }
+    }
+
+    @Transactional(readOnly = true)
+    fun addressesIn(
+        @InAccount account: AccountId,
+    ): Map<UUID, String> =
+        db
+            .select(PUBLIC_ADDRESS.ACCOUNT_ID, PUBLIC_ADDRESS.ADDRESS)
+            .from(PUBLIC_ADDRESS)
+            .fetch()
+            .associate { (id, address) -> checkNotNull(id) to checkNotNull(address) }
+
+    @Transactional
+    fun insertAddressIn(
+        @InAccount account: AccountId,
+        to: AccountId,
+        address: String,
+    ): Int {
+        command.logUnlessRunning(account)
+        return db
+            .insertInto(PUBLIC_ADDRESS)
+            .set(PUBLIC_ADDRESS.ACCOUNT_ID, to.value)
+            .set(PUBLIC_ADDRESS.ADDRESS, address)
+            .set(PUBLIC_ADDRESS.CLAIMED_AT, Instant.now())
+            .execute()
     }
 
     @Transactional(readOnly = true)

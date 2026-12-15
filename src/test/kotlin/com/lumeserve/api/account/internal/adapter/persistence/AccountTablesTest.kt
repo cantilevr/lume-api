@@ -1,5 +1,6 @@
 package com.lumeserve.api.account.internal.adapter.persistence
 
+import com.lumeserve.api.account.internal.core.domain.PublicAddress
 import com.lumeserve.api.account.testing.AccountBuilder
 import com.lumeserve.api.account.testing.AccountFixtures
 import com.lumeserve.api.account.testing.AccountRows
@@ -216,7 +217,79 @@ class AccountTablesTest(
     }
 
     @Nested
+    inner class PublicAddresses {
+        @Test
+        fun `a transaction in an account reads every account's address`() {
+            // given
+            val mine = builder.anAccount(address = anAddress())
+            val theirs = builder.anAccount(address = anAddress())
+
+            // when
+            val seen = rows.addressesIn(mine.id)
+
+            // then
+            seen[theirs.id.value] shouldBe theirs.address?.value
+        }
+
+        @Test
+        fun `a transaction in an account can't claim an address for another account`() {
+            // given
+            val mine = builder.anAccount()
+            val theirs = builder.anAccount()
+
+            // when
+            val refused =
+                shouldThrowAny { rows.insertAddressIn(mine.id, theirs.id, anAddress().value) }
+
+            // then
+            refused.reason shouldContain "row-level security"
+        }
+
+        @Test
+        fun `an address is unique across lume`() {
+            // given
+            val taken = checkNotNull(builder.anAccount(address = anAddress()).address)
+            val account = builder.anAccount()
+
+            // when
+            val refused =
+                shouldThrowAny { rows.insertAddressIn(account.id, account.id, taken.value) }
+
+            // then
+            refused.reason shouldContain "public_address_address_key"
+        }
+
+        @Test
+        fun `an account has one address`() {
+            // given
+            val account = builder.anAccount(address = anAddress())
+
+            // when
+            val refused =
+                shouldThrowAny { rows.insertAddressIn(account.id, account.id, anAddress().value) }
+
+            // then
+            refused.reason shouldContain "public_address_account_id_key"
+        }
+
+        private fun anAddress() = PublicAddress.of("a-${UUID.randomUUID().toString().take(8)}")
+    }
+
+    @Nested
     inner class History {
+        @Test
+        fun `records the account's address under the account`() {
+            // when
+            val account =
+                builder.anAccount(
+                    address = PublicAddress.of("h-${UUID.randomUUID().toString().take(8)}"),
+                )
+
+            // then
+            commands.changes(account.id).map { it.table } shouldContainAll
+                listOf("account.public_address")
+        }
+
         @Test
         fun `records the account's row, its products' and its languages' under the account`() {
             // when

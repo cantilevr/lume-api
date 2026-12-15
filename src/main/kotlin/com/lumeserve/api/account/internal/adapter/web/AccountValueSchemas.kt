@@ -4,6 +4,7 @@ import com.lumeserve.api.account.internal.core.application.service.LogoFiles
 import com.lumeserve.api.account.internal.core.domain.AccountName
 import com.lumeserve.api.account.internal.core.domain.PhoneNumber
 import com.lumeserve.api.account.internal.core.domain.Products
+import com.lumeserve.api.account.internal.core.domain.PublicAddress
 import com.lumeserve.api.account.internal.core.domain.error.AccountErrors
 import com.lumeserve.api.platform.web.ValueRules
 import com.lumeserve.api.platform.web.ValueSchema
@@ -19,6 +20,16 @@ class AccountValueSchemas {
     @Bean
     fun whatsappSchema(): ValueSchema.Text =
         ValueSchema.Text("account.whatsapp", pattern = PhoneNumber.SPEC_PATTERN)
+
+    @Bean
+    fun addressSchema(): ValueSchema.Text =
+        ValueSchema.Text(
+            "account.address",
+            pattern = PublicAddress.SPEC_PATTERN,
+            codes =
+                listOf(ValueRules.REQUIRED, ValueRules.INVALID)
+                    .associateWith { AccountErrors.ADDRESS_INVALID },
+        )
 
     @Bean
     fun productSchema(): ValueSchema.Text =

@@ -4,6 +4,7 @@ import com.lumeserve.api.account.internal.core.application.port.AccountRepositor
 import com.lumeserve.api.account.internal.core.domain.Account
 import com.lumeserve.api.account.internal.core.domain.AccountName
 import com.lumeserve.api.account.internal.core.domain.PhoneNumber
+import com.lumeserve.api.account.internal.core.domain.PublicAddress
 import com.lumeserve.api.platform.command.InAccount
 import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.platform.testing.fixtures.module.FixtureCommand
@@ -30,6 +31,7 @@ class AccountBuilder(
         products: Set<Module> = emptySet(),
         logo: FileKey? = null,
         whatsapp: PhoneNumber? = null,
+        address: PublicAddress? = null,
         languages: Languages = Languages.DEFAULT,
     ): Account {
         command.logUnlessRunning(id)
@@ -41,6 +43,7 @@ class AccountBuilder(
                 logo,
                 whatsapp,
                 emptySet(),
+                address,
                 languages,
                 opened.openedAt,
                 opened.version,
@@ -54,6 +57,11 @@ class AccountBuilder(
     fun load(
         @InAccount id: AccountId,
     ): Account = checkNotNull(accounts.find(id))
+
+    @Transactional
+    fun lock(
+        @InAccount id: AccountId,
+    ): Account = checkNotNull(accounts.lock(id))
 
     @Transactional
     fun save(

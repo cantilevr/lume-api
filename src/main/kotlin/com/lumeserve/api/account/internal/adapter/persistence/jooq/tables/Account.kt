@@ -168,6 +168,22 @@ open class Account(
 
     val accountProduct: com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.AccountProduct.AccountProductPath
         get(): com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.AccountProduct.AccountProductPath = accountProduct()
+
+    private lateinit var _publicAddress: com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.PublicAddress.PublicAddressPath
+
+    /**
+     * Get the implicit to-many join path to the
+     * <code>account.public_address</code> table
+     */
+    fun publicAddress(): com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.PublicAddress.PublicAddressPath {
+        if (!this::_publicAddress.isInitialized)
+            _publicAddress = com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.PublicAddress.PublicAddressPath(this, null, com.lumeserve.api.account.`internal`.adapter.persistence.jooq.keys.PUBLIC_ADDRESS__PUBLIC_ADDRESS_ACCOUNT_ID_FKEY.inverseKey)
+
+        return _publicAddress;
+    }
+
+    val publicAddress: com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.PublicAddress.PublicAddressPath
+        get(): com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.PublicAddress.PublicAddressPath = publicAddress()
     override fun getChecks(): List<Check<com.lumeserve.api.account.`internal`.adapter.persistence.jooq.tables.records.AccountRecord>> = listOf(
         Internal.createCheck(this, DSL.name("account_name_check"), "(((char_length(name) >= 1) AND (char_length(name) <= 80)))", true)
     )

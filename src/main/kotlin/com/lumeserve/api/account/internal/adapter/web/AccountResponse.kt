@@ -12,6 +12,8 @@ data class AccountResponse(
     val logoUrl: String?,
     @field:Schema(requiredMode = Schema.RequiredMode.REQUIRED)
     val whatsapp: String?,
+    @field:Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+    val address: String?,
     @field:ArraySchema(schema = Schema(ref = "#/components/schemas/account.product"))
     val products: List<String>,
     @field:Schema(ref = "#/components/schemas/languages")
@@ -27,6 +29,7 @@ data class AccountResponse(
                 view.name,
                 view.logoUrl,
                 view.whatsapp,
+                view.address,
                 view.products.map { it.key }.sorted(),
                 view.languages.values.map { it.key },
                 view.permissions.map { it.key }.sorted(),

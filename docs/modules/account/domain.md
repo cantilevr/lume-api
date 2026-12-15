@@ -40,6 +40,11 @@ classDiagram
     <<value class>>
     +String value
     +of(raw)$ PublicAddress
+    +parse(raw)$ PublicAddress?
+    +MIN$ 3
+    +MAX$ 40
+    +RESERVED$
+    +SPEC_PATTERN$
   }
   Account --> AccountName
   Account --> PhoneNumber

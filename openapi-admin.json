@@ -175,6 +175,14 @@
         "required" : [ "code", "params", "status" ],
         "type" : "object"
       },
+      "account.address" : {
+        "pattern" : "^ *(?=[A-Za-z0-9-]{3,40} *$)[A-Za-z0-9]+(-[A-Za-z0-9]+)* *$",
+        "type" : "string",
+        "x-codes" : {
+          "invalid" : "account.address.invalid",
+          "required" : "account.address.invalid"
+        }
+      },
       "account.logo.content_type" : {
         "enum" : [ "image/png", "image/jpeg", "image/webp" ],
         "type" : "string",

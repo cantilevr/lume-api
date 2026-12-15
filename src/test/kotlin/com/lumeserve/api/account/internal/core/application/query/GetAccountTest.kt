@@ -4,6 +4,7 @@ import com.lumeserve.api.account.internal.core.application.permission.AccountPer
 import com.lumeserve.api.account.internal.core.application.view.AccountView
 import com.lumeserve.api.account.internal.core.domain.AccountName
 import com.lumeserve.api.account.internal.core.domain.PhoneNumber
+import com.lumeserve.api.account.internal.core.domain.PublicAddress
 import com.lumeserve.api.account.testing.AccountBuilder
 import com.lumeserve.api.account.testing.AccountFixtures
 import com.lumeserve.api.identity.testing.DeclaredTestPermissions
@@ -48,6 +49,7 @@ class GetAccountTest(
                 products = setOf(Module.CELLAR),
                 logo = logo,
                 whatsapp = PhoneNumber.of("+351 912 345 678"),
+                address = PublicAddress.of("casa-ferreira-${UUID.randomUUID().toString().take(8)}"),
                 languages = Languages.of(listOf(Language.EN, Language.PT)),
             )
         val owner = people.anOwner(account.id)
@@ -63,6 +65,7 @@ class GetAccountTest(
                 files.publicUrl(logo).toString(),
                 "+351912345678",
                 setOf(Module.CELLAR),
+                account.address?.value,
                 Languages.of(listOf(Language.EN, Language.PT)),
                 view.permissions,
                 account.version,
@@ -71,7 +74,7 @@ class GetAccountTest(
     }
 
     @Test
-    fun `answers no logo URL and no WhatsApp when the account has neither`() {
+    fun `answers no logo URL, no WhatsApp and no address when the account has none`() {
         // given
         val account = accounts.anAccount()
         val owner = people.anOwner(account.id)
@@ -82,6 +85,7 @@ class GetAccountTest(
         // then
         view.logoUrl shouldBe null
         view.whatsapp shouldBe null
+        view.address shouldBe null
     }
 
     @Test
