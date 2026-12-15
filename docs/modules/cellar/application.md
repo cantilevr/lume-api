@@ -507,15 +507,16 @@ sequenceDiagram
   Buyer->>L: cellar.lumeserve.com/quinta-x/[wineId]
   L->>Q: GET /cellar/sellers/quinta-x/wines/[wineId], as the anonymous actor
   Q->>SR: resolve(quinta-x)
-  SR->>A: byAddress(quinta-x), outside any account
+  SR->>A: byAddress(quinta-x), outside any account, then get(account)
   alt no account, or Cellar off
     Q-->>L: 404 cellar.seller.not_found
   end
+  Q->>Q: Seller.languageFor(accepted): the first of the account's languages Accept-Language accepts, else the main one
   Q->>WR: published(account, id), in that account
   alt no such wine, or a draft
     Q-->>L: 404 cellar.wine.not_found
   end
-  Q-->>L: 200, PublicWineView in the buyer's language
+  Q-->>L: 200, PublicWineView in that language, Content-Language, Vary: Accept-Language
   L-->>Buyer: the wine's page
 ```
 
