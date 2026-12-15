@@ -78,7 +78,8 @@ classDiagram
   the classes jOOQ generates from the `account` schema.
 - `find` reads the account, its products, and its languages in their positions' order. `lock` reads them too, after selecting the account's row
   `for update`, held until the transaction ends: every writer of an account's products loads it with
-  `lock`, so two of them wait for each other instead of turning the same product on twice. `ids` reads every account's id, ordered by id, for the
+  `lock`, so two of them wait for each other instead of turning the same product on twice, and so does
+  claiming an address, so a details change in between waits instead of losing its version. `ids` reads every account's id, ordered by id, for the
   account directory.
 - `page(request)` reads a page of every account in one query, sorted by name in `account.pt_primary`
   and then id, through its `Keyset`: where `(name, id)` is after the cursor's, `limit` plus one rows, each with its

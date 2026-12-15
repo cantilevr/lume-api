@@ -235,9 +235,9 @@ class AccountRepositoryTest(
             builder.save(account.id, locked, clock.instant())
 
             // then
-            rows.addressesIn(account.id).filterKeys { it == account.id.value } shouldBe
-                mapOf(account.id.value to address.value)
-            builder.anAccount(address = old).address shouldBe old
+            rows.addressesIn(account.id)[account.id.value] shouldBe address.value
+            val next = builder.anAccount(address = old)
+            builder.load(next.id).address shouldBe old
         }
 
         @Test
