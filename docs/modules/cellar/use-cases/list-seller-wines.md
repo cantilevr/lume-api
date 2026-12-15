@@ -40,6 +40,8 @@ language the account removed never shows.
 | 422 | `request.invalid`, field `ids`: `cellar.ids.too_many`, with `max` 50 | Over 50 ids |
 | 400 | `request.malformed`, field `ids[i]`: `request.field.malformed` | An id that isn't a UUID |
 
+- **`ids`** comes with the Cart milestone, with its refusals `cellar.ids.too_many` and the malformed
+  id; the Shared catalogue milestone builds the rest.
 - **`ids`** reads the cart's wines in one call, today's prices included. 50 is the cart's own limit
   of lines, and the default page, so a whole cart comes in one page. A wine removed, unpublished or of
   another seller is left out, so the cart drops it; the ids combine with the filters like any other.
