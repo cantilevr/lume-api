@@ -12,7 +12,7 @@ value class PublicAddress private constructor(
     companion object {
         const val MIN = 3
         const val MAX = 40
-        const val SPEC_PATTERN = """^ *[A-Za-z0-9]+(-[A-Za-z0-9]+)* *$"""
+        const val SPEC_PATTERN = """^ *(?=[A-Za-z0-9-]{3,40} *$)[A-Za-z0-9]+(-[A-Za-z0-9]+)* *$"""
 
         val RESERVED: Set<String> =
             Module.entries.map { it.key }.toSet() +

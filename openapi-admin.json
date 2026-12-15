@@ -176,15 +176,11 @@
         "type" : "object"
       },
       "account.address" : {
-        "maxLength" : 40,
-        "minLength" : 3,
-        "pattern" : "^ *[A-Za-z0-9]+(-[A-Za-z0-9]+)* *$",
+        "pattern" : "^ *(?=[A-Za-z0-9-]{3,40} *$)[A-Za-z0-9]+(-[A-Za-z0-9]+)* *$",
         "type" : "string",
         "x-codes" : {
           "invalid" : "account.address.invalid",
-          "required" : "account.address.invalid",
-          "too_long" : "account.address.invalid",
-          "too_short" : "account.address.invalid"
+          "required" : "account.address.invalid"
         }
       },
       "account.logo.content_type" : {

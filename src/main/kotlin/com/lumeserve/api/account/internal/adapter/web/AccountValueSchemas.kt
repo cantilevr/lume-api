@@ -25,16 +25,10 @@ class AccountValueSchemas {
     fun addressSchema(): ValueSchema.Text =
         ValueSchema.Text(
             "account.address",
-            minLength = PublicAddress.MIN,
-            maxLength = PublicAddress.MAX,
             pattern = PublicAddress.SPEC_PATTERN,
             codes =
-                listOf(
-                    ValueRules.REQUIRED,
-                    ValueRules.TOO_SHORT,
-                    ValueRules.TOO_LONG,
-                    ValueRules.INVALID,
-                ).associateWith { AccountErrors.ADDRESS_INVALID },
+                listOf(ValueRules.REQUIRED, ValueRules.INVALID)
+                    .associateWith { AccountErrors.ADDRESS_INVALID },
         )
 
     @Bean

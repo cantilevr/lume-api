@@ -45,7 +45,6 @@ class JooqAccountRepository(
             .from(ACCOUNT_)
             .where(ACCOUNT_.ID.eq(id.value))
             .forUpdate()
-            .of(ACCOUNT_)
             .fetchOne()
             ?.let { accountOf(it) }
 
@@ -180,8 +179,8 @@ class JooqAccountRepository(
 
     private fun accountOf(
         row: Record,
-        products: Set<Module> = productsOf(row.into(ACCOUNT_).id),
-        languages: Languages = languagesOf(row.into(ACCOUNT_).id),
+        products: Set<Module> = productsOf(checkNotNull(row[ACCOUNT_.ID])),
+        languages: Languages = languagesOf(checkNotNull(row[ACCOUNT_.ID])),
     ): Account {
         val account = row.into(ACCOUNT_)
         return Account(

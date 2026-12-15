@@ -30,25 +30,39 @@ class AccountValueSchemasTest {
     }
 
     @Test
-    fun `an address's schema carries its rules, and refuses each with the invalid code`() {
+    fun `an address's schema carries its rules in its pattern, each refused as invalid`() {
         // given
         val schema = AccountValueSchemas().addressSchema()
         val pattern = Regex(checkNotNull(schema.pattern))
+        val accepted =
+            listOf(
+                " Casa-Ferreira ",
+                "abc",
+                "a-1-b",
+                "a".repeat(40),
+                "a".repeat(40) + " ",
+            )
+        val refused =
+            listOf(
+                "ab",
+                "ab ",
+                "a".repeat(41),
+                "-abc",
+                "abc-",
+                "a--b",
+                "casa_ferreira",
+                "casa ferreira",
+            )
 
         // when, then
-        schema.minLength shouldBe 3
-        schema.maxLength shouldBe 40
-        refusalOf { PublicAddress.of("ab") } shouldBe schema.codeOf(ValueRules.TOO_SHORT)
-        refusalOf { PublicAddress.of("a--b") } shouldBe schema.codeOf(ValueRules.INVALID)
-        listOf(ValueRules.REQUIRED, ValueRules.TOO_SHORT, ValueRules.TOO_LONG, ValueRules.INVALID)
-            .map(schema::codeOf)
-            .toSet() shouldBe setOf("account.address.invalid")
-        listOf(" Casa-Ferreira ", "abc", "a-1-b").forEach {
-            pattern.matches(it) shouldBe true
+        listOf(ValueRules.REQUIRED, ValueRules.INVALID).map(schema::codeOf).toSet() shouldBe
+            setOf("account.address.invalid")
+        accepted.forEach {
+            pattern.containsMatchIn(it) shouldBe true
             PublicAddress.of(it)
         }
-        listOf("-abc", "abc-", "a--b", "casa_ferreira", "casa ferreira").forEach {
-            pattern.matches(it) shouldBe false
+        refused.forEach {
+            pattern.containsMatchIn(it) shouldBe false
             refusalOf { PublicAddress.of(it) } shouldBe schema.codeOf(ValueRules.INVALID)
         }
     }
