@@ -23,7 +23,8 @@ class CellarPermissionsTest {
         // then
         catalogue.declared shouldBe
             catalogue.roles + CellarPermissions.FILES_SWEEP +
-            CellarPermissions.WINES_UNPUBLISH_UNNAMED + CellarPermissions.SELLERS_VIEW
+            CellarPermissions.WINES_UNPUBLISH_UNNAMED + CellarPermissions.SELLERS_VIEW +
+            CellarPermissions.CATALOGUE_LIST
         roles shouldBe
             setOf(
                 "cellar:wines:add",
@@ -43,14 +44,15 @@ class CellarPermissionsTest {
     }
 
     @Test
-    fun `viewing a seller is held outside an account, by all, and the system its own two`() {
+    fun `the public permissions are held outside an account, by all, the system its own two`() {
         // given
         val person = PersonActor(PersonId(UUID.randomUUID()), SessionId(UUID.randomUUID()))
 
         // when, then
-        catalogue.heldOutsideAccounts.map { it.key } shouldBe listOf("cellar:sellers:view")
-        catalogue.own(person).map { it.key } shouldBe listOf("cellar:sellers:view")
-        catalogue.own(AnonymousActor).map { it.key } shouldBe listOf("cellar:sellers:view")
+        val public = listOf("cellar:sellers:view", "cellar:catalogue:list")
+        catalogue.heldOutsideAccounts.map { it.key } shouldBe public
+        catalogue.own(person).map { it.key } shouldBe public
+        catalogue.own(AnonymousActor).map { it.key } shouldBe public
         catalogue.own(AdminActor).shouldBeEmpty()
         catalogue.own(SystemActor).map { it.key } shouldBe
             listOf("cellar:files:sweep", "cellar:wines:unpublish-unnamed")

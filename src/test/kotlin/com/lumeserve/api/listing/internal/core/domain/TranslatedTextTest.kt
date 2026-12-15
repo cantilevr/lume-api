@@ -13,6 +13,7 @@ import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
 import java.util.UUID
 import com.lumeserve.api.listing.TranslatedText as FrontText
@@ -124,6 +125,24 @@ class TranslatedTextTest {
             front.isSuccess shouldBe domain.isSuccess
             refusalOf(front) shouldBe refusalOf(domain)
         }
+
+        @ParameterizedTest
+        @MethodSource("com.lumeserve.api.listing.internal.core.domain.TranslatedTextTest#shown")
+        fun `shows the same text as the domain's`(
+            values: Map<Language, String>,
+            language: Language,
+            languages: List<Language>,
+        ) {
+            // given
+            val domain = TranslatedText.of(TextId(UUID.randomUUID()), values, 10, CODE)
+            val front = FrontText.of(values, 10, CODE)
+
+            // when
+            val shown = front?.shownIn(language, Languages.of(languages))
+
+            // then
+            shown shouldBe domain?.shownIn(language, Languages.of(languages))
+        }
     }
 
     @Nested
@@ -210,6 +229,18 @@ class TranslatedTextTest {
                 mapOf(PT to "Tinto", EN to "a".repeat(11)),
                 mapOf(EN to "a".repeat(11), PT to "a".repeat(11)),
             )
+
+        @JvmStatic
+        fun shown(): List<Arguments> {
+            val both = mapOf(PT to "Tinto", EN to "Red")
+            return listOf(
+                Arguments.of(both, EN, listOf(PT, EN)),
+                Arguments.of(both, PT, listOf(EN, PT)),
+                Arguments.of(mapOf(PT to "Tinto"), EN, listOf(EN, PT)),
+                Arguments.of(mapOf(EN to "Red"), PT, listOf(PT)),
+                Arguments.of(both, EN, listOf(PT)),
+            )
+        }
 
         private fun refusalOf(result: Result<*>) =
             (result.exceptionOrNull() as? InvalidValue)?.let { Triple(it.code, it.params, it.at) }

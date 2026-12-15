@@ -16,7 +16,7 @@ download.
 
 ## The query
 
-`GetSellerWine.Query : Query<PublicWineView>`, with the address, the wine and the languages accepted.
+`GetSellerWine.Query : Query<InLanguage<PublicWineView>>`, with the address, the wine and the languages accepted.
 It resolves the seller as listing does, then reads `WineReader.published` in that account.
 
 ## Refusals
