@@ -96,6 +96,7 @@ classDiagram
   class Seller {
     +AccountId account
     +AccountSummary details
+    +languageFor(accepted) Language
   }
   class ImportStore {
     <<Transactional>>
@@ -255,6 +256,7 @@ classDiagram
   outside any account, with the address as typed in the link, then `AccountApi.get`, each in its own.
   It answers none when no account has the address or the account has Cellar off. The public use cases
   refuse none with 404 `cellar.seller.not_found`, then read inside the account it names.
+  `Seller.languageFor(accepted)` picks the language they answer in, as the views below say.
 - **`ImportReader.get`** answers the import with its wines, whole, in one read-only transaction: the
   wines whose ids it holds, through `WineRepository.findAll`, and their listings through
   `ListingApi.getAll`, in the wine list's order. A wine removed since isn't there. The import keeps

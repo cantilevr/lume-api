@@ -5,6 +5,7 @@ import com.lumeserve.api.cellar.internal.core.application.port.SuggestionField
 import com.lumeserve.api.cellar.internal.core.application.port.WineFilters
 import com.lumeserve.api.cellar.internal.core.application.port.WineQuery
 import com.lumeserve.api.cellar.internal.core.application.port.WineRepository
+import com.lumeserve.api.cellar.internal.core.domain.WineStatus
 import com.lumeserve.api.cellar.internal.core.domain.error.CellarErrors
 import com.lumeserve.api.listing.ListingApi
 import com.lumeserve.api.platform.command.InAccount
@@ -31,6 +32,18 @@ class WineReader(
         id: ListingId,
     ): WineRecord {
         val wine = wines.find(account, id) ?: throw NotFound(CellarErrors.WINE_NOT_FOUND)
+        return WineRecord(wine, listings.get(account, id), accounts.get(account).languages)
+    }
+
+    /** A published wine; a draft is not found, as a missing one is. */
+    @Transactional(readOnly = true)
+    fun published(
+        @InAccount account: AccountId,
+        id: ListingId,
+    ): WineRecord {
+        val wine =
+            wines.find(account, id)?.takeIf { it.status == WineStatus.PUBLISHED }
+                ?: throw NotFound(CellarErrors.WINE_NOT_FOUND)
         return WineRecord(wine, listings.get(account, id), accounts.get(account).languages)
     }
 

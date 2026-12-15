@@ -28,7 +28,7 @@ class ListSellerWines(
     override fun execute(input: Query): InLanguage<Page<PublicWineView>> {
         val seller = sellers.resolve(input.address) ?: throw NotFound(CellarErrors.SELLER_NOT_FOUND)
         val languages = seller.details.languages
-        val language = input.accepted.firstOrNull { languages.has(it) } ?: languages.main
+        val language = seller.languageFor(input.accepted)
         val query =
             WineQuery(WineStatus.PUBLISHED, input.producer, input.region, input.grape)
         val page = wines.page(seller.account, input.page, query)
