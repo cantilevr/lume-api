@@ -110,6 +110,28 @@ class TenancyRulesTest(
     }
 
     @Test
+    fun `only the policies tenancy names read app_admin`() {
+        names(
+            """
+            select n.nspname || '.' || c.relname || '.' || p.polname
+            from pg_policy p
+                join pg_class c on c.oid = p.polrelid
+                join pg_namespace n on n.oid = c.relnamespace
+            where $OURS and (
+                coalesce(pg_get_expr(p.polqual, p.polrelid), '') like '%app.admin%'
+                or coalesce(pg_get_expr(p.polwithcheck, p.polrelid), '') like '%app.admin%'
+            )
+            """,
+        ) shouldBe
+            setOf(
+                "account.account.in_account_or_admin",
+                "account.account_product.in_account",
+                "account.account_language.in_account",
+                "cellar.wine.in_account",
+            )
+    }
+
+    @Test
     fun `every other policy on a table with account_id is for select only`() {
         names(
             """

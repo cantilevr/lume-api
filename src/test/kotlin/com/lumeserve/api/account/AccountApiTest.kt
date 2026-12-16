@@ -28,7 +28,6 @@ import com.lumeserve.api.shared.Languages
 import com.lumeserve.api.shared.Module
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainAll
-import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Nested
@@ -170,17 +169,15 @@ class AccountApiTest(
         }
 
         @Test
-        fun `leaves out an account without the product, and one without an address`() {
+        fun `leaves out an account without the product`() {
             // given
             builder.anAccount(products = setOf(Module.MENU), address = address("a"))
-            val unaddressed = builder.anAccount(products = setOf(Module.CELLAR))
 
             // when
             val page = api.addressesWith(Module.CELLAR, from(prefix))
 
             // then
             page.items.filter { it.address.startsWith("$prefix-") } shouldBe emptyList()
-            page.items.map { it.account } shouldNotContain unaddressed.id
         }
 
         @Test

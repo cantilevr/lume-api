@@ -22,7 +22,8 @@ holds every query to it.
   go across accounts on purpose, takes the account: an `AccountId`, or a type that declares a
   property of type `AccountId`, such as `Wine` or `Listing`. A job's reads take it too, since jobs
   go account by account. A Konsist rule checks it, naming the one exception below, `cellar`'s
-  `SellerRepository.withPublished`, a port of its own so the exception stays in one place.
+  `SellerRepository.withPublished`, a port of its own, since `WineRepository` is at detekt's size
+  limit.
 - At the start of each transaction, the machinery sets `app.account_id` to the account the service
   is acting on, with `set_config(..., true)`, so the setting ends with the transaction. A service
   that acts on an account takes it as an argument, so which account a transaction serves is visible
