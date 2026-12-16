@@ -149,6 +149,10 @@ classDiagram
     +filters(account) WineFilters
     +sheetKeys(account) Set~FileKey~
   }
+  class SellerRepository {
+    <<interface>>
+    +withPublished(accounts) Set~AccountId~
+  }
   class ImportRepository {
     <<interface>>
     +find(account, id) Import?
@@ -168,6 +172,7 @@ classDiagram
   FileRefusals ..> InvalidValue : put on a field
   WineReader --> WineRepository
   WineReader --> ImportRepository : runningFileKeys
+  WineReader --> SellerRepository : withPublished
   WineReader ..> ListingApi : get, getAll, nameOnlyIn
   WineReader ..> AccountApi : get, for the account's languages
   SellerReader ..> AccountApi : byAddress, get
@@ -262,8 +267,10 @@ classDiagram
   `ListingApi.getAll`, in the wine list's order. A wine removed since isn't there. The import keeps
   the ids; the wines know nothing of imports. An import makes 200 wines at most, so they come unpaged.
 - **`WineReader.withPublished(accounts)`** answers which of the given accounts have at least one
-  published wine, in one query over `cellar.wine` `@EveryAccount`. Only List the sellers reads across
-  accounts this way.
+  published wine, in one query over `cellar.wine` `@EveryAccount`, through
+  `SellerRepository.withPublished`, a port of its own beside `WineRepository`, since it's the one
+  read in `cellar` that doesn't take the account. `cellar.wine`'s policy lets such a transaction see published wines
+  only (see `persistence.md`). Only List the sellers reads across accounts this way.
 - **`WineAgent`** is the port to the AI model that reads a seller's files; see below.
 - `CellarPermissions` is an `object`, made a bean beside it. The anonymous actor holds
   `SELLERS_LIST`, `SELLERS_VIEW`, `CATALOGUE_LIST` and `CATALOGUE_VIEW`; the system `FILES_SWEEP`, `IMPORTS_RUN`,

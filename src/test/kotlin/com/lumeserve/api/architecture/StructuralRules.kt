@@ -45,6 +45,9 @@ object StructuralRules {
     private const val ACCOUNT_ID = "$ROOT.shared.AccountId"
     private const val PORT_PACKAGE = ".internal.core.application.port"
     private val acrossAccounts = setOf("account", "identity")
+
+    /** Repository methods that read across every account on purpose (see `patterns/tenancy.md`). */
+    private val readAcrossAccounts = setOf("SellerRepository.withPublished")
     private val literalOrComment =
         Regex(
             listOf(
@@ -236,6 +239,7 @@ object StructuralRules {
                 repository
                     .functions(includeNested = false, includeLocal = false)
                     .filterNot { function -> function.parameters.any { carriesAccount(it.type) } }
+                    .filterNot { "${repository.name}.${it.name}" in readAcrossAccounts }
                     .map { "${it.path}: ${repository.name}.${it.name}" }
             }
 

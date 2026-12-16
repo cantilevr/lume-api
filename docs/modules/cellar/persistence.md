@@ -41,7 +41,7 @@ erDiagram
 
 | Table | Notes |
 |---|---|
-| `cellar.wine` | The standard policy and history trigger. Check constraints for the alcohol's range, the vintage from 1800, and the status. An index on `(account_id, producer collate cellar.pt_primary nulls last, region collate cellar.pt_primary nulls last, vintage nulls last, id)`, `wine_list_order`, serves the list's order |
+| `cellar.wine` | Its own `in_account`, written in its migration: the standard check, but an `@EveryAccount` transaction (`app.admin`) sees every account's published wines, never a draft, for List the sellers; its `with check` and two restrictive policies hold every write to the account (see `patterns/tenancy.md`). The standard history trigger. Check constraints for the alcohol's range, the vintage from 1800, and the status. An index on `(account_id, producer collate cellar.pt_primary nulls last, region collate cellar.pt_primary nulls last, vintage nulls last, id)`, `wine_list_order`, serves the list's order |
 | `cellar.wine_grape` | Its primary key is `(account_id, id)`, `id` defaulting to `uuidv7()`, as every customer table's, which the history trigger needs. `(account_id, wine_id)` references the wine `on delete cascade`; `(account_id, wine_id, position)` is unique (`wine_grape_position_key`), `position` the grape's index in the wine's list, from 0; the grape is 1 to 120 characters; and `(account_id, wine_id, grape collate cellar.pt_primary)` is unique, as the index `wine_grape_grape_key`, whose violation is `cellar.grapes.duplicate` |
 | `cellar.import` | The standard policy and history trigger. A check constraint keeps `finished_at` set exactly when the status isn't `RUNNING`. A unique index on `(account_id) where status = 'RUNNING'`, `import_running_key`, keeps one import running per account; its violation is `cellar.import.running` |
 
@@ -93,10 +93,16 @@ classDiagram
     +deleteFinishedBefore(account, cutoff) Int
     +runningSince(account, cutoff) List~Import~
   }
+  class SellerRepository {
+    <<interface>>
+    +withPublished(accounts) Set~AccountId~
+  }
   class JooqWineRepository
   class JooqImportRepository
+  class JooqSellerRepository
   JooqWineRepository ..|> WineRepository
   JooqImportRepository ..|> ImportRepository
+  JooqSellerRepository ..|> SellerRepository
 ```
 
 `find`, `lock`, `page`, `count`, `countPublished`, `insert`, `update`, `delete`, `suggest`,
@@ -115,6 +121,11 @@ classDiagram
   the list's order, for an import's wines: 200 at most.
 - `countPublished(account, ids)` counts the account's published wines among `ids`, any number of
   them, for the count before a language's removal; no ids count 0.
+- **`SellerRepository.withPublished(accounts)`** is the one read in `cellar` that doesn't take the
+  account, a port of its own so the exception stays in one place: which of `accounts` have a
+  published wine, in one `select distinct account_id` over `cellar.wine`, filtered by status itself
+  as well as by the policy. Only an `@EveryAccount` transaction can run it (see `cellar.wine`
+  above); the Konsist rule names it as its one exception. No accounts answer none, without a query.
 - `ImportRepository.insert` turns a violation of `import_running_key` into `cellar.import.running`.
 - `update(wine)` matches the version and raises it, `update ... returning`, answering the wine as
   stored, or none, writing nothing, when it moved on. The store calls it whenever the wine or its

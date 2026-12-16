@@ -137,4 +137,37 @@ class WineReaderTest(
             refused.code.key shouldBe CellarErrors.WINE_NOT_FOUND
         }
     }
+
+    @Nested
+    inner class WithPublished {
+        @Test
+        fun `answers the accounts among those given with a published wine, across every account`() {
+            // given
+            val selling = accounts.anAccount().id
+            val alsoSelling = accounts.anAccount().id
+            val drafting = accounts.anAccount().id
+            val empty = accounts.anAccount().id
+            val notAsked = accounts.anAccount().id
+            builder.aPublishedWine(selling)
+            builder.aWine(selling)
+            builder.aPublishedWine(alsoSelling)
+            builder.aWine(drafting)
+            builder.aPublishedWine(notAsked)
+
+            // when
+            val found = reader.withPublished(setOf(selling, alsoSelling, drafting, empty))
+
+            // then
+            found shouldBe setOf(selling, alsoSelling)
+        }
+
+        @Test
+        fun `answers none for no accounts`() {
+            // when
+            val found = reader.withPublished(emptySet())
+
+            // then
+            found shouldBe emptySet()
+        }
+    }
 }

@@ -37,7 +37,7 @@ class TenancyRulesTest(
                         select from pg_policy p
                         where p.polrelid = c.oid and p.polname = 'in_account'
                             and p.polcmd = '*' and p.polpermissive
-                            and $POLICY_ON_ONE_LINE in ($STANDARD, $EVERY_ACCOUNT)
+                            and ($POLICY_ON_ONE_LINE = $STANDARD or $POLICY_ON_ONE_LINE like $EVERY_ACCOUNT)
                             and pg_get_expr(p.polwithcheck, p.polrelid) = $STANDARD
                     ))
             """,
@@ -72,7 +72,7 @@ class TenancyRulesTest(
                 join pg_class c on c.oid = p.polrelid
                 join pg_namespace n on n.oid = c.relnamespace
             where $OURS and p.polname = 'in_account'
-                and $POLICY_ON_ONE_LINE = $EVERY_ACCOUNT
+                and $POLICY_ON_ONE_LINE like $EVERY_ACCOUNT
                 and (
                     select count(distinct w.polcmd) from pg_policy w
                     where w.polrelid = c.oid and not w.polpermissive and w.polcmd in ('w', 'd')
@@ -169,8 +169,9 @@ class TenancyRulesTest(
         const val STANDARD =
             "'(account_id = ( SELECT platform.current_account() AS current_account))'"
 
+        /** Any read for app.admin, else the standard check: a `like` pattern. */
         const val EVERY_ACCOUNT =
-            "'CASE WHEN (current_setting(''app.admin''::text, true) = ''on''::text) THEN true " +
+            "'CASE WHEN (current_setting(''app.admin''::text, true) = ''on''::text) THEN % " +
                 "ELSE (account_id = ( SELECT platform.current_account() AS current_account)) END'"
 
         const val POLICY_ON_ONE_LINE =

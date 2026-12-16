@@ -36,7 +36,7 @@ flowchart BT
   account -- "PermissionGate: granted" --> platform
   listing --> platform
   cellar -- "ListingApi: create, change, changePhoto, removePhoto, remove, get, getAll, photoRules" --> listing
-  cellar -- "AccountApi: byAddress, get" --> account
+  cellar -- "AccountApi: byAddress, get, addressesWith" --> account
 ```
 
 A solid arrow is a call through the module's `Api`, or a use of `platform`. A dotted arrow from a

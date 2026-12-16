@@ -23,7 +23,7 @@ classDiagram
     +Languages languages
   }
   class AccountAddress {
-    +AccountId id
+    +AccountId account
     +String address
   }
   AccountApi ..> AccountSummary
@@ -37,7 +37,8 @@ with `platform`'s `ProductGate` and `AccountDirectory`.
 `addressesWith(product, page)` answers a page of `AccountAddress`, an account's id and its public
 address, for the accounts with that product on that have an address, sorted by address. It's for a
 product's public index, such as Cellar's sitemap, and reads `public_address` and `account_product`
-`@EveryAccount`.
+`@EveryAccount`, through `AccountReader.addressesWith` and the repository's `addressesWith`. Its
+cursor names the product, so a cursor from another product's list is `paging.cursor.invalid`.
 
 `byAddress(address: String)` answers the account with that public address, or none, and runs outside any
 account, since its callers, such as Cellar's public endpoints, have none yet. It reads
@@ -109,6 +110,7 @@ classDiagram
     +page(request) Page~Account~
     +count() Long
     +findByAddress(address) AccountId?
+    +addressesWith(product, request) Page~AccountAddress~
     +insert(account)
     +update(account, now) Boolean
   }

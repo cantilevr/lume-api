@@ -12,8 +12,10 @@ import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import com.lumeserve.api.shared.AccountId
 import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Nested
@@ -129,6 +131,70 @@ class WineTablesTest(
 
             // then
             refused.reason shouldContain "read outside any account"
+        }
+    }
+
+    @Nested
+    inner class `Across every account` {
+        @Test
+        fun `a transaction across every account sees every account's published wines, no draft`() {
+            // given
+            val mine = accounts.anAccount().id
+            val theirs = accounts.anAccount().id
+            val published = rows.addWineIn(mine, status = "PUBLISHED")
+            val theirPublished = rows.addWineIn(theirs, status = "PUBLISHED")
+            val draft = rows.addWineIn(theirs)
+
+            // when
+            val seen = rows.idsEvery("wine")
+
+            // then
+            seen shouldContainAll listOf(published, theirPublished)
+            seen shouldNotContain draft
+        }
+
+        @Test
+        fun `a transaction across every account can't read a wine's grapes`() {
+            // given
+            aWineWithEveryTable(accounts.anAccount().id)
+
+            // when
+            val refused = shouldThrowAny { rows.idsEvery("wine_grape") }
+
+            // then
+            refused.reason shouldContain "read outside any account"
+        }
+
+        @Test
+        fun `a transaction across every account can't change or delete a wine`() {
+            // given
+            val account = accounts.anAccount().id
+            val wine = rows.addWineIn(account, status = "PUBLISHED")
+
+            // when
+            val changeRefused = shouldThrowAny { rows.changeEvery(setOf(wine)) }
+            val deleteRefused = shouldThrowAny { rows.deleteEvery(setOf(wine)) }
+
+            // then
+            changeRefused.reason shouldContain "outside any account"
+            deleteRefused.reason shouldContain "outside any account"
+            rows.idsIn(account, "wine") shouldBe setOf(wine)
+        }
+
+        @Test
+        fun `with app_admin, a transaction in an account can't change or delete another's wines`() {
+            // given
+            val mine = accounts.anAccount().id
+            val theirs = accounts.anAccount().id
+            val wine = rows.addWineIn(theirs, status = "PUBLISHED")
+
+            // when
+            val (changed, deleted) = rows.changeAndDeleteAsAdminIn(mine, setOf(wine))
+
+            // then
+            changed shouldBe 0
+            deleted shouldBe 0
+            rows.idsIn(theirs, "wine") shouldBe setOf(wine)
         }
     }
 
