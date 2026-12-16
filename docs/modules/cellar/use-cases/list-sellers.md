@@ -65,7 +65,7 @@ classDiagram
   ListSellers ..> AccountApi : addressesWith(CELLAR, page)
   ListSellers --> WineReader : withPublished(accounts)
   AccountApi ..> AccountAddress
-  AccountApi ..> AccountReader
+  AccountApi ..> AccountReader : addressesWith, through AccountApiImpl
 ```
 
 ## Refusals

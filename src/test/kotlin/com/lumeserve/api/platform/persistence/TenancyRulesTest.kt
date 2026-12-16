@@ -2,6 +2,7 @@ package com.lumeserve.api.platform.persistence
 
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.shouldBe
 import org.jooq.DSLContext
 import org.junit.jupiter.api.Test
 import org.springframework.boot.test.context.SpringBootTest
@@ -80,6 +81,32 @@ class TenancyRulesTest(
                 ) <> 2
             """,
         ).shouldBeEmpty()
+    }
+
+    @Test
+    fun `an in_account that reads app_admin lets through only what tenancy names`() {
+        // when
+        val read =
+            db
+                .fetch(
+                    """
+                    select n.nspname || '.' || c.relname,
+                        btrim(substring($POLICY_ON_ONE_LINE from '^CASE WHEN .* THEN (.*) ELSE .* END$'))
+                    from pg_policy p
+                        join pg_class c on c.oid = p.polrelid
+                        join pg_namespace n on n.oid = c.relnamespace
+                    where $OURS and p.polname = 'in_account'
+                        and $POLICY_ON_ONE_LINE like $EVERY_ACCOUNT
+                    """.trimIndent(),
+                ).associate { it.get(0, String::class.java) to it.get(1, String::class.java) }
+
+        // then
+        read shouldBe
+            mapOf(
+                "account.account_product" to "true",
+                "account.account_language" to "true",
+                "cellar.wine" to "(status = 'PUBLISHED'::text)",
+            )
     }
 
     @Test

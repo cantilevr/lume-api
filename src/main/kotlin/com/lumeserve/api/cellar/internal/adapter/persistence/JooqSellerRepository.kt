@@ -11,13 +11,11 @@ import org.springframework.stereotype.Repository
 class JooqSellerRepository(
     private val db: DSLContext,
 ) : SellerRepository {
-    override fun withPublished(accounts: Set<AccountId>): Set<AccountId> {
-        if (accounts.isEmpty()) return emptySet()
-        return db
+    override fun withPublished(accounts: Set<AccountId>): Set<AccountId> =
+        db
             .selectDistinct(WINE.ACCOUNT_ID)
             .from(WINE)
             .where(WINE.ACCOUNT_ID.`in`(accounts.map { it.value }))
             .and(WINE.STATUS.eq(WineStatus.PUBLISHED.name))
             .fetchSet { (account) -> AccountId(checkNotNull(account)) }
-    }
 }

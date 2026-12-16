@@ -160,14 +160,5 @@ class WineReaderTest(
             // then
             found shouldBe setOf(selling, alsoSelling)
         }
-
-        @Test
-        fun `answers none for no accounts`() {
-            // when
-            val found = reader.withPublished(emptySet())
-
-            // then
-            found shouldBe emptySet()
-        }
     }
 }

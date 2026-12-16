@@ -125,7 +125,7 @@ classDiagram
   account, a port of its own so the exception stays in one place: which of `accounts` have a
   published wine, in one `select distinct account_id` over `cellar.wine`, filtered by status itself
   as well as by the policy. Only an `@EveryAccount` transaction can run it (see `cellar.wine`
-  above); the Konsist rule names it as its one exception. No accounts answer none, without a query.
+  above); the Konsist rule names it, in `cellar`, as its one exception.
 - `ImportRepository.insert` turns a violation of `import_running_key` into `cellar.import.running`.
 - `update(wine)` matches the version and raises it, `update ... returning`, answering the wine as
   stored, or none, writing nothing, when it moved on. The store calls it whenever the wine or its

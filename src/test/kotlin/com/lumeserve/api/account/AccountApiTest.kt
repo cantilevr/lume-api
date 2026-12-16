@@ -6,7 +6,11 @@ import com.lumeserve.api.account.internal.core.domain.PhoneNumber
 import com.lumeserve.api.account.internal.core.domain.PublicAddress
 import com.lumeserve.api.account.testing.AccountBuilder
 import com.lumeserve.api.account.testing.AccountFixtures
+import com.lumeserve.api.platform.error.ErrorCode
+import com.lumeserve.api.platform.error.FieldError
+import com.lumeserve.api.platform.error.Invalid
 import com.lumeserve.api.platform.error.NotFound
+import com.lumeserve.api.platform.error.PlatformErrors
 import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.platform.jobs.AccountDirectory
 import com.lumeserve.api.platform.security.AdminActor
@@ -16,12 +20,15 @@ import com.lumeserve.api.platform.security.SystemActor
 import com.lumeserve.api.platform.testing.fixtures.FakeFileStore
 import com.lumeserve.api.platform.testing.fixtures.TestClock
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
+import com.lumeserve.api.platform.web.Cursor
+import com.lumeserve.api.platform.web.PageRequest
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Language
 import com.lumeserve.api.shared.Languages
 import com.lumeserve.api.shared.Module
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Nested
@@ -138,6 +145,74 @@ class AccountApiTest(
         }
 
         private fun anAddress(): String = "casa-${UUID.randomUUID().toString().take(8)}"
+    }
+
+    /** Across every account: each test's addresses share a prefix, the list started just before it. */
+    @Nested
+    inner class AddressesWith {
+        private val prefix = "a${UUID.randomUUID().toString().take(8)}"
+
+        @Test
+        fun `answers the accounts with the product on and an address, by address, with ids`() {
+            // given
+            val second = builder.anAccount(products = setOf(Module.CELLAR), address = address("b"))
+            val first = builder.anAccount(products = setOf(Module.CELLAR), address = address("a"))
+
+            // when
+            val page = api.addressesWith(Module.CELLAR, from(prefix))
+
+            // then
+            page.items.filter { it.address.startsWith("$prefix-") } shouldBe
+                listOf(
+                    AccountAddress(first.id, "$prefix-a"),
+                    AccountAddress(second.id, "$prefix-b"),
+                )
+        }
+
+        @Test
+        fun `leaves out an account without the product, and one without an address`() {
+            // given
+            builder.anAccount(products = setOf(Module.MENU), address = address("a"))
+            val unaddressed = builder.anAccount(products = setOf(Module.CELLAR))
+
+            // when
+            val page = api.addressesWith(Module.CELLAR, from(prefix))
+
+            // then
+            page.items.filter { it.address.startsWith("$prefix-") } shouldBe emptyList()
+            page.items.map { it.account } shouldNotContain unaddressed.id
+        }
+
+        @Test
+        fun `refuses a cursor of another product's list on after`() {
+            // given
+            val cursor =
+                Cursor.encode(
+                    "address",
+                    mapOf("product" to "menu"),
+                    listOf(prefix),
+                    UUID(0, 0),
+                )
+
+            // when
+            val refused =
+                shouldThrow<Invalid> {
+                    api.addressesWith(Module.CELLAR, PageRequest(cursor, 50, count = false))
+                }
+
+            // then
+            refused.errors shouldBe
+                listOf(FieldError("after", ErrorCode(PlatformErrors.PAGING_CURSOR_INVALID)))
+        }
+
+        private fun address(suffix: String): PublicAddress = PublicAddress.of("$prefix-$suffix")
+
+        private fun from(start: String): PageRequest =
+            PageRequest(
+                Cursor.encode("address", mapOf("product" to "cellar"), listOf(start), UUID(0, 0)),
+                PageRequest.MAX_LIMIT,
+                count = false,
+            )
     }
 
     @Nested
