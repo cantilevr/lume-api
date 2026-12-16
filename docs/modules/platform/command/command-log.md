@@ -71,10 +71,11 @@ classDiagram
   `InAccountAspect` runs just before the transaction opens and hands that account to the transaction
   manager, which sets `app.account_id` and nothing else. An `@EveryAccount` method's transaction is
   outside any account and also sets `app.admin`, which only `account`, `account_product` and
-  `account_language` read, and `cellar.wine` for its published wines only (see `patterns/tenancy.md`). A test fails on a `@Transactional` method without exactly one
-  `@InAccount` parameter, unless it's marked `@OutsideAccount` or `@EveryAccount`, and on a class
-  that is `@Transactional` as a whole. Transactions are only ever opened by `@Transactional`: a test
-  fails on `TransactionTemplate` outside `platform`.
+  `account_language` read, and `cellar.wine` for its published wines only (see
+  `patterns/tenancy.md`). A test fails on a `@Transactional` method without exactly one `@InAccount`
+  parameter, unless it's marked `@OutsideAccount` or `@EveryAccount`, and on a class that is
+  `@Transactional` as a whole. Transactions are only ever opened by `@Transactional`: a test fails
+  on `TransactionTemplate` outside `platform`.
 - The account handed over serves the one transaction that method opens. A transaction opened
   further in, such as a `REQUIRES_NEW` method's, takes its account from its own method; without one,
   it reads no account, and fails as `tenancy.md` says.
