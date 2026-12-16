@@ -63,6 +63,7 @@ is refused with `product.off` while the account has Cellar off.
 | `listing` | `nameOnlyIn` | Unpublishing the wines a removed language leaves without a name, and counting them before |
 | `listing` | `photoRules` | Preparing and accepting a wine's photo |
 | `account` | `byAddress(address)` | The public endpoints: the account behind an address |
+| `account` | `addressesWith(product, page)` | List the sellers: the addresses of the accounts with Cellar on |
 | `account` | `get(accountId)` | The seller's name, logo, WhatsApp, products and languages |
 | `account` | `LanguagesChanged`, an event | Unpublishing the wines a removed language leaves without a name |
 | `platform` | `FileIntake` | Photos, sheets and import files |

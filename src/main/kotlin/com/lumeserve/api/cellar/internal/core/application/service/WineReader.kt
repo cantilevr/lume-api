@@ -1,6 +1,7 @@
 package com.lumeserve.api.cellar.internal.core.application.service
 
 import com.lumeserve.api.account.AccountApi
+import com.lumeserve.api.cellar.internal.core.application.port.SellerRepository
 import com.lumeserve.api.cellar.internal.core.application.port.SuggestionField
 import com.lumeserve.api.cellar.internal.core.application.port.WineFilters
 import com.lumeserve.api.cellar.internal.core.application.port.WineQuery
@@ -8,6 +9,7 @@ import com.lumeserve.api.cellar.internal.core.application.port.WineRepository
 import com.lumeserve.api.cellar.internal.core.domain.WineStatus
 import com.lumeserve.api.cellar.internal.core.domain.error.CellarErrors
 import com.lumeserve.api.listing.ListingApi
+import com.lumeserve.api.platform.command.EveryAccount
 import com.lumeserve.api.platform.command.InAccount
 import com.lumeserve.api.platform.error.NotFound
 import com.lumeserve.api.platform.files.FileKey
@@ -23,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional
 @Service
 class WineReader(
     private val wines: WineRepository,
+    private val sellers: SellerRepository,
     private val listings: ListingApi,
     private val accounts: AccountApi,
 ) {
@@ -85,4 +88,9 @@ class WineReader(
     fun filesInUse(
         @InAccount account: AccountId,
     ): Set<FileKey> = wines.sheetKeys(account)
+
+    /** Which of [accounts] have at least one published wine, in one query across every account. */
+    @Transactional(readOnly = true)
+    @EveryAccount
+    fun withPublished(accounts: Set<AccountId>): Set<AccountId> = sellers.withPublished(accounts)
 }

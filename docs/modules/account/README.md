@@ -42,6 +42,7 @@ its file doesn't repeat.
 |---|---|---|
 | `AccountApi` | `get(accountId)`: name, logo URL, WhatsApp, products, address, languages | `notification`, to name the account in the invite email; `cellar`, for a seller's page and the languages a wine's texts may be in |
 | `AccountApi` | `byAddress(address)`: the account with that public address | `cellar`'s public endpoints |
+| `AccountApi` | `addressesWith(product, page)`: a page of the accounts with that product on and an address, by address | `cellar`'s List the sellers |
 | `ProductGate` | `hasProduct(accountId, product)` | The dispatcher's product check |
 | `AccountDirectory` | `openAccounts()`, `openAccountsWith(product)` | Jobs that go account by account; a product's jobs, through the accounts with it on |
 

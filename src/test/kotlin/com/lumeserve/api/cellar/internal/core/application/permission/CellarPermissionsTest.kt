@@ -23,7 +23,8 @@ class CellarPermissionsTest {
         // then
         catalogue.declared shouldBe
             catalogue.roles + CellarPermissions.FILES_SWEEP +
-            CellarPermissions.WINES_UNPUBLISH_UNNAMED + CellarPermissions.SELLERS_VIEW +
+            CellarPermissions.WINES_UNPUBLISH_UNNAMED + CellarPermissions.SELLERS_LIST +
+            CellarPermissions.SELLERS_VIEW +
             CellarPermissions.CATALOGUE_LIST + CellarPermissions.CATALOGUE_VIEW
         roles shouldBe
             setOf(
@@ -49,7 +50,13 @@ class CellarPermissionsTest {
         val person = PersonActor(PersonId(UUID.randomUUID()), SessionId(UUID.randomUUID()))
 
         // when, then
-        val public = listOf("cellar:sellers:view", "cellar:catalogue:list", "cellar:catalogue:view")
+        val public =
+            listOf(
+                "cellar:sellers:list",
+                "cellar:sellers:view",
+                "cellar:catalogue:list",
+                "cellar:catalogue:view",
+            )
         catalogue.heldOutsideAccounts.map { it.key } shouldBe public
         catalogue.own(person).map { it.key } shouldBe public
         catalogue.own(AnonymousActor).map { it.key } shouldBe public

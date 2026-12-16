@@ -3,6 +3,7 @@ package com.lumeserve.api.cellar.testing
 import com.lumeserve.api.cellar.internal.adapter.persistence.jooq.Cellar.Companion.CELLAR
 import com.lumeserve.api.cellar.internal.adapter.persistence.jooq.tables.references.WINE
 import com.lumeserve.api.cellar.internal.adapter.persistence.jooq.tables.references.WINE_GRAPE
+import com.lumeserve.api.platform.command.EveryAccount
 import com.lumeserve.api.platform.command.InAccount
 import com.lumeserve.api.platform.command.OutsideAccount
 import com.lumeserve.api.platform.testing.fixtures.module.FixtureCommand
@@ -105,6 +106,44 @@ class WineRows(
     @Transactional(readOnly = true)
     @OutsideAccount
     fun countOutside(table: String): Int = db.fetchCount(tableNamed(table))
+
+    @Transactional(readOnly = true)
+    @EveryAccount
+    fun idsEvery(table: String): Set<UUID> {
+        val rows = tableNamed(table)
+        return db.select(rows.id).from(rows).fetchSet { (id) -> checkNotNull(id) }
+    }
+
+    @Transactional
+    @EveryAccount
+    fun changeEvery(rows: Set<UUID>): Int =
+        db
+            .update(WINE)
+            .set(WINE.STATUS, "DRAFT")
+            .where(WINE.ID.`in`(rows))
+            .execute()
+
+    @Transactional
+    @EveryAccount
+    fun deleteEvery(rows: Set<UUID>): Int = db.deleteFrom(WINE).where(WINE.ID.`in`(rows)).execute()
+
+    /** Changes and deletes [rows] in [account] with app.admin set: what it reaches, changed and deleted. */
+    @Transactional
+    fun changeAndDeleteAsAdminIn(
+        @InAccount account: AccountId,
+        rows: Set<UUID>,
+    ): Pair<Int, Int> {
+        command.logUnlessRunning(account)
+        db.fetch("select set_config('app.admin', 'on', true)")
+        val changed =
+            db
+                .update(WINE)
+                .set(WINE.STATUS, "DRAFT")
+                .where(WINE.ID.`in`(rows))
+                .execute()
+        val deleted = db.deleteFrom(WINE).where(WINE.ID.`in`(rows)).execute()
+        return changed to deleted
+    }
 
     @Transactional
     fun deleteIn(

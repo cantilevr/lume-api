@@ -21,7 +21,9 @@ holds every query to it.
   every repository port method, in every module but `account` and `identity`, whose tables and reads
   go across accounts on purpose, takes the account: an `AccountId`, or a type that declares a
   property of type `AccountId`, such as `Wine` or `Listing`. A job's reads take it too, since jobs
-  go account by account. A Konsist rule checks it.
+  go account by account. A Konsist rule checks it, naming the one exception below, `cellar`'s
+  `SellerRepository.withPublished`, a port of its own, since `WineRepository` is at detekt's size
+  limit.
 - At the start of each transaction, the machinery sets `app.account_id` to the account the service
   is acting on, with `set_config(..., true)`, so the setting ends with the transaction. A service
   that acts on an account takes it as an argument, so which account a transaction serves is visible
@@ -29,8 +31,8 @@ holds every query to it.
 - A transaction outside any account is marked `@OutsideAccount` on the method, and the hook marks it
   so in Postgres.
 - A transaction that reads the accounts across every account, the `account` table,
-  `account_product` and `account_language`, is marked `@EveryAccount`: the hook marks it outside any account and also sets
-  `app.admin` (see below).
+  `account_product` and `account_language`, or Cellar's published wines, is marked `@EveryAccount`:
+  the hook marks it outside any account and also sets `app.admin` (see below).
 - Policies compare with `current_account()`, a function from `platform`'s migrations. It raises an
   error when the transaction is outside any account, and when the setting was never set at all, with
   a different message for each. Reading a customer table where no account applies is always a bug,
@@ -51,14 +53,18 @@ holds every query to it.
   and see nothing else, stays.
 - Nothing bypasses the policies. Admin use cases follow the same one-account rule. Jobs that span
   accounts go account by account, each in its own transaction.
-- The one exception is reading the accounts themselves across every account: the admin's list of
-  every account, and the account directory jobs go through. Only an `@EveryAccount` transaction sets
-  `app.admin`, and only three tables' read policies read it, letting every row through: `account`,
-  `account_product`, the products each account has on, which the admin's list shows, and
-  `account_language`, the account's languages, which every account read holds. Each policy
-  checks it first, written as a `CASE`, so `current_account()` is never reached there. No write
-  policy reads it, so such a transaction can read every account and write none. No other table knows
-  the setting, so cleanups still go account by account.
+- The one exception is reading across every account what a public index or the admin needs: the
+  admin's list of every account, the account directory jobs go through, and List the sellers, which
+  answers the addresses of the accounts with a published wine for lume-cellar's sitemap. Only an
+  `@EveryAccount` transaction sets `app.admin`, and only four tables' read policies read it:
+  `account`, `account_product`, the products each account has on, which the admin's list shows, and
+  `account_language`, the account's languages, which every account read holds, letting every row
+  through; and `cellar.wine`, letting through only published wines, which every seller's public page
+  shows already, never a draft. Each policy checks it first, written as a `CASE`, so
+  `current_account()` is never reached there. No write policy reads it, so such a transaction can
+  read every account and write none. No other table knows the setting, so cleanups still go account
+  by account, and a wine's grapes or its listing can't be read this way. A table joins this list
+  only by a decision of its own, for what it lets through and why.
 
 ## Migrations
 
@@ -87,11 +93,12 @@ holds every query to it.
 - A customer table without `account_id`, which is only `account.account`, has its policies and the
   history trigger written in its own migration.
 - A table with `account_id` may write its own `in_account` in its migration, to be read across
-  every account: its `using` is the standard check inside a `CASE` that lets every row through for
-  `app.admin` first; its `with check` is the standard one; and two restrictive policies hold update
-  and delete to the standard check, so no write reads `app.admin`. The migration enables row-level
-  security itself, since `afterMigrate.sql` does it only for a table it gives `in_account`. Only
-  `account.account_product` and `account.account_language` do this.
+  every account: its `using` is the standard check inside a `CASE` that first lets through, for
+  `app.admin`, every row or only those it names; its `with check` is the standard one; and two
+  restrictive policies hold update and delete to the standard check, so no write reads `app.admin`.
+  The migration enables row-level security itself, since `afterMigrate.sql` does it only for a table
+  it gives `in_account`. Only `account.account_product` and `account.account_language`, every row,
+  and `cellar.wine`, its published wines (`status = 'PUBLISHED'`), do this.
 - Any other permissive policy on a table with `account_id` is `FOR SELECT` only. Postgres lets a row through
   when any one policy for that command does, so such a policy can widen what is read, never what is
   written: writes are held to the account by `in_account` alone.

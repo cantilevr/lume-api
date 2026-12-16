@@ -52,7 +52,7 @@ The exact versions are set when the repo is, and kept current by Renovate.
 | Every use case declares its `permission` | `patterns/permissions.md` | The compiler |
 | Every endpoint names the command or query it sends, `@Sends` | `modules/platform/web/openapi.md` | Konsist |
 | A `@Transactional` method has exactly one `@InAccount` parameter, unless it's `@OutsideAccount` or `@EveryAccount`; no class is `@Transactional` as a whole | `modules/platform/command/command-log.md` | Konsist |
-| Every repository port method takes the account, an `AccountId` or a type with a property of type `AccountId`, in every module but `account` and `identity` | `patterns/tenancy.md` | Konsist |
+| Every repository port method takes the account, an `AccountId` or a type with a property of type `AccountId`, in every module but `account` and `identity`; the one exception the rule names is `cellar`'s `SellerRepository.withPublished` | `patterns/tenancy.md` | Konsist |
 | An `@EveryAccount` method is `@Transactional(readOnly = true)`, with no `@InAccount` parameter and no `@OutsideAccount` | `patterns/tenancy.md` | Konsist |
 | No `TransactionTemplate` outside `platform` | `modules/platform/command/command-log.md` | Konsist |
 | Nothing in `platform`, its code or its tests, imports a module's code: only `platform`'s and `shared`'s | `patterns/modules.md` | Konsist |

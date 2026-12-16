@@ -1,6 +1,6 @@
 package com.lumeserve.api.account.internal.adapter.persistence
 
-import com.lumeserve.api.account.internal.adapter.persistence.jooq.tables.records.AccountRecord
+import com.lumeserve.api.account.AccountAddress
 import com.lumeserve.api.account.internal.adapter.persistence.jooq.tables.references.ACCOUNT_
 import com.lumeserve.api.account.internal.adapter.persistence.jooq.tables.references.ACCOUNT_LANGUAGE
 import com.lumeserve.api.account.internal.adapter.persistence.jooq.tables.references.ACCOUNT_PRODUCT
@@ -108,6 +108,33 @@ class JooqAccountRepository(
             .where(PUBLIC_ADDRESS.ADDRESS.eq(address.value))
             .fetchOne(PUBLIC_ADDRESS.ACCOUNT_ID)
             ?.let(::AccountId)
+
+    override fun addressesWith(
+        product: Module,
+        request: PageRequest,
+    ): Page<AccountAddress> {
+        val filters = mapOf(PRODUCT_FILTER to product.key)
+        val after = request.after?.decode(ADDRESS_SORT, filters, BY_ADDRESS.sortValues)
+        val rows =
+            db
+                .select(PUBLIC_ADDRESS.ACCOUNT_ID, PUBLIC_ADDRESS.ADDRESS)
+                .from(PUBLIC_ADDRESS)
+                .join(ACCOUNT_PRODUCT)
+                .on(ACCOUNT_PRODUCT.ACCOUNT_ID.eq(PUBLIC_ADDRESS.ACCOUNT_ID))
+                .and(ACCOUNT_PRODUCT.PRODUCT.eq(product.key))
+                .where(BY_ADDRESS.after(after))
+                .orderBy(BY_ADDRESS.order)
+                .limit(request.limit + 1)
+                .fetch { (account, address) ->
+                    AccountAddress(AccountId(checkNotNull(account)), checkNotNull(address))
+                }
+        val items = rows.take(request.limit)
+        val next =
+            items.lastOrNull()?.takeIf { rows.size > items.size }?.let { last ->
+                Cursor.encode(ADDRESS_SORT, filters, listOf(last.address), last.account.value)
+            }
+        return Page(items, next, total = null)
+    }
 
     override fun insert(account: Account) {
         db
@@ -289,6 +316,8 @@ class JooqAccountRepository(
 
     private companion object {
         const val SORT = "name"
+        const val ADDRESS_SORT = "address"
+        const val PRODUCT_FILTER = "product"
         const val ADDRESS_KEY = "public_address_address_key"
         const val ADDRESS_FIELD = "address"
         val NO_FILTERS = emptyMap<String, String>()
@@ -309,6 +338,7 @@ class JooqAccountRepository(
                         .from(PUBLIC_ADDRESS)
                         .where(PUBLIC_ADDRESS.ACCOUNT_ID.eq(ACCOUNT_.ID)),
                 ).`as`("address")
+        val BY_ADDRESS = Keyset(listOf(PUBLIC_ADDRESS.ADDRESS), PUBLIC_ADDRESS.ACCOUNT_ID)
         val BY_NAME =
             Keyset(
                 listOf(ACCOUNT_.NAME.collate(DSL.collation(DSL.name("account", "pt_primary")))),

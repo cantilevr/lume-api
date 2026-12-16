@@ -261,8 +261,9 @@ classDiagram
   `Vary: Accept-Language`. `AcceptedLanguages` reads the header: its languages in order of `q`, those
   with `q=0` left out, each by its primary tag. A header it can't read counts as none, never a
   refusal: a buyer's browser wrote it, not the buyer.
-- **`GET /cellar/sellers`** answers `PageResponse<String>`, `SellerAddressPage` in the spec: the
-  addresses, from `?after=` and `?limit=`, up to 200 a page.
+- **`GET /cellar/sellers`** answers `PageResponse<String>`, `StringPage` in the spec, named after
+  its item type as every page is (see `platform/web/paging.md`): the addresses, from `?after=` and
+  `?limit=`, up to 200 a page.
 - **`SellerResponse.languages`** are the seller's languages, the main one first: lume-cellar shows its
   language switch only when there are two, and writes the cart's message to the seller in the first.
 - **The public filters match a whole value, case and accents ignored,** in `cellar.pt_primary`:

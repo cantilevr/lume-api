@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test
 
 class RepositoryAccountRuleTest {
     @Test
-    fun `fails on a port method with no account, but in account and identity`() {
+    fun `fails on a port method with no account, but in account, identity, and cellar's one`() {
         // given
         val scope = Konsist.scopeFromDirectory("src/test/resources/architecture/repository-account")
 
@@ -15,6 +15,11 @@ class RepositoryAccountRuleTest {
 
         // then
         found.map { it.substringAfter(": ") } shouldContainExactlyInAnyOrder
-            listOf("BottleRepository.page", "BottleRepository.count")
+            listOf(
+                "BottleRepository.page",
+                "BottleRepository.count",
+                "SellerRepository.all",
+                "SellerRepository.withPublished",
+            )
     }
 }

@@ -18,13 +18,24 @@ answers `PageResponse<String>`: the addresses, sorted, and `next`.
 
 ## The query
 
-`ListSellers.Query : Query<Page<String>>`, with the page request. It isn't `ForAccount`: it reads a
-page across accounts through `AccountApi.addressesWith(CELLAR, page)`, keeps those
-`WineReader.withPublished` names, and answers their addresses, never an account's id. A page can hold
-fewer than `limit`, or none, and still have a `next`: the client reads on until `next` is empty.
+`ListSellers.Query : Query<Page<String>>`, with the page request. It isn't `ForAccount`, so the
+dispatcher makes no product check: `addressesWith(CELLAR, ...)` only answers accounts with Cellar on.
+It reads a page across accounts through `AccountApi.addressesWith(CELLAR, page)`, keeps those
+`WineReader.withPublished` names, and answers their addresses, never an account's id, with the
+account page's `next`. A page can hold fewer than `limit`, or none, and still have a `next`: the
+client reads on until `next` is empty.
+
+Both reads are `@EveryAccount`, each in its own read-only transaction, which sets `app.admin`:
+`account_product`'s policy lets every row through, and `cellar.wine`'s only published wines, so
+the read can't see a draft or write anything (see `patterns/tenancy.md`). The cursor is
+`addressesWith`'s: sorted by address, filtered by the product, so one from another list or another
+product's is `paging.cursor.invalid`.
 
 ```mermaid
 classDiagram
+  class SellerController {
+    +GET /cellar/sellers
+  }
   class ListSellers {
     <<QueryUseCase>>
     +permission SELLERS_LIST
@@ -33,9 +44,28 @@ classDiagram
   class ListSellers_Query {
     +PageRequest page
   }
+  class CellarPermissions {
+    SELLERS_LIST  anonymous
+  }
+  class AccountApi {
+    +addressesWith(product, page) Page~AccountAddress~
+  }
+  class AccountAddress {
+    +AccountId account
+    +String address
+  }
+  class AccountReader {
+    +addressesWith(product, request) Page~AccountAddress~ @EveryAccount
+  }
+  class WineReader {
+    +withPublished(accounts) Set~AccountId~ @EveryAccount
+  }
+  SellerController ..> ListSellers_Query
   ListSellers ..> ListSellers_Query
   ListSellers ..> AccountApi : addressesWith(CELLAR, page)
   ListSellers --> WineReader : withPublished(accounts)
+  AccountApi ..> AccountAddress
+  AccountApi ..> AccountReader : addressesWith, through AccountApiImpl
 ```
 
 ## Refusals
@@ -58,7 +88,7 @@ sequenceDiagram
   L->>D: GET /cellar/sellers?after=..., as the anonymous actor, through SellerController
   D->>D: cellar:sellers:list, held by everyone, and no product check without an account
   D->>UC: execute(query)
-  UC->>A: addressesWith(CELLAR, page), across accounts
-  UC->>Rd: withPublished(the page's accounts)
-  UC-->>L: 200, the addresses of those with a published wine, and next
+  UC->>A: addressesWith(CELLAR, page), @EveryAccount: public_address joined to account_product
+  UC->>Rd: withPublished(the page's accounts), @EveryAccount: their published wines only
+  UC-->>L: 200, StringPage: the addresses of those with a published wine, and next
 ```

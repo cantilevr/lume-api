@@ -67,6 +67,7 @@ classDiagram
     +page(request) Page~Account~
     +count() Long
     +findByAddress(address) AccountId?
+    +addressesWith(product, request) Page~AccountAddress~
     +insert(account)
     +update(account, now) Boolean
   }
@@ -88,6 +89,11 @@ classDiagram
   sees every account. `count()` counts every account.
 - `find`, `lock` and `page` read the account's address too. `findByAddress(address)` answers the
   account with that address, for `byAddress`.
+- `addressesWith(product, request)` reads a page of `public_address` joined to `account_product` on
+  the product, in one query, sorted by address then account through its `Keyset`: `limit` plus one
+  rows. Its cursor's sort is `address`, its filter the product (`product`), with one sort value.
+  Only an `@EveryAccount` transaction sees every account's products; `public_address` is read across
+  accounts anyway. An address is lowercase ASCII, so its order needs no collation.
 - `insert` writes the account, its address when it has one, claimed when the account opened, its product rows, each turned on when the account opened, and a language row for each of its languages, in their order from 1.
 - `update(account, now)` writes only what changed. The account's row is written only when its name,
   logo, WhatsApp or languages changed, where the version matches, raising it, and its language rows

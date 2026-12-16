@@ -50,7 +50,8 @@ classDiagram
 - `cellar`'s test resources hold four small sample files, an XLSX, a CSV, a PDF and a JPEG, so the
   import's and the sheet's tests put real bytes in the fake file store and `FileType.detect` reads
   them as it would in production.
-- `WineRows` reads and writes the tables under each transaction mark, for the policies' tests.
+- `WineRows` reads and writes the tables under each transaction mark, `@EveryAccount` included, for
+  the policies' tests.
   `changingHeld` raises a wine's version and holds its row until the test releases it, and
   `waitingBehind` counts the transactions waiting on it, for the test of two saves at once.
 - `update()` and `delete()` call `WineRepository.update` and `delete` in a fixture command, for the

@@ -3,6 +3,7 @@ package com.lumeserve.api.cellar.internal.adapter.web
 import com.lumeserve.api.cellar.internal.core.application.query.GetSeller
 import com.lumeserve.api.cellar.internal.core.application.query.GetSellerWine
 import com.lumeserve.api.cellar.internal.core.application.query.ListSellerWines
+import com.lumeserve.api.cellar.internal.core.application.query.ListSellers
 import com.lumeserve.api.cellar.internal.core.domain.error.CellarErrors
 import com.lumeserve.api.platform.command.Dispatcher
 import com.lumeserve.api.platform.error.PlatformErrors
@@ -30,6 +31,28 @@ import java.util.UUID
 class SellerController(
     private val dispatcher: Dispatcher,
 ) {
+    @GetMapping("/cellar/sellers", produces = [MediaType.APPLICATION_JSON_VALUE])
+    @Sends(ListSellers.Query::class)
+    @Refuses(PlatformErrors.PAGING_LIMIT_INVALID, PlatformErrors.PAGING_CURSOR_INVALID)
+    fun listSellers(
+        @RequestParam(required = false) after: String?,
+        @Parameter(
+            schema =
+                Schema(
+                    type = "integer",
+                    format = "int32",
+                    minimum = PageRequest.MIN_LIMIT.toString(),
+                    maximum = PageRequest.MAX_LIMIT.toString(),
+                    defaultValue = PageRequest.DEFAULT_LIMIT.toString(),
+                ),
+        )
+        @RequestParam(required = false)
+        limit: Int?,
+    ): PageResponse<String> =
+        PageResponse.of(
+            dispatcher.ask(ListSellers.Query(PageRequest.of(after, limit, count = false))),
+        ) { it }
+
     @GetMapping("/cellar/sellers/{address}", produces = [MediaType.APPLICATION_JSON_VALUE])
     @Sends(GetSeller.Query::class)
     @Refuses(CellarErrors.SELLER_NOT_FOUND)
