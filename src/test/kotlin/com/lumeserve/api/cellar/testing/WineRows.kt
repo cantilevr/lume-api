@@ -127,7 +127,7 @@ class WineRows(
     @EveryAccount
     fun deleteEvery(rows: Set<UUID>): Int = db.deleteFrom(WINE).where(WINE.ID.`in`(rows)).execute()
 
-    /** How many rows it reached, changed and deleted. */
+    /** Of the rows it reaches: how many it changed, then how many it deleted. */
     @Transactional
     fun changeAndDeleteAsAdminIn(
         @InAccount account: AccountId,
