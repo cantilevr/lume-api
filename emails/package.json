@@ -11,7 +11,7 @@
   },
   "packageManager": "pnpm@12.23.0",
   "engines": {
-    "node": ">=24"
+    "node": "26.x"
   },
   "dependencies": {
     "@cantilevr/lume-tokens": "0.1.0",
@@ -21,7 +21,7 @@
     "react-email": "6.11.18"
   },
   "devDependencies": {
-    "@types/node": "24.19.4",
+    "@types/node": "26.6.12",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "prettier": "3.10.1",
