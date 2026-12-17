@@ -10,4 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: clients/package.json
       - run: npx --yes --package renovate@45.3.0 renovate-config-validator --strict renovate.json

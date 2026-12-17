@@ -9,6 +9,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: clients/package.json
       - name: Commits
         run: npx --yes --package @commitlint/cli@21.2.4 commitlint --from "$BASE" --to "$HEAD" --verbose
         env:
