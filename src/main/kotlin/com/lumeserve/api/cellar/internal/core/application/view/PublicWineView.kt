@@ -8,7 +8,6 @@ import com.lumeserve.api.shared.ListingId
 import com.lumeserve.api.shared.Money
 import com.lumeserve.api.shared.OfferId
 
-/** A published wine, as a buyer sees it, in one language. */
 data class PublicWineView(
     val id: ListingId,
     val producer: String,

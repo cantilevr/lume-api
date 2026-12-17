@@ -89,7 +89,6 @@ class WineReader(
         @InAccount account: AccountId,
     ): Set<FileKey> = wines.sheetKeys(account)
 
-    /** Which of [accounts] have at least one published wine, in one query across every account. */
     @Transactional(readOnly = true)
     @EveryAccount
     fun withPublished(accounts: Set<AccountId>): Set<AccountId> = sellers.withPublished(accounts)

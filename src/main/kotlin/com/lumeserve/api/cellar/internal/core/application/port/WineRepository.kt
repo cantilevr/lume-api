@@ -29,7 +29,6 @@ interface WineRepository {
         query: WineQuery,
     ): Long
 
-    /** How many of [ids] are the account's published wines. */
     fun countPublished(
         account: AccountId,
         ids: List<ListingId>,
