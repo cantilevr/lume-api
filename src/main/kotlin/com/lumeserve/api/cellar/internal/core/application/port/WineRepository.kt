@@ -50,7 +50,6 @@ interface WineRepository {
         prefix: String,
     ): List<String>
 
-    /** The producers, regions and grapes of the account's published wines. */
     fun filters(account: AccountId): WineFilters
 
     fun sheetKeys(account: AccountId): Set<FileKey>

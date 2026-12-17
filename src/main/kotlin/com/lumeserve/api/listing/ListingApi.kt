@@ -51,6 +51,5 @@ interface ListingApi {
         languages: Languages,
     ): List<ListingId>
 
-    /** What a listing's photo may be, for the product that accepts it under `listing`'s prefix. */
     val photoRules: FileRules
 }

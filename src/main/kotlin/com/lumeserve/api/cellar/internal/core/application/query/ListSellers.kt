@@ -10,7 +10,6 @@ import com.lumeserve.api.shared.Module
 import org.springframework.stereotype.Component
 import com.lumeserve.api.platform.command.Query as PlatformQuery
 
-/** A page can hold fewer than its limit, or none, and still have a next. */
 @Component
 class ListSellers(
     private val accounts: AccountApi,

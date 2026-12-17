@@ -22,7 +22,6 @@ class GetSeller(
         return SellerView.from(seller, wines.filters(seller.account))
     }
 
-    /** The address as typed in the link: an invalid one finds no seller, never a 422. */
     data class Query(
         val address: String,
     ) : PlatformQuery<SellerView>

@@ -22,7 +22,6 @@ interface AccountRepository {
 
     fun findByAddress(address: PublicAddress): AccountId?
 
-    /** The accounts with [product] on that have an address, by address; seen only across every account. */
     fun addressesWith(
         product: Module,
         request: PageRequest,

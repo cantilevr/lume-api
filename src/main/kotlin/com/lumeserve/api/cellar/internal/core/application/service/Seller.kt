@@ -8,7 +8,6 @@ data class Seller(
     val account: AccountId,
     val details: AccountSummary,
 ) {
-    /** The language a public view is in. */
     fun languageFor(accepted: List<Language>): Language {
         val languages = details.languages
         return accepted.firstOrNull { languages.has(it) } ?: languages.main

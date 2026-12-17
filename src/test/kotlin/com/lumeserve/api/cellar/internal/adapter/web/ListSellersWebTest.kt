@@ -92,7 +92,6 @@ class ListSellersWebTest(
         wines.aPublishedWine(account)
     }
 
-    /** A cursor just before [start], as if the list had reached it. */
     private fun from(start: String): String =
         Cursor.encode("address", mapOf("product" to "cellar"), listOf(start), UUID(0, 0)).value
 

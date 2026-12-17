@@ -10,7 +10,6 @@ object ListingRules {
     const val LABEL_MAX = Offer.LABEL_MAX
     const val OFFERS_MAX = Listing.OFFERS_MAX
 
-    /** The value type of a listing's offers, which the spec names in `x-value-type`. */
     const val OFFERS = "listing.offers"
 }
 

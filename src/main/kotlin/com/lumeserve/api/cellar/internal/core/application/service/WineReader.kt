@@ -38,7 +38,6 @@ class WineReader(
         return WineRecord(wine, listings.get(account, id), accounts.get(account).languages)
     }
 
-    /** A published wine; a draft is not found, as a missing one is. */
     @Transactional(readOnly = true)
     fun published(
         @InAccount account: AccountId,
