@@ -127,13 +127,14 @@ before sending it and shows the code the API would, worked out as above. The API
 Every generated call goes through one hand-written function, the mutator, kept in `clients/mutator/`
 beside Orval's configuration and shared by both packages.
 
-- Both live in one pnpm workspace, `clients/`: `orval.config.ts` and `scripts/extras.ts` at its root,
-  a directory per package, `api-client/` and `admin-client/`, and the mutator's, `mutator/`. What's generated goes in each package's
-  `src/generated/`, which isn't committed; `src/index.ts` exports it all, with the mutator's
-  `configure`, `LumeApiError`, `isRefusal` and `codeOf`. `pnpm --dir clients build` generates,
-  then bundles each package with tsdown into its `dist/` (`index.js` and `index.d.ts`), with the
-  mutator inlined, so the mutator is never published. `pnpm --dir clients check` builds, then checks
-  the format and types and runs the tests; CI runs it on every pull request.
+- Both live in one pnpm workspace, `clients/`, on Node 26 (its `engines`, `26.x`, which CI and the
+  release read): `orval.config.ts` and `scripts/extras.ts` at its root, a directory per package,
+  `api-client/` and `admin-client/`, and the mutator's, `mutator/`. What's generated goes in each
+  package's `src/generated/`, which isn't committed; `src/index.ts` exports it all, with the
+  mutator's `configure`, `LumeApiError`, `isRefusal` and `codeOf`. `pnpm --dir clients build`
+  generates, then bundles each package with tsdown into its `dist/` (`index.js` and `index.d.ts`),
+  with the mutator inlined, so the mutator is never published. `pnpm --dir clients check` builds,
+  then checks the format and types and runs the tests; CI runs it on every pull request.
 - `@cantilevr/lume-api-client` is generated in Orval's `react-query` mode, so beside the functions it
   has the hooks, query options and query keys the apps read through (`@tanstack/react-query` is a peer
   dependency). `@cantilevr/lume-api-admin-client` has the functions only, for `lume-cli`.
