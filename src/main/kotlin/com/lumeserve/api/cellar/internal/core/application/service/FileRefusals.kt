@@ -5,7 +5,6 @@ import com.lumeserve.api.platform.error.FieldError
 import com.lumeserve.api.platform.error.Invalid
 import com.lumeserve.api.shared.InvalidValue
 
-/** Puts `FileIntake`'s refusals, which name no field, on the request's own. */
 object FileRefusals {
     fun <T> onField(
         field: (code: String) -> String,

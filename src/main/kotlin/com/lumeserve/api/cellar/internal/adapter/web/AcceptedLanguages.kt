@@ -3,9 +3,7 @@ package com.lumeserve.api.cellar.internal.adapter.web
 import com.lumeserve.api.shared.Language
 import java.util.Locale
 
-/** The languages an `Accept-Language` header accepts, in order of `q`, each by its primary tag. */
 object AcceptedLanguages {
-    /** None for a header that's missing or can't be read: a buyer's browser is never refused for it. */
     fun of(header: String?): List<Language> {
         if (header.isNullOrBlank()) return emptyList()
         val ranges =

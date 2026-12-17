@@ -29,7 +29,6 @@ interface WineRepository {
         query: WineQuery,
     ): Long
 
-    /** How many of [ids] are the account's published wines. */
     fun countPublished(
         account: AccountId,
         ids: List<ListingId>,
@@ -51,7 +50,6 @@ interface WineRepository {
         prefix: String,
     ): List<String>
 
-    /** The producers, regions and grapes of the account's published wines. */
     fun filters(account: AccountId): WineFilters
 
     fun sheetKeys(account: AccountId): Set<FileKey>

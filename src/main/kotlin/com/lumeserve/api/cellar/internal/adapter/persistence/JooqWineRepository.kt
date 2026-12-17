@@ -193,10 +193,6 @@ class JooqWineRepository(
         )
     }
 
-    /**
-     * The field's values over the account's wines that meet [condition], once per value as
-     * `cellar.pt_primary` compares them, in its order, each spelled as the newest wine spells it.
-     */
     private fun distinctValues(
         account: AccountId,
         field: SuggestionField,

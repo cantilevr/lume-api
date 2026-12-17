@@ -10,10 +10,6 @@ import com.lumeserve.api.shared.Module
 import org.springframework.stereotype.Component
 import com.lumeserve.api.platform.command.Query as PlatformQuery
 
-/**
- * The addresses of the accounts with Cellar on and a published wine, for lume-cellar's sitemap
- * index. A page can hold fewer than its limit, or none, and still have a next.
- */
 @Component
 class ListSellers(
     private val accounts: AccountApi,

@@ -44,7 +44,6 @@ class ListSellerWines(
         return InLanguage(language, Page(views, page.next, page.total))
     }
 
-    /** The address as typed in the link; [accepted], the languages `Accept-Language` accepts, in its order. */
     data class Query(
         val address: String,
         val page: PageRequest,

@@ -38,7 +38,6 @@ class WineReader(
         return WineRecord(wine, listings.get(account, id), accounts.get(account).languages)
     }
 
-    /** A published wine; a draft is not found, as a missing one is. */
     @Transactional(readOnly = true)
     fun published(
         @InAccount account: AccountId,
@@ -89,7 +88,6 @@ class WineReader(
         @InAccount account: AccountId,
     ): Set<FileKey> = wines.sheetKeys(account)
 
-    /** Which of [accounts] have at least one published wine, in one query across every account. */
     @Transactional(readOnly = true)
     @EveryAccount
     fun withPublished(accounts: Set<AccountId>): Set<AccountId> = sellers.withPublished(accounts)

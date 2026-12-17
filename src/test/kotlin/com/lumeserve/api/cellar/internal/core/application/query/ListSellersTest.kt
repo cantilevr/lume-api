@@ -168,7 +168,6 @@ class ListSellersTest(
         products: Set<Module>,
     ): AccountId = accounts.anAccount(products = products, address = PublicAddress.of(address)).id
 
-    /** A page starting just before [start], as if the list had reached it. */
     private fun from(
         start: String,
         limit: Int = PageRequest.MAX_LIMIT,

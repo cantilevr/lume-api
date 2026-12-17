@@ -36,7 +36,6 @@ class GetSellerWine(
         return InLanguage(language, view)
     }
 
-    /** The address as typed in the link; [accepted], the languages `Accept-Language` accepts, in its order. */
     data class Query(
         val address: String,
         val wine: ListingId,
