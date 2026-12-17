@@ -4,7 +4,7 @@ import com.lumeserve.api.account.AccountApi
 import com.lumeserve.api.shared.Module
 import org.springframework.stereotype.Service
 
-/** Finds the seller behind a shared link's address, with no transaction of its own. */
+/** No transaction of its own. */
 @Service
 class SellerReader(
     private val accounts: AccountApi,
