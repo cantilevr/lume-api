@@ -8,23 +8,40 @@ import org.springframework.mock.web.MockHttpServletRequest
 class ClientAddressTest {
     @Test
     fun `an IPv4 address counts alone`() {
-        addressOf("198.51.100.7") shouldBe "198.51.100.7"
+        // when
+        val address = addressOf("198.51.100.7")
+
+        // then
+        address shouldBe "198.51.100.7"
     }
 
     @Test
     fun `an IPv6 address counts by its 64 bit prefix`() {
-        addressOf("2001:db8:1:2:aaaa:bbbb:cccc:dddd") shouldBe "2001:db8:1:2:0:0:0:0/64"
-        addressOf("2001:db8:1:2::1") shouldBe "2001:db8:1:2:0:0:0:0/64"
+        // when
+        val long = addressOf("2001:db8:1:2:aaaa:bbbb:cccc:dddd")
+        val short = addressOf("2001:db8:1:2::1")
+
+        // then
+        long shouldBe "2001:db8:1:2:0:0:0:0/64"
+        short shouldBe "2001:db8:1:2:0:0:0:0/64"
     }
 
     @Test
     fun `a header that isn't an address counts as its text`() {
-        addressOf("not.an.address") shouldBe "not.an.address"
+        // when
+        val address = addressOf("not.an.address")
+
+        // then
+        address shouldBe "not.an.address"
     }
 
     @Test
     fun `a request without the header has no address`() {
-        ClientAddress.of(MockHttpServletRequest()).shouldBeNull()
+        // when
+        val address = ClientAddress.of(MockHttpServletRequest())
+
+        // then
+        address.shouldBeNull()
     }
 
     private fun addressOf(header: String): String? =

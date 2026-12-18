@@ -86,10 +86,13 @@ class LimitFilterTest(
 
     @Test
     fun `the admin and the system are never limited`() {
-        repeat(5) {
-            filtered(AdminActor, "/admin/accounts").passed shouldBe true
-            filtered(SystemActor, "/me").passed shouldBe true
-        }
+        // when
+        val admin = (1..5).map { filtered(AdminActor, "/admin/accounts").passed }
+        val system = (1..5).map { filtered(SystemActor, "/me").passed }
+
+        // then
+        admin.all { it } shouldBe true
+        system.all { it } shouldBe true
     }
 
     @Test
@@ -126,16 +129,25 @@ class LimitFilterTest(
 
     @Test
     fun `an anonymous request without CF-Connecting-IP isn't counted by address`() {
-        repeat(5) { api.get(PATH).statusCode() shouldBe 200 }
+        // when
+        val statuses = (1..5).map { api.get(PATH).statusCode() }
+
+        // then
+        statuses shouldBe List(5) { 200 }
     }
 
     @Test
     fun `the token and revoke endpoints aren't counted by address`() {
+        // given
         val address = anAddress()
-        repeat(5) {
-            filtered(AnonymousActor, "/oauth/token", address).passed shouldBe true
-            filtered(AnonymousActor, "/oauth/revoke", address).passed shouldBe true
-        }
+
+        // when
+        val token = (1..5).map { filtered(AnonymousActor, "/oauth/token", address).passed }
+        val revoke = (1..5).map { filtered(AnonymousActor, "/oauth/revoke", address).passed }
+
+        // then
+        token.all { it } shouldBe true
+        revoke.all { it } shouldBe true
     }
 
     @Test
