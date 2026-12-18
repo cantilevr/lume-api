@@ -71,7 +71,7 @@ sequenceDiagram
   D->>D: allows the actor identity:oauth-clients:register
   D->>UC: execute(command), not claimed
   UC->>RL: take(CLIENT_REGISTRATIONS, the caller's address)
-  alt over 10 in the hour
+  alt over 100 in the hour
     UC-->>Ctl: TryLater, request.too_many
     Ctl-->>A: 429 temporarily_unavailable, with Retry-After
   end

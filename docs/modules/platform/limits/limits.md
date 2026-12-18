@@ -100,7 +100,7 @@ classDiagram
 - Counting in memory holds while the API runs as one replica, as it does. A second replica would let
   each count apart, doubling every limit; moving the counts somewhere every replica shares comes with
   it. A restart forgets every count, which errs on letting calls through.
-- `sweep`, every minute, drops the keys not used in two windows, so the counts hold only callers seen
+- `sweep`, every minute (`lume.limits.sweep-cron`, which the tests turn off), drops the keys not used in two windows, so the counts hold only callers seen
   lately.
 - A test checks each rule's key and its window, with the test clock, and that one over the limit is
   refused with the time until the next fits.

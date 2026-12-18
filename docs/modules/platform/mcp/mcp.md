@@ -198,7 +198,7 @@ sequenceDiagram
   calls `/mcp` as an agent: `callTool(name, arguments, token)` sends the call with the token, a
   `String`, as `Authorization: Bearer`, and answers the tool's result, structured, or its problem.
   `platform.testing` imports nothing of `identity`: a module's test gets the token from `identity`'s
-  `aConnection(...)`, as its `TestAgent.accessToken` (see `modules/identity/testing.md`).
+  `aConnection(...)`, as its `TestAgent.access` (see `modules/identity/testing.md`).
 - Each module's tools are tested through `McpTest`: one test per tool that it answers what its
   endpoint answers, and one that a refusal arrives as a tool error with the endpoint's code. The use
   case's own tests stay where they are.

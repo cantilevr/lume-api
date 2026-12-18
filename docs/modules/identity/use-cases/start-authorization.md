@@ -47,7 +47,7 @@ classDiagram
     +execute(Command) AuthorizationStart
   }
   class StartAuthorization_Command {
-    +String clientId
+    +String? clientId
     +String? redirectUri
     +String? responseType
     +String? codeChallenge
