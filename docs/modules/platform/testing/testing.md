@@ -203,7 +203,7 @@ classDiagram
   `callTool(name, arguments, token)` sends one `tools/call` with the token, a `String`, as
   `Authorization: Bearer`, and answers the tool's result, structured, or its problem. It takes the
   token from the caller, so `platform.testing` imports nothing of `identity`: a module's test gets it
-  from `identity`'s `aConnection(...)`, as `TestAgent.accessToken`. Each module's tools are tested through it (see
+  from `identity`'s `aConnection(...)`, as `TestAgent.access`. Each module's tools are tested through it (see
   `mcp/mcp.md`).
 - `WebTest` starts the context with its HTTP layer, for the endpoint tests, through `RestTestClient`.
   Each test takes the client in its constructor and passes it on: `class HealthTest(client:
