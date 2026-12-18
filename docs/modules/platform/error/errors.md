@@ -53,6 +53,8 @@ classDiagram
     <<object>>
     +of(status, code, params, retryAfter, errors) Problem
     +allowing(problem, methods) Problem
+    +answer(request, response, status, code, json)
+    +answer(request, response, problem, json)
   }
   Invalid --> FieldError
   Fields ..> Invalid

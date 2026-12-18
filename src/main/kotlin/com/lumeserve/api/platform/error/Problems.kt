@@ -56,11 +56,19 @@ object Problems {
         status: HttpStatus,
         code: String,
         json: JsonMapper,
+    ) = answer(request, response, of(status, ErrorCode(code)), json)
+
+    fun answer(
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+        problem: Problem,
+        json: JsonMapper,
     ) {
-        val body = checkNotNull(of(status, ErrorCode(code)).body)
+        val body = checkNotNull(problem.body)
         body.instance = URI.create(request.requestURI)
         stamp(request, body)
-        response.status = status.value()
+        response.status = problem.statusCode.value()
+        problem.headers.forEach { name, values -> values.forEach { response.addHeader(name, it) } }
         response.contentType = MediaType.APPLICATION_PROBLEM_JSON_VALUE
         response.outputStream.write(json.writeValueAsBytes(body))
     }

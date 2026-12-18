@@ -18,6 +18,7 @@ object PlatformErrors {
     const val UNSUPPORTED_TYPE = "request.unsupported_type"
     const val REQUEST_INVALID = "request.invalid"
     const val COMMAND_ID_REUSED = "command.id_reused"
+    const val REQUEST_TOO_MANY = "request.too_many"
     const val SERVER_ERROR = "server.error"
     const val SERVER_UNAVAILABLE = "server.unavailable"
     const val PAGING_LIMIT_INVALID = "paging.limit.invalid"
@@ -42,6 +43,7 @@ object PlatformErrors {
             UNSUPPORTED_TYPE,
             REQUEST_INVALID,
             COMMAND_ID_REUSED,
+            REQUEST_TOO_MANY,
             SERVER_ERROR,
         )
 }

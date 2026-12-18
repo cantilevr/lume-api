@@ -22,7 +22,7 @@ classDiagram
   class RateLimits {
     <<component>>
     +take(rule, key) Duration?
-    +sweep()
+    +sweep() Int?
   }
   class LimitSettings {
     <<configuration>>
@@ -33,6 +33,9 @@ classDiagram
     +Int agentRefreshesPerHour
     +limitOf(rule) Int
   }
+  class LimitsConfig {
+    <<configuration>>
+  }
   class LimitFilter {
     +doFilter(request, response, chain)
   }
@@ -41,6 +44,7 @@ classDiagram
     +of(request) String?
   }
   RateLimits ..> LimitSettings
+  LimitsConfig ..> LimitSettings : binds lume.limits
   RateLimits ..> LimitKey
   LimitFilter ..> RateLimits : takes one call
   LimitFilter ..> CurrentCall : reads the actor
@@ -101,7 +105,9 @@ classDiagram
   each count apart, doubling every limit; moving the counts somewhere every replica shares comes with
   it. A restart forgets every count, which errs on letting calls through.
 - `sweep`, every minute (`lume.limits.sweep-cron`, which the tests turn off), drops the keys not used in two windows, so the counts hold only callers seen
-  lately.
+  lately, and returns how many it dropped. It is a job, `sweep-limits`, locked at least 30 seconds,
+  as every job that runs each minute is.
+- The arithmetic is in whole milliseconds, so the wait it answers is exact: a call made after it fits.
 - A test checks each rule's key and its window, with the test clock, and that one over the limit is
   refused with the time until the next fits.
 
@@ -113,7 +119,8 @@ classDiagram
   `Retry-After` in seconds.
 - Every 429 on `/oauth/...`, whose callers read OAuth's errors (see `patterns/requests.md`), whether
   `LimitFilter` answers it, the registration or the refresh, is `Retry-After` in seconds and OAuth's body
-  instead of a problem: `{"error": "temporarily_unavailable"}`.
+  instead of a problem: `{"error": "temporarily_unavailable"}`. Its request line still shows the code
+  `request.too_many`, as every refusal's does.
 - On `/mcp` the 429 is the transport's answer to the request, before any tool runs: the agent's client
   sees it as the HTTP failure it is, and waits.
 - Each refusal counts in `lume.limit.refused`, tagged with its `rule`, so an alert or a dashboard sees

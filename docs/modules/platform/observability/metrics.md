@@ -15,6 +15,7 @@ classDiagram
   }
   class Listening
   class OutsideCalls
+  class LimitFilter
   class UseCaseObservations {
     +around(useCase, account, work) R
   }
@@ -26,6 +27,7 @@ classDiagram
   Listening ..> MeterRegistry : lume.event.delivery
   OutsideCalls ..> MeterRegistry : lume.outside.call
   UseCaseObservations ..> ObservationRegistry : lume.use_case
+  LimitFilter ..> MeterRegistry : lume.limit.refused
   MetricTagGuard ..> MeterRegistry : filters every meter
   ObservabilityConfig ..> MeterRegistry : drops error from lume.use_case
 ```
@@ -64,3 +66,5 @@ classDiagram
   can be longer. Settings (`${...}`) are read first, as `retry-events`' `lume.events.retry-cron` is. A
   job that is off (`"-"`), or a lock with no schedule, has no interval, so no alert reads it as stopped.
   Every daily job sets `zone = "UTC"`, so a clock change never shows as a 23 or 25-hour gap.
+- `LimitFilter` counts `lume.limit.refused` on each call it refuses, tagged with its rule's `rule`:
+  `people` or `anonymous` (see `limits/limits.md`).
