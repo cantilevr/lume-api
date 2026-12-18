@@ -28,7 +28,7 @@ classDiagram
   class OAuthTokenFilter {
     +doFilter(request, response, chain)
   }
-  class PkceChallenge {
+  class BearerChallenge {
     <<configuration>>
     +header() String
   }
@@ -53,7 +53,7 @@ classDiagram
   SecurityConfig ..> OAuthTokenFilter
   OAuthTokenFilter ..> OAuthTokenReader : the live access token, its connection and client
   OAuthTokenFilter ..> OAuthTokenStore : touch, at most hourly
-  OAuthTokenFilter ..> PkceChallenge : on /mcp, when refused
+  OAuthTokenFilter ..> BearerChallenge : on /mcp, when refused
   SecurityConfig ..> AllowedOrigin : CORS
 ```
 
@@ -151,7 +151,7 @@ sequenceDiagram
 - On `/mcp`, `OAuthTokenFilter` takes only `Authorization: Bearer` with an access token's form,
   `lume_at_` and 43 base64url characters (the scheme in any case). No token, a session's token or a
   refresh token is refused with a 401 and `WWW-Authenticate: Bearer resource_metadata="<issuer>/.well-known/oauth-protected-resource/mcp"`,
-  written by `PkceChallenge` from `lume.oauth.issuer`; a token that doesn't work adds
+  written by `BearerChallenge` from `lume.oauth.issuer`; a token that doesn't work adds
   `error="invalid_token"`. The body is the API's own problem, `auth.required`. That header is how an
   agent finds lume's sign-in (RFC 9728, the MCP specification's authorization).
 - Whether the person may still use their agent, by role and membership, isn't the filter's question:
