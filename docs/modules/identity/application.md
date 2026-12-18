@@ -72,6 +72,17 @@ classDiagram
     ME_CHANGE_LANGUAGE
     LINKS_DELETE_DEAD
     SESSIONS_DELETE_ENDED
+    OAUTH_CLIENTS_REGISTER
+    AUTHORIZATIONS_START
+    AUTHORIZATIONS_VIEW
+    AUTHORIZATIONS_DENY
+    AGENTS_CONNECT
+    OAUTH_TOKENS_ISSUE
+    OAUTH_TOKENS_REVOKE
+    AGENTS_LIST
+    AGENTS_DISCONNECT
+    OAUTH_DATA_DELETE_DEAD
+    CONNECTIONS_DELETE_ENDED
   }
   class PersonStore {
     <<Transactional>>
@@ -149,8 +160,21 @@ classDiagram
   IdentityApiImpl ..|> PermissionGate
 ```
 
+- `IdentityPermissions` declares `AGENTS_CONNECT`, `AGENTS_LIST` and `AGENTS_DISCONNECT` among its
+  `roles`, which `OWNER` grants; `OAUTH_CLIENTS_REGISTER`, `AUTHORIZATIONS_START`,
+  `OAUTH_TOKENS_ISSUE` and `OAUTH_TOKENS_REVOKE` among `anonymous`, since the agent calling them holds
+  no token yet, or holds one only the endpoint itself checks; `AUTHORIZATIONS_VIEW` and
+  `AUTHORIZATIONS_DENY` among `person`; `OAUTH_DATA_DELETE_DEAD` and `CONNECTIONS_DELETE_ENDED` among
+  `system`. Its `agents` set is empty: no agent may connect, list or disconnect agents.
 - `inviteOwner` and `accountOwnedBy`, when called from `account`'s invite, join its transaction; their
   markers apply only when they open one themselves.
+- For an `AgentActor`, `allows` grants a permission only in the agent's own account, never outside
+  one, and only when all three hold, read on every check: the permission is open to agents
+  (`PermissionCatalogue.openToAgents`); the person's role there, read with `roleIn`, grants it; and
+  that role still grants `identity:agents:connect`. So a person who leaves the account, or loses the
+  right to connect agents, takes their agents' rights with them on the next call. `granted` answers
+  the same: the role's grants among those open to agents, or none when the account isn't the agent's
+  or the role no longer grants `identity:agents:connect`.
 - `allows` grants a permission the actor's kind holds of its own, as `PermissionCatalogue.own` answers:
   for a person, their own and the anonymous ones, in any account or outside one.
   For a `PersonActor` in an account, it also reads their membership's role there with `roleIn`, on
@@ -194,6 +218,188 @@ classDiagram
 - An update that loses its version check is a bug, not a refusal: the store fails loudly. The locks
   above keep it from happening.
 
+## OAuth's services and ports
+
+```mermaid
+classDiagram
+  class OAuthClientStore {
+    <<Transactional>>
+    -Clock clock
+    +register(name, redirectUris) OAuthClient @OutsideAccount
+  }
+  class ClientResolver {
+    <<service>>
+    +resolve(clientId) ResolvedClient
+  }
+  class ResolvedClient {
+    +OAuthClient client
+    +Boolean fetched
+  }
+  class ClientMetadataFetcher {
+    <<interface>>
+    +fetch(url) ClientMetadata
+  }
+  class ClientMetadata {
+    +String clientId
+    +String? clientName
+    +List~String~ redirectUris
+    +String? tokenEndpointAuthMethod
+  }
+  class AuthorizationStore {
+    <<Transactional>>
+    -Clock clock
+    +start(resolved, redirectUri, challenge, state) Authorization @OutsideAccount
+    +approve(@InAccount account, authorization, person) Approved
+    +deny(authorization) Authorization @OutsideAccount
+    +redeem(code, clientId, redirectUri, verifier) IssuedTokens @OutsideAccount
+    +deleteDead() Int @OutsideAccount
+  }
+  class AuthorizationReader {
+    <<ReadOnly>>
+    +get(id) AuthorizationView @OutsideAccount
+  }
+  class ConnectionStore {
+    <<Transactional>>
+    -Clock clock
+    +end(@InAccount account, connection, reason) Boolean
+    +deleteInactive(@InAccount account) Int
+  }
+  class ConnectionReader {
+    <<ReadOnly>>
+    +list(@InAccount account) List~ConnectionView~
+  }
+  class OAuthTokenStore {
+    <<Transactional>>
+    -Clock clock
+    +refresh(token, clientId) IssuedTokens @OutsideAccount
+    +touch(token) Boolean @OutsideAccount
+  }
+  class OAuthTokenReader {
+    <<ReadOnly>>
+    +active(value) ActiveOAuthToken? @OutsideAccount
+    +connectionOf(value, clientId) Connection? @OutsideAccount
+    +liveConnectionOf(value, clientId) Connection? @OutsideAccount
+  }
+  class ActiveOAuthToken {
+    +OAuthToken token
+    +Connection connection
+    +OAuthClient client
+  }
+  class IssuedTokens {
+    +OAuthTokenValue access
+    +OAuthTokenValue refresh
+    +Duration expiresIn
+  }
+  class Approved {
+    +Connection connection
+    +Token code
+    +Authorization authorization
+  }
+  ClientResolver --> OAuthClientReader : a registered client, or a document fetched within a day
+  ClientResolver --> ClientMetadataFetcher : a document missing or stale
+  ClientResolver ..> ResolvedClient
+  class OAuthClientReader {
+    <<ReadOnly>>
+    +byClientId(clientId) OAuthClient? @OutsideAccount
+  }
+  OAuthClientReader --> OAuthClientRepository
+  ClientMetadataFetcher ..> ClientMetadata
+  OAuthClientStore --> OAuthClientRepository
+  AuthorizationStore --> AuthorizationRepository
+  AuthorizationStore --> OAuthClientRepository
+  AuthorizationStore --> ConnectionRepository
+  AuthorizationStore --> OAuthTokenRepository
+  AuthorizationReader --> AuthorizationRepository
+  AuthorizationReader --> OAuthClientRepository
+  ConnectionStore --> ConnectionRepository
+  ConnectionStore --> OAuthTokenRepository
+  ConnectionStore --> ChangeHistory : erase, after deleteInactive
+  ConnectionReader --> ConnectionRepository
+  OAuthTokenStore --> OAuthTokenRepository
+  OAuthTokenReader --> OAuthTokenRepository
+  OAuthTokenReader --> ConnectionRepository
+  OAuthTokenReader --> OAuthClientRepository
+  OAuthTokenReader ..> ActiveOAuthToken
+  AuthorizationStore ..> IssuedTokens
+  AuthorizationStore ..> Approved
+  OAuthTokenStore ..> IssuedTokens
+```
+
+- `ClientResolver` turns a `client_id` into its client, writing nothing. A registered id is read as
+  it is, and an unknown one is refused with `identity.oauth_client.unknown`. A metadata document's URL
+  is read from `oauth_client` while it was fetched under a day ago; otherwise `ClientMetadataFetcher`
+  fetches it, outside any transaction, and the resolver answers the client built from it, new or
+  refreshed, `fetched`.
+- `AuthorizationStore.start` inserts the authorization and nothing else: it saves no client, since
+  anyone may call `/oauth/authorize`. When the resolver fetched the document, the authorization keeps
+  it (`ClientDocument`) with the client's identifier and name.
+- A document is refused with `identity.oauth_client.unreadable` when it can't be fetched or read, when
+  its `client_id` isn't exactly its own URL, when it has no `redirect_uris`, or when its
+  `token_endpoint_auth_method` is anything but `none` or missing. A document that fails while a copy
+  under 30 days old is kept uses the copy, so a client's site being down doesn't stop its users.
+- `AuthorizationStore.approve` runs in the account, as the command's writing transaction: it locks the
+  authorization (`lock`) and lets the domain approve it; it saves the client, with `upsertDocument`
+  when the authorization carries a document, or reads the registered one by its identifier, and
+  marks it used; then it inserts the new connection, with the authorization's redirect URI, so the
+  connection is logged under the account. The code's plain value is answered, and on the
+  authorization only its hash is stored.
+- `AuthorizationStore.redeem` locks the authorization by the code's hash (`lockByCodeHash`), redeems
+  it, then, after that lock, reads its connection with `findAcrossAccounts`, refusing as
+  `identity.oauth_code.invalid` a connection that ended meanwhile, and inserts the first pair of
+  tokens. It writes only tables that belong to no account, so it's outside any.
+- Both `redeem` and `refresh` check the connection hasn't ended after taking their lock, on the
+  authorization or the token, never before. A disconnect racing them ends the connection first, and
+  they refuse; or it ends it while they commit, and the pair they made belongs to an ended
+  connection, which neither the filter nor a refresh accepts, and which goes with the connection. A
+  usable pair never outlives its connection. (The connection itself can't be locked outside its
+  account: its `across_accounts` policy is for reading only.)
+- `OAuthTokenStore.refresh` locks the refresh token (`lock`, after `findByHash` with the refresh kind)
+  and rotates it, then
+  inserts the next pair; the old pair's access token is left to expire. It refuses with
+  `identity.oauth_token.invalid` a token that isn't a refresh token, has expired, belongs to another
+  client, or whose connection has ended. A token already rotated within the last 10 seconds
+  (`isInReuseGrace`) is refused the same way, and its connection stays. One rotated earlier throws
+  `OAuthTokenReused`, carrying its connection and account, and the transaction rolls back.
+- `OAuthCodeReused` and `OAuthTokenReused` are the domain's exceptions, not refusals: the use case
+  catches one and calls `ConnectionStore.end` with `REFRESH_REUSED` in the connection's account, then
+  refuses. The rolled-back transaction marked nothing written, so `end` is still the command's one
+  writing transaction, as `RunImport`'s `fail` after a rolled-back `finish` is.
+- `AuthorizationStore.deleteDead` is the sweep's one transaction outside any account: dead
+  authorizations, expired access tokens and rotated refresh tokens, tokens whose connection is gone,
+  and unused clients, answering the rows deleted in all.
+- `ConnectionStore.end` locks the connection, ends it unless it has ended (answering whether it did),
+  and deletes its tokens, in the account. `deleteInactive` deletes the account's inactive connections
+  and their tokens, and erases the deleted connections' change rows right after, with `platform`'s
+  `ChangeHistory.erase(account, "identity.connection", ids)`, which joins the same transaction
+  in the same account, as `patterns/retention.md` has every retention delete do.
+- `OAuthTokenStore.touch` locks the access token and decides again under it, as `SessionStore.touch`
+  does, recording the use at most once an hour.
+- `OAuthTokenReader.active` answers a live access token with its connection, read across accounts,
+  and its client, or none when the token, its connection or its client is gone, expired, rotated or
+  ended; it reads only access tokens (`findByHash` with the access kind). `connectionOf` answers the
+  connection of one of the client's refresh tokens, live or not, for refreshing, which tells reuse
+  from a bad token; `liveConnectionOf` answers it only for a live token of either kind, for revoking.
+
+## Fetching a client's metadata document
+
+`HttpClientMetadataFetcher`, in `adapter/agent/`, implements `ClientMetadataFetcher`. The URL comes
+from whoever calls `/oauth/authorize`, so it's fetched as if hostile:
+
+- `https` only, on port 443, with no user or password in it; no redirect is followed.
+- It resolves the host itself and checks every address it answers, after turning an IPv4-mapped
+  or -compatible IPv6 address into its IPv4 form. It refuses the fetch when any address is
+  unspecified, loopback, private (RFC 1918), link-local, unique-local, carrier-grade NAT, multicast or
+  broadcast, or in `0.0.0.0/8`, `192.0.0.0/24`, `198.18.0.0/15`, `240.0.0.0/4`, `::ffff:0:0/96`,
+  `64:ff9b::/96`, `2002::/16` or `2001::/32`; then it connects to an address it checked, so a DNS
+  answer can't change between the check and the connection. The TLS check still uses the host's
+  name.
+- 5 seconds in all, and at most 5 KB of `application/json`; a larger or other body is refused.
+- It reads `client_id`, `client_name`, `redirect_uris` and `token_endpoint_auth_method`, and ignores
+  the rest.
+- Each fetch is one outside call, logged and timed by `OutsideCalls` as `client-metadata`; a failure
+  is answered as `identity.oauth_client.unreadable`, never `Unavailable`, since it's the client's
+  site, not a service lume needs.
+
 ## Views
 
 ```mermaid
@@ -206,6 +412,36 @@ classDiagram
   }
 ```
 
+```mermaid
+classDiagram
+  class AuthorizationView {
+    +AuthorizationId id
+    +ClientName clientName
+    +String clientId
+    +OAuthClientKind clientKind
+    +String redirectHost
+    +Instant expiresAt
+  }
+  class ConnectionView {
+    +ConnectionId id
+    +ClientName clientName
+    +String redirectHost
+    +PersonId person
+    +String personName
+    +Instant connectedAt
+    +Instant lastUsedAt
+  }
+```
+
+- `AuthorizationView` answers a pending authorization only: what Console shows before the person
+  allows it. `redirectHost` is the host of the authorization's own redirect URI, the one the agent
+  asked with and the code would go to, never another of its client's. `clientKind` tells Console how to name the client: a
+  `METADATA_DOCUMENT` one by its document's host, from `clientId`, since the URL names who publishes
+  it; a `REGISTERED` one as unverified, since anyone can register any name. Either way the page shows
+  `redirectHost`, where the code would go.
+- `ConnectionView` is one connected agent, as Settings lists it. `redirectHost` is the host of the
+  redirect URI its connection was made with (`connection.redirect_uri`).
+
 ## Error codes
 
 | Constant | Code | Params |
@@ -215,3 +451,20 @@ classDiagram
 | `LINK_INVALID` | `identity.link.invalid` | None |
 | `NAME_TOO_LONG` | `identity.person.name.too_long` | `max`: 80 |
 | `NAME_REQUIRED` | `identity.person.name.required` | None |
+| `OAUTH_CLIENT_UNKNOWN` | `identity.oauth_client.unknown` | None |
+| `OAUTH_CLIENT_UNREADABLE` | `identity.oauth_client.unreadable` | None |
+| `OAUTH_REDIRECT_INVALID` | `identity.oauth_client.redirect_invalid` | None |
+| `OAUTH_CLIENT_NAME_INVALID` | `identity.oauth_client.name_invalid` | `max`: 100 |
+| `OAUTH_REDIRECTS_TOO_MANY` | `identity.oauth_client.redirects_too_many` | `max`: 10 |
+| `OAUTH_AUTH_METHOD_UNSUPPORTED` | `identity.oauth_client.auth_method_unsupported` | None |
+| `AUTHORIZATION_NOT_FOUND` | `identity.authorization.not_found` | None |
+| `AUTHORIZATION_EXPIRED` | `identity.authorization.expired` | None |
+| `AUTHORIZATION_ANSWERED` | `identity.authorization.answered` | None |
+| `OAUTH_REQUEST_INVALID` | `identity.oauth_request.invalid` | `parameter`: the one at fault |
+| `OAUTH_RESOURCE_INVALID` | `identity.oauth_request.resource_invalid` | None |
+| `OAUTH_CODE_INVALID` | `identity.oauth_code.invalid` | None |
+| `OAUTH_TOKEN_INVALID` | `identity.oauth_token.invalid` | None |
+| `AGENT_NOT_FOUND` | `identity.agent.not_found` | None |
+
+The codes the OAuth endpoints answer are mapped to OAuth's own errors by `OAuthController` (see
+`web.md`); Console reads the others as any of the API's codes.

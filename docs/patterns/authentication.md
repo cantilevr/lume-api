@@ -1,6 +1,7 @@
 # Authentication
 
-Who is calling the API, and how they prove it: actors, sessions, magic links and the admin key.
+Who is calling the API, and how they prove it: actors, sessions, magic links, agents and the admin
+key.
 
 Before a request reaches a controller, the API turns its credentials into exactly one actor. The
 permission check, the command log and the use cases only ever ask which actor it is.
@@ -8,6 +9,7 @@ permission check, the command log and the use cases only ever ask which actor it
 | Kind | Is | Comes with |
 |---|---|---|
 | Person | Someone signed in with their own session. Holds what their roles grant, a short list of their own, and the open permissions | Foundation |
+| Agent | A customer's own AI agent, connected by a person to one account through OAuth, calling `/mcp` with its access token. Holds what the person's role grants there, among the permissions open to agents, while the role still grants `identity:agents:connect` | Cellar release, Agents |
 | Device | A shared device signed in for a venue, and the person whose PIN is entered on it, if any | Floor release |
 | Admin | lume, through the admin client's API key. Holds the admin permissions, and nothing else | Foundation |
 | Anonymous | Anyone with no credentials: a guest ordering at a table, a wine buyer, someone signing in. Holds the open permissions | Foundation |
@@ -15,11 +17,13 @@ permission check, the command log and the use cases only ever ask which actor it
 | System | lume itself, running a job on schedule. Holds only the permissions jobs need | Foundation |
 
 Spring Security's filter chain turns credentials into the actor, and handles CORS, the security
-headers and the split between `/admin/...` and everything else. Its own permission features are not
+headers and the split between `/admin/...`, the agents' paths, and everything else. Its own permission features are not
 used: permissions are checked as in `permissions.md`.
 
-Every token, whether a session's, a link's or the admin key, is kept only as its SHA-256 hash, so
-reading the database or a backup signs nobody in.
+Every token, whether a session's, a link's, an agent's, an authorization code or the admin key, is
+kept only as its SHA-256 hash, so reading the database or a backup signs nobody in. The one exception
+is an agent's authorization code in Allow an authorization's stored result, kept so a retry gets the same
+answer: it's useless without the agent's PKCE verifier, works once, and dies after a minute.
 
 ## Sessions
 
@@ -109,6 +113,66 @@ sequenceDiagram
   Id->>Id: find the link by the token's hash. Live: mark it used, open a session
   Id-->>BO: the session cookie
 ```
+
+## Agents
+
+An agent connects the way OAuth 2.1 has any client connect, as the MCP specification's authorization
+asks: lume is both the authorization server and the protected resource, `/mcp`. The details are in
+`modules/identity/`.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant A as Agent
+  participant API as lume-api
+  participant C as Console
+  actor P as Person
+  A->>API: POST /mcp, no token
+  API-->>A: 401, WWW-Authenticate with the resource metadata
+  A->>API: the two metadata documents, then registers, or names its metadata document
+  A->>API: GET /oauth/authorize, with PKCE, in the person's browser
+  API-->>C: 302 to the connect page, with the pending authorization
+  C->>P: sign in if needed, pick the account, Allow or Cancel
+  P->>C: Allow
+  C->>API: connect, in the account
+  API-->>C: the redirect URI, with a one-use code
+  C-->>A: the browser follows it
+  A->>API: POST /oauth/token, the code and the verifier
+  API-->>A: an access token for an hour, a refresh token for 30 days
+  A->>API: POST /mcp, Bearer lume_at_...
+```
+
+- Clients are public: they hold no secret, and prove each exchange with PKCE (S256 only). A client is
+  named by its client ID metadata document's URL, which lume fetches, or registers itself (dynamic
+  client registration). Redirect URIs are `https`, or `http` on a loopback host, matched exactly
+  except for a loopback's port.
+- A person connects an agent in one account, through Console, when their role there grants
+  `identity:agents:connect`. Each time they allow one, a connection opens: the agent's actor is
+  `AgentActor`, with the person, the account, the connection and the client.
+- Tokens are opaque, like sessions, so a connection can be ended at once: an access token, `lume_at_`
+  and 43 characters, lasts an hour; a refresh token, `lume_rt_` and 43, 30 days, and is rotated on
+  every use. A code used twice ends the connection, and so does a refresh token used again more than
+10 seconds after its rotation, since someone else holds it; within the 10 seconds it's only refused,
+for an agent that sent two refreshes at once.
+- An agent's token opens only `/mcp`. A session never reaches `/mcp`.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Allowed: the person allows it in Console
+  Allowed --> Active: the agent exchanges its code
+  Allowed --> Ended: disconnected, or its code used twice
+  Allowed --> [*]: never exchanged, deleted 30 days after it was made
+  Active --> Ended: disconnected in Console
+  Active --> Ended: the agent revokes a live token
+  Active --> Ended: a code used twice, or a refresh token used again 10 seconds after its rotation
+  Active --> Ended: the person no longer may connect agents, at the next refresh
+  Active --> Inactive: its latest refresh token expires, 30 days without a refresh
+  Ended --> [*]: deleted 30 days after it ended, with its tokens and change rows
+  Inactive --> [*]: deleted 30 days after it went inactive, with its tokens and change rows
+```
+
+A connection keeps its latest refresh token while it lasts, so "never exchanged" and "inactive" are
+read from it: an access token, or a rotated refresh token, is deleted a day after it expires.
 
 ## The admin key
 

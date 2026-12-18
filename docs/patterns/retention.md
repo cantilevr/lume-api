@@ -12,7 +12,11 @@ What is deleted, when, and how, without leaving copies behind.
   of the API overlap during a deploy.
 - A command that deletes for retention, or to erase someone's data on request, also deletes every
   change row about the rows it deleted, in the same transaction: the old ones and those its own
-  deletion wrote. Only its own log entry stays, with nothing about anyone.
+  deletion wrote. It calls `platform`'s `ChangeHistory.erase(account, table, ids)` right after its
+  delete, in its writing transaction; that calls `platform.erase_changes`, the one function that may
+  delete change rows, and only those of rows already gone, in the current account (see
+  `modules/platform/persistence/persistence.md`, Erasing history). Only its own log entry stays, with
+  nothing about anyone.
 
 ## How long things are kept
 
@@ -28,6 +32,10 @@ written with that module. The API's own data:
 | Undelivered events | Until delivered |
 | Magic links | A day after dying: being used, cancelled or expired, or going a day without being issued |
 | Sessions | 30 days after ending |
+| OAuth authorizations | A day after dying: used, denied, or expired unanswered |
+| OAuth tokens | A day after expiring or being rotated. A connection's latest refresh token stays with it while it lasts |
+| Connections | 30 days after ending or going inactive (30 days without use), with their tokens. As any retention delete, with their change rows |
+| OAuth clients | Registered ones, and those read from a metadata document, after 90 days unused |
 | Cellar's imports | 30 days after finishing. Their change rows go with the command log, after 90 days: an import holds no personal data, so its deletion doesn't need its history erased. The seller's files at the first daily sweep after the import finishes, once they're a day old |
 
 ## Closing an account

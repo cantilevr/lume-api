@@ -9,6 +9,7 @@ producer, region, grapes, vintage, alcohol and technical sheet, and whether it's
 | [Domain](domain.md) | The wine, the import and their value types |
 | [Application](application.md) | The services, the port to the AI model, views, permissions, errors and flows |
 | [Web](web.md) | The controllers, and their requests and responses |
+| [Tools](mcp.md) | The tools a seller's agent calls through the MCP server, and their arguments and answers |
 | [Persistence](persistence.md) | The tables, their policies, the collation and the repositories |
 | [Jobs](jobs.md) | The daily file sweep and import cleanup |
 | [Test fixtures](testing.md) | `aWine()`, `aPublishedWine()`, `anImport()`, the fake model and the sample files |
@@ -22,6 +23,7 @@ is refused with `product.off` while the account has Cellar off.
 | Use case | Kind | Endpoint | Permission, held by |
 |---|---|---|---|
 | [Add a wine](use-cases/add-wine.md) | Command | `POST /accounts/{accountId}/cellar/wines` | `cellar:wines:add` |
+| [Add wines](use-cases/add-wines.md) | Command | None: the tool `cellar_add_wines` | `cellar:wines:add` |
 | [Change a wine](use-cases/change-wine.md) | Command | `PUT /accounts/{accountId}/cellar/wines/{wineId}` | `cellar:wines:change` |
 | [Remove a wine](use-cases/remove-wine.md) | Command | `DELETE /accounts/{accountId}/cellar/wines/{wineId}` | `cellar:wines:remove` |
 | [Publish a wine](use-cases/publish-wine.md) | Command | `PUT /accounts/{accountId}/cellar/wines/{wineId}/published` | `cellar:wines:publish` |
@@ -48,6 +50,13 @@ is refused with `product.off` while the account has Cellar off.
 | [Run an import](use-cases/run-import.md) | Command | None: the listener `cellar:run-import`, on `ImportStarted` | `cellar:imports:run`, system |
 | [Get an import](use-cases/get-import.md) | Query | `GET /accounts/{accountId}/cellar/imports/{importId}` | `cellar:imports:view` |
 
+- A seller's agent keeps the catalogue through the tools in [Tools](mcp.md): listing, reading, adding
+  (one wine, or up to 50 with Add wines), changing, publishing, unpublishing and removing wines, and the
+  suggestions. Each sends the same use case as its endpoint. The permissions open to agents are the
+  wines' own: an agent never touches photos, sheets or imports.
+- A wine the same as another of the account's, its producer, vintage and a name alike, is refused with
+  `cellar.wine.duplicate`, naming the other, whether it's added, changed or added by an agent; an
+  import leaves such drafts out.
 - Changing a wine is a `PUT` of the whole form: its facts, name, tasting notes and offers, since the
   seller edits them in one go.
 - The public endpoints name an address, not an account, so the dispatcher can't check the product.
@@ -59,7 +68,9 @@ is refused with `product.off` while the account has Cellar off.
 | Module | Function | For |
 |---|---|---|
 | `listing` | `create`, `change`, `changePhoto`, `removePhoto`, `remove` | Each wine's listing, in the wine's transaction |
-| `listing` | `get`, `getAll` | Reading each wine's listing |
+| `listing` | `get`, `getAll` | Reading each wine's listing, and the names the duplicate check compares |
+| `listing` | `check` | Add wines: each wine's listing checked against `listing`'s rules before any is written |
+| `platform` | `TransactionLocks`, `LockSpace.WINE_IDENTITY` | The duplicate check's lock, one per account |
 | `listing` | `nameOnlyIn` | Unpublishing the wines a removed language leaves without a name, and counting them before |
 | `listing` | `photoRules` | Preparing and accepting a wine's photo |
 | `account` | `byAddress(address)` | The public endpoints: the account behind an address |
@@ -72,7 +83,7 @@ is refused with `product.off` while the account has Cellar off.
 
 | Event | When | Heard by |
 |---|---|---|
-| `WineAdded` | A wine is added, by the seller or as an import's draft | Console, through the account's stream |
+| `WineAdded` | A wine is added, by the seller, by their agent, or as an import's draft | Console, through the account's stream |
 | `WineChanged` | A wine's facts, listing, photo or sheet change | Console, through the account's stream |
 | `WinePublished` | A wine is published | Console, through the account's stream |
 | `WineUnpublished` | A wine goes back to a draft | Console, through the account's stream |

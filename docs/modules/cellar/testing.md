@@ -39,6 +39,10 @@ classDiagram
   the tests of the database's own. `aText()` makes `listing`'s `TranslatedText`, held to 80
   characters, a label's limit, as `listing`'s is, so it's valid in any field. `anOffer()` makes a
   `NewOffer`, a 750 ml bottle at 12.50 € by default.
+- `aWine()`'s defaults have no producer and no name, so no wine they make is ever refused as a
+  duplicate. A test that makes several complete wines in one account gives each its own name, or
+  producer, as a seller would; the duplicate check's own tests make the twins on purpose. Run an import's tests answer, through `FakeWineAgent`, drafts
+  that are all in the catalogue already, for `ALREADY_LISTED`, and a mix, for the duplicates left out.
 - `aPublishedWine()` has every fact: a producer, a region, one grape, 13.5%, a name and a 750 ml offer,
   published. The public endpoints' tests start from it.
 - `anImport()` defaults to `RUNNING`, with one file and no wines.
@@ -57,5 +61,12 @@ classDiagram
 - `update()` and `delete()` call `WineRepository.update` and `delete` in a fixture command, for the
   repository's own tests. `update()` also puts an unpublished wine back to published, for the test
   that `LanguagesChanged` delivered twice unpublishes once.
+- `CellarTools`' tests call each tool through `platform`'s MCP test client, as an agent connected to
+  the account (see `platform/testing/testing.md`), and check it answers what its endpoint does, its
+  refusals as tool errors. Add wines' tests hold one call with a wine refused by its form, one by
+  `listing`, one with grapes `cellar.pt_primary` holds equal, one a duplicate of the account's and one
+  of an earlier wine in the call, and check the others are saved, with a `WineAdded` each, that no
+  refused wine's event reaches the stream, and that a refusal while writing, forced in the test, fails
+  the whole command with nothing saved.
 - `removeListing()` removes a wine's listing alone through `ListingApi.remove`, leaving the wine, so
   removing the wine then fails at its listing: the test that the removal is one transaction.

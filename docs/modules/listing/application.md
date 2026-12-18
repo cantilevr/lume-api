@@ -10,6 +10,7 @@ classDiagram
   class ListingApi {
     <<interface>>
     +create(account, listing, languages) ListingDetails
+    +check(account, listing, languages)
     +change(account, listing, input, languages) ListingChange
     +changePhoto(account, listing, key) ListingChange
     +removePhoto(account, listing) ListingChange
@@ -90,6 +91,12 @@ classDiagram
   both copies show the same text. A product builds its texts with it, through `Fields`, so a text
   too long is refused on its request's field, `name.pt`, before `ListingApi` is called. If Menu's own content later needs `TranslatedText` too,
   that's when to ask whether it moves to `shared`.
+- **`check(account, listing, languages)`** refuses a `NewListing` exactly as `create` would, and does
+  nothing else: the same rules, through the same domain checks, with the same codes on the same
+  fields, thrown as the same refusal. It writes nothing, gives nothing an id that's kept, and opens no
+  transaction of its own: it joins the caller's, as every call does. `cellar`'s Add wines calls it for
+  each wine before writing any, so one wine's refusal is told on its own and the rest are saved (see
+  `cellar`'s `use-cases/add-wines.md`).
 - **`create` takes a `NewListing`, `change` a `ListingInput`.** A new listing's offers are all new,
   so `NewOffer` has no id, and a product's add form has none to send.
 - **Every call joins the caller's transaction,** so a product's change and its listing's are saved
@@ -153,6 +160,7 @@ classDiagram
     <<Transactional>>
     -Clock clock
     +create(@InAccount account, content, languages) Listing
+    +check(@InAccount account, content, languages)
     +change(@InAccount account, id, edit, languages) Pair~Listing, Boolean~
     +changePhoto(@InAccount account, id, key) Pair~Listing, Boolean~
     +removePhoto(@InAccount account, id) Pair~Listing, Boolean~
@@ -198,6 +206,11 @@ classDiagram
   their `of`, so a stored value breaking today's rules fails loudly, as reading it in the
   repository already does. `ListingDetails.photoUrl` is the photo's public URL, built
   from its key with `FileStore.publicUrl`, like the logo's.
+- `check` maps the `NewListing` with `FrontDoorTypes.content`, as `create` does, and
+  `ListingStore.check` calls `Listing.create` on it and drops the result, calling no repository. So
+  both steps of `create`'s refusals, the values and then what spans the listing, are `check`'s too,
+  by the same code rather than a copy of it. `ListingStore.check` joins the caller's transaction,
+  which must be in the same account, and, like `create`, writes nothing outside a command's.
 - `get`, `change` and `remove` refuse a missing listing, or one in another account, with
   `listing.not_found`. `getAll` is described above.
 - `change` finds the listing, calls `Listing.change`, and calls `update` only when something

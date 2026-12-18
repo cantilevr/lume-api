@@ -17,6 +17,13 @@ from).
 | `lume.web.sign-in-url` | Console's sign-in page | `https://console.lumeserve.com/sign-in` |
 | `lume.web.allowed-origin` | The one origin CORS lets send the session cookie | `https://console.lumeserve.com` |
 | `lume.web.cookie-domain` | The session cookie's domain; unset, the cookie is host-only | `.lumeserve.com` |
+| `lume.oauth.issuer` | The OAuth issuer agents connect to, the API's own address; the MCP resource is it with `/mcp` (see `modules/identity/security.md`) | `https://api.lumeserve.com` |
+| `lume.oauth.connect-url` | Console's page where a person allows an agent | `https://console.lumeserve.com/connect` |
+| `lume.limits.people-per-minute` | A person's requests a minute, per account; unset, 600 (see `modules/platform/limits/limits.md`) | Not set |
+| `lume.limits.agents-per-minute` | An account's agents' calls a minute, together; unset, 300 | Not set |
+| `lume.limits.anonymous-per-minute` | An anonymous caller's requests a minute, per address; unset, 120 | Not set |
+| `lume.limits.client-registrations-per-hour` | OAuth clients registered an hour, per address; unset, 100 | Not set |
+| `lume.limits.agent-refreshes-per-hour` | Token refreshes an hour, per connection; unset, 60 | Not set |
 | `lume.files.bucket` | The public files bucket | `lume-files` |
 | `lume.files.private-bucket` | The private files bucket, with no public address: a seller's import files | `lume-files-private` |
 | `lume.files.endpoint` | R2's S3 address, `https://<account id>.eu.r2.cloudflarestorage.com`, the bucket being in the EU jurisdiction | Terraform's output |
@@ -33,6 +40,7 @@ from).
 | `lume.logos.sweep-unused-cron` | Sweep unused logos' schedule; unset, daily at 04:15 UTC. The tests set `-` | Not set |
 | `lume.photos.sweep-unused-cron` | Sweep unused photos' schedule; unset, daily at 04:30 UTC. The tests set `-` | Not set |
 | `lume.cellar-files.sweep-unused-cron` | Sweep unused Cellar files' schedule; unset, daily at 04:45 UTC. The tests set `-` | Not set |
+| `lume.oauth.sweep-cron` | Delete dead OAuth data's schedule; unset, daily at 05:00 UTC. The tests set `-` | Not set |
 | `lume.streams.timeout`, `lume.streams.heartbeat` | How long a stream lives, and how often it's pinged; unset, 30 minutes and 30 seconds. Tests set a short timeout | Not set |
 | `lume.agent.base-url` | The AI model's OpenAI-compatible API, for imports (see `modules/cellar/application.md`) | `https://openrouter.ai/api/v1` |
 | `lume.agent.api-key` | OpenRouter's API key | SOPS |
@@ -43,4 +51,6 @@ from).
 
 In the end-to-end tests the files settings point at RustFS, the email at Mailpit, the admin key's hash
 at a fixed test key's, `lume.web.allowed-origin` at the test's Console address, and
-`lume.web.cookie-domain` is unset. Locally, the same.
+`lume.web.cookie-domain` is unset, `lume.oauth.issuer` and `lume.oauth.connect-url` point at the
+test's API and Console, and the limits are the defaults, which a test of the limits lowers. Locally,
+the same.

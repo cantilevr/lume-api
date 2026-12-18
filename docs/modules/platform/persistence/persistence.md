@@ -9,8 +9,9 @@ erDiagram
     uuid id PK "the Idempotency-Key, or one the dispatcher made"
     uuid account_id
     text name "the use case's permission name"
-    text actor_kind "anonymous, person, admin or system"
-    uuid person_id "when a person acted"
+    text actor_kind "anonymous, person, agent, admin or system"
+    uuid person_id "when a person acted, or an agent for them"
+    uuid connection_id "when an agent acted: its connection"
     timestamptz occurred_at
     timestamptz received_at
     uuid caused_by "the command whose event started it, or none"
@@ -89,6 +90,47 @@ erDiagram
   the cascade runs as the owner.
 - A change row holds the whole row, every column. A secret, such as a token's hash, is kept on a
   table without `account_id`, which the trigger never sees.
+
+## Erasing history
+
+A delete for retention, or to erase someone's data, must take the change rows about what it deleted
+with it (see `patterns/retention.md`). `lume_app` can't delete change rows itself, so one function
+does it, narrowly.
+
+```mermaid
+classDiagram
+  class ChangeHistory {
+    <<interface>>
+    +erase(@InAccount account, table, ids) Int
+  }
+  class JooqChangeHistory
+  JooqChangeHistory ..|> ChangeHistory
+  JooqChangeHistory ..> erase_changes : select platform.erase_changes(table, ids)
+  class erase_changes {
+    <<SECURITY DEFINER function>>
+    +platform.erase_changes(table_name text, row_ids uuid[]) integer
+  }
+```
+
+- `platform.erase_changes(table_name text, row_ids uuid[])`, from `platform`'s migrations, is owned by
+  `lume_owner` and runs as it (`SECURITY DEFINER`, its `search_path` fixed to `pg_catalog, platform`),
+  so it can delete what `lume_app` can't. `afterMigrate.sql` grants `lume_app` `EXECUTE` on it, as on
+  every function. It refuses, raising, and deletes nothing, unless:
+  - the transaction is in an account: it reads `current_account()`, which raises outside one;
+  - a command is running: `app.command_id` is set, as for every write to a customer table;
+  - `table_name` is schema-qualified and names a table `platform.record_change()` is attached to, read
+    from the catalog, never `platform.command` or `platform.command_change`;
+  - none of `row_ids` is still a row of that table in the account, so it erases only the history of
+    rows already deleted, never a live row's.
+- It then deletes the change rows of the current account whose `table_name` and `row_id` match,
+  whichever command wrote them, and answers how many.
+- `ChangeHistory.erase(account, table, ids)`, in `platform.persistence`, is how a module calls it:
+  `table` is the schema-qualified name, such as `"identity.connection"`, taken from the
+  module's jOOQ table, and `ids` the rows it deleted. It joins the caller's transaction, which must be
+  open and in the same account (`MANDATORY`): it never opens one. `JooqChangeHistory` calls the
+  function through jOOQ's plain SQL, like an advisory lock, since jOOQ generates no routines.
+- A retention command calls it in its writing transaction right after its delete, so it also erases
+  the change rows its own delete just wrote. Only the command's own log entry stays, naming no one.
 
 ## Migrations
 

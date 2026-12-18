@@ -12,7 +12,7 @@ What a person may do, and how the API checks it.
   them by name, never by string.
 - That object implements `DeclaredPermissions` and is a bean, so the gate knows it: its `roles` are the
   permissions a role may grant, and `anonymous`, `person`, `admin` and `system` those each actor holds
-  of its own. The API refuses to start when a permission is in `roles` and in `person`, `admin` or
+  of its own. Its `agents` are the role permissions it opens to agents (see Agents, below). The API refuses to start when a permission is in `roles` and in `person`, `admin` or
   `system` (see `modules/platform/security/actors.md`).
 - A permission belongs either to the account, such as editing the menu or the account's details, or
   to a venue, such as running the room.
@@ -64,3 +64,22 @@ Roles are values written in code, not rows. The tables themselves are drawn with
   those, listed in code, and no role ever holds them.
 - A few permissions apply outside any account, such as listing the accounts one belongs to. The
   Person actor holds them, listed in code, beside what their roles grant.
+
+## Agents
+
+A customer's own agent acts as the person who connected it, in the one account they connected it
+to, as the `AgentActor` (see `authentication.md`). It holds less than its person:
+
+- Only the permissions open to agents: each module lists, in its permissions' `agents`, the role
+  permissions an agent may use. Anything not listed is closed to agents, so a permission a module adds
+  starts closed, and opening it is a decision written in that list. The API refuses to start when an
+  open permission isn't a role permission.
+- Of those, only what the person's role grants in that account, read on every check, as for the
+  person.
+- And only while the role still grants `identity:agents:connect`: a person who may no longer connect
+  agents, or who left the account, takes their agents' every permission with them at once.
+- Nothing outside its account, and none of the anonymous permissions.
+
+What stays closed is whatever would let an agent widen its own reach or act on the people of the
+account: connecting another agent, listing or disconnecting agents, members and roles, closing the
+account, billing. `patterns/agents.md` says how a module opens a permission and gives it a tool.

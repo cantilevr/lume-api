@@ -18,8 +18,8 @@ The API is one Spring Modulith application, made of modules:
   `PersonId`, `VenueId`, `MagicLinkId`, `ListingId`, `OfferId`, `TextId`), `Email`, `Language`, `Module`, `Money`, and the codes they refuse with.
   It depends on nothing.
 - `platform`: the machinery every use case runs in, one sub-package per concern: `command`,
-  `security`, `event`, `error`, `web`, `persistence`, `files`, `jobs`, `live`, `observability`, and `testing`
-  in the test sources. It holds no product's rules, and depends only on `shared`.
+  `security`, `event`, `error`, `web`, `mcp`, `limits`, `persistence`, `files`, `jobs`, `live`,
+  `observability`, and `testing` in the test sources. It holds no product's rules, and depends only on `shared`.
 - Modules depend on `shared` and `platform`; `platform` on `shared`; `shared` on nothing. Where
   `platform` needs a module's answer, it declares an interface that module implements. Its tests
   hold to it too: Konsist checks that nothing in `platform`, main or test, imports a module's code.
@@ -68,6 +68,7 @@ The API is one Spring Modulith application, made of modules:
         port/              the interfaces the services need: repositories and outside services
     adapter/
       web/                 controllers
+      mcp/                 the module's tools for agents, <Module>Tools (see agents.md)
       event/               listeners for other modules' events
       job/                 jobs that run on a schedule
       persistence/         jOOQ, implementing the repositories
@@ -80,6 +81,7 @@ The API is one Spring Modulith application, made of modules:
 flowchart LR
   subgraph in["Adapters in"]
     web["web: controllers"]
+    mcp["mcp: tools"]
     event["event: listeners"]
     job["job: jobs"]
   end
@@ -98,6 +100,7 @@ flowchart LR
   callers["Other modules"] --> apiimpl["Api implementation"]
   apiimpl --> service
   web --> dispatcher
+  mcp --> dispatcher
   event --> dispatcher
   job --> dispatcher
   dispatcher --> usecase
@@ -116,7 +119,12 @@ flowchart LR
   services only, in order, and is reached only through the `Dispatcher` (see `commands.md`).
 - **Commands only load and save; queries and jobs may query.** On the write path, a repository finds
   things by what they are, never by a rule: by id or a unique key, or everything one owner has, such as
-  a person's links. It inserts, updates with the version check, and deletes one. The domain decides
+  a person's links. The one named exception is `cellar`'s `SameWineRepository.findSame(account,
+  producer, vintage, except)`, a lookup by criteria on the write path: the duplicate rule (a wine
+  whose producer, name and vintage match another's is refused) can't be decided from what one wine's
+  load brings, and no unique key can hold it, since a name is translated and compared in every
+  language. It reads under `cellar`'s `WINE_IDENTITY` lock, and the domain still decides among what it
+  finds. A Konsist rule names it. It inserts, updates with the version check, and deletes one. The domain decides
   among what was loaded. Queries and jobs may also query by any criteria, page, count and join, and jobs
   may delete or update in bulk. A job's bulk write that repeats a domain rule, such as which links are
   dead, has a test checking it agrees with the domain.
@@ -124,7 +132,7 @@ flowchart LR
   `AccountView.from(account, logoUrl)`, and the domain knows nothing of it.
 - **A service** is a concrete class. A `@Transactional` one loads through ports, lets the domain
   decide, saves and publishes events; another wraps an outside service.
-- **Adapters** connect the core to the outside. Controllers, listeners and jobs send commands and queries
+- **Adapters** connect the core to the outside. Controllers, tools, listeners and jobs send commands and queries
   through the `Dispatcher`. Persistence and outside services implement the ports.
 - Konsist checks the direction:
   - the domain imports nothing from `application/` or `adapter/`;

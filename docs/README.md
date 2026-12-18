@@ -15,10 +15,11 @@ What concerns only the API. What concerns more than one repo is in `lume-backlog
 | Pattern | Covers |
 |---|---|
 | [Modules](patterns/modules.md) | What a module is, how modules use each other, and how one is laid out inside |
-| [Requests](patterns/requests.md) | Paths, bodies, headers and errors |
+| [Requests](patterns/requests.md) | Paths, bodies, headers, errors, rate limits and origins |
 | [Paging](patterns/paging.md) | Cursors, the page's shape, sorting, totals and filters |
-| [Authentication](patterns/authentication.md) | Actors, sessions, magic links and the admin key |
+| [Authentication](patterns/authentication.md) | Actors, sessions, magic links, agents' connections and the admin key |
 | [Permissions](patterns/permissions.md) | Permissions, roles, and how the API checks them |
+| [Agents](patterns/agents.md) | What an agent may do, how a module adds its tools, and how a tool is made safe to repeat |
 | [Tenancy](patterns/tenancy.md) | Which tables carry the account, row-level security, database roles, products that are off |
 | [Commands](patterns/commands.md) | The dispatcher, services and transactions, the command log, idempotency, versions and undo |
 | [Events](patterns/events.md) | What an event holds, and how it's published, delivered and handled |

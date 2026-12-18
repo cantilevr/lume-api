@@ -11,6 +11,7 @@ classDiagram
     CAUSED_BY
     LISTENER
     JOB
+    TOOL
     +String key
   }
   class LogContext {
@@ -71,8 +72,8 @@ classDiagram
 - `LogContext.with` puts its fields in the MDC, runs the block, and puts the MDC back as it found
   it, so a nested scope can't leave anything behind. `put` adds a field for the rest of the current
   scope; `CallFilter` uses it for the actor, the dispatcher for the command id once it has one, and
-  the invite once it has found its account. An actor is written as `person:<id>`, `admin`, `system`
-  or `anonymous`.
+  the invite once it has found its account. An actor is written as `person:<id>`, `agent:<connection id>`,
+  `admin`, `system` or `anonymous`. `ToolCalls` puts the tool's name as `tool` on a call to `/mcp`.
 - `RequestBoundary` runs before Spring Security, right after the trace id is set, and wraps the
   whole request, every request, in a `LogContext` scope, so nothing put in the MDC outlives it.
   - It writes the request's line once the response is done: the route from Spring's matched

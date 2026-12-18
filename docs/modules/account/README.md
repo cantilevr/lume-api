@@ -9,6 +9,7 @@ the export and closing join it with their releases.
 | [Domain](domain.md) | The account and its value types |
 | [Application](application.md) | The front door, the services, the port, views, permissions, errors and the `Api`'s implementation |
 | [Web](web.md) | The controllers, and their requests and responses |
+| [Tools](mcp.md) | Its tool for agents, `account_get_account` |
 | [Persistence](persistence.md) | The tables, their policies and the repository |
 | [Jobs](jobs.md) | The daily logo sweep |
 | [Test fixtures](testing.md) | `anAccount()` |
@@ -35,6 +36,14 @@ the export and closing join it with their releases.
 
 Every use case can also be refused with the machinery's own codes, listed in `platform`'s errors, which
 its file doesn't repeat.
+
+## For agents
+
+It opens one permission to agents, `account:accounts:view`, so an agent reads the account it works in
+(its name, languages and products, and what the agent may do there) through one tool,
+`account_get_account` (see [Tools](mcp.md)), listed to every agent, since `account` isn't a product.
+Everything else stays closed: an agent never changes the account's details, logo, address or
+languages, and never opens its stream.
 
 ## What it offers other modules
 

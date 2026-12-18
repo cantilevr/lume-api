@@ -32,7 +32,7 @@ erDiagram
     text_array file_keys "1 to 10"
     text status "RUNNING, DONE or FAILED"
     uuid_array wine_ids "the drafts it made"
-    text failure "UNREADABLE, NO_WINES or TOO_MUCH, or none"
+    text failure "UNREADABLE, NO_WINES, TOO_MUCH or ALREADY_LISTED, or none"
     timestamptz started_at
     timestamptz finished_at "or none"
     bigint version
@@ -41,7 +41,7 @@ erDiagram
 
 | Table | Notes |
 |---|---|
-| `cellar.wine` | Its own `in_account`, written in its migration: the standard check, but an `@EveryAccount` transaction (`app.admin`) sees every account's published wines, never a draft, for List the sellers; its `with check` and two restrictive policies hold every write to the account (see `patterns/tenancy.md`). The standard history trigger. Check constraints for the alcohol's range, the vintage from 1800, and the status. An index on `(account_id, producer collate cellar.pt_primary nulls last, region collate cellar.pt_primary nulls last, vintage nulls last, id)`, `wine_list_order`, serves the list's order |
+| `cellar.wine` | Its own `in_account`, written in its migration: the standard check, but an `@EveryAccount` transaction (`app.admin`) sees every account's published wines, never a draft, for List the sellers; its `with check` and two restrictive policies hold every write to the account (see `patterns/tenancy.md`). The standard history trigger. Check constraints for the alcohol's range, the vintage from 1800, and the status. An index on `(account_id, producer collate cellar.pt_primary nulls last, region collate cellar.pt_primary nulls last, vintage nulls last, id)`, `wine_list_order`, serves the list's order. An index on `(account_id, producer collate cellar.pt_primary, vintage)`, `wine_same`, serves `findSame` |
 | `cellar.wine_grape` | Its primary key is `(account_id, id)`, `id` defaulting to `uuidv7()`, as every customer table's, which the history trigger needs. `(account_id, wine_id)` references the wine `on delete cascade`; `(account_id, wine_id, position)` is unique (`wine_grape_position_key`), `position` the grape's index in the wine's list, from 0; the grape is 1 to 120 characters; and `(account_id, wine_id, grape collate cellar.pt_primary)` is unique, as the index `wine_grape_grape_key`, whose violation is `cellar.grapes.duplicate` |
 | `cellar.import` | The standard policy and history trigger. A check constraint keeps `finished_at` set exactly when the status isn't `RUNNING`. A unique index on `(account_id) where status = 'RUNNING'`, `import_running_key`, keeps one import running per account; its violation is `cellar.import.running` |
 
@@ -97,12 +97,19 @@ classDiagram
     <<interface>>
     +withPublished(accounts) Set~AccountId~
   }
+  class SameWineRepository {
+    <<interface>>
+    +findSame(account, producer, vintage, except) List~ListingId~
+    +grapesAlike(account, grapes) Boolean
+  }
   class JooqWineRepository
   class JooqImportRepository
   class JooqSellerRepository
+  class JooqSameWineRepository
   JooqWineRepository ..|> WineRepository
   JooqImportRepository ..|> ImportRepository
   JooqSellerRepository ..|> SellerRepository
+  JooqSameWineRepository ..|> SameWineRepository
 ```
 
 `find`, `lock`, `page`, `count`, `countPublished`, `insert`, `update`, `delete`, `suggest`,
@@ -126,6 +133,21 @@ classDiagram
   which of `accounts` have a published wine, in one `select distinct account_id` over `cellar.wine`,
   filtered by status itself as well as by the policy. Only an `@EveryAccount` transaction can run it
   (see `cellar.wine` above); the Konsist rule names it, in `cellar`, as its one exception.
+- **`SameWineRepository`** serves the duplicate check (see `application.md`), a port of its own since
+  `WineRepository` is at detekt's size limit; `patterns/modules.md` names `findSame` as an exception. Both its
+  methods take the account. Its lock isn't its own: `SameWines` takes `platform`'s
+  `TransactionLocks.lock(LockSpace.WINE_IDENTITY, account)` before calling it.
+  - `findSame(account, producer, vintage, except)` answers the ids of the account's wines whose
+    producer equals it in `cellar.pt_primary` and whose vintage is the same, `is not distinct from`, so
+    two without one match; `except`, when given, is left out. In the list's order. The names are
+    `listing`'s, so the store compares them after (`WineIdentity`); the collation and the domain's
+    `folded()` can disagree only on what the grapes' index already knows, such as "ss" and "ß", and
+    then the domain's word decides.
+  - `grapesAlike(account, grapes)` answers whether two of the grapes are equal in `cellar.pt_primary`,
+    comparing them in one query over the values sent (`select count(distinct g collate
+    cellar.pt_primary) from unnest(?) g`), reading no table: what `wine_grape_grape_key` would refuse,
+    checked before anything is written, for Add wines. It takes the account as every port method does,
+    though it reads none of its rows.
 - `ImportRepository.insert` turns a violation of `import_running_key` into `cellar.import.running`.
 - `update(wine)` matches the version and raises it, `update ... returning`, answering the wine as
   stored, or none, writing nothing, when it moved on. The store calls it whenever the wine or its

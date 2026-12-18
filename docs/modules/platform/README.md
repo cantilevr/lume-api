@@ -8,7 +8,9 @@ implements. Drawn as Foundation builds it.
 |---|---|---|
 | `command` | [Use cases and the dispatcher](command/dispatcher.md) | Commands, queries, use cases, `CommandId`, the dispatcher |
 | `command` | [The command log and transactions](command/command-log.md) | Claims, the log, and how each transaction is set up |
-| `security` | [Actors, permissions and the current call](security/actors.md) | The four actors, `CurrentCall`, `Permission`, and the permission and product gates |
+| `security` | [Actors, permissions and the current call](security/actors.md) | The actors, `CurrentCall`, `Permission`, and the permission and product gates |
+| `limits` | [Rate limits](limits/limits.md) | `RateLimits`, `LimitRule`, `LimitFilter`: how many calls each caller may make |
+| `mcp` | [The MCP server](mcp/mcp.md) | The `/mcp` endpoint, `ToolDeclarations`, `ToolDefinition`, `ToolRegistry`, `ToolCalls`, `ToolSchemas` |
 | `event` | [Events](event/events.md) | Event types, the header, publishing, listening and retries |
 | `error` | [Errors](error/errors.md) | Refusals, error codes, `Fields`, problem details |
 | `web` | [JSON](web/json.md) | How requests and responses are read and written |

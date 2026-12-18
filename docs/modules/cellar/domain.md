@@ -69,6 +69,7 @@ classDiagram
     UNREADABLE
     NO_WINES
     TOO_MUCH
+    ALREADY_LISTED
   }
   class ImportStatus {
     <<enum>>
@@ -108,6 +109,13 @@ classDiagram
     +Int tenths
     +of(raw)$ Alcohol
   }
+  class WineIdentity {
+    +String producer
+    +Int? vintage
+    +Set~String~ names
+    +of(facts, names)$ WineIdentity?
+    +sameAs(other) Boolean
+  }
   Wine --> WineFacts
   WineFacts --> Grapes
   Grapes --> Grape
@@ -118,6 +126,7 @@ classDiagram
   Import --> ImportStatus
   Import --> ImportFailure
   Import ..> Wine : drafts
+  WineIdentity ..> WineFacts
 ```
 
 Each change answers whether anything changed, so the service saves only when it did.
@@ -147,6 +156,15 @@ Each change answers whether anything changed, so the service saves only when it 
 - **`WineOffers.check(offers)`** guards that every offer on a wine has a quantity in millilitres. A
   bottle of 750 ml is 1 unit, a case of six is 6 units, a glass is 150 ml. Every way in builds a wine's
   offers from `volumeMl`, so a failing check is a bug, not a refusal.
+- **Two wines are the same wine** when their producers, their vintages and one of their names match:
+  `WineIdentity.of(facts, names)` holds the producer, the vintage and the name's texts, every language's,
+  each `folded()`; `sameAs(other)` answers whether the producers are equal, the vintages equal (two
+  wines without one are equal), and the names share a text, whatever its language, so "Quinta X
+  Reserva" in Portuguese matches the same words in English. A wine with no producer, or no name, has no
+  identity (`of` answers none) and is never the same as another, so a draft still being filled in is
+  never refused for it. The domain can't read the listing, so the service passes the name's texts, as
+  it passes `WineListing`. The service refuses a wine the same as another of the account's with
+  `cellar.wine.duplicate` (see `application.md`).
 - **`Producer` and `Region`** are trimmed, up to 120 characters; blank is none. **`Grape`** is trimmed,
   1 to 120 characters. **`Grapes`** are a wine's, in the seller's order: `Grapes.of` refuses more
   than 10 with `cellar.grapes.too_many`, then two that are the same with `cellar.grapes.duplicate`,
@@ -168,5 +186,8 @@ Each change answers whether anything changed, so the service saves only when it 
 - **`Import`** stays in `cellar`, since what it makes is wines. `finish` and `fail` answer false, and
   change nothing, when it's no longer running. It starts `RUNNING`, and ends either
   `DONE`, with the draft wines it made, or `FAILED`, with why: `UNREADABLE`, the model failed three
-  times, `NO_WINES`, it answered but found none, or `TOO_MUCH`, the files held more text than the
-  model reads. `finish` with no wines fails it as `NO_WINES`.
+  times, `NO_WINES`, it answered but found none, `TOO_MUCH`, the files held more text than the
+  model reads, or `ALREADY_LISTED`, every wine it found is already in the catalogue, or the same as
+  another it found. `finish` with no wines fails it as `NO_WINES`; the service fails it as
+  `ALREADY_LISTED` when the model answered drafts and every one was left out as a duplicate (see
+  `application.md`).

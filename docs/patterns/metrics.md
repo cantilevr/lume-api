@@ -42,6 +42,7 @@ Our own:
 | `lume.job.last_success` | Gauge | `job` | `Jobs`: when each job last succeeded |
 | `lume.job.interval` | Gauge | `job` | `Jobs`: the longest gap between a job's runs, from its schedule |
 | `lume.outside.call` | Timer | `service`, `operation`, `outcome`: done, failed | `OutsideCalls`, beside its line |
+| `lume.limit.refused` | Counter | `rule`: people, agents, anonymous, client-registrations, agent-refreshes | `LimitFilter`, and Register a client and Refresh tokens for their own rules: each call refused over a limit. Never the key, which would make a series per person, account or address |
 
 Not measured: business figures, such as sign-ins or accounts created.
 

@@ -49,7 +49,8 @@ holds every query to it.
   `UPDATE` and `DELETE` on its tables; `USAGE` on its sequences; and `EXECUTE` on its functions.
   Nothing else from our grants: it can't change a table's shape, and it can't read the schema's
   Flyway history. It can't change or delete `platform.command_change`, the history (see
-  `commands.md`). Postgres's default right to create temporary tables, which last one connection
+  `commands.md`), except through `platform.erase_changes`, which deletes only the history of rows a
+  retention command has deleted (see `modules/platform/persistence/persistence.md`). Postgres's default right to create temporary tables, which last one connection
   and see nothing else, stays.
 - Nothing bypasses the policies. Admin use cases follow the same one-account rule. Jobs that span
   accounts go account by account, each in its own transaction.

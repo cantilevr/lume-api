@@ -25,8 +25,16 @@ classDiagram
     <<configuration>>
     +value String
   }
+  class OAuthTokenFilter {
+    +doFilter(request, response, chain)
+  }
+  class PkceChallenge {
+    <<configuration>>
+    +header() String
+  }
   class SecurityConfig {
     +adminChain(http, hash) SecurityFilterChain
+    +agentChain(http, tokenReader, tokenStore, challenge, clock) SecurityFilterChain
     +everythingElseChain(http, reader, store, cookie, clock) SecurityFilterChain
   }
   class SessionCookie {
@@ -42,18 +50,25 @@ classDiagram
   SecurityConfig ..> ApiKeyFilter
   SecurityConfig ..> StrayApiKeyFilter
   SecurityConfig ..> SessionFilter
+  SecurityConfig ..> OAuthTokenFilter
+  OAuthTokenFilter ..> OAuthTokenReader : the live access token, its connection and client
+  OAuthTokenFilter ..> OAuthTokenStore : touch, at most hourly
+  OAuthTokenFilter ..> PkceChallenge : on /mcp, when refused
   SecurityConfig ..> AllowedOrigin : CORS
 ```
 
 | Credentials | Filter | Actor |
 |---|---|---|
 | `Lume-Api-Key`, on `/admin/...` | `ApiKeyFilter`, comparing its SHA-256 hash with `ApiKeyHash` | `AdminActor` |
-| The `lume_session` cookie, or `Authorization: Bearer` | `SessionFilter`, finding the active session by the token's hash | `PersonActor`, with its person and session |
+| `Authorization: Bearer lume_at_...`, on `/mcp` | `OAuthTokenFilter`, finding the live access token by its hash, and its connection | `AgentActor`, with its person, account, connection and client |
+| The `lume_session` cookie, or `Authorization: Bearer` with a session's token | `SessionFilter`, finding the active session by the token's hash | `PersonActor`, with its person and session |
+| `Authorization: Bearer lume_at_...`, on the everything-else chain | `SessionFilter`, refusing it with a 401, `auth.required` | None |
 | `Lume-Api-Key`, anywhere else | `StrayApiKeyFilter`, refusing it with a 401, `auth.required` | None |
 | None | | `AnonymousActor` |
 
-- `SecurityConfig` sets two chains: `/admin/...` takes only the key, and everything else takes a session
-  or nothing. On `/admin/...` a missing or wrong key is refused with a 401, `auth.required`, and a
+- `SecurityConfig` sets three chains: `/admin/...` takes only the key; the agents' chain, `/mcp`,
+  `/oauth/...` and `/.well-known/...`, takes only an agent's access token, and only on `/mcp`; and
+  everything else takes a session or nothing. On `/admin/...` a missing or wrong key is refused with a 401, `auth.required`, and a
   session is ignored; anywhere else, a request sending `Lume-Api-Key` is refused the same way, whatever
   the key. Both chains are stateless, with no CSRF, login or logout. The filters are built by
   `SecurityConfig`, not declared as components, so they aren't also servlet filters on every
@@ -103,3 +118,62 @@ classDiagram
   environment, through `lume-infra`. The API doesn't start when it's missing or isn't 64 lowercase hex
   characters. A sent key matches when the SHA-256 of its UTF-8 bytes equals it, compared in constant
   time with `MessageDigest.isEqual`.
+
+## The agents' chain
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant A as Agent
+  participant F as OAuthTokenFilter
+  participant Rd as OAuthTokenReader
+  participant St as OAuthTokenStore
+  participant CF as CallFilter
+  A->>F: POST /mcp, Authorization Bearer lume_at_...
+  F->>F: OAuthTokenValue.parse, an access token's form
+  alt missing, another form, or a session's token
+    F-->>A: 401, WWW-Authenticate Bearer with resource_metadata
+  end
+  F->>Rd: active(value), an access token by its hash, with its connection across accounts and its client
+  alt gone, expired, or its connection ended
+    F-->>A: 401, WWW-Authenticate Bearer, error invalid_token, with resource_metadata
+  end
+  opt the token's touch is due
+    F->>St: touch(token), at most once an hour
+  end
+  F->>F: AgentActor(person, account, connection, client), as an ActorAuthentication
+  F->>CF: the rest of the chain
+```
+
+- The chain covers `/mcp`, `/oauth/...` and `/.well-known/...`. It's stateless, with no CSRF, login
+  or logout, and the same security headers as the others. It never reads the `lume_session` cookie,
+  so a browser's session can't call `/mcp`, and an agent's token opens nothing outside it.
+- On `/mcp`, `OAuthTokenFilter` takes only `Authorization: Bearer` with an access token's form,
+  `lume_at_` and 43 base64url characters (the scheme in any case). No token, a session's token or a
+  refresh token is refused with a 401 and `WWW-Authenticate: Bearer resource_metadata="<issuer>/.well-known/oauth-protected-resource/mcp"`,
+  written by `PkceChallenge` from `lume.oauth.issuer`; a token that doesn't work adds
+  `error="invalid_token"`. The body is the API's own problem, `auth.required`. That header is how an
+  agent finds lume's sign-in (RFC 9728, the MCP specification's authorization).
+- Whether the person may still use their agent, by role and membership, isn't the filter's question:
+  the gate answers it on every call (see `application.md`), and the agent's next refresh ends the
+  connection when they no longer may.
+- `/oauth/...` and `/.well-known/...` take no credentials: the filter lets them through as the
+  `AnonymousActor`, whatever they send. The token and revocation endpoints read their token from the
+  form, not from the header.
+- CORS, on this chain, lets any origin call `/mcp`, `/oauth/token`, `/oauth/register`,
+  `/oauth/revoke` and `/.well-known/...`, without credentials, so an agent running in a browser, such
+  as the MCP Inspector, can connect. `/oauth/authorize` is a page the browser opens, not a call, and
+  needs none.
+
+  | CORS | Value |
+  |---|---|
+  | Allowed origin | Any (`*`) |
+  | Credentials | Not allowed, so no cookie is ever sent |
+  | Methods | `GET`, `POST`, `DELETE`, `OPTIONS` |
+  | Request headers | `Authorization`, `Content-Type`, `Mcp-Method`, `Mcp-Name`, `MCP-Protocol-Version` |
+  | Exposed response headers | `WWW-Authenticate`, `Retry-After`, `Lume-Trace-Id` |
+  | Preflight cached | 10 minutes |
+
+- `SessionFilter`, on the everything-else chain, refuses an `Authorization: Bearer` with an agent's
+  token's form with a 401, `auth.required`, without looking it up: an agent works only through
+  `/mcp`.
