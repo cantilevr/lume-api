@@ -1,4 +1,4 @@
-# Refresh an agent's tokens
+# Refresh tokens
 
 ## What it does
 
@@ -11,7 +11,7 @@ role, has their connection ended at this point too (`MEMBERSHIP_GONE`).
 
 ## Who
 
-`identity:agent-tokens:issue`, held by the `AnonymousActor`: the refresh token is the credential,
+`identity:oauth-tokens:issue`, held by the `AnonymousActor`: the refresh token is the credential,
 checked by the use case.
 
 ## The endpoint
@@ -27,40 +27,40 @@ connection is, under its account, as its writing transaction opens.
 
 ```mermaid
 classDiagram
-  class RefreshAgentTokens {
+  class RefreshTokens {
     <<CommandUseCase>>
-    +permission AGENT_TOKENS_ISSUE
+    +permission OAUTH_TOKENS_ISSUE
     +execute(Command) IssuedTokens
   }
-  class RefreshAgentTokens_Command {
-    +AgentTokenValue refresh
+  class RefreshTokens_Command {
+    +OAuthTokenValue refresh
     +String clientId
     +String? resource
   }
-  RefreshAgentTokens ..> RefreshAgentTokens_Command
-  RefreshAgentTokens ..> IssuedTokens
-  RefreshAgentTokens --> AgentClientReader
-  RefreshAgentTokens --> AgentTokenReader
-  RefreshAgentTokens --> PersonReader
-  RefreshAgentTokens --> AgentTokenStore
-  RefreshAgentTokens --> ConnectionStore
-  RefreshAgentTokens --> RateLimits
+  RefreshTokens ..> RefreshTokens_Command
+  RefreshTokens ..> IssuedTokens
+  RefreshTokens --> OAuthClientReader
+  RefreshTokens --> OAuthTokenReader
+  RefreshTokens --> PersonReader
+  RefreshTokens --> OAuthTokenStore
+  RefreshTokens --> ConnectionStore
+  RefreshTokens --> RateLimits
 ```
 
 ## Refusals
 
 | Status | `error` | Code | When |
 |---|---|---|---|
-| 400 | `invalid_request` | `identity.agent_request.invalid` | A parameter missing, or sent twice |
-| 400 | `invalid_target` | `identity.agent_request.resource_invalid` | A `resource` other than `<issuer>/mcp` |
-| 401 | `invalid_client` | `identity.agent_client.unknown` | A `client_id` no client has |
-| 400 | `invalid_grant` | `identity.agent_token.invalid` | Not a refresh token's form, or no refresh token has it, an access token's secret sent as one included |
-| 400 | `invalid_grant` | `identity.agent_token.invalid` | It expired, or belongs to another client |
+| 400 | `invalid_request` | `identity.oauth_request.invalid` | A parameter missing, or sent twice |
+| 400 | `invalid_target` | `identity.oauth_request.resource_invalid` | A `resource` other than `<issuer>/mcp` |
+| 401 | `invalid_client` | `identity.oauth_client.unknown` | A `client_id` no client has |
+| 400 | `invalid_grant` | `identity.oauth_token.invalid` | Not a refresh token's form, or no refresh token has it, an access token's secret sent as one included |
+| 400 | `invalid_grant` | `identity.oauth_token.invalid` | It expired, or belongs to another client |
 | 429 | `temporarily_unavailable`, with `Retry-After` | `request.too_many` | Over 60 refreshes in the last hour on its connection |
-| 400 | `invalid_grant` | `identity.agent_token.invalid` | Its connection ended |
-| 400 | `invalid_grant` | `identity.agent_token.invalid` | Its person no longer holds `identity:agents:connect` there; the connection ends |
-| 400 | `invalid_grant` | `identity.agent_token.invalid` | It was rotated under 10 seconds ago; the connection stays |
-| 400 | `invalid_grant` | `identity.agent_token.invalid` | It was rotated 10 seconds ago or more; the connection ends |
+| 400 | `invalid_grant` | `identity.oauth_token.invalid` | Its connection ended |
+| 400 | `invalid_grant` | `identity.oauth_token.invalid` | Its person no longer holds `identity:agents:connect` there; the connection ends |
+| 400 | `invalid_grant` | `identity.oauth_token.invalid` | It was rotated under 10 seconds ago; the connection stays |
+| 400 | `invalid_grant` | `identity.oauth_token.invalid` | It was rotated 10 seconds ago or more; the connection ends |
 
 All the `invalid_grant` ones get the same answer.
 
@@ -72,25 +72,25 @@ sequenceDiagram
   participant A as Agent
   participant Ctl as OAuthController
   participant D as Dispatcher
-  participant UC as RefreshAgentTokens
-  participant Rd as AgentTokenReader
+  participant UC as RefreshTokens
+  participant Rd as OAuthTokenReader
   participant P as PersonReader
-  participant St as AgentTokenStore
+  participant St as OAuthTokenStore
   participant CS as ConnectionStore
   participant RL as RateLimits
-  participant Repo as AgentTokenRepository
+  participant Repo as OAuthTokenRepository
   A->>Ctl: POST /oauth/token, grant_type refresh_token
-  Ctl->>Ctl: AgentTokenValue.parse, a refresh token's form
-  Ctl->>D: send(RefreshAgentTokens.Command)
-  D->>D: allows the actor identity:agent-tokens:issue
+  Ctl->>Ctl: OAuthTokenValue.parse, a refresh token's form
+  Ctl->>D: send(RefreshTokens.Command)
+  D->>D: allows the actor identity:oauth-tokens:issue
   D->>UC: execute(command), not claimed
-  UC->>UC: AgentClientReader.byClientId(clientId), outside any account
+  UC->>UC: OAuthClientReader.byClientId(clientId), outside any account
   alt no such client
-    UC-->>Ctl: Refused, identity.agent_client.unknown
+    UC-->>Ctl: Refused, identity.oauth_client.unknown
   end
   UC->>Rd: connectionOf(refresh, clientId), a refresh token by its hash, outside any account
   alt no token, or another client's
-    UC-->>Ctl: Refused, identity.agent_token.invalid
+    UC-->>Ctl: Refused, identity.oauth_token.invalid
   end
   UC->>RL: take(AGENT_REFRESHES, connection)
   alt over the limit
@@ -99,23 +99,23 @@ sequenceDiagram
   UC->>P: roleIn(person, account)
   alt the role no longer grants identity:agents:connect
     UC->>CS: end(account, connection, MEMBERSHIP_GONE), logged under the account
-    UC-->>Ctl: Refused, identity.agent_token.invalid
+    UC-->>Ctl: Refused, identity.oauth_token.invalid
   end
   UC->>St: refresh(refresh, clientId)
   St->>Repo: findByHash(hash, refresh), then lock(token), outside any account
   St->>St: its connection, read again after the lock
   alt expired, or its connection ended
-    St-->>UC: Refused, identity.agent_token.invalid
+    St-->>UC: Refused, identity.oauth_token.invalid
   end
   alt rotated under 10 seconds ago
-    St-->>UC: Refused, identity.agent_token.invalid, the connection stays
+    St-->>UC: Refused, identity.oauth_token.invalid, the connection stays
   end
   alt rotated 10 seconds ago or more
-    St-->>UC: AgentTokenReused(account, connection), rolled back
+    St-->>UC: OAuthTokenReused(account, connection), rolled back
     UC->>CS: end(account, connection, REFRESH_REUSED), logged under the account
-    UC-->>Ctl: Refused, identity.agent_token.invalid
+    UC-->>Ctl: Refused, identity.oauth_token.invalid
   end
-  St->>St: token.rotate(now), AgentToken.pair(connection, now)
+  St->>St: token.rotate(now), OAuthToken.pair(connection, now)
   St->>Repo: update(token), insert both new tokens
   St-->>UC: IssuedTokens
   UC-->>Ctl: IssuedTokens

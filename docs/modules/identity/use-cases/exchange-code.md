@@ -10,7 +10,7 @@ ends, and the exchange is refused (RFC 6749, 4.1.2).
 
 ## Who
 
-`identity:agent-tokens:issue`, held by the `AnonymousActor`: the code is the credential, checked by
+`identity:oauth-tokens:issue`, held by the `AnonymousActor`: the code is the credential, checked by
 the use case.
 
 ## The endpoint
@@ -27,38 +27,38 @@ the connection is logged under the connection's account, as its writing transact
 
 ```mermaid
 classDiagram
-  class ExchangeAgentCode {
+  class ExchangeCode {
     <<CommandUseCase>>
-    +permission AGENT_TOKENS_ISSUE
+    +permission OAUTH_TOKENS_ISSUE
     +execute(Command) IssuedTokens
   }
-  class ExchangeAgentCode_Command {
+  class ExchangeCode_Command {
     +Token code
     +String clientId
     +String redirectUri
     +CodeVerifier verifier
     +String? resource
   }
-  ExchangeAgentCode ..> ExchangeAgentCode_Command
-  ExchangeAgentCode ..> IssuedTokens
-  ExchangeAgentCode --> AgentClientReader
-  ExchangeAgentCode --> AuthorizationStore
-  ExchangeAgentCode --> ConnectionStore
+  ExchangeCode ..> ExchangeCode_Command
+  ExchangeCode ..> IssuedTokens
+  ExchangeCode --> OAuthClientReader
+  ExchangeCode --> AuthorizationStore
+  ExchangeCode --> ConnectionStore
 ```
 
 ## Refusals
 
 | Status | `error` | Code | When |
 |---|---|---|---|
-| 400 | `invalid_request` | `identity.agent_request.invalid` | A parameter missing, or sent twice |
-| 400 | `invalid_target` | `identity.agent_request.resource_invalid` | A `resource` other than `<issuer>/mcp` |
-| 401 | `invalid_client` | `identity.agent_client.unknown` | A `client_id` no client has |
-| 400 | `invalid_grant` | `identity.agent_code.invalid` | A code that isn't a token's form, or no authorization has it |
-| 400 | `invalid_grant` | `identity.agent_code.invalid` | Its minute is up |
-| 400 | `invalid_grant` | `identity.agent_code.invalid` | Another client's code, or another redirect URI |
-| 400 | `invalid_grant` | `identity.agent_code.invalid` | The verifier doesn't meet the challenge |
-| 400 | `invalid_grant` | `identity.agent_code.invalid` | Its connection was disconnected meanwhile |
-| 400 | `invalid_grant` | `identity.agent_code.invalid` | It was exchanged already; its connection ends |
+| 400 | `invalid_request` | `identity.oauth_request.invalid` | A parameter missing, or sent twice |
+| 400 | `invalid_target` | `identity.oauth_request.resource_invalid` | A `resource` other than `<issuer>/mcp` |
+| 401 | `invalid_client` | `identity.oauth_client.unknown` | A `client_id` no client has |
+| 400 | `invalid_grant` | `identity.oauth_code.invalid` | A code that isn't a token's form, or no authorization has it |
+| 400 | `invalid_grant` | `identity.oauth_code.invalid` | Its minute is up |
+| 400 | `invalid_grant` | `identity.oauth_code.invalid` | Another client's code, or another redirect URI |
+| 400 | `invalid_grant` | `identity.oauth_code.invalid` | The verifier doesn't meet the challenge |
+| 400 | `invalid_grant` | `identity.oauth_code.invalid` | Its connection was disconnected meanwhile |
+| 400 | `invalid_grant` | `identity.oauth_code.invalid` | It was exchanged already; its connection ends |
 
 All the `invalid_grant` ones get the same answer, so an agent can't tell them apart.
 
@@ -70,38 +70,38 @@ sequenceDiagram
   participant A as Agent
   participant Ctl as OAuthController
   participant D as Dispatcher
-  participant UC as ExchangeAgentCode
+  participant UC as ExchangeCode
   participant St as AuthorizationStore
   participant CS as ConnectionStore
   participant Repo as Repositories
   A->>Ctl: POST /oauth/token, grant_type authorization_code
   Ctl->>Ctl: the parameters, Token.parse(code), CodeVerifier.of, the resource
-  Ctl->>D: send(ExchangeAgentCode.Command)
-  D->>D: allows the actor identity:agent-tokens:issue
+  Ctl->>D: send(ExchangeCode.Command)
+  D->>D: allows the actor identity:oauth-tokens:issue
   D->>UC: execute(command), not claimed
-  UC->>UC: AgentClientReader.byClientId(clientId), outside any account
+  UC->>UC: OAuthClientReader.byClientId(clientId), outside any account
   alt no such client
-    UC-->>Ctl: Refused, identity.agent_client.unknown
+    UC-->>Ctl: Refused, identity.oauth_client.unknown
   end
   UC->>St: redeem(code, clientId, redirectUri, verifier)
   St->>Repo: lockByCodeHash(the code's hash), outside any account
   alt none
-    St-->>UC: Refused, identity.agent_code.invalid
+    St-->>UC: Refused, identity.oauth_code.invalid
   end
   St->>St: authorization.redeem(client, redirectUri, verifier, now)
   alt used already
-    St-->>UC: AgentCodeReused(account, connection), rolled back
+    St-->>UC: OAuthCodeReused(account, connection), rolled back
     UC->>CS: end(account, connection, REFRESH_REUSED), logged under the account
-    UC-->>Ctl: Refused, identity.agent_code.invalid
+    UC-->>Ctl: Refused, identity.oauth_code.invalid
   end
   alt any other check fails
-    St-->>UC: Refused, identity.agent_code.invalid
+    St-->>UC: Refused, identity.oauth_code.invalid
   end
   St->>Repo: findAcrossAccounts(connection), after the lock
   alt ended
-    St-->>UC: Refused, identity.agent_code.invalid
+    St-->>UC: Refused, identity.oauth_code.invalid
   end
-  St->>St: AgentToken.pair(connection, now)
+  St->>St: OAuthToken.pair(connection, now)
   St->>Repo: update(authorization), insert both tokens
   St-->>UC: IssuedTokens
   UC-->>Ctl: IssuedTokens

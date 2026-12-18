@@ -1,4 +1,4 @@
-# Get an agent authorization
+# Get an authorization
 
 ## What it does
 
@@ -10,37 +10,37 @@ whose permissions hold `identity:agents:connect`.
 
 ## Who
 
-`identity:agent-authorizations:view`, held by every `PersonActor`.
+`identity:authorizations:view`, held by every `PersonActor`.
 
 ## The endpoint
 
-`GET /identity/agent-authorizations/{id}`. It answers 200 with `id`, `clientName`, `clientId`,
+`GET /identity/authorizations/{id}`. It answers 200 with `id`, `clientName`, `clientId`,
 `clientKind` (`metadata-document` or `registered`), `redirectHost` and `expiresAt`.
 
 ## The query
 
 ```mermaid
 classDiagram
-  class GetAgentAuthorization {
+  class GetAuthorization {
     <<QueryUseCase>>
-    +permission AGENT_AUTHORIZATIONS_VIEW
+    +permission AUTHORIZATIONS_VIEW
     +execute(Query) AuthorizationView
   }
-  class GetAgentAuthorization_Query {
-    +AgentAuthorizationId authorization
+  class GetAuthorization_Query {
+    +AuthorizationId authorization
   }
-  GetAgentAuthorization ..> GetAgentAuthorization_Query
-  GetAgentAuthorization ..> AuthorizationView
-  GetAgentAuthorization --> AuthorizationReader
+  GetAuthorization ..> GetAuthorization_Query
+  GetAuthorization ..> AuthorizationView
+  GetAuthorization --> AuthorizationReader
 ```
 
 ## Refusals
 
 | Status | Code | When |
 |---|---|---|
-| 404 | `identity.agent_authorization.not_found` | No such authorization, or an id that isn't a UUID |
-| 422 | `identity.agent_authorization.expired` | Its 10 minutes are up |
-| 422 | `identity.agent_authorization.answered` | It was allowed or cancelled already |
+| 404 | `identity.authorization.not_found` | No such authorization, or an id that isn't a UUID |
+| 422 | `identity.authorization.expired` | Its 10 minutes are up |
+| 422 | `identity.authorization.answered` | It was allowed or cancelled already |
 
 ## The flow
 
@@ -50,15 +50,15 @@ sequenceDiagram
   participant C as Console
   participant Ctl as AgentController
   participant D as Dispatcher
-  participant UC as GetAgentAuthorization
+  participant UC as GetAuthorization
   participant Rd as AuthorizationReader
-  C->>Ctl: GET /identity/agent-authorizations/{id}, with the cookie
-  Ctl->>D: ask(GetAgentAuthorization.Query)
-  D->>D: allows PersonActor identity:agent-authorizations:view
+  C->>Ctl: GET /identity/authorizations/{id}, with the cookie
+  Ctl->>D: ask(GetAuthorization.Query)
+  D->>D: allows PersonActor identity:authorizations:view
   D->>UC: execute(query)
   UC->>Rd: get(id), outside any account, with its client
   alt none
-    UC-->>Ctl: NotFound, identity.agent_authorization.not_found
+    UC-->>Ctl: NotFound, identity.authorization.not_found
   end
   UC->>UC: isPending(now), else expired or answered
   UC-->>D: AuthorizationView

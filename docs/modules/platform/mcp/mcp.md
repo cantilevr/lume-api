@@ -79,7 +79,7 @@ classDiagram
   only: no resources, prompts or sampling. Its transport answers `POST /mcp`; a `GET` or `DELETE` is
   answered 405, since a stateless server opens no stream and keeps no session.
 - `/mcp` is on `identity`'s agents chain (see `modules/identity/security.md`): only an `AgentActor`
-  reaches it. A request without a working agent token is refused there, with a 401 and
+  reaches it. A request without a working access token is refused there, with a 401 and
   `WWW-Authenticate: Bearer resource_metadata="<issuer>/.well-known/oauth-protected-resource/mcp"`,
   so the client finds where to connect. A session, as a cookie or a session's Bearer, opens nothing
   on `/mcp`. `ToolCalls` checks again that the call's actor is an `AgentActor` and fails loudly

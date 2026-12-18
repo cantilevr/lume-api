@@ -1,4 +1,4 @@
-# Connect an agent
+# Allow an authorization
 
 ## What it does
 
@@ -20,38 +20,38 @@ here: it isn't open to agents.
 
 ## The command
 
-`ConnectAgent.Command : Command<ConnectedAgent>, ForAccount`, claimed and logged under the account.
+`AllowAuthorization.Command : Command<AllowedAuthorization>, ForAccount`, claimed and logged under the account.
 The person is the caller's.
 
 ```mermaid
 classDiagram
-  class ConnectAgent {
+  class AllowAuthorization {
     <<CommandUseCase>>
     +permission AGENTS_CONNECT
-    +execute(Command) ConnectedAgent
+    +execute(Command) AllowedAuthorization
   }
   class ConnectAgent_Command {
     +AccountId account
-    +AgentAuthorizationId authorization
+    +AuthorizationId authorization
     +PersonId person
   }
-  class ConnectedAgent {
+  class AllowedAuthorization {
     +ConnectionId connection
     +String redirectTo
   }
-  ConnectAgent ..> ConnectAgent_Command
-  ConnectAgent ..> ConnectedAgent
-  ConnectAgent --> AuthorizationStore
-  ConnectAgent --> AgentIssuer
+  AllowAuthorization ..> ConnectAgent_Command
+  AllowAuthorization ..> AllowedAuthorization
+  AllowAuthorization --> AuthorizationStore
+  AllowAuthorization --> OAuthIssuer
 ```
 
 ## Refusals
 
 | Status | Code | When |
 |---|---|---|
-| 404 | `identity.agent_authorization.not_found` | No such authorization |
-| 422 | `identity.agent_authorization.expired` | Its 10 minutes are up |
-| 422 | `identity.agent_authorization.answered` | It was allowed or cancelled already |
+| 404 | `identity.authorization.not_found` | No such authorization |
+| 422 | `identity.authorization.expired` | Its 10 minutes are up |
+| 422 | `identity.authorization.answered` | It was allowed or cancelled already |
 
 ## The flow
 
@@ -61,34 +61,34 @@ sequenceDiagram
   participant C as Console
   participant Ctl as AgentController
   participant D as Dispatcher
-  participant UC as ConnectAgent
+  participant UC as AllowAuthorization
   participant St as AuthorizationStore
   participant Repo as Repositories
   C->>Ctl: POST /accounts/{accountId}/identity/agents, the authorization, Idempotency-Key
-  Ctl->>D: send(ConnectAgent.Command), with the caller's person
+  Ctl->>D: send(AllowAuthorization.Command), with the caller's person
   D->>D: identity:agents:connect in the account, the account open, claim the id
   D->>UC: execute(command)
   UC->>St: approve(account, authorization, person)
   St->>Repo: lock(authorization)
   alt none
-    St-->>Ctl: NotFound, identity.agent_authorization.not_found
+    St-->>Ctl: NotFound, identity.authorization.not_found
   end
   alt not pending
-    St-->>Ctl: Refused, identity.agent_authorization.expired or answered
+    St-->>Ctl: Refused, identity.authorization.expired or answered
   end
   alt the authorization carries a document
     St->>Repo: upsertDocument(client), insert on conflict of client_id do update
   else a registered client
     St->>Repo: findByClientId
   end
-  St->>St: client.use(now), AgentConnection.open(account, person, client, redirectUri, now)
+  St->>St: client.use(now), Connection.open(account, person, client, redirectUri, now)
   St->>St: a new Token for the code, authorization.approve(connection, its hash, now)
   St->>Repo: update(client), insert(connection), update(authorization), in the account
   St-->>UC: Approved, the connection, the code, the authorization
   UC->>UC: redirectTo, the redirect URI with code, state and iss added to its query
-  UC-->>D: ConnectedAgent
+  UC-->>D: AllowedAuthorization
   D->>D: store the result, done
-  D-->>Ctl: ConnectedAgent
+  D-->>Ctl: AllowedAuthorization
   Ctl-->>C: 201, redirectTo
   C->>C: the browser goes to redirectTo
 ```

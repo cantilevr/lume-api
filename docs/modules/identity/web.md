@@ -55,13 +55,13 @@ classDiagram
   |---|---|---|
   | `PersonName` | `identity.person.name` | `minLength: 1`, `maxLength: 80`, `PersonName.MAX` |
 
-## Agents
+## OAuth and agents
 
 ```mermaid
 classDiagram
   class AgentController {
-    +GET /identity/agent-authorizations/{id}
-    +POST /identity/agent-authorizations/{id}/denial
+    +GET /identity/authorizations/{id}
+    +POST /identity/authorizations/{id}/denial
     +POST /accounts/{accountId}/identity/agents
     +GET /accounts/{accountId}/identity/agents
     +DELETE /accounts/{accountId}/identity/agents/{connectionId}
@@ -85,14 +85,14 @@ classDiagram
     +String error
     +String? description
   }
-  class AgentAuthorizationResponse {
+  class AuthorizationResponse {
     +String id
     +String clientName
     +String clientId
     +String redirectHost
     +Instant expiresAt
   }
-  class ConnectAgentRequest {
+  class AllowAuthorizationRequest {
     +String authorization
   }
   class RedirectResponse {
@@ -129,7 +129,7 @@ classDiagram
     +Long expires_in
     +String refresh_token
   }
-  class AgentIssuer {
+  class OAuthIssuer {
     <<configuration>>
     +issuer String
     +resource String
@@ -139,10 +139,10 @@ classDiagram
   OAuthController --> Dispatcher
   OAuthController ..> OAuthErrors
   OAuthErrors ..> OAuthError
-  OAuthController ..> AgentIssuer
-  OAuthMetadataController ..> AgentIssuer
-  AgentController ..> AgentAuthorizationResponse
-  AgentController ..> ConnectAgentRequest
+  OAuthController ..> OAuthIssuer
+  OAuthMetadataController ..> OAuthIssuer
+  AgentController ..> AuthorizationResponse
+  AgentController ..> AllowAuthorizationRequest
   AgentController ..> RedirectResponse
   AgentController ..> AgentResponse
   OAuthController ..> ClientRegistrationRequest
@@ -159,8 +159,8 @@ classDiagram
   set), and OAuth's errors, `{"error": "...", "error_description": "..."}`, instead of problem
   details. They're kept out of the public spec (`@Hidden`), since no generated client calls them.
   Their commands carry no `Idempotency-Key`: none names an account, so none is claimed.
-- `AgentIssuer` reads `lume.agents.issuer` (`https://api.lumeserve.com`), the issuer and the base of
-  every address the metadata names, and `lume.agents.connect-url`
+- `OAuthIssuer` reads `lume.oauth.issuer` (`https://api.lumeserve.com`), the issuer and the base of
+  every address the metadata names, and `lume.oauth.connect-url`
   (`https://console.lumeserve.com/connect`). `resource` is the issuer and `/mcp`. The API doesn't start
   unless both are absolute `https` URLs with no query or fragment (or `http` on a loopback host, for
   the tests).
@@ -199,20 +199,20 @@ meaning:
 
 | Refusal | Status | `error` |
 |---|---|---|
-| `identity.agent_code.invalid` | 400 | `invalid_grant` |
-| `identity.agent_token.invalid` | 400 | `invalid_grant` |
-| `identity.agent_client.unknown`, at the token endpoint: a `client_id` no client has | 401 | `invalid_client` |
-| A known client that isn't the code's or the token's | 400 | `invalid_grant`, as `identity.agent_code.invalid` or `identity.agent_token.invalid` |
-| `identity.agent_request.invalid` | 400 | `invalid_request`, with the parameter in `error_description` |
-| `identity.agent_request.resource_invalid` | 400 | `invalid_target` |
+| `identity.oauth_code.invalid` | 400 | `invalid_grant` |
+| `identity.oauth_token.invalid` | 400 | `invalid_grant` |
+| `identity.oauth_client.unknown`, at the token endpoint: a `client_id` no client has | 401 | `invalid_client` |
+| A known client that isn't the code's or the token's | 400 | `invalid_grant`, as `identity.oauth_code.invalid` or `identity.oauth_token.invalid` |
+| `identity.oauth_request.invalid` | 400 | `invalid_request`, with the parameter in `error_description` |
+| `identity.oauth_request.resource_invalid` | 400 | `invalid_target` |
 | A `grant_type` other than the two | 400 | `unsupported_grant_type` |
-| `identity.agent_client.redirect_invalid`, at registration | 400 | `invalid_redirect_uri` |
+| `identity.oauth_client.redirect_invalid`, at registration | 400 | `invalid_redirect_uri` |
 | Any other refusal of a registration's fields | 400 | `invalid_client_metadata`, with the codes in `error_description` |
 | `TryLater`, any limit on `/oauth/...`: the client registrations', a connection's refreshes or the anonymous one | 429 | `temporarily_unavailable`, with `Retry-After` |
 | `Unavailable` | 503 | `temporarily_unavailable` |
 
 At `/oauth/authorize` nothing is answered as JSON: every answer is a redirect (see
-[Start an agent authorization](use-cases/start-agent-authorization.md)). An answer sent to the
+[Start an authorization](use-cases/start-authorization.md)). An answer sent to the
 agent's redirect URI keeps any query the URI already has and adds its parameters with `&`
 (`RedirectUri.withQuery`).
 

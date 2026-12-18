@@ -22,7 +22,7 @@ used: permissions are checked as in `permissions.md`.
 
 Every token, whether a session's, a link's, an agent's, an authorization code or the admin key, is
 kept only as its SHA-256 hash, so reading the database or a backup signs nobody in. The one exception
-is an agent's authorization code in Connect an agent's stored result, kept so a retry gets the same
+is an agent's authorization code in Allow an authorization's stored result, kept so a retry gets the same
 answer: it's useless without the agent's PKCE verifier, works once, and dies after a minute.
 
 ## Sessions

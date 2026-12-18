@@ -72,17 +72,17 @@ classDiagram
     ME_CHANGE_LANGUAGE
     LINKS_DELETE_DEAD
     SESSIONS_DELETE_ENDED
-    AGENT_CLIENTS_REGISTER
-    AGENT_AUTHORIZATIONS_START
-    AGENT_AUTHORIZATIONS_VIEW
-    AGENT_AUTHORIZATIONS_DENY
+    OAUTH_CLIENTS_REGISTER
+    AUTHORIZATIONS_START
+    AUTHORIZATIONS_VIEW
+    AUTHORIZATIONS_DENY
     AGENTS_CONNECT
-    AGENT_TOKENS_ISSUE
-    AGENT_TOKENS_REVOKE
+    OAUTH_TOKENS_ISSUE
+    OAUTH_TOKENS_REVOKE
     AGENTS_LIST
     AGENTS_DISCONNECT
-    AGENTS_DELETE_DEAD
-    AGENTS_DELETE_ENDED
+    OAUTH_DATA_DELETE_DEAD
+    CONNECTIONS_DELETE_ENDED
   }
   class PersonStore {
     <<Transactional>>
@@ -161,10 +161,10 @@ classDiagram
 ```
 
 - `IdentityPermissions` declares `AGENTS_CONNECT`, `AGENTS_LIST` and `AGENTS_DISCONNECT` among its
-  `roles`, which `OWNER` grants; `AGENT_CLIENTS_REGISTER`, `AGENT_AUTHORIZATIONS_START`,
-  `AGENT_TOKENS_ISSUE` and `AGENT_TOKENS_REVOKE` among `anonymous`, since the agent calling them holds
-  no token yet, or holds one only the endpoint itself checks; `AGENT_AUTHORIZATIONS_VIEW` and
-  `AGENT_AUTHORIZATIONS_DENY` among `person`; `AGENTS_DELETE_DEAD` and `AGENTS_DELETE_ENDED` among
+  `roles`, which `OWNER` grants; `OAUTH_CLIENTS_REGISTER`, `AUTHORIZATIONS_START`,
+  `OAUTH_TOKENS_ISSUE` and `OAUTH_TOKENS_REVOKE` among `anonymous`, since the agent calling them holds
+  no token yet, or holds one only the endpoint itself checks; `AUTHORIZATIONS_VIEW` and
+  `AUTHORIZATIONS_DENY` among `person`; `OAUTH_DATA_DELETE_DEAD` and `CONNECTIONS_DELETE_ENDED` among
   `system`. Its `agents` set is empty: no agent may connect, list or disconnect agents.
 - `inviteOwner` and `accountOwnedBy`, when called from `account`'s invite, join its transaction; their
   markers apply only when they open one themselves.
@@ -218,21 +218,21 @@ classDiagram
 - An update that loses its version check is a bug, not a refusal: the store fails loudly. The locks
   above keep it from happening.
 
-## Agents' services and ports
+## OAuth's services and ports
 
 ```mermaid
 classDiagram
-  class AgentClientStore {
+  class OAuthClientStore {
     <<Transactional>>
     -Clock clock
-    +register(name, redirectUris) AgentClient @OutsideAccount
+    +register(name, redirectUris) OAuthClient @OutsideAccount
   }
   class ClientResolver {
     <<service>>
     +resolve(clientId) ResolvedClient
   }
   class ResolvedClient {
-    +AgentClient client
+    +OAuthClient client
     +Boolean fetched
   }
   class ClientMetadataFetcher {
@@ -248,9 +248,9 @@ classDiagram
   class AuthorizationStore {
     <<Transactional>>
     -Clock clock
-    +start(resolved, redirectUri, challenge, state) AgentAuthorization @OutsideAccount
+    +start(resolved, redirectUri, challenge, state) Authorization @OutsideAccount
     +approve(@InAccount account, authorization, person) Approved
-    +deny(authorization) AgentAuthorization @OutsideAccount
+    +deny(authorization) Authorization @OutsideAccount
     +redeem(code, clientId, redirectUri, verifier) IssuedTokens @OutsideAccount
     +deleteDead() Int @OutsideAccount
   }
@@ -268,72 +268,72 @@ classDiagram
     <<ReadOnly>>
     +list(@InAccount account) List~ConnectionView~
   }
-  class AgentTokenStore {
+  class OAuthTokenStore {
     <<Transactional>>
     -Clock clock
     +refresh(token, clientId) IssuedTokens @OutsideAccount
     +touch(token) Boolean @OutsideAccount
   }
-  class AgentTokenReader {
+  class OAuthTokenReader {
     <<ReadOnly>>
-    +active(value) ActiveAgentToken? @OutsideAccount
-    +connectionOf(value, clientId) AgentConnection? @OutsideAccount
-    +liveConnectionOf(value, clientId) AgentConnection? @OutsideAccount
+    +active(value) ActiveOAuthToken? @OutsideAccount
+    +connectionOf(value, clientId) Connection? @OutsideAccount
+    +liveConnectionOf(value, clientId) Connection? @OutsideAccount
   }
-  class ActiveAgentToken {
-    +AgentToken token
-    +AgentConnection connection
-    +AgentClient client
+  class ActiveOAuthToken {
+    +OAuthToken token
+    +Connection connection
+    +OAuthClient client
   }
   class IssuedTokens {
-    +AgentTokenValue access
-    +AgentTokenValue refresh
+    +OAuthTokenValue access
+    +OAuthTokenValue refresh
     +Duration expiresIn
   }
   class Approved {
-    +AgentConnection connection
+    +Connection connection
     +Token code
-    +AgentAuthorization authorization
+    +Authorization authorization
   }
-  ClientResolver --> AgentClientReader : a registered client, or a document fetched within a day
+  ClientResolver --> OAuthClientReader : a registered client, or a document fetched within a day
   ClientResolver --> ClientMetadataFetcher : a document missing or stale
   ClientResolver ..> ResolvedClient
-  class AgentClientReader {
+  class OAuthClientReader {
     <<ReadOnly>>
-    +byClientId(clientId) AgentClient? @OutsideAccount
+    +byClientId(clientId) OAuthClient? @OutsideAccount
   }
-  AgentClientReader --> AgentClientRepository
+  OAuthClientReader --> OAuthClientRepository
   ClientMetadataFetcher ..> ClientMetadata
-  AgentClientStore --> AgentClientRepository
-  AuthorizationStore --> AgentAuthorizationRepository
-  AuthorizationStore --> AgentClientRepository
-  AuthorizationStore --> AgentConnectionRepository
-  AuthorizationStore --> AgentTokenRepository
-  AuthorizationReader --> AgentAuthorizationRepository
-  AuthorizationReader --> AgentClientRepository
-  ConnectionStore --> AgentConnectionRepository
-  ConnectionStore --> AgentTokenRepository
+  OAuthClientStore --> OAuthClientRepository
+  AuthorizationStore --> AuthorizationRepository
+  AuthorizationStore --> OAuthClientRepository
+  AuthorizationStore --> ConnectionRepository
+  AuthorizationStore --> OAuthTokenRepository
+  AuthorizationReader --> AuthorizationRepository
+  AuthorizationReader --> OAuthClientRepository
+  ConnectionStore --> ConnectionRepository
+  ConnectionStore --> OAuthTokenRepository
   ConnectionStore --> ChangeHistory : erase, after deleteInactive
-  ConnectionReader --> AgentConnectionRepository
-  AgentTokenStore --> AgentTokenRepository
-  AgentTokenReader --> AgentTokenRepository
-  AgentTokenReader --> AgentConnectionRepository
-  AgentTokenReader --> AgentClientRepository
-  AgentTokenReader ..> ActiveAgentToken
+  ConnectionReader --> ConnectionRepository
+  OAuthTokenStore --> OAuthTokenRepository
+  OAuthTokenReader --> OAuthTokenRepository
+  OAuthTokenReader --> ConnectionRepository
+  OAuthTokenReader --> OAuthClientRepository
+  OAuthTokenReader ..> ActiveOAuthToken
   AuthorizationStore ..> IssuedTokens
   AuthorizationStore ..> Approved
-  AgentTokenStore ..> IssuedTokens
+  OAuthTokenStore ..> IssuedTokens
 ```
 
 - `ClientResolver` turns a `client_id` into its client, writing nothing. A registered id is read as
-  it is, and an unknown one is refused with `identity.agent_client.unknown`. A metadata document's URL
-  is read from `agent_client` while it was fetched under a day ago; otherwise `ClientMetadataFetcher`
+  it is, and an unknown one is refused with `identity.oauth_client.unknown`. A metadata document's URL
+  is read from `oauth_client` while it was fetched under a day ago; otherwise `ClientMetadataFetcher`
   fetches it, outside any transaction, and the resolver answers the client built from it, new or
   refreshed, `fetched`.
 - `AuthorizationStore.start` inserts the authorization and nothing else: it saves no client, since
   anyone may call `/oauth/authorize`. When the resolver fetched the document, the authorization keeps
   it (`ClientDocument`) with the client's identifier and name.
-- A document is refused with `identity.agent_client.unreadable` when it can't be fetched or read, when
+- A document is refused with `identity.oauth_client.unreadable` when it can't be fetched or read, when
   its `client_id` isn't exactly its own URL, when it has no `redirect_uris`, or when its
   `token_endpoint_auth_method` is anything but `none` or missing. A document that fails while a copy
   under 30 days old is kept uses the copy, so a client's site being down doesn't stop its users.
@@ -345,7 +345,7 @@ classDiagram
   authorization only its hash is stored.
 - `AuthorizationStore.redeem` locks the authorization by the code's hash (`lockByCodeHash`), redeems
   it, then, after that lock, reads its connection with `findAcrossAccounts`, refusing as
-  `identity.agent_code.invalid` a connection that ended meanwhile, and inserts the first pair of
+  `identity.oauth_code.invalid` a connection that ended meanwhile, and inserts the first pair of
   tokens. It writes only tables that belong to no account, so it's outside any.
 - Both `redeem` and `refresh` check the connection hasn't ended after taking their lock, on the
   authorization or the token, never before. A disconnect racing them ends the connection first, and
@@ -353,14 +353,14 @@ classDiagram
   connection, which neither the filter nor a refresh accepts, and which goes with the connection. A
   usable pair never outlives its connection. (The connection itself can't be locked outside its
   account: its `across_accounts` policy is for reading only.)
-- `AgentTokenStore.refresh` locks the refresh token (`lock`, after `findByHash` with the refresh kind)
+- `OAuthTokenStore.refresh` locks the refresh token (`lock`, after `findByHash` with the refresh kind)
   and rotates it, then
   inserts the next pair; the old pair's access token is left to expire. It refuses with
-  `identity.agent_token.invalid` a token that isn't a refresh token, has expired, belongs to another
+  `identity.oauth_token.invalid` a token that isn't a refresh token, has expired, belongs to another
   client, or whose connection has ended. A token already rotated within the last 10 seconds
   (`isInReuseGrace`) is refused the same way, and its connection stays. One rotated earlier throws
-  `AgentTokenReused`, carrying its connection and account, and the transaction rolls back.
-- `AgentCodeReused` and `AgentTokenReused` are the domain's exceptions, not refusals: the use case
+  `OAuthTokenReused`, carrying its connection and account, and the transaction rolls back.
+- `OAuthCodeReused` and `OAuthTokenReused` are the domain's exceptions, not refusals: the use case
   catches one and calls `ConnectionStore.end` with `REFRESH_REUSED` in the connection's account, then
   refuses. The rolled-back transaction marked nothing written, so `end` is still the command's one
   writing transaction, as `RunImport`'s `fail` after a rolled-back `finish` is.
@@ -370,11 +370,11 @@ classDiagram
 - `ConnectionStore.end` locks the connection, ends it unless it has ended (answering whether it did),
   and deletes its tokens, in the account. `deleteInactive` deletes the account's inactive connections
   and their tokens, and erases the deleted connections' change rows right after, with `platform`'s
-  `ChangeHistory.erase(account, "identity.agent_connection", ids)`, which joins the same transaction
+  `ChangeHistory.erase(account, "identity.connection", ids)`, which joins the same transaction
   in the same account, as `patterns/retention.md` has every retention delete do.
-- `AgentTokenStore.touch` locks the access token and decides again under it, as `SessionStore.touch`
+- `OAuthTokenStore.touch` locks the access token and decides again under it, as `SessionStore.touch`
   does, recording the use at most once an hour.
-- `AgentTokenReader.active` answers a live access token with its connection, read across accounts,
+- `OAuthTokenReader.active` answers a live access token with its connection, read across accounts,
   and its client, or none when the token, its connection or its client is gone, expired, rotated or
   ended; it reads only access tokens (`findByHash` with the access kind). `connectionOf` answers the
   connection of one of the client's refresh tokens, live or not, for refreshing, which tells reuse
@@ -397,7 +397,7 @@ from whoever calls `/oauth/authorize`, so it's fetched as if hostile:
 - It reads `client_id`, `client_name`, `redirect_uris` and `token_endpoint_auth_method`, and ignores
   the rest.
 - Each fetch is one outside call, logged and timed by `OutsideCalls` as `client-metadata`; a failure
-  is answered as `identity.agent_client.unreadable`, never `Unavailable`, since it's the client's
+  is answered as `identity.oauth_client.unreadable`, never `Unavailable`, since it's the client's
   site, not a service lume needs.
 
 ## Views
@@ -415,10 +415,10 @@ classDiagram
 ```mermaid
 classDiagram
   class AuthorizationView {
-    +AgentAuthorizationId id
+    +AuthorizationId id
     +ClientName clientName
     +String clientId
-    +AgentClientKind clientKind
+    +OAuthClientKind clientKind
     +String redirectHost
     +Instant expiresAt
   }
@@ -440,7 +440,7 @@ classDiagram
   it; a `REGISTERED` one as unverified, since anyone can register any name. Either way the page shows
   `redirectHost`, where the code would go.
 - `ConnectionView` is one connected agent, as Settings lists it. `redirectHost` is the host of the
-  redirect URI its connection was made with (`agent_connection.redirect_uri`).
+  redirect URI its connection was made with (`connection.redirect_uri`).
 
 ## Error codes
 
@@ -451,19 +451,19 @@ classDiagram
 | `LINK_INVALID` | `identity.link.invalid` | None |
 | `NAME_TOO_LONG` | `identity.person.name.too_long` | `max`: 80 |
 | `NAME_REQUIRED` | `identity.person.name.required` | None |
-| `AGENT_CLIENT_UNKNOWN` | `identity.agent_client.unknown` | None |
-| `AGENT_CLIENT_UNREADABLE` | `identity.agent_client.unreadable` | None |
-| `AGENT_REDIRECT_INVALID` | `identity.agent_client.redirect_invalid` | None |
-| `AGENT_CLIENT_NAME_INVALID` | `identity.agent_client.name_invalid` | `max`: 100 |
-| `AGENT_REDIRECTS_TOO_MANY` | `identity.agent_client.redirects_too_many` | `max`: 10 |
-| `AGENT_AUTH_METHOD_UNSUPPORTED` | `identity.agent_client.auth_method_unsupported` | None |
-| `AGENT_AUTHORIZATION_NOT_FOUND` | `identity.agent_authorization.not_found` | None |
-| `AGENT_AUTHORIZATION_EXPIRED` | `identity.agent_authorization.expired` | None |
-| `AGENT_AUTHORIZATION_ANSWERED` | `identity.agent_authorization.answered` | None |
-| `AGENT_REQUEST_INVALID` | `identity.agent_request.invalid` | `parameter`: the one at fault |
-| `AGENT_RESOURCE_INVALID` | `identity.agent_request.resource_invalid` | None |
-| `AGENT_CODE_INVALID` | `identity.agent_code.invalid` | None |
-| `AGENT_TOKEN_INVALID` | `identity.agent_token.invalid` | None |
+| `OAUTH_CLIENT_UNKNOWN` | `identity.oauth_client.unknown` | None |
+| `OAUTH_CLIENT_UNREADABLE` | `identity.oauth_client.unreadable` | None |
+| `OAUTH_REDIRECT_INVALID` | `identity.oauth_client.redirect_invalid` | None |
+| `OAUTH_CLIENT_NAME_INVALID` | `identity.oauth_client.name_invalid` | `max`: 100 |
+| `OAUTH_REDIRECTS_TOO_MANY` | `identity.oauth_client.redirects_too_many` | `max`: 10 |
+| `OAUTH_AUTH_METHOD_UNSUPPORTED` | `identity.oauth_client.auth_method_unsupported` | None |
+| `AUTHORIZATION_NOT_FOUND` | `identity.authorization.not_found` | None |
+| `AUTHORIZATION_EXPIRED` | `identity.authorization.expired` | None |
+| `AUTHORIZATION_ANSWERED` | `identity.authorization.answered` | None |
+| `OAUTH_REQUEST_INVALID` | `identity.oauth_request.invalid` | `parameter`: the one at fault |
+| `OAUTH_RESOURCE_INVALID` | `identity.oauth_request.resource_invalid` | None |
+| `OAUTH_CODE_INVALID` | `identity.oauth_code.invalid` | None |
+| `OAUTH_TOKEN_INVALID` | `identity.oauth_token.invalid` | None |
 | `AGENT_NOT_FOUND` | `identity.agent.not_found` | None |
 
 The codes the OAuth endpoints answer are mapped to OAuth's own errors by `OAuthController` (see

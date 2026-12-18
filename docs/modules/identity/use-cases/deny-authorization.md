@@ -1,4 +1,4 @@
-# Deny an agent authorization
+# Deny an authorization
 
 ## What it does
 
@@ -8,11 +8,11 @@ answer is the address Console sends the browser to: the agent's redirect URI wit
 
 ## Who
 
-`identity:agent-authorizations:deny`, held by every `PersonActor`: cancelling needs no account.
+`identity:authorizations:deny`, held by every `PersonActor`: cancelling needs no account.
 
 ## The endpoint
 
-`POST /identity/agent-authorizations/{id}/denial`. It answers 200 with `redirectTo`.
+`POST /identity/authorizations/{id}/denial`. It answers 200 with `redirectTo`.
 
 ## The command
 
@@ -20,26 +20,26 @@ Outside any account: neither claimed nor logged.
 
 ```mermaid
 classDiagram
-  class DenyAgentAuthorization {
+  class DenyAuthorization {
     <<CommandUseCase>>
-    +permission AGENT_AUTHORIZATIONS_DENY
+    +permission AUTHORIZATIONS_DENY
     +execute(Command) String
   }
-  class DenyAgentAuthorization_Command {
-    +AgentAuthorizationId authorization
+  class DenyAuthorization_Command {
+    +AuthorizationId authorization
   }
-  DenyAgentAuthorization ..> DenyAgentAuthorization_Command
-  DenyAgentAuthorization --> AuthorizationStore
-  DenyAgentAuthorization --> AgentIssuer
+  DenyAuthorization ..> DenyAuthorization_Command
+  DenyAuthorization --> AuthorizationStore
+  DenyAuthorization --> OAuthIssuer
 ```
 
 ## Refusals
 
 | Status | Code | When |
 |---|---|---|
-| 404 | `identity.agent_authorization.not_found` | No such authorization |
-| 422 | `identity.agent_authorization.expired` | Its 10 minutes are up |
-| 422 | `identity.agent_authorization.answered` | It was allowed or cancelled already |
+| 404 | `identity.authorization.not_found` | No such authorization |
+| 422 | `identity.authorization.expired` | Its 10 minutes are up |
+| 422 | `identity.authorization.answered` | It was allowed or cancelled already |
 
 ## The flow
 
@@ -49,12 +49,12 @@ sequenceDiagram
   participant C as Console
   participant Ctl as AgentController
   participant D as Dispatcher
-  participant UC as DenyAgentAuthorization
+  participant UC as DenyAuthorization
   participant St as AuthorizationStore
-  participant Repo as AgentAuthorizationRepository
-  C->>Ctl: POST /identity/agent-authorizations/{id}/denial, with the cookie
-  Ctl->>D: send(DenyAgentAuthorization.Command)
-  D->>D: allows PersonActor identity:agent-authorizations:deny
+  participant Repo as AuthorizationRepository
+  C->>Ctl: POST /identity/authorizations/{id}/denial, with the cookie
+  Ctl->>D: send(DenyAuthorization.Command)
+  D->>D: allows PersonActor identity:authorizations:deny
   D->>UC: execute(command), not claimed
   UC->>St: deny(authorization)
   St->>Repo: lock(authorization), outside any account

@@ -84,12 +84,12 @@ classDiagram
 - An anonymous request with a header that isn't an address is limited under the header's text, so
   a bad header can't escape the limit.
 - `LimitFilter` takes `PEOPLE`, `AGENTS` and `ANONYMOUS` only. `AGENT_REFRESHES` is taken by Refresh
-  an agent's tokens, keyed by the connection (see `modules/identity/use-cases/refresh-agent-tokens.md`).
+  tokens, keyed by the connection (see `modules/identity/use-cases/refresh-tokens.md`).
   `CLIENT_REGISTRATIONS` is taken by
-  Register an agent client itself, through `RateLimits.take(CLIENT_REGISTRATIONS, address)`, the
+  Register a client itself, through `RateLimits.take(CLIENT_REGISTRATIONS, address)`, the
   address from `ClientAddress.of`, after the request has passed `ANONYMOUS`; over it, the registration
   is refused as every 429 on `/oauth/...` is, below (see
-  `modules/identity/use-cases/register-agent-client.md`).
+  `modules/identity/use-cases/register-client.md`).
 
 ## Counting
 

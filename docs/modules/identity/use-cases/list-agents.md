@@ -50,7 +50,7 @@ sequenceDiagram
   participant D as Dispatcher
   participant UC as ListAgents
   participant Rd as ConnectionReader
-  participant Repo as AgentConnectionRepository
+  participant Repo as ConnectionRepository
   C->>Ctl: GET /accounts/{accountId}/identity/agents, with the cookie
   Ctl->>D: ask(ListAgents.Query)
   D->>D: identity:agents:list in the account, the account open

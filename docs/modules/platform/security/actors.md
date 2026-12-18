@@ -16,7 +16,7 @@ classDiagram
     +PersonId person
     +AccountId account
     +ConnectionId connection
-    +AgentClientId client
+    +OAuthClientId client
   }
   class AdminActor {
     <<object>>
@@ -32,13 +32,13 @@ classDiagram
     <<value class>>
     +UUID value
   }
-  class AgentClientId {
+  class OAuthClientId {
     <<value class>>
     +UUID value
   }
   PersonActor --> SessionId
   AgentActor --> ConnectionId
-  AgentActor --> AgentClientId
+  AgentActor --> OAuthClientId
   Actor <|.. AnonymousActor
   Actor <|.. PersonActor
   Actor <|.. AgentActor
@@ -69,7 +69,7 @@ classDiagram
 - `AgentActor` is a customer's own agent, connected through `identity`'s OAuth (see
   `modules/identity/security.md`): the person who connected it, the one account the connection is
   for, the connection, and the client it was made with. It acts only in that account, never outside
-  one. `ConnectionId` and `AgentClientId` live here beside `SessionId`, for the same reason.
+  one. `ConnectionId` and `OAuthClientId` live here beside `SessionId`, for the same reason.
 - For a listener's command, `actor` is the `SystemActor`, which the permission check uses,
   `causedBy` is the actor who caused the event, which the log and event headers use, and
   `causedByCommand` the command that published it, which the log records as `caused_by`.

@@ -1,4 +1,4 @@
-# Revoke an agent token
+# Revoke a token
 
 ## What it does
 
@@ -9,7 +9,7 @@ nothing, and the answer is the same, 200 (RFC 7009, 2.2).
 
 ## Who
 
-`identity:agent-tokens:revoke`, held by the `AnonymousActor`: the token is the credential.
+`identity:oauth-tokens:revoke`, held by the `AnonymousActor`: the token is the credential.
 
 ## The endpoint
 
@@ -23,25 +23,25 @@ transaction opens.
 
 ```mermaid
 classDiagram
-  class RevokeAgentToken {
+  class RevokeToken {
     <<CommandUseCase>>
-    +permission AGENT_TOKENS_REVOKE
+    +permission OAUTH_TOKENS_REVOKE
     +execute(Command)
   }
-  class RevokeAgentToken_Command {
-    +AgentTokenValue? token
+  class RevokeToken_Command {
+    +OAuthTokenValue? token
     +String clientId
   }
-  RevokeAgentToken ..> RevokeAgentToken_Command
-  RevokeAgentToken --> AgentTokenReader
-  RevokeAgentToken --> ConnectionStore
+  RevokeToken ..> RevokeToken_Command
+  RevokeToken --> OAuthTokenReader
+  RevokeToken --> ConnectionStore
 ```
 
 ## Refusals
 
 | Status | `error` | Code | When |
 |---|---|---|---|
-| 400 | `invalid_request` | `identity.agent_request.invalid` | No `token` or `client_id`, or one sent twice |
+| 400 | `invalid_request` | `identity.oauth_request.invalid` | No `token` or `client_id`, or one sent twice |
 
 Anything else answers 200.
 
@@ -53,13 +53,13 @@ sequenceDiagram
   participant A as Agent
   participant Ctl as OAuthController
   participant D as Dispatcher
-  participant UC as RevokeAgentToken
-  participant Rd as AgentTokenReader
+  participant UC as RevokeToken
+  participant Rd as OAuthTokenReader
   participant CS as ConnectionStore
   A->>Ctl: POST /oauth/revoke, token and client_id
-  Ctl->>Ctl: AgentTokenValue.parse(token), none when not a token's form
-  Ctl->>D: send(RevokeAgentToken.Command)
-  D->>D: allows the actor identity:agent-tokens:revoke
+  Ctl->>Ctl: OAuthTokenValue.parse(token), none when not a token's form
+  Ctl->>D: send(RevokeToken.Command)
+  D->>D: allows the actor identity:oauth-tokens:revoke
   D->>UC: execute(command), not claimed
   UC->>Rd: liveConnectionOf(token, clientId), outside any account
   alt no token, another client's, expired, rotated, or its connection ended

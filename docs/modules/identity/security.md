@@ -25,10 +25,10 @@ classDiagram
     <<configuration>>
     +value String
   }
-  class AgentTokenFilter {
+  class OAuthTokenFilter {
     +doFilter(request, response, chain)
   }
-  class AgentChallenge {
+  class PkceChallenge {
     <<configuration>>
     +header() String
   }
@@ -50,17 +50,17 @@ classDiagram
   SecurityConfig ..> ApiKeyFilter
   SecurityConfig ..> StrayApiKeyFilter
   SecurityConfig ..> SessionFilter
-  SecurityConfig ..> AgentTokenFilter
-  AgentTokenFilter ..> AgentTokenReader : the live access token, its connection and client
-  AgentTokenFilter ..> AgentTokenStore : touch, at most hourly
-  AgentTokenFilter ..> AgentChallenge : on /mcp, when refused
+  SecurityConfig ..> OAuthTokenFilter
+  OAuthTokenFilter ..> OAuthTokenReader : the live access token, its connection and client
+  OAuthTokenFilter ..> OAuthTokenStore : touch, at most hourly
+  OAuthTokenFilter ..> PkceChallenge : on /mcp, when refused
   SecurityConfig ..> AllowedOrigin : CORS
 ```
 
 | Credentials | Filter | Actor |
 |---|---|---|
 | `Lume-Api-Key`, on `/admin/...` | `ApiKeyFilter`, comparing its SHA-256 hash with `ApiKeyHash` | `AdminActor` |
-| `Authorization: Bearer lume_at_...`, on `/mcp` | `AgentTokenFilter`, finding the live access token by its hash, and its connection | `AgentActor`, with its person, account, connection and client |
+| `Authorization: Bearer lume_at_...`, on `/mcp` | `OAuthTokenFilter`, finding the live access token by its hash, and its connection | `AgentActor`, with its person, account, connection and client |
 | The `lume_session` cookie, or `Authorization: Bearer` with a session's token | `SessionFilter`, finding the active session by the token's hash | `PersonActor`, with its person and session |
 | `Authorization: Bearer lume_at_...`, on the everything-else chain | `SessionFilter`, refusing it with a 401, `auth.required` | None |
 | `Lume-Api-Key`, anywhere else | `StrayApiKeyFilter`, refusing it with a 401, `auth.required` | None |
@@ -125,12 +125,12 @@ classDiagram
 sequenceDiagram
   autonumber
   participant A as Agent
-  participant F as AgentTokenFilter
-  participant Rd as AgentTokenReader
-  participant St as AgentTokenStore
+  participant F as OAuthTokenFilter
+  participant Rd as OAuthTokenReader
+  participant St as OAuthTokenStore
   participant CF as CallFilter
   A->>F: POST /mcp, Authorization Bearer lume_at_...
-  F->>F: AgentTokenValue.parse, an access token's form
+  F->>F: OAuthTokenValue.parse, an access token's form
   alt missing, another form, or a session's token
     F-->>A: 401, WWW-Authenticate Bearer with resource_metadata
   end
@@ -148,10 +148,10 @@ sequenceDiagram
 - The chain covers `/mcp`, `/oauth/...` and `/.well-known/...`. It's stateless, with no CSRF, login
   or logout, and the same security headers as the others. It never reads the `lume_session` cookie,
   so a browser's session can't call `/mcp`, and an agent's token opens nothing outside it.
-- On `/mcp`, `AgentTokenFilter` takes only `Authorization: Bearer` with an access token's form,
+- On `/mcp`, `OAuthTokenFilter` takes only `Authorization: Bearer` with an access token's form,
   `lume_at_` and 43 base64url characters (the scheme in any case). No token, a session's token or a
   refresh token is refused with a 401 and `WWW-Authenticate: Bearer resource_metadata="<issuer>/.well-known/oauth-protected-resource/mcp"`,
-  written by `AgentChallenge` from `lume.agents.issuer`; a token that doesn't work adds
+  written by `PkceChallenge` from `lume.oauth.issuer`; a token that doesn't work adds
   `error="invalid_token"`. The body is the API's own problem, `auth.required`. That header is how an
   agent finds lume's sign-in (RFC 9728, the MCP specification's authorization).
 - Whether the person may still use their agent, by role and membership, isn't the filter's question:

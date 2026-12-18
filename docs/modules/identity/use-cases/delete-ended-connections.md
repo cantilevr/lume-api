@@ -5,11 +5,11 @@
 Deletes an account's connections that ended 30 days ago (by when they ended), or stopped being active
 30 days ago (their latest refresh token expired, or their code was never exchanged and they were
 made then), with their tokens and their change rows. Answers how many connections it
-deleted, which `AgentSweep` adds to its line's count.
+deleted, which `OAuthSweep` adds to its line's count.
 
 ## Who
 
-`identity:agents:delete-ended`, held only by the `SystemActor`. Sent by `AgentSweep`, once per open
+`identity:connections:delete-ended`, held only by the `SystemActor`. Sent by `OAuthSweep`, once per open
 account.
 
 ## The command
@@ -21,7 +21,7 @@ command id, and logged.
 classDiagram
   class DeleteEndedConnections {
     <<CommandUseCase>>
-    +permission AGENTS_DELETE_ENDED
+    +permission CONNECTIONS_DELETE_ENDED
     +execute(Command) Int
   }
   class DeleteEndedConnections_Command {
@@ -41,7 +41,7 @@ None of its own.
 ```mermaid
 sequenceDiagram
   autonumber
-  participant J as AgentSweep
+  participant J as OAuthSweep
   participant D as Dispatcher
   participant UC as DeleteEndedConnections
   participant St as ConnectionStore
@@ -52,9 +52,9 @@ sequenceDiagram
     D->>D: claim a fresh id under the account
     D->>UC: execute(command)
     UC->>St: deleteInactive(account)
-    St->>Repo: AgentConnectionRepository.deleteInactive(account, now), in the account
-    St->>Repo: AgentTokenRepository.deleteOf(the deleted connections)
-    St->>Repo: ChangeHistory.erase(account, identity.agent_connection, their ids), joining the same transaction
+    St->>Repo: ConnectionRepository.deleteInactive(account, now), in the account
+    St->>Repo: OAuthTokenRepository.deleteOf(the deleted connections)
+    St->>Repo: ChangeHistory.erase(account, identity.connection, their ids), joining the same transaction
     St-->>UC: how many
   end
 ```

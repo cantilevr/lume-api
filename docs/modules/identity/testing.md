@@ -74,26 +74,26 @@ classDiagram
   the test configuration sets as `lume.admin.api-key-hash`. `AdminCallController` answers the call it sees
   at `/admin/fixture/call`, for the admin chain's tests.
 
-## Agents
+## OAuth and agents
 
 ```mermaid
 classDiagram
   class AgentBuilder {
     <<test fixture>>
-    +aClient(kind, redirectUris, name) AgentClient @OutsideAccount
+    +aClient(kind, redirectUris, name) OAuthClient @OutsideAccount
     +aPendingAuthorization(client, redirectUri, verifier) PendingAuthorization @OutsideAccount
     +aConnection(@InAccount account, person TestPerson, client) TestAgent
     +connected(agent TestAgent) Consumer~HttpHeaders~
     +endConnection(agent TestAgent, reason)
   }
   class TestAgent {
-    +AgentConnection connection
-    +AgentClient client
-    +AgentTokenValue access
-    +AgentTokenValue refresh
+    +Connection connection
+    +OAuthClient client
+    +OAuthTokenValue access
+    +OAuthTokenValue refresh
   }
   class PendingAuthorization {
-    +AgentAuthorization authorization
+    +Authorization authorization
     +CodeVerifier verifier
   }
   class FakeClientMetadataFetcher {
@@ -125,7 +125,7 @@ classDiagram
   refused range is checked in its plain form and, for IPv4, as IPv4-mapped (`::ffff:a.b.c.d`) and
   IPv4-compatible IPv6, and a host answering one good address and one refused is refused.
 - `SweptRows` also inserts authorizations, tokens, connections and clients with any timestamps, for
-  `AgentSweep`'s tests, which are `@Isolated` like the other sweeps'. One checks no token is left
+  `OAuthSweep`'s tests, which are `@Isolated` like the other sweeps'. One checks no token is left
   without its connection after the sweep, a purged account's included; one that a connection's latest
   refresh token survives `deleteExpired` past its expiry; one that a deleted connection's change rows,
   the old ones and those its deletion wrote, are gone through `ChangeHistory.erase`, while the

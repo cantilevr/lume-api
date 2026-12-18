@@ -124,7 +124,7 @@ classDiagram
   a token only for text of that form, 43 base64url characters, and none otherwise.
 - A link is open while it's unused and uncancelled. `issue` and `cancel` take only an open link, and
   fail loudly otherwise: a caller decides with `isOpen` first.
-- `ConnectionId` and `AgentClientId` are `platform.security`'s, beside `SessionId`, since `AgentActor` carries
+- `ConnectionId` and `OAuthClientId` are `platform.security`'s, beside `SessionId`, since `AgentActor` carries
   them. `MagicLinkId` is in `shared`, since other modules pass it back (`issueLink`); `MembershipId` is the
   domain's own. Each entity's id is a UUIDv7 made at its creation moment.
 - A person owns at most one account. Nothing in `identity` holds that rule: `account`'s invite
@@ -133,25 +133,25 @@ classDiagram
   all is `PermissionCatalogue.roles`, which the gate checks first (see `application.md`).
 - `IdentityErrors`, in `domain/error/`, holds the module's codes, with `application.md`'s table.
 
-## Agents
+## OAuth
 
 The OAuth side of Agents: the clients an agent connects through, the authorization a person answers in
 Console, the connection it opens in one account, and the connection's tokens.
 
 ```mermaid
 classDiagram
-  class AgentClient {
-    +AgentClientId id
+  class OAuthClient {
+    +OAuthClientId id
     +ClientIdentifier clientId
-    +AgentClientKind kind
+    +OAuthClientKind kind
     +ClientName name
     +List~RedirectUri~ redirectUris
     +Instant? fetchedAt
     +Instant createdAt
     +Instant lastUsedAt
     +Long version
-    +register(name, redirectUris, now)$ AgentClient
-    +fromDocument(clientId, name, redirectUris, now)$ AgentClient
+    +register(name, redirectUris, now)$ OAuthClient
+    +fromDocument(clientId, name, redirectUris, now)$ OAuthClient
     +refresh(name, redirectUris, now)
     +isStale(now) Boolean
     +use(now)
@@ -164,7 +164,7 @@ classDiagram
     +isDocument Boolean
     +registered()$ ClientIdentifier
   }
-  class AgentClientKind {
+  class OAuthClientKind {
     <<enum>>
     METADATA_DOCUMENT
     REGISTERED
@@ -184,8 +184,8 @@ classDiagram
     +matches(sent) Boolean
     +withQuery(params) String
   }
-  class AgentAuthorization {
-    +AgentAuthorizationId id
+  class Authorization {
+    +AuthorizationId id
     +ClientIdentifier clientId
     +ClientName clientName
     +ClientDocument? document
@@ -200,7 +200,7 @@ classDiagram
     +Instant? usedAt
     +Instant? deniedAt
     +Long version
-    +start(client, document, redirectUri, challenge, state, now)$ AgentAuthorization
+    +start(client, document, redirectUri, challenge, state, now)$ Authorization
     +approve(connection, codeHash, now)
     +deny(now)
     +redeem(clientId, redirectUri, verifier, now)
@@ -222,17 +222,17 @@ classDiagram
     +String value
     +of(raw)$ CodeVerifier
   }
-  class AgentConnection {
+  class Connection {
     +ConnectionId id
     +AccountId account
     +PersonId person
-    +AgentClientId client
+    +OAuthClientId client
     +RedirectUri redirectUri
     +Instant createdAt
     +Instant? endedAt
     +ConnectionEndReason? endReason
     +Long version
-    +open(account, person, client, redirectUri, now)$ AgentConnection
+    +open(account, person, client, redirectUri, now)$ Connection
     +end(reason, now)
     +isEnded Boolean
   }
@@ -243,10 +243,10 @@ classDiagram
     REFRESH_REUSED
     MEMBERSHIP_GONE
   }
-  class AgentToken {
-    +AgentTokenId id
+  class OAuthToken {
+    +OAuthTokenId id
     +ConnectionId connection
-    +AgentTokenKind kind
+    +OAuthTokenKind kind
     +TokenHash tokenHash
     +Instant createdAt
     +Instant expiresAt
@@ -261,41 +261,41 @@ classDiagram
     +isInReuseGrace(now) Boolean
     +Instant lastUse
   }
-  class AgentTokenKind {
+  class OAuthTokenKind {
     <<enum>>
     ACCESS
     REFRESH
     +Duration lifetime
     +String prefix
   }
-  class AgentTokenValue {
+  class OAuthTokenValue {
     <<value class>>
-    +AgentTokenKind kind
+    +OAuthTokenKind kind
     +Token token
-    +generate(kind)$ AgentTokenValue
-    +parse(raw)$ AgentTokenValue?
+    +generate(kind)$ OAuthTokenValue
+    +parse(raw)$ OAuthTokenValue?
     +hash() TokenHash
   }
   class IssuedPair {
-    +AgentToken access
-    +AgentTokenValue accessValue
-    +AgentToken refresh
-    +AgentTokenValue refreshValue
+    +OAuthToken access
+    +OAuthTokenValue accessValue
+    +OAuthToken refresh
+    +OAuthTokenValue refreshValue
   }
-  AgentClient --> AgentClientKind
-  AgentClient --> ClientIdentifier
-  AgentClient --> "1..10" RedirectUri
-  AgentAuthorization ..> AgentClient : names, by clientId
-  AgentAuthorization --> ClientDocument : a document fetched at the start
-  AgentAuthorization --> CodeChallenge
-  AgentAuthorization ..> CodeVerifier : redeem
-  AgentAuthorization --> AgentConnection : approved into
-  AgentConnection --> ConnectionEndReason
-  AgentConnection "1" --> "*" AgentToken
-  AgentToken --> AgentTokenKind
-  AgentToken ..> IssuedPair
-  AgentTokenValue ..> TokenHash
-  AgentTokenValue --> Token
+  OAuthClient --> OAuthClientKind
+  OAuthClient --> ClientIdentifier
+  OAuthClient --> "1..10" RedirectUri
+  Authorization ..> OAuthClient : names, by clientId
+  Authorization --> ClientDocument : a document fetched at the start
+  Authorization --> CodeChallenge
+  Authorization ..> CodeVerifier : redeem
+  Authorization --> Connection : approved into
+  Connection --> ConnectionEndReason
+  Connection "1" --> "*" OAuthToken
+  OAuthToken --> OAuthTokenKind
+  OAuthToken ..> IssuedPair
+  OAuthTokenValue ..> TokenHash
+  OAuthTokenValue --> Token
 ```
 
 - **A client** is what an agent connects through: Claude, ChatGPT, Claude Code, or an agent of the
@@ -309,14 +309,14 @@ classDiagram
 
   `ClientIdentifier.parse` takes an https URL with a path and no fragment, at most 2,000 characters
   (`isDocument`), or a registered id's form; anything else is refused with
-  `identity.agent_client.unknown`. Clients are public: none holds a secret.
+  `identity.oauth_client.unknown`. Clients are public: none holds a secret.
 - `ClientName` is 1 to 100 characters, trimmed, with control characters refused. A client that sends
   no name takes the host of its first redirect URI, or of its metadata document's URL
   (`orHostOf`). The name proves nothing, since anyone can register any name; Console shows the
   redirect host beside it.
 - `RedirectUri` is an `https` URI, or an `http` one on a loopback host (`127.0.0.1`, `[::1]` or
   `localhost`; `localhost` is taken, as decided, since some clients use it), with no fragment and at most 2,000 characters; anything else is refused with
-  `identity.agent_client.redirect_invalid`. A client has 1 to 10. Private-use schemes, such as
+  `identity.oauth_client.redirect_invalid`. A client has 1 to 10. Private-use schemes, such as
   `vscode://` (RFC 8252, 7.1), aren't taken, as decided for now: a desktop agent connects through a
   loopback redirect. `matches` compares exactly, character
   for character, except that a loopback URI matches whatever port is sent (RFC 8252, 7.3), for an
@@ -326,7 +326,7 @@ classDiagram
 - `use` records when the client was last connected, which the sweep reads.
 - A client is saved only when a person connects it. Starting an authorization is anonymous, so it
   writes no client: a metadata document fetched at the start travels on the authorization as its
-  `document`, a `ClientDocument` with its redirect URIs and when it was fetched, and Connect an agent
+  `document`, a `ClientDocument` with its redirect URIs and when it was fetched, and Allow an authorization
   saves it, inserting the client or refreshing it. A document client is saved by its `clientId`,
   one row per URL, however many connect it at once (see `persistence.md`).
 - **An authorization** is one agent's request to connect, from the moment the agent sends the person
@@ -335,14 +335,14 @@ classDiagram
   when one was fetched, and the redirect URI the agent asked with. `state` is the agent's own value, at most 1,000 characters, sent back with
   the answer untouched.
 - `approve` takes a pending authorization only, and refuses otherwise: `Refused`,
-  `identity.agent_authorization.expired` after its 10 minutes, `identity.agent_authorization.answered`
+  `identity.authorization.expired` after its 10 minutes, `identity.authorization.answered`
   once approved or denied. It records the connection it opened and the hash of a new one-use code,
   valid 1 minute (`codeExpiresAt`). `deny` takes a pending one the same way, and records `deniedAt`.
 - `redeem` takes an approved authorization whose code is unused and inside its minute, whose client
   is the one sending it, whose redirect URI matches the one it was started with, and whose challenge
   the verifier meets; it marks the code used. Every other case is refused alike, `Refused`,
-  `identity.agent_code.invalid`, so an agent can't tell them apart. A code already used is
-  `AgentCodeReused`, an exception of the domain carrying the connection and its account, which the
+  `identity.oauth_code.invalid`, so an agent can't tell them apart. A code already used is
+  `OAuthCodeReused`, an exception of the domain carrying the connection and its account, which the
   use case turns into
   ending that connection and the same refusal (RFC 6749, 4.1.2: a code used twice revokes what it
   issued).
@@ -351,7 +351,7 @@ classDiagram
 - An authorization is pending while unanswered and inside its 10 minutes. It's dead once denied,
   used, or expired: `deadSince` is the earliest of `deniedAt`, `usedAt`, `codeExpiresAt` and, when it
   was never answered, `expiresAt`. Dead authorizations are kept a day, then the sweep deletes them
-  (`AgentAuthorization.KEPT_DEAD`).
+  (`Authorization.KEPT_DEAD`).
 - **A connection** is one person's agent, through one client, in one account: what Console lists as a
   connected agent. `open` starts it when the person allows it, keeping the redirect URI the
   authorization used, whose host Console shows; `end` takes one that hasn't ended, with
@@ -377,23 +377,23 @@ classDiagram
   once, with their values. An access token is live until it expires; a refresh token until it
   expires or is rotated. `rotate` takes a live refresh token only, and fails loudly otherwise: the
   caller decides with `isLive` first. A rotated one presented again within 10 seconds of its rotation
-  (`AgentToken.REUSE_GRACE`, `isInReuseGrace(now)`) is refused without consequence, since an agent
+  (`OAuthToken.REUSE_GRACE`, `isInReuseGrace(now)`) is refused without consequence, since an agent
   that sent two refreshes at once, or lost the first answer, does that; presented later, it's reuse,
   and its connection ends.
   `touch` records an access token's use, and answers true at most once an hour, as a session's does;
   `lastUse` is `lastUsedAt`, or `rotatedAt` for a refresh token, or else `createdAt`.
-- `AgentTokenValue` is the token the agent holds: its kind's prefix, `lume_at_` or `lume_rt_`, then a
+- `OAuthTokenValue` is the token the agent holds: its kind's prefix, `lume_at_` or `lume_rt_`, then a
   `Token`, 43 base64url characters. The prefix tells an agent's token from a session's at a glance,
   for the filters and for secret scanners. Its hash is the `Token`'s, the SHA-256 of its 32 bytes, and
-  only the hash is stored. It prints `AgentTokenValue(***)`. `parse` answers one only for text of that
+  only the hash is stored. It prints `OAuthTokenValue(***)`. `parse` answers one only for text of that
   form, and none otherwise.
 - The authorization code is a plain `Token`, kept only as its hash on the authorization. The one
-  other place it's kept is Connect an agent's stored result (see that use case).
-- `AgentClientId`, `ConnectionId` are in `platform.security`, beside `SessionId`, since `AgentActor`
-  carries them; `AgentAuthorizationId` and `AgentTokenId` are the domain's own. Each is a UUIDv7 made
+  other place it's kept is Allow an authorization's stored result (see that use case).
+- `OAuthClientId`, `ConnectionId` are in `platform.security`, beside `SessionId`, since `AgentActor`
+  carries them; `AuthorizationId` and `OAuthTokenId` are the domain's own. Each is a UUIDv7 made
   at its creation moment.
 - Access tokens and rotated refresh tokens are kept a day after they expire
-  (`AgentToken.KEPT_EXPIRED`); a connection's latest refresh token stays with it. A connection is
+  (`OAuthToken.KEPT_EXPIRED`); a connection's latest refresh token stays with it. A connection is
   kept 30 days after it stopped being active, as above, then deleted with its tokens
-  (`AgentConnection.KEPT_INACTIVE`): an ended one 30 days from `endedAt`. Clients no connection names,
-  last used 90 days ago, go too (`AgentClient.KEPT_UNUSED`). The daily sweeps do it.
+  (`Connection.KEPT_INACTIVE`): an ended one 30 days from `endedAt`. Clients no connection names,
+  last used 90 days ago, go too (`OAuthClient.KEPT_UNUSED`). The daily sweeps do it.

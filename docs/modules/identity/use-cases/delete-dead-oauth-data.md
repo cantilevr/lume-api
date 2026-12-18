@@ -1,4 +1,4 @@
-# Delete dead agent data
+# Delete dead OAuth data
 
 ## What it does
 
@@ -10,7 +10,7 @@ deleted in all, for the job's line.
 
 ## Who
 
-`identity:agents:delete-dead`, held only by the `SystemActor`. Sent once a day by `AgentSweep`,
+`identity:oauth-data:delete-dead`, held only by the `SystemActor`. Sent once a day by `OAuthSweep`,
 before it goes account by account.
 
 ## The command
@@ -19,14 +19,14 @@ Outside any account: neither claimed nor logged.
 
 ```mermaid
 classDiagram
-  class DeleteDeadAgentData {
+  class DeleteDeadOAuthData {
     <<CommandUseCase>>
-    +permission AGENTS_DELETE_DEAD
+    +permission OAUTH_DATA_DELETE_DEAD
     +execute(Command) Int
   }
-  class DeleteDeadAgentData_Command
-  DeleteDeadAgentData ..> DeleteDeadAgentData_Command
-  DeleteDeadAgentData --> AuthorizationStore
+  class DeleteDeadOAuthData_Command
+  DeleteDeadOAuthData ..> DeleteDeadOAuthData_Command
+  DeleteDeadOAuthData --> AuthorizationStore
 ```
 
 ## Refusals
@@ -38,19 +38,19 @@ None of its own.
 ```mermaid
 sequenceDiagram
   autonumber
-  participant J as AgentSweep
+  participant J as OAuthSweep
   participant D as Dispatcher
-  participant UC as DeleteDeadAgentData
+  participant UC as DeleteDeadOAuthData
   participant St as AuthorizationStore
   participant Repo as Repositories
   J->>J: holding its lock, Jobs runs it as the SystemActor
-  J->>D: send(DeleteDeadAgentData.Command)
+  J->>D: send(DeleteDeadOAuthData.Command)
   D->>UC: execute(command), not claimed
   UC->>St: deleteDead()
-  St->>Repo: AgentAuthorizationRepository.deleteDead(now)
-  St->>Repo: AgentTokenRepository.deleteExpired(now)
-  St->>Repo: AgentTokenRepository.deleteOrphaned()
-  St->>Repo: AgentClientRepository.deleteUnused(now)
+  St->>Repo: AuthorizationRepository.deleteDead(now)
+  St->>Repo: OAuthTokenRepository.deleteExpired(now)
+  St->>Repo: OAuthTokenRepository.deleteOrphaned()
+  St->>Repo: OAuthClientRepository.deleteUnused(now)
   St-->>UC: the rows deleted
 ```
 

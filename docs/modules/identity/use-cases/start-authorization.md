@@ -1,4 +1,4 @@
-# Start an agent authorization
+# Start an authorization
 
 ## What it does
 
@@ -16,7 +16,7 @@ OAuth's error with its `state` (RFC 6749, 4.1.2.1).
 
 ## Who
 
-`identity:agent-authorizations:start`, held by the `AnonymousActor`. The browser may carry a session
+`identity:authorizations:start`, held by the `AnonymousActor`. The browser may carry a session
 cookie; this chain never reads it.
 
 ## The endpoint
@@ -41,12 +41,12 @@ Outside any account: neither claimed nor logged.
 
 ```mermaid
 classDiagram
-  class StartAgentAuthorization {
+  class StartAuthorization {
     <<CommandUseCase>>
-    +permission AGENT_AUTHORIZATIONS_START
+    +permission AUTHORIZATIONS_START
     +execute(Command) AuthorizationStart
   }
-  class StartAgentAuthorization_Command {
+  class StartAuthorization_Command {
     +String clientId
     +String? redirectUri
     +String? responseType
@@ -59,23 +59,23 @@ classDiagram
     <<sealed>>
   }
   class Started {
-    +AgentAuthorizationId authorization
+    +AuthorizationId authorization
   }
   class ToConsole {
     +String code
   }
-  class BackToAgent {
+  class BackToClient {
     +RedirectUri redirectUri
     +String error
     +String? state
   }
   AuthorizationStart <|-- Started
   AuthorizationStart <|-- ToConsole
-  AuthorizationStart <|-- BackToAgent
-  StartAgentAuthorization ..> StartAgentAuthorization_Command
-  StartAgentAuthorization ..> AuthorizationStart
-  StartAgentAuthorization --> ClientResolver
-  StartAgentAuthorization --> AuthorizationStore
+  AuthorizationStart <|-- BackToClient
+  StartAuthorization ..> StartAuthorization_Command
+  StartAuthorization ..> AuthorizationStart
+  StartAuthorization --> ClientResolver
+  StartAuthorization --> AuthorizationStore
 ```
 
 The command takes the parameters as sent, since which refusal goes where depends on how far they
@@ -87,9 +87,9 @@ None as errors: each is a redirect.
 
 | Goes to | Code or `error` | When |
 |---|---|---|
-| Console | `identity.agent_client.unknown` | No `client_id`, or one that's neither a URL nor a registered client's |
-| Console | `identity.agent_client.unreadable` | Its metadata document can't be fetched or read, and no copy under 30 days old is kept |
-| Console | `identity.agent_client.redirect_invalid` | No `redirect_uri`, or one the client doesn't list |
+| Console | `identity.oauth_client.unknown` | No `client_id`, or one that's neither a URL nor a registered client's |
+| Console | `identity.oauth_client.unreadable` | Its metadata document can't be fetched or read, and no copy under 30 days old is kept |
+| Console | `identity.oauth_client.redirect_invalid` | No `redirect_uri`, or one the client doesn't list |
 | The agent | `unsupported_response_type` | `response_type` isn't `code` |
 | The agent | `invalid_request` | No `code_challenge`, one that isn't S256's form, a `code_challenge_method` other than `S256`, or a `state` over 1,000 characters |
 | The agent | `invalid_target` | A `resource` other than `<issuer>/mcp` |
@@ -102,14 +102,14 @@ sequenceDiagram
   participant B as Browser
   participant Ctl as OAuthController
   participant D as Dispatcher
-  participant UC as StartAgentAuthorization
+  participant UC as StartAuthorization
   participant R as ClientResolver
   participant F as ClientMetadataFetcher
   participant St as AuthorizationStore
   participant Repo as Repositories
   B->>Ctl: GET /oauth/authorize, with the agent's parameters
-  Ctl->>D: send(StartAgentAuthorization.Command)
-  D->>D: allows the actor identity:agent-authorizations:start
+  Ctl->>D: send(StartAuthorization.Command)
+  D->>D: allows the actor identity:authorizations:start
   D->>UC: execute(command), not claimed
   UC->>R: resolve(clientId)
   alt a registered id
@@ -119,21 +119,21 @@ sequenceDiagram
     F-->>R: the document, or a failure
   end
   alt unknown, or unreadable with no recent copy
-    UC-->>Ctl: ToConsole, identity.agent_client.unknown or unreadable
+    UC-->>Ctl: ToConsole, identity.oauth_client.unknown or unreadable
     Ctl-->>B: 302 to the connect page, with the error
   end
   UC->>UC: RedirectUri.of(redirectUri), and client.accepts it
   alt missing or not the client's
-    UC-->>Ctl: ToConsole, identity.agent_client.redirect_invalid
+    UC-->>Ctl: ToConsole, identity.oauth_client.redirect_invalid
     Ctl-->>B: 302 to the connect page, with the error
   end
   UC->>UC: response type, CodeChallenge.of, the method, state, resource
   alt any wrong
-    UC-->>Ctl: BackToAgent, with the error and state
+    UC-->>Ctl: BackToClient, with the error and state
     Ctl-->>B: 302 to the redirect URI, error, state and iss added to its query
   end
   UC->>St: start(resolved, redirectUri, challenge, state)
-  St->>St: AgentAuthorization.start, pending for 10 minutes, with the client's identifier and name, and the document if fetched
+  St->>St: Authorization.start, pending for 10 minutes, with the client's identifier and name, and the document if fetched
   St->>Repo: insert(authorization), outside any account
   St-->>UC: the authorization
   UC-->>Ctl: Started(id)

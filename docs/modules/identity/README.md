@@ -26,20 +26,20 @@ membership is an owner's; other roles, and roles per venue, come with the releas
 | [Change my language](use-cases/change-my-language.md) | Command | `PATCH /identity/me` | `identity:me:change-language`, every person |
 | [Delete dead links](use-cases/delete-dead-links.md) | Command | None: a daily job | `identity:links:delete-dead`, system |
 | [Delete ended sessions](use-cases/delete-ended-sessions.md) | Command | None: a daily job | `identity:sessions:delete-ended`, system |
-| [Register an agent client](use-cases/register-agent-client.md) | Command | `POST /oauth/register` | `identity:agent-clients:register`, anonymous |
-| [Start an agent authorization](use-cases/start-agent-authorization.md) | Command | `GET /oauth/authorize`, answering a redirect | `identity:agent-authorizations:start`, anonymous |
-| [Get an agent authorization](use-cases/get-agent-authorization.md) | Query | `GET /identity/agent-authorizations/{id}` | `identity:agent-authorizations:view`, every person |
-| [Connect an agent](use-cases/connect-agent.md) | Command | `POST /accounts/{accountId}/identity/agents` | `identity:agents:connect`, `OWNER` |
-| [Deny an agent authorization](use-cases/deny-agent-authorization.md) | Command | `POST /identity/agent-authorizations/{id}/denial` | `identity:agent-authorizations:deny`, every person |
-| [Exchange an authorization code](use-cases/exchange-agent-code.md) | Command | `POST /oauth/token`, `grant_type=authorization_code` | `identity:agent-tokens:issue`, anonymous |
-| [Refresh an agent's tokens](use-cases/refresh-agent-tokens.md) | Command | `POST /oauth/token`, `grant_type=refresh_token` | `identity:agent-tokens:issue`, anonymous |
-| [Revoke an agent token](use-cases/revoke-agent-token.md) | Command | `POST /oauth/revoke` | `identity:agent-tokens:revoke`, anonymous |
+| [Register a client](use-cases/register-client.md) | Command | `POST /oauth/register` | `identity:oauth-clients:register`, anonymous |
+| [Start an authorization](use-cases/start-authorization.md) | Command | `GET /oauth/authorize`, answering a redirect | `identity:authorizations:start`, anonymous |
+| [Get an authorization](use-cases/get-authorization.md) | Query | `GET /identity/authorizations/{id}` | `identity:authorizations:view`, every person |
+| [Allow an authorization](use-cases/allow-authorization.md) | Command | `POST /accounts/{accountId}/identity/agents` | `identity:agents:connect`, `OWNER` |
+| [Deny an authorization](use-cases/deny-authorization.md) | Command | `POST /identity/authorizations/{id}/denial` | `identity:authorizations:deny`, every person |
+| [Exchange an authorization code](use-cases/exchange-code.md) | Command | `POST /oauth/token`, `grant_type=authorization_code` | `identity:oauth-tokens:issue`, anonymous |
+| [Refresh tokens](use-cases/refresh-tokens.md) | Command | `POST /oauth/token`, `grant_type=refresh_token` | `identity:oauth-tokens:issue`, anonymous |
+| [Revoke a token](use-cases/revoke-token.md) | Command | `POST /oauth/revoke` | `identity:oauth-tokens:revoke`, anonymous |
 | [List the connected agents](use-cases/list-agents.md) | Query | `GET /accounts/{accountId}/identity/agents` | `identity:agents:list`, `OWNER` |
 | [Disconnect an agent](use-cases/disconnect-agent.md) | Command | `DELETE /accounts/{accountId}/identity/agents/{connectionId}` | `identity:agents:disconnect`, `OWNER` |
-| [Delete dead agent data](use-cases/delete-dead-agent-data.md) | Command | None: a daily job | `identity:agents:delete-dead`, system |
-| [Delete ended connections](use-cases/delete-ended-connections.md) | Command | None: a daily job, per account | `identity:agents:delete-ended`, system |
+| [Delete dead OAuth data](use-cases/delete-dead-oauth-data.md) | Command | None: a daily job | `identity:oauth-data:delete-dead`, system |
+| [Delete ended connections](use-cases/delete-ended-connections.md) | Command | None: a daily job, per account | `identity:connections:delete-ended`, system |
 
-Most of them are outside any account, so they're neither claimed nor logged. Connect an agent,
+Most of them are outside any account, so they're neither claimed nor logged. Allow an authorization,
 Disconnect an agent and Delete ended connections name their account and are claimed and logged under
 it. Exchanging a code, refreshing and revoking don't name one, but when one ends a connection, it's
 logged under the connection's account as its writing transaction opens, as `account`'s invite is (see
@@ -61,4 +61,4 @@ with the machinery's own codes, listed in `platform`'s errors.
 | `SignInLinkRequested` | An event: a link was asked for, with the person, the link, its purpose and, for an invite, the account | `notification` listens |
 
 It needs nothing from other modules. From `platform` it uses `AccountDirectory`, which `account`
-implements, for `AgentSweep`'s accounts.
+implements, for `OAuthSweep`'s accounts.
