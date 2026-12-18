@@ -24,7 +24,8 @@ class RateLimits(
         val limit = settings.limitOf(rule)
         var wait: Duration? = null
         counts.compute(LimitKey(rule, key)) { _, count ->
-            val current = (count ?: Count.NONE).at(indexOf(now, rule))
+            val index = indexOf(now, rule)
+            val current = count?.at(index) ?: Count(index, 0, 0)
             wait = current.waitFor(limit, now, rule.window)
             if (wait == null) current.plusOne() else current
         }
@@ -86,11 +87,7 @@ class RateLimits(
                 } else {
                     ceilDiv(length * (previous - limit + 1 + current), previous.toLong()) - elapsed
                 }
-            return Duration.ofSeconds(ceilDiv(untilFits, MILLIS_PER_SECOND).coerceAtLeast(1))
-        }
-
-        companion object {
-            val NONE = Count(Long.MIN_VALUE, 0, 0)
+            return Duration.ofSeconds(ceilDiv(untilFits, MILLIS_PER_SECOND))
         }
     }
 

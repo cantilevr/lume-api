@@ -1,5 +1,6 @@
 package com.lumeserve.api.platform.limits
 
+import com.lumeserve.api.platform.observability.CallAttributes
 import com.lumeserve.api.platform.security.Actor
 import com.lumeserve.api.platform.security.AdminActor
 import com.lumeserve.api.platform.security.AnonymousActor
@@ -138,7 +139,7 @@ class LimitFilterTest(
     }
 
     @Test
-    fun `a refusal on an OAuth path answers OAuth's error, with Retry-After`() {
+    fun `a refusal on an OAuth path answers OAuth's error, with Retry-After in seconds`() {
         // given
         val address = anAddress()
         repeat(2) { filtered(AnonymousActor, "/oauth/register", address) }
@@ -151,7 +152,13 @@ class LimitFilterTest(
         refused.response.status shouldBe 429
         refused.response.contentType shouldBe "application/json"
         refused.response.contentAsString shouldBe """{"error":"temporarily_unavailable"}"""
-        refused.response.getHeader("Retry-After").shouldNotBeNull()
+        val retryAfter =
+            refused.response
+                .getHeader("Retry-After")
+                .shouldNotBeNull()
+                .toLong()
+        (retryAfter > 0) shouldBe true
+        refused.request.getAttribute(CallAttributes.REFUSAL_CODE) shouldBe "request.too_many"
     }
 
     @Test
@@ -201,7 +208,7 @@ class LimitFilterTest(
             null,
             clock.instant(),
         ).around { filter.doFilter(request, response, chain) }
-        return Filtered(chain.request != null, response)
+        return Filtered(chain.request != null, request, response)
     }
 
     private fun bodyOf(response: MockHttpServletResponse): JsonNode =
@@ -225,6 +232,7 @@ class LimitFilterTest(
 
     private data class Filtered(
         val passed: Boolean,
+        val request: MockHttpServletRequest,
         val response: MockHttpServletResponse,
     )
 

@@ -9,7 +9,7 @@ enum class LimitRule(
     ANONYMOUS(Duration.ofMinutes(1)),
     ;
 
-    val tag: String = name.lowercase().replace('_', '-')
+    val tag: String = name.lowercase()
 }
 
 data class LimitKey(
