@@ -8,13 +8,18 @@ too, is cancelled and a new sign-in link is requested: `SignInLinkRequested` is 
 requested but never issued, or expired, from being issued later beside the new one. An unknown email is
 refused. An email can ask for a sign-in link at most once a minute; invite links don't count.
 
+Asked from Console's connect page, the request names the pending authorization the person was
+answering, so the email's link brings them back to it once signed in, in whatever tab or browser opens
+it. The id is only carried into the link: the API doesn't look it up, and Console's connect page says
+when the authorization is no longer pending.
+
 ## Who
 
 `identity:sign-in-links:request`, held by the `AnonymousActor`.
 
 ## The endpoint
 
-`POST /identity/sign-in-links`, with `email`. It answers 202: accepted, the email is on its way.
+`POST /identity/sign-in-links`, with `email` and, optionally, `authorization`, a UUID. It answers 202: accepted, the email is on its way.
 
 ## The command
 
@@ -29,6 +34,7 @@ classDiagram
   }
   class RequestSignInLink_Command {
     +Email email
+    +AuthorizationId? authorization
   }
   RequestSignInLink ..> RequestSignInLink_Command
   RequestSignInLink --> PersonStore
@@ -39,6 +45,7 @@ classDiagram
 | Status | Code | When |
 |---|---|---|
 | 422 | `request.invalid`, field `email`: `email.invalid` | Not a valid address |
+| 400 | `request.field.malformed`, field `authorization` | An `authorization` that isn't a UUID |
 | 422 | `request.invalid`, field `email`: `identity.email.unknown` | No person has that email |
 | 429 | `identity.link.too_soon`, with `Retry-After` | A sign-in link was asked for this email less than a minute ago |
 
@@ -75,7 +82,7 @@ sequenceDiagram
   end
   St->>St: cancel each open link, and MagicLink.request(person, SIGN_IN, now)
   St->>Repo: update the cancelled links, insert the new one
-  St->>E: publish SignInLinkRequested(person, link, SIGN_IN, no account)
+  St->>E: publish SignInLinkRequested(person, link, SIGN_IN, no account, the authorization if sent)
   St->>TM: commit
   UC-->>D: done
   D-->>Ctl: done

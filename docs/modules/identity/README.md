@@ -58,7 +58,7 @@ with the machinery's own codes, listed in `platform`'s errors.
 | `IdentityApi` | `issueLink(link)`: issues the link, or issues it again with a new token if it's unused and uncancelled, and returns `IssuedLink`, its token and expiry; or none if it was cancelled or used meanwhile, or no longer exists | `notification`, sending the email |
 | `PermissionGate` | `allows(actor, account, permission)`, an `AgentActor`'s included (see `application.md`) | The dispatcher |
 | `PermissionGate` | `granted(actor, account)`: every permission the actor's role grants there | `account`, answering an account with its caller's permissions |
-| `SignInLinkRequested` | An event: a link was asked for, with the person, the link, its purpose and, for an invite, the account | `notification` listens |
+| `SignInLinkRequested` | An event: a link was asked for, with the person, the link, its purpose, for an invite the account, and the authorization a sign-in link returns to | `notification` listens |
 
 It needs nothing from other modules. From `platform` it uses `AccountDirectory`, which `account`
 implements, for `OAuthSweep`'s accounts.

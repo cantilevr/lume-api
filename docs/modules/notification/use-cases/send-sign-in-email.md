@@ -3,7 +3,9 @@
 ## What it does
 
 When a sign-in or invite link is asked for, it issues the link and emails it to the person, in their
-language, greeting them by name, and naming the account for an invite. If the link was cancelled
+language, greeting them by name, and naming the account for an invite. A sign-in link asked for from
+Console's connect page carries that authorization's id, so it opens the connect page again once
+signed in. If the link was cancelled
 meanwhile, because a newer one was asked for, it does nothing: the newer link's email is on its way. If
 Resend fails, the event is delivered again later, and the retry issues the link again, so it sends a
 working one. If Resend sent the email but its answer never arrived, the retry sends a second one, and
@@ -30,6 +32,7 @@ classDiagram
     +MagicLinkId link
     +LinkPurpose purpose
     +AccountId? account
+    +UUID? authorization
   }
   SendSignInEmail ..> SendSignInEmail_Command
   SendSignInEmail --> LinkIssuer
@@ -74,7 +77,7 @@ sequenceDiagram
     UC->>Rc: accountName(account)
     Rc->>Acc: get(account), in that account's transaction
   end
-  UC->>Cm: compose(the kind, the language, name, link, account name)
+  UC->>Cm: compose(the kind, the language, name, link, account name, the authorization to return to)
   Cm-->>UC: OutgoingEmail, holding the link and when it was issued, its key derived from them
   UC->>S: send(email), outside any transaction
   alt Resend fails

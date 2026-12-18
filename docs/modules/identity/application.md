@@ -46,6 +46,7 @@ classDiagram
     +MagicLinkId link
     +LinkPurpose purpose
     +AccountId? account
+    +UUID? authorization
   }
   IdentityApi ..> PersonSummary
   IdentityApi ..> IssuedLink
@@ -53,7 +54,8 @@ classDiagram
 
 `PersonName` and `LinkPurpose` are the front door's copies of the domain's, mapped by
 `IdentityApiImpl` (see `modules.md`). `SignInLinkRequested` is a plain `Event`: it's raised outside any
-account when someone asks for a link, and inside one by an invite, which sets `account`. `IssuedLink`
+account when someone asks for a link, and inside one by an invite, which sets `account`. `authorization` is the pending authorization a
+sign-in link was asked from, for the link to return to; an invite never has one. `IssuedLink`
 doesn't print its token.
 
 The front door's `PersonName` also carries its codes, `REQUIRED` and `TOO_LONG`, for another module's
