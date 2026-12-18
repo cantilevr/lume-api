@@ -30,7 +30,7 @@ classDiagram
     +permission AGENTS_CONNECT
     +execute(Command) AllowedAuthorization
   }
-  class ConnectAgent_Command {
+  class AllowAuthorization_Command {
     +AccountId account
     +AuthorizationId authorization
     +PersonId person
@@ -39,7 +39,7 @@ classDiagram
     +ConnectionId connection
     +String redirectTo
   }
-  AllowAuthorization ..> ConnectAgent_Command
+  AllowAuthorization ..> AllowAuthorization_Command
   AllowAuthorization ..> AllowedAuthorization
   AllowAuthorization --> AuthorizationStore
   AllowAuthorization --> OAuthIssuer
