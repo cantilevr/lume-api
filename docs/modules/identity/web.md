@@ -89,6 +89,7 @@ classDiagram
     +String id
     +String clientName
     +String clientId
+    +String clientKind
     +String redirectHost
     +Instant expiresAt
   }

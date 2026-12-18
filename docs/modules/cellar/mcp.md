@@ -2,7 +2,7 @@
 
 The tools a seller's agent calls through the MCP server, in `adapter/mcp/`. Each sends the same command
 or query as the endpoint it mirrors, through the dispatcher, with the same request and response types,
-so it's held by the same permission, refused the same way, and seen in Console at once. How the server
+so it's held by the same permission, refused the same way, and seen in Console when its page next loads. How the server
 runs a tool, the schemas and the refusals as tool errors are `platform`'s (see
 `platform/mcp/mcp.md`).
 
