@@ -76,7 +76,8 @@ stateDiagram-v2
 ```
 
 - The link opens the web client's sign-in page with the token in its fragment,
-  `console.lumeserve.com/sign-in#token=...`. The web client sends the token to the API, which answers with the
+  `console.lumeserve.com/sign-in#token=...`; a link asked for from Console's connect page carries the
+  pending authorization's id in the query, `/sign-in?authorization=<id>#token=...`, to return to it. The web client sends the token to the API, which answers with the
   session cookie. The token never reaches a server log, and a mail scanner opening the link does not
   use it up.
 - Asking for a link with an unknown email is refused as a field error on the email,

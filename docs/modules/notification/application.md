@@ -36,7 +36,8 @@ classDiagram
   it. It answers none when the link was cancelled meanwhile.
 - `Recipients.accountName` reads in the account's own transaction, as `AccountApi.get` needs.
 - `EmailComposer` fills the kind's template for the person's language, adding the `link` value:
-  `lume.web.sign-in-url`, then `#token=` and the token (`SignInPage`). Sending happens outside any
+  `lume.web.sign-in-url`, then `?authorization=` and its id when the event carries one, then
+  `#token=` and the token (`SignInPage`). Sending happens outside any
   transaction.
 - `SendSignInEmail` picks the kind from the link's purpose: a sign-in link's email is `SIGN_IN`, with
   the person's name; an invite's is `INVITE`, with the account's name too.
