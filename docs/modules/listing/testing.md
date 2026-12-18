@@ -27,3 +27,6 @@ classDiagram
 - `ListingRows` reads and writes the tables under each transaction mark, for the policies' tests.
 - `ListingFixtures` imports them with `platform`'s `InCommand`, so the front door's tests call it
   inside a command, as a product's use case does.
+- `ListingCheckTest`, through the front door: `check` and `create` refuse the same inputs alike, the
+  same refusal with the same codes on the same fields, for a value's rule and for one that spans the
+  listing; `check` accepts what `create` accepts, and writes nothing.

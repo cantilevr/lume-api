@@ -4,7 +4,8 @@
 
 The seller saves the wine's form: its facts, name, tasting notes and offers, all at once. An offer
 sent with its `id` keeps it; one without is new; one left out is removed. A published wine stays
-published only if the change leaves it complete.
+published only if the change leaves it complete. A change that makes it the same as another of the
+account's wines is refused, naming that wine.
 
 ## Who
 
@@ -55,6 +56,7 @@ Every field refusal of adding a wine, but `version`'s, and:
 | 422 | `request.invalid`, field `offers[i].id`: `listing.offer.repeated` | An offer id sent a second time |
 | 422 | `cellar.wine.incomplete`, with `missing` | The wine is published, and the change would leave it incomplete |
 | 422 | `cellar.grapes.duplicate`, no field | Two grapes the domain tells apart but `cellar.pt_primary` holds equal, such as "Weißburgunder" and "Weissburgunder": the database's unique index refuses them (see `persistence.md`) |
+| 422 | `cellar.wine.duplicate`, with `wine` | Saved so, the wine would be the same as another of the account's, as adding a wine says; the wine itself is left out of the check |
 | 409 | `conflict.stale` | The wine changed since that version; a save of the same wine at the same time waits for the first, then gets this |
 | 404 | `cellar.wine.not_found` | No wine with that id in the account |
 
@@ -80,6 +82,11 @@ sequenceDiagram
   St->>St: WineOffers.check(offers), wine.changeFacts(facts)
   alt published, and the change leaves it incomplete
     St-->>D: 422 cellar.wine.incomplete, nothing saved
+  end
+  St->>DB: TransactionLocks WINE_IDENTITY for the account, then findSame(account, producer, vintage, except this wine)
+  St->>LA: getAll(account, those ids), for their names
+  alt one of them is the same wine
+    St-->>D: 422 cellar.wine.duplicate, with its id, nothing saved
   end
   St->>LA: change(account, wine, listing, languages)
   LA->>DB: the listing, its offers and texts, if they changed

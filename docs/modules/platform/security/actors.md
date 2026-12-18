@@ -12,6 +12,12 @@ classDiagram
     +PersonId person
     +SessionId session
   }
+  class AgentActor {
+    +PersonId person
+    +AccountId account
+    +ConnectionId connection
+    +AgentClientId client
+  }
   class AdminActor {
     <<object>>
   }
@@ -22,9 +28,20 @@ classDiagram
     <<value class>>
     +UUID value
   }
+  class ConnectionId {
+    <<value class>>
+    +UUID value
+  }
+  class AgentClientId {
+    <<value class>>
+    +UUID value
+  }
   PersonActor --> SessionId
+  AgentActor --> ConnectionId
+  AgentActor --> AgentClientId
   Actor <|.. AnonymousActor
   Actor <|.. PersonActor
+  Actor <|.. AgentActor
   Actor <|.. AdminActor
   Actor <|.. SystemActor
   class CurrentCall {
@@ -49,11 +66,16 @@ classDiagram
 - `PersonActor` carries the session that made the request, so signing out ends exactly that one.
   `SessionId` lives here, in `platform.security`, beside the actors, since `platform` depends only on
   `shared`; `identity` uses it from here.
+- `AgentActor` is a customer's own agent, connected through `identity`'s OAuth (see
+  `modules/identity/security.md`): the person who connected it, the one account the connection is
+  for, the connection, and the client it was made with. It acts only in that account, never outside
+  one. `ConnectionId` and `AgentClientId` live here beside `SessionId`, for the same reason.
 - For a listener's command, `actor` is the `SystemActor`, which the permission check uses,
   `causedBy` is the actor who caused the event, which the log and event headers use, and
   `causedByCommand` the command that published it, which the log records as `caused_by`.
-- An actor is written into an event's header as JSON with its `kind`: `anonymous`, `person`, `admin`
-  or `system`, as in the command log.
+- An actor is written into an event's header as JSON with its `kind`: `anonymous`, `person`,
+  `agent`, `admin` or `system`, as in the command log. An agent's also holds its `person`, `account`,
+  `connection` and `client`.
 - An actor carries no permissions. What each kind holds of its own is in `PermissionCatalogue` (below),
   since the modules declare it and `platform` can't depend on them. A person's roles add the rest, per
   account.
@@ -107,12 +129,14 @@ classDiagram
     +Set~Permission~ person
     +Set~Permission~ admin
     +Set~Permission~ system
+    +Set~Permission~ agents
   }
   class PermissionCatalogue {
     <<component>>
     +Set~Permission~ roles
     +Set~Permission~ declared
     +Set~Permission~ heldOutsideAccounts
+    +Set~Permission~ openToAgents
     +own(actor) Set~Permission~
   }
   class Dispatcher
@@ -142,6 +166,18 @@ classDiagram
   which `own` answers for any `PersonActor`, and which the public spec publishes (see
   `web/openapi.md`). The catalogue refuses to start when a role permission is
   also a person, admin or system permission, since no role ever holds those.
+- A module's `agents` are the role permissions it opens to agents; `openToAgents` is their union.
+  The catalogue refuses to start when one of them isn't also in `roles`: an agent only ever holds
+  what a role grants. A permission a module doesn't list is closed to agents, so a new permission
+  starts closed. `own(agent)` is empty: an agent holds nothing of its own, not even the anonymous
+  permissions, since it only ever acts in its account.
+- For an `AgentActor`, `allows` grants a permission when all of these hold, read on every check: the
+  account is the agent's own; the permission is in `openToAgents`; and the person's role in that
+  account grants both the permission and `identity:agents:connect`. So an agent loses a permission
+  the moment its person's role does, and everything once the person may no longer connect agents or
+  has left the account. `granted(agent, account)` answers the role's grants limited to
+  `openToAgents`, and nothing when the account isn't the agent's or the role no longer grants
+  `identity:agents:connect`.
 - A job's command has no product check: the job picks its accounts itself (see `patterns/tenancy.md`).
 - A product's use case without an account, such as Cellar's public queries, which name an address,
   has no product check from the machinery: the use case makes it itself (see `command/dispatcher.md`).

@@ -12,6 +12,8 @@ on an open stream, costs almost nothing while it does.
 - The base modules follow the same rule: `/accounts/{accountId}` is `account`'s own, and signing
   in is under `/identity/...`.
 - Admin endpoints, called only by the admin client, are under `/admin/...`, in their own OpenAPI group.
+- What agents call is outside this pattern's paths: the MCP server at `/mcp` (see `agents.md`), and
+  `identity`'s OAuth endpoints at `/oauth/...` and `/.well-known/...`, whose paths the standards set.
 - Paths carry no version. A change only adds; oasdiff fails CI on a change that would break a caller.
   When something must change shape, the new form is added next to the old, the apps move to it, and
   the old one is removed once no app version in use calls it.
@@ -60,8 +62,12 @@ on an open stream, costs almost nothing while it does.
   }
   ```
 
-- The one answer that isn't problem details is CORS's 403 to a request from another origin, which a
-  browser doesn't let the page read (`modules/identity/security.md`).
+- The answers that aren't problem details are CORS's 403 to a request from another origin, which a
+  browser doesn't let the page read (`modules/identity/security.md`); the OAuth endpoints'
+  (`/oauth/...`), which answer OAuth's own errors, `{"error": "...", "error_description": "..."}`
+  (RFC 6749), since that's what every OAuth client reads; and `/mcp`'s, which answers in MCP's JSON-RPC,
+  a refusal being a tool result that carries the problem details (see
+  `modules/platform/mcp/mcp.md`).
 - Codes are named `<module>.<thing>.<problem>`. `title` is the status's name, for developers, and
   never shown.
 - The status says what the app does next:
@@ -73,8 +79,27 @@ on an open stream, costs almost nothing while it does.
   | 404 | Not found |
   | 409 | A conflict: changed since it was read, or the command is still running or already done. The `code` says which |
   | 422 | Refused: the `code`, or the `errors` per field |
-  | 429 | Too soon: try again after `Retry-After` |
+  | 429 | Too soon, or too many: try again after `Retry-After` |
   | 502, 503, 504 | The proxy in front of the API had no answer from it, or the API had none from a service it needs (503 `server.unavailable`); the client retries |
 
 - The rules about input live in the domain only. The web adapter builds every value type from the
   request, collects every refusal, and answers with all of them.
+
+## Rate limits
+
+- Every caller has a limit on how many calls it makes: a person's count against the person, an
+  agent's against its account, all of that account's agents together, and an anonymous caller's
+  against its address. Over it, the
+  API answers 429 `request.too_many`, with `Retry-After`, without running the request (see
+  `modules/platform/limits/limits.md`).
+- The limits are settings, set high enough that a person using Console never meets them: they're there
+  for loops and floods, not for ordinary use.
+
+## Origins
+
+- Console's origin is the only one a browser may call the API from, with the session cookie (see
+  `modules/identity/security.md`).
+- The agents' paths, `/mcp`, `/oauth/token`, `/oauth/register`, `/oauth/revoke` and `/.well-known/...`,
+  accept any origin, without credentials: an agent's client may run in a browser, and it sends a
+  Bearer token, never a cookie. `/oauth/authorize` is a page the browser opens, not a call, so it needs
+  no CORS.

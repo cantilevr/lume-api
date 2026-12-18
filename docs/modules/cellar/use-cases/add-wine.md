@@ -3,7 +3,8 @@
 ## What it does
 
 The seller adds a wine, as a draft. It may be incomplete: anything left empty is listed in `missing`
-until it's filled in. Its listing is created in `listing`, in the same transaction, and the wine takes
+until it's filled in. A wine the same as one the account has, its producer, vintage and a name alike,
+is refused, naming that wine. Its listing is created in `listing`, in the same transaction, and the wine takes
 the listing's id.
 
 ## Who
@@ -74,10 +75,12 @@ A new wine has no sheet, so its `sheetUrl` is `null`; `AddWine` reads it through
 | 422 | `request.invalid`, field `offers`: `listing.offer.duplicate` | Two offers alike |
 | 422 | `request.invalid`, field `name.<language>`, `notes.<language>`, `offers[i].label.<language>`: `language.invalid` | A key that isn't `pt` or `en` |
 | 422 | `request.invalid`, field `name.<language>`, `notes.<language>`, `offers[i].label.<language>`: `listing.language.unused` | A text in a language the account doesn't have |
+| 422 | `cellar.wine.duplicate`, with `wine` | The account has a wine with the same producer and vintage (or both without one) whose name shares a text with this one's, in any language, case and accents ignored (see `domain.md`, `WineIdentity`). A wine with no producer or no name is never refused for it |
 
 The controller answers every refusal of the form's own values at once. `listing` checks the units,
 the prices, the number of offers, offers alike and the languages the account has, inside the
-transaction, so its refusals come only once the form's own values pass.
+transaction, so its refusals come only once the form's own values pass. The duplicate is checked in
+the transaction too, before the listing is written.
 
 ## The flow
 
@@ -104,6 +107,12 @@ sequenceDiagram
   St->>DB: open the transaction, in that account
   St->>A: get(account), for its languages
   St->>St: WineOffers.check(offers)
+  St->>DB: TransactionLocks WINE_IDENTITY for the account, held until the transaction ends
+  St->>DB: SameWineRepository.findSame(account, producer, vintage)
+  St->>LA: getAll(account, those ids), for their names
+  alt one of them is the same wine
+    St-->>D: 422 cellar.wine.duplicate, with its id, nothing saved
+  end
   St->>LA: create(account, listing, languages)
   LA->>DB: the listing, its offers and texts
   LA-->>St: ListingDetails, with its id

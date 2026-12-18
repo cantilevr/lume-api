@@ -72,7 +72,7 @@ sequenceDiagram
 
 | Table | Holds |
 |---|---|
-| `command` | The id, which is the `Idempotency-Key`; the name; the actor (kind, person, device); the account and venue; when it happened (see `offline.md`) and when it was received; the command whose event caused it, if any; a hash of the request; its state; its result |
+| `command` | The id, which is the `Idempotency-Key`; the name; the actor (kind, person, device, an agent's connection); the account and venue; when it happened (see `offline.md`) and when it was received; the command whose event caused it, if any; a hash of the request; its state; its result |
 | `command_change` | The command's id, the table, the row's id, and the row before and after, as JSON |
 
 - A command that names its account is claimed: its row is written before its use case runs, so the
@@ -110,6 +110,13 @@ sequenceDiagram
   `events.md`).
 - A job's command has no key: when the actor is the `SystemActor` and no id is bound, the dispatcher
   makes a UUIDv7 for it. Any other actor without one is refused as above.
+- An agent's tool call has no key either, and never asks for one: an agent can't be relied on to send
+  the same key again when it retries, since a model retrying makes a new call with whatever it
+  chooses. The MCP layer binds a fresh UUIDv7 to every call (see `modules/platform/mcp/mcp.md`), so
+  a tool call is never replayed. A tool is safe to repeat by what it does instead: a change carries
+  the version it read, so a repeat after the first landed is refused `conflict.stale`; publishing what
+  is published, or removing what is gone, changes nothing more; and an add refuses a duplicate of what
+  the account already has, naming it, so a repeated add is told it's done (see `agents.md`).
 - The request's hash is taken over the command as parsed, written out in a fixed form. The same key
   with a different request, or in another account, is refused with a 422, `command.id_reused`.
 ```mermaid

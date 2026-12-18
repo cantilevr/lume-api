@@ -47,8 +47,30 @@ classDiagram
     +removePhoto(@InAccount account, id, version) WineRecord
     +changeSheet(@InAccount account, id, version, key) WineRecord
     +removeSheet(@InAccount account, id, version) WineRecord
+    +addAll(@InAccount account, wines) List~AddOutcome~
     +addDrafts(@InAccount account, drafts) List~ListingId~
     +unpublishUnnamed(@InAccount account, removed) Int
+  }
+  class NewWine {
+    +WineFacts facts
+    +NewListing listing
+  }
+  class AddOutcome {
+    <<sealed>>
+  }
+  class Added {
+    +Int index
+    +WineRecord record
+  }
+  class NotAdded {
+    +Int index
+    +Refusal refusal
+  }
+  class SameWines {
+    <<component>>
+    +lock(account)
+    +check(account, identity, except)
+    +grapesAlike(account, grapes) Boolean
   }
   class UnpublishUnnamedListener {
     <<Component, adapter/event>>
@@ -153,6 +175,11 @@ classDiagram
     <<interface>>
     +withPublished(accounts) Set~AccountId~
   }
+  class SameWineRepository {
+    <<interface>>
+    +findSame(account, producer, vintage, except) List~ListingId~
+    +grapesAlike(account, grapes) Boolean
+  }
   class ImportRepository {
     <<interface>>
     +find(account, id) Import?
@@ -168,6 +195,15 @@ classDiagram
   WineStore ..> ListingApi : create, change, changePhoto, removePhoto, remove, nameOnlyIn
   WineStore ..> WineOffers : check
   WineStore ..> AccountApi : get, for the account's languages
+  WineStore --> SameWines : lock, check
+  WineStore ..> AddOutcome : addAll
+  AddOutcome <|-- Added
+  AddOutcome <|-- NotAdded
+  SameWines --> SameWineRepository
+  SameWines ..> TransactionLocks : lock(WINE_IDENTITY, account)
+  WineStore ..> ListingApi : check, every wine of addAll before any is written
+  SameWines ..> ListingApi : getAll, the candidates' names
+  SameWines ..> WineIdentity
   UnpublishUnnamedListener ..> Dispatcher : UnpublishUnnamed, on LanguagesChanged
   FileRefusals ..> InvalidValue : put on a field
   WineReader --> WineRepository
@@ -204,6 +240,45 @@ classDiagram
   `WinePublished`, `WineUnpublished` and `WineRemoved`. No module listens to them; they reach the
   account's streams, so another tab or another owner sees the change. The streams and `subject`
   come with Cellar's Import milestone; before it, the events carry no `subject`.
+- **A wine the same as another of the account's is refused,** with `cellar.wine.duplicate`, params
+  `wine`, the other wine's id, so whoever adds it, the seller in Console or their agent retrying a call,
+  is told it's there already and where (see `domain.md`, `WineIdentity`). `add`, `change`, `addAll` and
+  `addDrafts` check it, inside their transaction, once the wine's own facts pass, before its listing
+  is written, through `SameWines`, which holds no transaction of its own and runs in theirs:
+  - `SameWines.lock(account)` takes `platform`'s `TransactionLocks.lock(LockSpace.WINE_IDENTITY,
+    account)`, held until the transaction ends, so two adds of the same wine at once wait for each
+    other and the second finds the first, and other accounts never wait. It's taken once per
+    transaction, before the first check.
+  - `SameWines.check(account, identity, except)` answers nothing for a wine without an identity. Else
+    it reads the candidates with `SameWineRepository.findSame(account, producer, vintage, except)`, the
+    account's wines with the same producer and vintage, in `cellar.pt_primary`, but `except`, the wine
+    being changed; reads their names with `ListingApi.getAll`; and refuses with the first whose
+    `WineIdentity` is `sameAs` this one's, in the list's order.
+  - `change` checks the wine as it would be saved, its own id excepted, so a change that keeps the
+    wine as it was passes, and one that makes it another wine's twin is refused.
+  - `SameWineRepository` is a port of its own, as `SellerRepository` is, since `WineRepository` is at
+    detekt's size limit; `patterns/modules.md` names `findSame` as an exception (see
+    `persistence.md`).
+- **`addAll(account, wines)`** adds up to 50 wines for Add wines, in one transaction, the command's
+  one writing transaction, in two steps, so a wine refused never writes anything, not even an event:
+  1. **It checks every wine first,** writing nothing: it reads the account's languages once, takes
+     the lock once, then for each wine runs every rule adding it alone would, in the same order:
+     `WineOffers.check`; `listing`'s rules through `ListingApi.check(account, listing, languages)`,
+     which refuses as `create` would and writes nothing; the grapes the domain tells apart but
+     `cellar.pt_primary` holds equal, through `SameWines.grapesAlike`, refused as
+     `cellar.grapes.duplicate`, no field, as the unique index would; and the duplicate check, against
+     the account's wines with `SameWines.check`, and against the wines before it in the call that
+     passed, with `WineIdentity.sameAs`, refused as `cellar.wine.duplicate` with `index`, the
+     earlier wine's place in the call, since it has no id yet. A wine refused answers
+     `NotAdded(index, refusal)`.
+  2. **Then it writes the wines that passed,** in one go, in the order sent, as `add` does: each
+     listing through `ListingApi.create`, each wine through `insert`, a `WineAdded` each, and answers
+     `Added(index, record)` for each. Every rule was checked in step 1 under the lock, so a refusal
+     here is a bug: it fails the whole command, nothing saved.
+
+  So the wines added are saved together, each refusal is the same as adding that wine alone would
+  give, and no refused wine's event reaches the account's streams, which are told after the commit
+  (see `patterns/live-updates.md`). A failure that isn't a `Refusal` rolls the whole call back.
 - **`change`** applies the facts with `wine.changeFacts(facts, listing)`, the `WineListing` built from the
   incoming `ListingInput`, so a published wine the change would leave incomplete is refused before
   anything is written. Then it calls `ListingApi.change`.
@@ -275,7 +350,10 @@ classDiagram
 - **`WineAgent`** is the port to the AI model that reads a seller's files; see below.
 - `CellarPermissions` is an `object`, made a bean beside it. The anonymous actor holds
   `SELLERS_LIST`, `SELLERS_VIEW`, `CATALOGUE_LIST` and `CATALOGUE_VIEW`; the system `FILES_SWEEP`, `IMPORTS_RUN`,
-  `IMPORTS_DELETE` and `WINES_UNPUBLISH_UNNAMED`; the rest are role permissions.
+  `IMPORTS_DELETE` and `WINES_UNPUBLISH_UNNAMED`; the rest are role permissions. Its `agents`, the
+  permissions open to agents (see `platform/security/actors.md`), are `WINES_LIST`, `WINES_VIEW`,
+  `WINES_ADD`, `WINES_CHANGE`, `WINES_REMOVE`, `WINES_PUBLISH` and `WINES_UNPUBLISH`: an agent keeps
+  the catalogue, never its photos, sheets or imports, and never runs what only the system does.
 
 ## Running an import
 
@@ -296,7 +374,7 @@ sequenceDiagram
   L->>API: RunImport, as the system
   API->>M: the files, through WineAgent
   alt too much text, the model fails a third time, finds no wines, or its drafts are refused
-    API->>API: the import FAILED, TOO_MUCH, UNREADABLE or NO_WINES, and ImportFinished
+    API->>API: the import FAILED, TOO_MUCH, UNREADABLE, NO_WINES or ALREADY_LISTED, and ImportFinished
   else it answers
     API->>API: the draft wines saved, a WineAdded each, the import DONE, and ImportFinished, one transaction
   end
@@ -331,7 +409,9 @@ sequenceDiagram
 - **`ImportStore.finish(drafts)`** loads the import with `lock` and does nothing if it's no longer
   running, so a second delivery can't finish it twice. It saves the drafts through
   `WineStore.addDrafts` in the same transaction, so the wines and the finished import are saved
-  together, or not at all. With no drafts it fails the import as `NO_WINES`.
+  together, or not at all. With no drafts it fails the import as `NO_WINES`. With drafts, every one of
+  them left out by `addDrafts` as a duplicate, it fails it as `ALREADY_LISTED`, so the seller is told
+  the wines are in the catalogue already, not that none was found.
 - **`addDrafts` makes every draft savable,** since a draft is only what the model read:
   - each value goes through its value type, and one that doesn't pass is left empty, for the seller;
   - the grapes keep their first of each, case and accents ignored, and the first 10;
@@ -340,7 +420,11 @@ sequenceDiagram
   - `name` and `notes` are written in the account's main language, and a `label` too: the seller
     translates them, when the account has two;
   - `alcohol` is in tenths of a percent, as the domain keeps it;
-  - only the first 200 drafts are kept.
+  - only the first 200 drafts are kept;
+  - a draft the same as a wine of the account's, or as a draft kept before it, is left out, checked as
+    `SameWines.check` does: an import read twice, or a list already typed in, adds nothing twice. As
+    for adding a wine, a draft with no producer or no name is never left out for it, and names match
+    when they share a text in any language.
 
   Anything still refused inside `finish` rolls it back, and `RunImport` fails the import as
   `UNREADABLE` in a transaction of its own, so an import never stays running. That is still the
@@ -489,6 +573,10 @@ sequenceDiagram
   alt published, and the change leaves it incomplete
     S-->>W: 422 cellar.wine.incomplete, with the fields
   end
+  S->>DB: TransactionLocks WINE_IDENTITY for the account, then the wines with the same producer and vintage
+  alt one of them shares a name
+    S-->>W: 422 cellar.wine.duplicate, with the other wine's id
+  end
   S->>LA: change(account, id, listing, languages)
   LA->>DB: the listing, its offers and texts, if they changed
   LA-->>S: ListingChange
@@ -536,6 +624,9 @@ sequenceDiagram
 |---|---|---|
 | `WINE_NOT_FOUND` | `cellar.wine.not_found` | None |
 | `WINE_INCOMPLETE` | `cellar.wine.incomplete` | `missing`: the fields missing |
+| `WINE_DUPLICATE` | `cellar.wine.duplicate` | `wine`: the id of the wine it's the same as; or, in Add wines, `index`: the place in the call of an earlier wine it's the same as |
+| `WINES_REQUIRED` | `cellar.wines.required` | None: Add wines with no wine |
+| `WINES_TOO_MANY` | `cellar.wines.too_many` | `max`: 50 |
 | `PRODUCER_TOO_LONG` | `cellar.producer.too_long` | `max`: 120 |
 | `REGION_TOO_LONG` | `cellar.region.too_long` | `max`: 120 |
 | `GRAPE_REQUIRED` | `cellar.grape.required` | None |
@@ -558,4 +649,5 @@ sequenceDiagram
 | `IMPORT_UNREADABLE` | `cellar.import.unreadable` | None: an import's failure, not a refusal |
 | `IMPORT_NO_WINES` | `cellar.import.no_wines` | None: an import's failure, not a refusal |
 | `IMPORT_TOO_MUCH` | `cellar.import.too_much` | `max`: 200000, in characters: an import's failure, not a refusal |
+| `IMPORT_ALREADY_LISTED` | `cellar.import.already_listed` | None: an import's failure, not a refusal |
 | `IMPORT_RUNNING` | `cellar.import.running` | None: another import of the account is running |

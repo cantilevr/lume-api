@@ -183,11 +183,13 @@ classDiagram
 - `get` refuses a missing account with `account.account.not_found`; `find` answers none.
 - `AccountPermissions` is an `object`, made a bean by `AccountPermissionsConfig` beside it. The
   admin holds `OWNERS_INVITE`, `PRODUCTS_TURN_ON`, `PRODUCTS_TURN_OFF` and `ACCOUNTS_LIST`; every
-  person `ACCOUNTS_LIST_MINE`; the system `LOGOS_SWEEP`; the rest are role permissions.
+  person `ACCOUNTS_LIST_MINE`; the system `LOGOS_SWEEP`; the rest are role permissions. Its `agents`
+  is `ACCOUNTS_VIEW` alone.
 - `AccountAccess.permissionsOf(actor, account)` takes the loaded `Account`, asks
   `PermissionGate.granted`, then drops each permission whose module is a product the account doesn't
   have on, so what it answers is what the actor can do there now. The use cases pass the caller,
-  `CurrentCall`'s actor.
+  `CurrentCall`'s actor. For an `AgentActor`, `granted` already answers only what's open to agents, so
+  an agent reading the account sees what it, not its person, may do there.
 - `AccountApiImpl.hasProduct` reads the account in its own read-only transaction on every request that
   needs the product check. That cost is accepted; there's no cache. An account that doesn't exist has
   no product.

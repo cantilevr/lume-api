@@ -140,6 +140,7 @@ calls an outside service answers.
 | In `errors` | `paging.limit.invalid` | A paged endpoint's `limit` outside 1 to 200, with `min` and `max`, in a 422 |
 | In `errors` | `paging.cursor.invalid` | A paged endpoint's `after` that's damaged, or from another sort or other filters, in a 422 |
 | 422 | `command.id_reused` | The same key with a different request |
+| 429 | `request.too_many` | The caller is over its rate limit, with `retryAfter`: seconds (see `limits/limits.md`) |
 | 500 | `server.error` | Anything unexpected, logged, with no detail sent |
 | 503 | `server.unavailable` | A service the API needs didn't answer. Only an endpoint that calls one answers it, and lists it in its `@Refuses` |
 

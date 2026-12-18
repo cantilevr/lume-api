@@ -73,3 +73,73 @@ classDiagram
 - `AdminKey` holds the fixed test admin key, `lume-test-admin-key`, its header, and its hash, which
   the test configuration sets as `lume.admin.api-key-hash`. `AdminCallController` answers the call it sees
   at `/admin/fixture/call`, for the admin chain's tests.
+
+## Agents
+
+```mermaid
+classDiagram
+  class AgentBuilder {
+    <<test fixture>>
+    +aClient(kind, redirectUris, name) AgentClient @OutsideAccount
+    +aPendingAuthorization(client, redirectUri, verifier) PendingAuthorization @OutsideAccount
+    +aConnection(@InAccount account, person TestPerson, client) TestAgent
+    +connected(agent TestAgent) Consumer~HttpHeaders~
+    +endConnection(agent TestAgent, reason)
+  }
+  class TestAgent {
+    +AgentConnection connection
+    +AgentClient client
+    +AgentTokenValue access
+    +AgentTokenValue refresh
+  }
+  class PendingAuthorization {
+    +AgentAuthorization authorization
+    +CodeVerifier verifier
+  }
+  class FakeClientMetadataFetcher {
+    <<test fake>>
+    +serve(url, document)
+    +fail(url)
+    +fetchesOf(url) Int
+  }
+  AgentBuilder ..> TestAgent
+  AgentBuilder ..> PendingAuthorization
+  AgentBuilder ..> AuthorizationStore : approve, redeem, the real way
+  FakeClientMetadataFetcher ..|> ClientMetadataFetcher
+```
+
+- `aClient()` takes every argument with a default: a registered client named `Test agent`, redirecting
+  to `https://agent.example/callback`.
+- `aConnection(account, person, client)` connects an agent the real way: a pending authorization,
+  approved by `AuthorizationStore.approve` in the account, and its code redeemed, so the connection
+  holds a live pair of tokens. It answers a `TestAgent`: the connection, its client, its access token
+  and its refresh token. `connected(agent)` sets `Authorization: Bearer` with its access token, for
+  `RestTestClient` against `/mcp`; `platform`'s MCP tests take the same access token as their bearer.
+  These are the only agent fixtures.
+- `FakeClientMetadataFetcher` replaces `HttpClientMetadataFetcher` in every test but the adapter's
+  own: a test serves a document at a URL, or makes it fail, and counts the fetches, to check a
+  document is kept a day.
+- `HttpClientMetadataFetcherTest` checks the adapter against WireMock over https, with the address
+  check given a resolver that answers a public address for WireMock's host, and checks every refused
+  kind of address, a redirect, a slow answer and a body over 5 KB with a resolver of its own. Every
+  refused range is checked in its plain form and, for IPv4, as IPv4-mapped (`::ffff:a.b.c.d`) and
+  IPv4-compatible IPv6, and a host answering one good address and one refused is refused.
+- `SweptRows` also inserts authorizations, tokens, connections and clients with any timestamps, for
+  `AgentSweep`'s tests, which are `@Isolated` like the other sweeps'. One checks no token is left
+  without its connection after the sweep, a purged account's included; one that a connection's latest
+  refresh token survives `deleteExpired` past its expiry; one that a deleted connection's change rows,
+  the old ones and those its deletion wrote, are gone through `ChangeHistory.erase`, while the
+  command's own log entry stays.
+- The OAuth endpoints' tests are written from the RFCs' rules, one test each: a code used twice ends
+  its connection; a refresh token used twice ends it; a refresh token's secret sent with `lume_at_`,
+  and an access token's with `lume_rt_`, are each refused; revoking an expired, rotated or unknown
+  token answers 200 and leaves the connection, and revoking a live one ends it; an unknown
+  `client_id` at the token endpoint is `invalid_client`, and another known client's is
+  `invalid_grant`; a registration over the limit is 429 `temporarily_unavailable` with
+  `Retry-After`, and so is a refresh over its connection's limit, while another connection's refresh
+  from the same address passes; an error sent to a redirect URI that has a query keeps it; a verifier that doesn't meet the challenge, a
+  redirect URI that doesn't match, another client's code, an expired code, a `plain` challenge
+  method, and a `resource` naming another server are each refused; a rotated refresh token sent again
+  within 10 seconds is refused and its connection stays, and after 10 seconds it ends the connection; a loopback redirect matches on any
+  port and an `https` one only exactly. A test also connects with the MCP Java SDK's own client,
+  through every step from the 401 to a tool call, as an agent would.

@@ -28,6 +28,10 @@ classDiagram
     <<open>>
     #client RestTestClient
   }
+  class McpTest {
+    <<open>>
+    +callTool(name, arguments, token) ToolResult
+  }
   class TextValueType {
     +schema ValueSchema.Text
     +of(String?) Any
@@ -195,6 +199,12 @@ classDiagram
   It allows what a test grants, per actor and account, and has on what a test turns on, so parallel
   tests don't meet.
 - `CallController` answers with the current call, for the tests of `CallFilter`.
+- `McpTest` starts the context with its HTTP layer as `WebTest` does, and calls `/mcp` as an agent:
+  `callTool(name, arguments, token)` sends one `tools/call` with the token, a `String`, as
+  `Authorization: Bearer`, and answers the tool's result, structured, or its problem. It takes the
+  token from the caller, so `platform.testing` imports nothing of `identity`: a module's test gets it
+  from `identity`'s `aConnection(...)`, as `TestAgent.accessToken`. Each module's tools are tested through it (see
+  `mcp/mcp.md`).
 - `WebTest` starts the context with its HTTP layer, for the endpoint tests, through `RestTestClient`.
   Each test takes the client in its constructor and passes it on: `class HealthTest(client:
   RestTestClient) : WebTest(client)`.
@@ -248,3 +258,7 @@ classDiagram
   messages: `next()` waits up to a second for one, and `nothingWithin(duration)` checks none came. The
   streams' tests use it: a commit sends a `change`, a rollback sends nothing, and a stream closes when `Streams` stops, in a context of its own, so stopping `Streams` doesn't stop it for every other web test; the
   timeout's test sets `lume.streams.timeout` short.
+- `ChangeHistoryTest`, against the test database: `erase` deletes the change rows of deleted rows in
+  the current account, those the deleting command wrote included, and no other account's; and the
+  function refuses, deleting nothing, outside an account, outside a command, for a table the trigger
+  isn't attached to, for `platform.command_change` itself, and for an id whose row still exists.

@@ -23,6 +23,7 @@ classDiagram
     +String name
     +String actorKind
     +PersonId? person
+    +ConnectionId? connection
     +Instant occurredAt
     +Instant receivedAt
   }
@@ -179,6 +180,9 @@ three steps, each committed on its own:
   account. It's the log's own upkeep, so it sends no command; a command that deleted the log would
   log itself.
 - A row left `running` by a crash that was never retried stays until its 90 days are up, harmlessly.
+- A command's change rows are kept with it, but those about rows a retention command deletes go
+  sooner, with that delete, through `ChangeHistory.erase` (see `persistence/persistence.md`, Erasing
+  history).
 
 ## Locks
 
@@ -187,6 +191,7 @@ classDiagram
   class LockSpace {
     <<enum>>
     INVITE_EMAIL(1)
+    WINE_IDENTITY(2)
     +Int number
   }
   class TransactionLocks {
@@ -201,6 +206,9 @@ classDiagram
 - A lock held until the current transaction ends is taken with `TransactionLocks.lock(space, key)`.
   Its jOOQ adapter is the only code that calls Postgres for it:
   `pg_advisory_xact_lock(space.number, hashtext(key))`.
+- `WINE_IDENTITY` is `cellar`'s duplicate check, keyed by the account: adding or changing wines takes
+  it before looking for the same wine, so two adds of one wine at once wait for each other and the
+  second is refused as a duplicate.
 - Each use of a lock is an entry in `LockSpace`, with its own number, the next one up. A number is
   never reused or changed; a removed entry stays, marked retired. A test fails if two entries share a
   number.

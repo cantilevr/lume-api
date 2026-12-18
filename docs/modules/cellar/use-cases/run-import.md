@@ -3,8 +3,8 @@
 ## What it does
 
 Reads a started import's files through the AI model and saves what it finds as draft wines, then
-marks the import done; or, when the files hold too much text, the model fails three times or it finds
-no wines, marks it failed. Either
+marks the import done; or, when the files hold too much text, the model fails three times, it finds
+no wines, or every wine it finds is already in the catalogue, marks it failed. Either
 way it publishes `ImportFinished`, which reaches the account's streams.
 
 ## Who
@@ -75,11 +75,14 @@ sequenceDiagram
     UC->>St: fail(account, import, NO_WINES)
   else it answers drafts
     UC->>St: finish(account, import, drafts)
-    St->>WS: addDrafts(account, drafts), in the same transaction
-    loop each draft
+    St->>WS: addDrafts(account, drafts), in the same transaction, duplicates left out
+    loop each draft kept
       WS->>P: publish(WineAdded)
     end
     WS-->>St: the new wines' ids
+    alt drafts answered, every one left out as a duplicate
+      St->>St: fail ALREADY_LISTED, in the same transaction, no wine saved
+    end
   end
   St->>P: publish(ImportFinished), stored in the same transaction
   St->>St: commit
@@ -92,7 +95,11 @@ sequenceDiagram
 - `addDrafts` saves each draft as a `DRAFT` wine, with its listing, and publishes a `WineAdded` for each,
   after making it savable as `application.md` says: values that don't pass are left empty, offers
   without a volume or price left out, duplicates and anything over the limits dropped, only the first
-  200 drafts kept.
+  200 drafts kept. A draft the same as a wine the account has, or as a draft kept before it in the
+  same import, is dropped too, checked under the account's lock, `LockSpace.WINE_IDENTITY`, as adding a
+  wine is (see `application.md`), so an import of a list already in the catalogue adds nothing twice.
+  An import whose every draft was dropped so fails as `ALREADY_LISTED`, `cellar.import.already_listed`,
+  not `NO_WINES`: the model found wines, and the catalogue has them all.
 - `finish` and `fail` lock the import and do nothing when it's no longer `RUNNING`, so a second
   delivery, or the daily job failing a stuck import, can't finish it twice.
 - The listener runs on `cellar`'s own executor, `imports`, 2 threads, so a run never holds the

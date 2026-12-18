@@ -1,6 +1,6 @@
 # identity: web
 
-The controller, and the request and response types it translates. It builds a command or query, with
+The controllers, and the request and response types they translate. It builds a command or query, with
 `Fields` collecting refusals, and sends it through the dispatcher.
 
 ```mermaid
@@ -54,3 +54,179 @@ classDiagram
   | Value type | Schema | Rules |
   |---|---|---|
   | `PersonName` | `identity.person.name` | `minLength: 1`, `maxLength: 80`, `PersonName.MAX` |
+
+## Agents
+
+```mermaid
+classDiagram
+  class AgentController {
+    +GET /identity/agent-authorizations/{id}
+    +POST /identity/agent-authorizations/{id}/denial
+    +POST /accounts/{accountId}/identity/agents
+    +GET /accounts/{accountId}/identity/agents
+    +DELETE /accounts/{accountId}/identity/agents/{connectionId}
+  }
+  class OAuthController {
+    +GET /oauth/authorize
+    +POST /oauth/register
+    +POST /oauth/token
+    +POST /oauth/revoke
+  }
+  class OAuthMetadataController {
+    +GET /.well-known/oauth-authorization-server
+    +GET /.well-known/oauth-protected-resource/mcp
+  }
+  class OAuthErrors {
+    <<object>>
+    +of(refusal) OAuthError
+  }
+  class OAuthError {
+    +Int status
+    +String error
+    +String? description
+  }
+  class AgentAuthorizationResponse {
+    +String id
+    +String clientName
+    +String clientId
+    +String redirectHost
+    +Instant expiresAt
+  }
+  class ConnectAgentRequest {
+    +String authorization
+  }
+  class RedirectResponse {
+    +String redirectTo
+  }
+  class AgentResponse {
+    +String id
+    +String clientName
+    +String redirectHost
+    +String personId
+    +String personName
+    +Instant connectedAt
+    +Instant lastUsedAt
+  }
+  class ClientRegistrationRequest {
+    +String? client_name
+    +List~String~ redirect_uris
+    +String? token_endpoint_auth_method
+    +List~String~? grant_types
+    +List~String~? response_types
+  }
+  class ClientRegistrationResponse {
+    +String client_id
+    +Long client_id_issued_at
+    +String client_name
+    +List~String~ redirect_uris
+    +String token_endpoint_auth_method
+    +List~String~ grant_types
+    +List~String~ response_types
+  }
+  class TokenResponse {
+    +String access_token
+    +String token_type
+    +Long expires_in
+    +String refresh_token
+  }
+  class AgentIssuer {
+    <<configuration>>
+    +issuer String
+    +resource String
+    +connectUrl String
+  }
+  AgentController --> Dispatcher
+  OAuthController --> Dispatcher
+  OAuthController ..> OAuthErrors
+  OAuthErrors ..> OAuthError
+  OAuthController ..> AgentIssuer
+  OAuthMetadataController ..> AgentIssuer
+  AgentController ..> AgentAuthorizationResponse
+  AgentController ..> ConnectAgentRequest
+  AgentController ..> RedirectResponse
+  AgentController ..> AgentResponse
+  OAuthController ..> ClientRegistrationRequest
+  OAuthController ..> ClientRegistrationResponse
+  OAuthController ..> TokenResponse
+```
+
+- `AgentController` is Console's side, an ordinary part of the API: problem details, the session
+  cookie, the public spec, and `Idempotency-Key` on its commands. Connecting and disconnecting name
+  their account and are claimed; the denial is outside any account, and isn't.
+- `OAuthController` and `OAuthMetadataController` are the agents' side, on the agents' chain (see
+  `security.md`). They follow OAuth's RFCs, not `patterns/requests.md`: form-encoded bodies where
+  OAuth sends them, snake_case JSON, `Cache-Control: no-store` (which the security headers already
+  set), and OAuth's errors, `{"error": "...", "error_description": "..."}`, instead of problem
+  details. They're kept out of the public spec (`@Hidden`), since no generated client calls them.
+  Their commands carry no `Idempotency-Key`: none names an account, so none is claimed.
+- `AgentIssuer` reads `lume.agents.issuer` (`https://api.lumeserve.com`), the issuer and the base of
+  every address the metadata names, and `lume.agents.connect-url`
+  (`https://console.lumeserve.com/connect`). `resource` is the issuer and `/mcp`. The API doesn't start
+  unless both are absolute `https` URLs with no query or fragment (or `http` on a loopback host, for
+  the tests).
+
+### The authorization server's metadata
+
+`GET /.well-known/oauth-authorization-server` answers (RFC 8414):
+
+| Field | Value |
+|---|---|
+| `issuer` | The issuer |
+| `authorization_endpoint` | `<issuer>/oauth/authorize` |
+| `token_endpoint` | `<issuer>/oauth/token` |
+| `registration_endpoint` | `<issuer>/oauth/register` |
+| `revocation_endpoint` | `<issuer>/oauth/revoke` |
+| `response_types_supported` | `["code"]` |
+| `grant_types_supported` | `["authorization_code", "refresh_token"]` |
+| `code_challenge_methods_supported` | `["S256"]` |
+| `token_endpoint_auth_methods_supported` | `["none"]` |
+| `revocation_endpoint_auth_methods_supported` | `["none"]` |
+| `client_id_metadata_document_supported` | `true` |
+| `authorization_response_iss_parameter_supported` | `true` |
+
+`GET /.well-known/oauth-protected-resource/mcp` answers (RFC 9728): `resource`, the resource,
+`<issuer>/mcp`, which matches the address it describes; `authorization_servers`, `[issuer]`;
+`bearer_methods_supported`, `["header"]`; `resource_name`, `lume`. There's no document at the root,
+`/.well-known/oauth-protected-resource`, since `/mcp` is the API's only protected resource for
+agents, and a root document would name a resource that isn't its address. Neither metadata answer
+is a use case: both are fixed values from settings, served to anyone, with `Cache-Control: no-store`
+like every answer.
+
+### OAuth's errors
+
+`OAuthErrors` maps the use cases' refusals to OAuth's errors. The machinery's own refusals keep their
+meaning:
+
+| Refusal | Status | `error` |
+|---|---|---|
+| `identity.agent_code.invalid` | 400 | `invalid_grant` |
+| `identity.agent_token.invalid` | 400 | `invalid_grant` |
+| `identity.agent_client.unknown`, at the token endpoint: a `client_id` no client has | 401 | `invalid_client` |
+| A known client that isn't the code's or the token's | 400 | `invalid_grant`, as `identity.agent_code.invalid` or `identity.agent_token.invalid` |
+| `identity.agent_request.invalid` | 400 | `invalid_request`, with the parameter in `error_description` |
+| `identity.agent_request.resource_invalid` | 400 | `invalid_target` |
+| A `grant_type` other than the two | 400 | `unsupported_grant_type` |
+| `identity.agent_client.redirect_invalid`, at registration | 400 | `invalid_redirect_uri` |
+| Any other refusal of a registration's fields | 400 | `invalid_client_metadata`, with the codes in `error_description` |
+| `TryLater`, any limit on `/oauth/...`: the client registrations', a connection's refreshes or the anonymous one | 429 | `temporarily_unavailable`, with `Retry-After` |
+| `Unavailable` | 503 | `temporarily_unavailable` |
+
+At `/oauth/authorize` nothing is answered as JSON: every answer is a redirect (see
+[Start an agent authorization](use-cases/start-agent-authorization.md)). An answer sent to the
+agent's redirect URI keeps any query the URI already has and adds its parameters with `&`
+(`RedirectUri.withQuery`).
+
+- For Console's design: the connect page answers whether an agent may act as the person, so Console
+  must forbid framing it (`frame-ancestors 'none'`), or a page could frame it and trick the click.
+
+- The token endpoint takes `application/x-www-form-urlencoded` only: `grant_type`, and for a code
+  `code`, `redirect_uri`, `client_id`, `code_verifier` and, if sent, `resource`; for a refresh
+  `refresh_token`, `client_id` and, if sent, `resource`. A `scope` is ignored: lume issues no scopes,
+  and an agent holds what its person's role grants among the permissions open to agents. A parameter
+  sent twice is `invalid_request`.
+- The token endpoint answers `TokenResponse`: `token_type` `Bearer`, `expires_in` 3600.
+- Registration takes JSON (RFC 7591). `token_endpoint_auth_method` must be `none` or absent,
+  `grant_types` within `authorization_code` and `refresh_token`, `response_types` within `code`;
+  every other field is ignored. It answers 201, `ClientRegistrationResponse`, with no secret.
+- Revocation takes `token` and `client_id`, form-encoded, and answers 200 with no body whatever the
+  token was (RFC 7009, 2.2).

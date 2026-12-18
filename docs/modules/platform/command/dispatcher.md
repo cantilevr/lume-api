@@ -91,10 +91,11 @@ classDiagram
   case that takes a type, for the spec (see `web/openapi.md`).
 - `send` fails at once when it's called inside a running command or an open transaction: its claim
   would join that transaction, and its writing transaction would mark the other command's row.
-  Commands are sent only by controllers, listeners and jobs, which hold neither.
+  Commands are sent only by controllers, tools, listeners and jobs, which hold neither.
 - After the checks, a command that names its account takes its id from `CurrentCall`. With none,
   `CommandClaims` makes a UUIDv7 if the actor is the `SystemActor`, and otherwise refuses with a 400,
-  `request.idempotency_key.missing` (a `Malformed` refusal). A command that doesn't name its account
+  `request.idempotency_key.missing` (a `Malformed` refusal). A tool call always has one: `ToolCalls`
+  binds a fresh UUIDv7 before it sends (see `mcp/mcp.md`). A command that doesn't name its account
   isn't claimed. It runs under `CurrentCall`'s id when a listener sent it (the call has `causedBy`),
   and otherwise under a fresh id, so a request's `Idempotency-Key` is ignored. The dispatcher binds `CurrentCall` again with
   the id it chose, around the use case, so the command's events name it in their header.

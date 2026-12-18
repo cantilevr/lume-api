@@ -253,7 +253,8 @@ classDiagram
   list's order, unpaged: 200 at most. Starting an import answers none yet.
 - **`failure`** is a code Console translates: `cellar.import.unreadable` when the model failed three
   times, `cellar.import.no_wines` when it found none, `cellar.import.too_much` when the files held
-  more than 200,000 characters of text.
+  more than 200,000 characters of text, `cellar.import.already_listed` when every wine it found is
+  already in the catalogue, or the same as another it found.
 - **`startedAt`** is when the import started, so Console tells a seller when a run is taking longer
   than usual.
 - **The public wine endpoints answer in one language,** the first of the account's languages that
