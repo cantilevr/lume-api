@@ -33,6 +33,11 @@ val OAUTH_AUTHORIZATION: com.lumeserve.api.identity.`internal`.adapter.persisten
 val OAUTH_CLIENT: com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.OauthClient = com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.OauthClient.OAUTH_CLIENT
 
 /**
+ * The table <code>identity.oauth_token</code>.
+ */
+val OAUTH_TOKEN: com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.OauthToken = com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.OauthToken.OAUTH_TOKEN
+
+/**
  * The table <code>identity.person</code>.
  */
 val PERSON: com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Person = com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Person.PERSON

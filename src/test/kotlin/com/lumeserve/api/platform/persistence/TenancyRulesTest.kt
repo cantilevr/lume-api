@@ -23,6 +23,7 @@ class TenancyRulesTest(
             "identity.session",
             "identity.oauth_client",
             "identity.oauth_authorization",
+            "identity.oauth_token",
         )
 
     @Test

@@ -1,0 +1,96 @@
+package com.lumeserve.api.identity.internal.adapter.persistence
+
+import com.lumeserve.api.identity.internal.adapter.persistence.jooq.tables.records.OauthTokenRecord
+import com.lumeserve.api.identity.internal.adapter.persistence.jooq.tables.references.OAUTH_TOKEN
+import com.lumeserve.api.identity.internal.core.application.port.OAuthTokenRepository
+import com.lumeserve.api.identity.internal.core.domain.OAuthToken
+import com.lumeserve.api.identity.internal.core.domain.OAuthTokenId
+import com.lumeserve.api.identity.internal.core.domain.OAuthTokenKind
+import com.lumeserve.api.identity.internal.core.domain.TokenHash
+import com.lumeserve.api.platform.security.ConnectionId
+import org.jooq.DSLContext
+import org.springframework.stereotype.Repository
+
+@Repository
+class JooqOAuthTokenRepository(
+    private val db: DSLContext,
+) : OAuthTokenRepository {
+    override fun findByHash(
+        hash: TokenHash,
+        kind: OAuthTokenKind,
+    ): OAuthToken? =
+        db
+            .selectFrom(OAUTH_TOKEN)
+            .where(OAUTH_TOKEN.TOKEN_HASH.eq(hash.value))
+            .and(OAUTH_TOKEN.KIND.eq(keyOf(kind)))
+            .fetchOne(::tokenOf)
+
+    override fun lock(id: OAuthTokenId): OAuthToken? =
+        db
+            .selectFrom(OAUTH_TOKEN)
+            .where(OAUTH_TOKEN.ID.eq(id.value))
+            .forUpdate()
+            .fetchOne(::tokenOf)
+
+    override fun insert(token: OAuthToken) {
+        db
+            .insertInto(OAUTH_TOKEN)
+            .set(OAUTH_TOKEN.ID, token.id.value)
+            .set(OAUTH_TOKEN.CONNECTION_ID, token.connection.value)
+            .set(OAUTH_TOKEN.KIND, keyOf(token.kind))
+            .set(OAUTH_TOKEN.TOKEN_HASH, token.tokenHash.value)
+            .set(OAUTH_TOKEN.CREATED_AT, token.createdAt)
+            .set(OAUTH_TOKEN.EXPIRES_AT, token.expiresAt)
+            .set(OAUTH_TOKEN.LAST_USED_AT, token.lastUsedAt)
+            .set(OAUTH_TOKEN.ROTATED_AT, token.rotatedAt)
+            .set(OAUTH_TOKEN.VERSION, token.version)
+            .execute()
+    }
+
+    override fun update(token: OAuthToken): Boolean =
+        db
+            .update(OAUTH_TOKEN)
+            .set(OAUTH_TOKEN.LAST_USED_AT, token.lastUsedAt)
+            .set(OAUTH_TOKEN.ROTATED_AT, token.rotatedAt)
+            .set(OAUTH_TOKEN.VERSION, token.version + 1)
+            .where(OAUTH_TOKEN.ID.eq(token.id.value))
+            .and(OAUTH_TOKEN.VERSION.eq(token.version))
+            .execute() == 1
+
+    override fun deleteOf(connections: Collection<ConnectionId>): Int =
+        db
+            .deleteFrom(OAUTH_TOKEN)
+            .where(OAUTH_TOKEN.CONNECTION_ID.`in`(connections.map { it.value }))
+            .execute()
+
+    private fun tokenOf(row: OauthTokenRecord) =
+        OAuthToken(
+            OAuthTokenId(row.id),
+            ConnectionId(row.connectionId),
+            kindOf(row.kind),
+            TokenHash(row.tokenHash),
+            row.createdAt,
+            row.expiresAt,
+            row.lastUsedAt,
+            row.rotatedAt,
+            row.version,
+        )
+
+    private fun keyOf(kind: OAuthTokenKind): String =
+        when (kind) {
+            OAuthTokenKind.ACCESS -> ACCESS
+            OAuthTokenKind.REFRESH -> REFRESH
+        }
+
+    private fun kindOf(key: String): OAuthTokenKind =
+        when (key) {
+            ACCESS -> OAuthTokenKind.ACCESS
+            REFRESH -> OAuthTokenKind.REFRESH
+            else -> error("unknown token kind $key")
+        }
+
+    private companion object {
+        const val ACCESS = "access"
+        const val REFRESH = "refresh"
+    }
+}
