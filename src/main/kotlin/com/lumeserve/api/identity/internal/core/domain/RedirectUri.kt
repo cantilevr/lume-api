@@ -13,7 +13,7 @@ value class RedirectUri private constructor(
 ) {
     val host: String get() = URI(value).host
 
-    val isLoopback: Boolean get() = host in LOOPBACK_HOSTS
+    val isLoopback: Boolean get() = isLoopback(URI(value))
 
     fun matches(sent: String): Boolean {
         if (sent == value) return true
@@ -42,8 +42,10 @@ value class RedirectUri private constructor(
 
         private fun isAllowed(uri: URI?): Boolean {
             if (uri == null || uri.host.isNullOrEmpty() || uri.rawFragment != null) return false
-            return uri.scheme == "https" || (uri.scheme == "http" && uri.host in LOOPBACK_HOSTS)
+            return uri.scheme == "https" || (uri.scheme == "http" && isLoopback(uri))
         }
+
+        private fun isLoopback(uri: URI) = uri.host in LOOPBACK_HOSTS
 
         private fun withoutPort(uri: URI) =
             listOf(

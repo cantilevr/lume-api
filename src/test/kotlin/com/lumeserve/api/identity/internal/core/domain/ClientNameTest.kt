@@ -77,6 +77,18 @@ class ClientNameTest {
         }
 
         @Test
+        fun `cuts a host over 100 characters to 100`() {
+            // given
+            val host = "a".repeat(63) + "." + "b".repeat(63) + ".example"
+
+            // when
+            val name = ClientName.orHostOf(null, "https://$host/callback")
+
+            // then
+            name.value shouldBe host.take(100)
+        }
+
+        @Test
         fun `refuses a name sent that isn't valid`() {
             // when
             val refused =

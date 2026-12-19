@@ -46,8 +46,8 @@ classDiagram
   `identity`'s fixtures don't depend on `account`'s.
 - `TestPerson.actor` is a `PersonActor` with a fresh session id and no session row: use case tests
   never read the session. A test that needs a real one, such as signing out, uses `SessionBuilder`.
-- `IdentityFixtures` imports them, `AgentBuilder` and `ClientRows`, with the fixtures `identity`'s own tests use: `platform`'s
-  `InCommand`, to call the front door as `account`'s invite would; `LinkRows` reads a link's stored hash, marks a link used directly, for the front door's tests, holds
+- `IdentityFixtures` imports them, and `AgentBuilder` and `ClientRows` below, with the fixtures
+  `identity`'s own tests use: `platform`'s `InCommand`, to call the front door as `account`'s invite would; `LinkRows` reads a link's stored hash, marks a link used directly, for the front door's tests, holds
   an issue's transaction open for the test of an invite waiting on it, holds a sign-in request's
   transaction open (`requestingHeld`) for the tests of an invite or a second request waiting on it,
   and counts the sessions waiting behind it; `RequestedLinks` keeps every `SignInLinkRequested` whose

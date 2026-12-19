@@ -22,6 +22,6 @@ value class ClientName private constructor(
         fun orHostOf(
             raw: String?,
             uri: String,
-        ): ClientName = if (raw.isNullOrBlank()) of(URI(uri).host) else of(raw)
+        ): ClientName = if (raw.isNullOrBlank()) of(URI(uri).host.take(MAX)) else of(raw)
     }
 }

@@ -312,7 +312,7 @@ classDiagram
   `identity.oauth_client.unknown`. Clients are public: none holds a secret.
 - `ClientName` is 1 to 100 characters, trimmed, with control characters refused. A client that sends
   no name, or only spaces, takes the host of its first redirect URI, or of its metadata document's URL
-  (`orHostOf`). The name proves nothing, since anyone can register any name; Console shows the
+  (`orHostOf`), cut to 100 characters. The name proves nothing, since anyone can register any name; Console shows the
   redirect host beside it.
 - `RedirectUri` is an `https` URI, or an `http` one on a loopback host (`127.0.0.1`, `[::1]` or
   `localhost`; `localhost` is taken, as decided, since some clients use it), with no fragment and at most 2,000 characters; anything else is refused with
