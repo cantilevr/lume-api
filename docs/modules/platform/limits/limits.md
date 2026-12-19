@@ -95,6 +95,9 @@ classDiagram
   is refused as every 429 on `/oauth/...` is, below (see
   `modules/identity/use-cases/register-client.md`).
 
+- Each limit is at least 1: `LimitSettings` refuses a smaller one when it's bound, so the API doesn't
+  start with it, naming the setting.
+
 ## Counting
 
 - `RateLimits` counts in memory, a sliding window per rule and key: the calls in the current window

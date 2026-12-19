@@ -17,4 +17,17 @@ class LimitSettingsTest {
         people shouldBe 600
         anonymous shouldBe 120
     }
+
+    @Test
+    fun `a limit under 1 stops the API from starting`() {
+        // when
+        val people = runCatching { LimitSettings(peoplePerMinute = 0) }
+        val anonymous = runCatching { LimitSettings(anonymousPerMinute = -1) }
+
+        // then
+        people.exceptionOrNull()?.message shouldBe
+            "lume.limits.people-per-minute must be at least 1"
+        anonymous.exceptionOrNull()?.message shouldBe
+            "lume.limits.anonymous-per-minute must be at least 1"
+    }
 }
