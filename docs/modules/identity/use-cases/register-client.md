@@ -55,7 +55,7 @@ classDiagram
 | 400 | `invalid_client_metadata` | `identity.oauth_client.redirects_too_many` | No redirect URI, or more than 10 |
 | 400 | `invalid_client_metadata` | `identity.oauth_client.name_invalid` | A name over 100 characters, or with control characters |
 | 400 | `invalid_client_metadata` | `identity.oauth_client.auth_method_unsupported` | A `token_endpoint_auth_method` other than `none`, or a grant or response type lume doesn't offer |
-| 400 | `invalid_client_metadata` | `request.malformed` | A body that isn't JSON, or a field of the wrong type |
+| 400 | `invalid_client_metadata` | `request.malformed` | A body that isn't JSON, sent as another type or none, or a field of the wrong type |
 | 429 | `temporarily_unavailable`, with `Retry-After` | `request.too_many` | Over 100 registrations in the last hour from the caller's address |
 
 `error_description` lists the codes refused, each once, separated by spaces. A bad redirect URI

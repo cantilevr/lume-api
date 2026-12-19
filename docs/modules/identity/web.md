@@ -241,7 +241,7 @@ Each mapping comes with the endpoint that needs it. The machinery's own refusals
 | A `grant_type` other than the two | 400 | `unsupported_grant_type` |
 | `identity.oauth_client.redirect_invalid`, at registration, when every refused field is a redirect URI | 400 | `invalid_redirect_uri`, with the code in `error_description` |
 | Any other refusal of a registration's fields, a redirect URI's with them | 400 | `invalid_client_metadata`, with the codes in `error_description`, each once, separated by spaces |
-| A registration's body that isn't JSON, or a field of the wrong type | 400 | `invalid_client_metadata`, `request.malformed` |
+| A registration's body that isn't JSON, sent with another `Content-Type` or none, or a field of the wrong type | 400 | `invalid_client_metadata`, `request.malformed` |
 | `TryLater`, any limit on `/oauth/...`: the client registrations', a connection's refreshes or the anonymous one | 429 | `temporarily_unavailable`, with `Retry-After` |
 | `Unavailable` | 503 | `temporarily_unavailable` |
 
@@ -259,7 +259,8 @@ agent's redirect URI keeps any query the URI already has and adds its parameters
   and an agent holds what its person's role grants among the permissions open to agents. A parameter
   sent twice is `invalid_request`.
 - The token endpoint answers `TokenResponse`: `token_type` `Bearer`, `expires_in` 3600.
-- Registration takes JSON (RFC 7591). `token_endpoint_auth_method` must be `none` or absent,
+- Registration takes JSON (RFC 7591); it declares no `consumes`, so a body of another type reaches
+  the controller and is answered as OAuth's `invalid_client_metadata`, not a 415 problem. `token_endpoint_auth_method` must be `none` or absent,
   `grant_types` within `authorization_code` and `refresh_token`, `response_types` within `code`;
   every other field is ignored (`ClientRegistrationRequest` ignores unknown fields, unlike the API's
   other requests), and reads its text fields with `StrictText`, which refuses a number or a boolean

@@ -23,11 +23,7 @@ import org.springframework.web.bind.annotation.RestController
 class OAuthController(
     private val dispatcher: Dispatcher,
 ) {
-    @PostMapping(
-        "/oauth/register",
-        consumes = [MediaType.APPLICATION_JSON_VALUE],
-        produces = [MediaType.APPLICATION_JSON_VALUE],
-    )
+    @PostMapping("/oauth/register", produces = [MediaType.APPLICATION_JSON_VALUE])
     @ResponseStatus(HttpStatus.CREATED)
     fun register(
         @RequestBody request: ClientRegistrationRequest,

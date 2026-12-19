@@ -180,6 +180,25 @@ class RegisterClientWebTest(
     }
 
     @Test
+    fun `a body sent as anything but JSON is invalid_client_metadata`() {
+        // when
+        val plain =
+            client
+                .post()
+                .uri(PATH)
+                .contentType(MediaType.TEXT_PLAIN)
+                .body(BODY)
+                .exchange()
+        val untyped = http.post(PATH, BODY, type = null)
+
+        // then
+        refused(plain, "invalid_client_metadata", "request.malformed")
+        untyped.statusCode() shouldBe 400
+        untyped.body() shouldBe
+            """{"error":"invalid_client_metadata","error_description":"request.malformed"}"""
+    }
+
+    @Test
     fun `a number where text belongs is invalid_client_metadata`() {
         // when
         val name = register("""{"client_name": 123, "redirect_uris": [$GOOD]}""")

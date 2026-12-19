@@ -19,12 +19,12 @@ class Http(
     fun post(
         path: String,
         body: String,
-        type: String = "application/json",
+        type: String? = "application/json",
         headers: Map<String, String> = emptyMap(),
     ): HttpResponse<String> =
         send(
             request(path)
-                .header("Content-Type", type)
+                .apply { type?.let { header("Content-Type", it) } }
                 .apply { headers.forEach { (name, value) -> header(name, value) } }
                 .POST(HttpRequest.BodyPublishers.ofString(body)),
         )
