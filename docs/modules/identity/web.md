@@ -263,8 +263,8 @@ agent's redirect URI keeps any query the URI already has and adds its parameters
   `grant_types` within `authorization_code` and `refresh_token`, `response_types` within `code`;
   every other field is ignored (`ClientRegistrationRequest` ignores unknown fields, unlike the API's
   other requests), and reads its text fields with `StrictText`, which refuses a number or a boolean
-where text belongs, as `request.malformed`, instead of Jackson's coercing it. A blank `client_name`
-is as none. It answers 201, `ClientRegistrationResponse`,
+  where text belongs, as `request.malformed`, instead of Jackson's coercing it. A blank `client_name`
+  is as none. It answers 201, `ClientRegistrationResponse`,
   with no secret: `client_id_issued_at` in epoch seconds, `none`, and lume's two grant types and
   `code`, whatever the request sent. It reads the caller's address with `ClientAddress.of` for the
   command. The values lume offers, `none`, the two grant types and `code`, are
