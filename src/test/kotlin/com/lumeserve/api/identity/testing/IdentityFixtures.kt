@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Import
 @Import(
     PersonBuilder::class,
     AgentBuilder::class,
+    AuthorizationRows::class,
     ClientRows::class,
     InCommand::class,
     LinkRows::class,

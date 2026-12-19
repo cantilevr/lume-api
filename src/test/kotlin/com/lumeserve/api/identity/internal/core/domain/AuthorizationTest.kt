@@ -1,0 +1,117 @@
+package com.lumeserve.api.identity.internal.core.domain
+
+import com.lumeserve.api.platform.security.ConnectionId
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
+import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.Test
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
+
+class AuthorizationTest {
+    private val now = Instant.parse("2026-12-19T10:00:00Z")
+    private val callback = RedirectUri.of("https://claude.ai/api/mcp/auth_callback")
+    private val client =
+        OAuthClient.fromDocument(
+            ClientIdentifier.parse("https://claude.ai/oauth/claude.json"),
+            ClientName.of("Claude"),
+            listOf(callback),
+            now,
+        )
+    private val document = ClientDocument(listOf(callback), now)
+    private val challenge = CodeChallenge.of("E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM")
+    private val request =
+        AuthorizationRequest(client.clientId, client.name, document, callback, challenge, "xyz")
+
+    @Nested
+    inner class Start {
+        @Test
+        fun `keeps what the agent asked with, unanswered`() {
+            // when
+            val authorization = Authorization.start(request, now)
+
+            // then
+            authorization.request shouldBe request
+            authorization.createdAt shouldBe now
+            authorization.approval.shouldBeNull()
+            authorization.usedAt.shouldBeNull()
+            authorization.deniedAt.shouldBeNull()
+            authorization.version shouldBe 0
+        }
+
+        @Test
+        fun `makes its id at its start`() {
+            // when
+            val authorization = Authorization.start(request, now)
+
+            // then
+            authorization.id.value.version() shouldBe 7
+            authorization.id.value.mostSignificantBits ushr 16 shouldBe now.toEpochMilli()
+        }
+    }
+
+    @Nested
+    inner class IsPending {
+        private val started = Authorization.start(request, now)
+
+        @Test
+        fun `is pending for 10 minutes from its start`() {
+            // given
+            val tenMinutes = now + Duration.ofMinutes(10)
+
+            // when
+            val atStart = started.isPending(now)
+            val justBefore = started.isPending(tenMinutes - Duration.ofMillis(1))
+            val atTen = started.isPending(tenMinutes)
+
+            // then
+            started.expiresAt shouldBe tenMinutes
+            atStart.shouldBeTrue()
+            justBefore.shouldBeTrue()
+            atTen.shouldBeFalse()
+        }
+
+        @Test
+        fun `isn't pending once denied`() {
+            // given
+            val denied = answered(deniedAt = now)
+
+            // then
+            denied.isPending(now).shouldBeFalse()
+        }
+
+        @Test
+        fun `isn't pending once approved`() {
+            // given
+            val approved =
+                answered(
+                    approval =
+                        Approval(
+                            ConnectionId(UUID.randomUUID()),
+                            Token.generate().hash(),
+                            now + Duration.ofMinutes(1),
+                        ),
+                )
+
+            // then
+            approved.isPending(now).shouldBeFalse()
+        }
+
+        private fun answered(
+            approval: Approval? = null,
+            deniedAt: Instant? = null,
+        ) = Authorization(
+            started.id,
+            started.request,
+            started.createdAt,
+            started.expiresAt,
+            approval,
+            usedAt = null,
+            deniedAt = deniedAt,
+            version = started.version,
+        )
+    }
+}

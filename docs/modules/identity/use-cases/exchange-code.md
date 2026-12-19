@@ -51,6 +51,7 @@ classDiagram
 | Status | `error` | Code | When |
 |---|---|---|---|
 | 400 | `invalid_request` | `identity.oauth_request.invalid` | A parameter missing, or sent twice |
+| 400 | `invalid_request` | `identity.oauth_request.invalid` | A `code_verifier` that isn't 43 to 128 of RFC 7636's characters |
 | 400 | `invalid_target` | `identity.oauth_request.resource_invalid` | A `resource` other than `<issuer>/mcp` |
 | 401 | `invalid_client` | `identity.oauth_client.unknown` | A `client_id` no client has |
 | 400 | `invalid_grant` | `identity.oauth_code.invalid` | A code that isn't a token's form, or no authorization has it |

@@ -133,7 +133,7 @@ sequenceDiagram
     Ctl-->>B: 302 to the redirect URI, error, state and iss added to its query
   end
   UC->>St: start(resolved, redirectUri, challenge, state)
-  St->>St: Authorization.start, pending for 10 minutes, with the client's identifier and name, and the document if fetched
+  St->>St: Authorization.start(request), pending for 10 minutes, with the client's identifier and name, and the document if fetched
   St->>Repo: insert(authorization), outside any account
   St-->>UC: the authorization
   UC-->>Ctl: Started(id)
