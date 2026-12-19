@@ -8,10 +8,11 @@ holds every query to it.
 - Every table a customer owns carries `account_id`, `NOT NULL`, child tables included. A table that
   belongs to a venue also carries `venue_id`.
 - Foreign keys between them include `account_id`, so a row can never point to another account's row.
-- Indexes start with `account_id`, but for the two that `identity` reads across accounts (below).
+- Indexes start with `account_id`.
 - Unique constraints include `account_id`, unless something is deliberately unique across lume, such
-  as an account's public address, or a command's id, the client's key (see
-  `modules/platform/command/command-log.md`).
+  as an account's public address, a command's id, the client's key (see
+  `modules/platform/command/command-log.md`), or an agent's connection's id, which the token lookup
+  reads outside any account.
 - A product's data stays while the account is open, even when the product is turned off, and comes
   back when it's turned on again. It's deleted with the account.
 
@@ -114,12 +115,12 @@ holds every query to it.
   by nature and only by `identity`, whose queries filter it themselves. Beside `in_account`,
   `identity`'s own migration gives it `across_accounts`, `for select using (true)`. Reads see every
   row; writes stay in the account. `platform` never names it: the exception is written where the
-  table is. For the same reason it has an index on `person_id` alone, one of the two indexes that
-  don't start with `account_id`: `identity` reads a person's memberships across their accounts.
+  table is. For the same reason it has an index on `person_id` alone, the one index that doesn't
+  start with `account_id`: `identity` reads a person's memberships across their accounts.
 - `connection`, an agent's connection, is read across accounts the same way, with its own
   `across_accounts`: the filter and the token endpoint read it by id before the actor is known,
-  through `findAcrossAccounts` only, and every other read filters by its account itself. Its unique
-  index on `id` alone is the other index that doesn't start with `account_id`.
+  through `findAcrossAccounts` only, and every other read filters by its account itself. Its id is
+  unique across lume, as above.
 - Views are created with `security_invoker`, and functions never use `SECURITY DEFINER`, so neither
   runs past the policies. There are no materialized views: one is filled as its owner, past every
   policy, and holds every account's rows.
