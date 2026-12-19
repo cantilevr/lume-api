@@ -46,7 +46,7 @@ classDiagram
   `identity`'s fixtures don't depend on `account`'s.
 - `TestPerson.actor` is a `PersonActor` with a fresh session id and no session row: use case tests
   never read the session. A test that needs a real one, such as signing out, uses `SessionBuilder`.
-- `IdentityFixtures` imports them, and `AgentBuilder`, `ClientRows` and `AuthorizationRows` below, with the fixtures
+- `IdentityFixtures` imports them, and `AgentBuilder`, `ClientRows`, `AuthorizationRows` and `ConnectionRows` below, with the fixtures
   `identity`'s own tests use: `platform`'s `InCommand`, to call the front door as `account`'s invite would; `LinkRows` reads a link's stored hash, marks a link used directly, for the front door's tests, holds
   an issue's transaction open for the test of an invite waiting on it, holds a sign-in request's
   transaction open (`requestingHeld`) for the tests of an invite or a second request waiting on it,
@@ -106,6 +106,7 @@ classDiagram
   AgentBuilder ..> OAuthClientRepository : insert
   ClientRows ..> OAuthClientRepository
   AuthorizationRows ..> AuthorizationRepository
+  ConnectionRows ..> ConnectionRepository
   AgentBuilder ..> PendingAuthorization
   AgentBuilder ..> AuthorizationStore : approve, redeem, the real way
   FakeClientMetadataFetcher ..|> ClientMetadataFetcher
@@ -115,7 +116,10 @@ classDiagram
   to `https://agent.example/callback`. A `METADATA_DOCUMENT` one gets a random URL under
   `https://agent.example/`.
 - `ClientRows` calls `OAuthClientRepository` outside any account, for its own test; `AuthorizationRows`
-  calls `AuthorizationRepository` the same way, for its own.
+  calls `AuthorizationRepository` the same way, for its own. `ConnectionRows` calls
+  `ConnectionRepository` for its own test: it inserts and updates a connection inside a command in its
+  account, through `InCommand`, so the history trigger records it; reads it in an account; and reads it
+  across accounts outside any.
 - `aConnection(account, person, client)` connects an agent the real way: a pending authorization,
   approved by `AuthorizationStore.approve` in the account, and its code redeemed, so the connection
   holds a live pair of tokens. It answers a `TestAgent`: the connection, its client, its access token

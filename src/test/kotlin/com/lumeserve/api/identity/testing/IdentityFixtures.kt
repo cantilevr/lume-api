@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Import
     AgentBuilder::class,
     AuthorizationRows::class,
     ClientRows::class,
+    ConnectionRows::class,
     InCommand::class,
     LinkRows::class,
     RequestedLinks::class,

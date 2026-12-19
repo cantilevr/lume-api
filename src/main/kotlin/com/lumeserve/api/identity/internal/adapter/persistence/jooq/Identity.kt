@@ -26,6 +26,11 @@ open class Identity : SchemaImpl(DSL.name("identity"), com.lumeserve.api.identit
     }
 
     /**
+     * The table <code>identity.connection</code>.
+     */
+    val CONNECTION: com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Connection get() = com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Connection.CONNECTION
+
+    /**
      * The table <code>identity.magic_link</code>.
      */
     val MAGIC_LINK: com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.MagicLink get() = com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.MagicLink.MAGIC_LINK
@@ -58,6 +63,7 @@ open class Identity : SchemaImpl(DSL.name("identity"), com.lumeserve.api.identit
     override fun getCatalog(): Catalog = com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.DefaultCatalog.DEFAULT_CATALOG
 
     override fun getTables(): List<Table<*>> = listOf(
+        com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Connection.CONNECTION,
         com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.MagicLink.MAGIC_LINK,
         com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Membership.MEMBERSHIP,
         com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.OauthAuthorization.OAUTH_AUTHORIZATION,
