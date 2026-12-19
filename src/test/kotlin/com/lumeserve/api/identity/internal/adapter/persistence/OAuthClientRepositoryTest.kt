@@ -133,16 +133,35 @@ class OAuthClientRepositoryTest(
     @Nested
     inner class Update {
         @Test
-        fun `saves a client at its version, raising it`() {
+        fun `saves what changed on a client at its version, raising it`() {
             // given
-            val client = agents.aClient()
+            val client = agents.aClient(kind = OAuthClientKind.METADATA_DOCUMENT)
+            val later = client.createdAt + Duration.ofDays(3)
+            val changed =
+                OAuthClient(
+                    client.id,
+                    client.clientId,
+                    client.kind,
+                    ClientName.of("Claude, renamed"),
+                    listOf(callback, RedirectUri.of("http://localhost/callback")),
+                    fetchedAt = later,
+                    createdAt = client.createdAt,
+                    lastUsedAt = later + Duration.ofHours(1),
+                    version = client.version,
+                )
 
             // when
-            val saved = rows.update(client)
+            val saved = rows.update(changed)
 
             // then
             saved.shouldBeTrue()
-            rows.find(client.id).shouldNotBeNull().version shouldBe 1
+            val read = rows.find(client.id).shouldNotBeNull()
+            read.name.value shouldBe "Claude, renamed"
+            read.redirectUris shouldBe changed.redirectUris
+            read.fetchedAt shouldBe later
+            read.lastUsedAt shouldBe later + Duration.ofHours(1)
+            read.createdAt shouldBe client.createdAt
+            read.version shouldBe 1
         }
 
         @Test

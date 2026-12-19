@@ -80,6 +80,22 @@ class RedirectUriTest {
     }
 
     @Nested
+    inner class Host {
+        @Test
+        fun `answers the host, and whether it's a loopback one`() {
+            // given
+            val https = RedirectUri.of("https://claude.ai/api/mcp/auth_callback")
+            val loopback = RedirectUri.of("http://[::1]:8080/callback")
+
+            // then
+            https.host shouldBe "claude.ai"
+            https.isLoopback.shouldBeFalse()
+            loopback.host shouldBe "[::1]"
+            loopback.isLoopback.shouldBeTrue()
+        }
+    }
+
+    @Nested
     inner class Matches {
         @Test
         fun `matches an https URI only exactly`() {

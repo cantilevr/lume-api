@@ -11,12 +11,15 @@ import kotlin.text.Charsets.UTF_8
 value class RedirectUri private constructor(
     val value: String,
 ) {
+    val host: String get() = URI(value).host
+
+    val isLoopback: Boolean get() = host in LOOPBACK_HOSTS
+
     fun matches(sent: String): Boolean {
         if (sent == value) return true
-        val ours = URI(value)
-        if (!isLoopback(ours)) return false
+        if (!isLoopback) return false
         val theirs = uriOf(sent) ?: return false
-        return withoutPort(theirs) == withoutPort(ours)
+        return withoutPort(theirs) == withoutPort(URI(value))
     }
 
     fun withQuery(params: Map<String, String>): String {
@@ -39,10 +42,8 @@ value class RedirectUri private constructor(
 
         private fun isAllowed(uri: URI?): Boolean {
             if (uri == null || uri.host.isNullOrEmpty() || uri.rawFragment != null) return false
-            return uri.scheme == "https" || (uri.scheme == "http" && isLoopback(uri))
+            return uri.scheme == "https" || (uri.scheme == "http" && uri.host in LOOPBACK_HOSTS)
         }
-
-        private fun isLoopback(uri: URI) = uri.host in LOOPBACK_HOSTS
 
         private fun withoutPort(uri: URI) =
             listOf(

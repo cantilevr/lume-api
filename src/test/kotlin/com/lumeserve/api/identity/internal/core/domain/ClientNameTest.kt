@@ -68,6 +68,15 @@ class ClientNameTest {
         }
 
         @Test
+        fun `takes a metadata document's host when its document has no name`() {
+            // when
+            val name = ClientName.orHostOf(null, "https://claude.ai/oauth/mcp-client.json")
+
+            // then
+            name.value shouldBe "claude.ai"
+        }
+
+        @Test
         fun `refuses a name sent that isn't valid`() {
             // when
             val refused =
