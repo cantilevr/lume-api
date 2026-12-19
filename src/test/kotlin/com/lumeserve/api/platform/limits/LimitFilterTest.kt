@@ -8,10 +8,12 @@ import com.lumeserve.api.platform.security.CurrentCall
 import com.lumeserve.api.platform.security.PersonActor
 import com.lumeserve.api.platform.security.SessionId
 import com.lumeserve.api.platform.security.SystemActor
+import com.lumeserve.api.platform.security.anAgent
 import com.lumeserve.api.platform.testing.fixtures.TestClock
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import com.lumeserve.api.platform.testing.fixtures.WebFixtures
 import com.lumeserve.api.platform.web.Http
+import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.PersonId
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -38,6 +40,7 @@ import java.util.concurrent.atomic.AtomicInteger
     properties = [
         "management.server.port=0",
         "lume.limits.people-per-minute=3",
+        "lume.limits.agents-per-minute=3",
         "lume.limits.anonymous-per-minute=2",
     ],
 )
@@ -82,6 +85,38 @@ class LimitFilterTest(
 
         // then
         filtered(aPerson(), "/me").passed shouldBe true
+    }
+
+    @Test
+    fun `an account's agents count together, by the account, and are refused over its limit`() {
+        // given
+        val account = AccountId(UUID.randomUUID())
+        repeat(3) { filtered(anAgent(account), "/mcp").passed shouldBe true }
+        val agents = refusedCount("agents")
+
+        // when
+        val refused = filtered(anAgent(account), "/mcp")
+
+        // then
+        refused.passed shouldBe false
+        refused.response.status shouldBe 429
+        bodyOf(refused.response)["code"].asString() shouldBe "request.too_many"
+        refusedCount("agents") shouldBe agents + 1
+        filtered(anAgent(AccountId(UUID.randomUUID())), "/mcp").passed shouldBe true
+    }
+
+    @Test
+    fun `an agent isn't counted with its person`() {
+        // given
+        val agent = anAgent(AccountId(UUID.randomUUID()))
+        val person = PersonActor(agent.person, SessionId(UUID.randomUUID()))
+        repeat(3) { filtered(agent, "/mcp") }
+
+        // when
+        val passed = filtered(person, "/me").passed
+
+        // then
+        passed shouldBe true
     }
 
     @Test

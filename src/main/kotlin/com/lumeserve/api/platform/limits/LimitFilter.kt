@@ -6,6 +6,7 @@ import com.lumeserve.api.platform.error.Problems
 import com.lumeserve.api.platform.error.TryLater
 import com.lumeserve.api.platform.observability.CallAttributes
 import com.lumeserve.api.platform.security.AdminActor
+import com.lumeserve.api.platform.security.AgentActor
 import com.lumeserve.api.platform.security.AnonymousActor
 import com.lumeserve.api.platform.security.CurrentCall
 import com.lumeserve.api.platform.security.PersonActor
@@ -49,6 +50,7 @@ class LimitFilter(
     private fun countedAs(request: HttpServletRequest): LimitKey? =
         when (val actor = CurrentCall.get().actor) {
             is PersonActor -> LimitKey(LimitRule.PEOPLE, actor.person.toString())
+            is AgentActor -> LimitKey(LimitRule.AGENTS, actor.account.toString())
             AnonymousActor -> anonymousKey(request)
             AdminActor, SystemActor -> null
         }

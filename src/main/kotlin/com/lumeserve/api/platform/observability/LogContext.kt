@@ -2,6 +2,7 @@ package com.lumeserve.api.platform.observability
 
 import com.lumeserve.api.platform.security.Actor
 import com.lumeserve.api.platform.security.AdminActor
+import com.lumeserve.api.platform.security.AgentActor
 import com.lumeserve.api.platform.security.AnonymousActor
 import com.lumeserve.api.platform.security.PersonActor
 import com.lumeserve.api.platform.security.SystemActor
@@ -33,6 +34,7 @@ object LogContext {
     private fun nameOf(actor: Actor): String =
         when (actor) {
             is PersonActor -> actor.person.toString()
+            is AgentActor -> "agent:${actor.connection.value}"
             AdminActor -> "admin"
             SystemActor -> "system"
             AnonymousActor -> "anonymous"

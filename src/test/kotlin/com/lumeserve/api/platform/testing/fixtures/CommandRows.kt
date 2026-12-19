@@ -131,6 +131,7 @@ class CommandRows(
             row.state,
             row.requestHash != null,
             row.causedBy,
+            row.connectionId,
         )
 
     data class Logged(
@@ -142,6 +143,7 @@ class CommandRows(
         val state: String,
         val claimed: Boolean,
         val causedBy: UUID?,
+        val connection: UUID?,
     )
 
     data class Change(

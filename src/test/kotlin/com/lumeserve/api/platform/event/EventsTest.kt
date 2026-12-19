@@ -3,6 +3,7 @@ package com.lumeserve.api.platform.event
 import com.lumeserve.api.platform.command.CommandId
 import com.lumeserve.api.platform.command.Dispatcher
 import com.lumeserve.api.platform.security.SystemActor
+import com.lumeserve.api.platform.security.anAgent
 import com.lumeserve.api.platform.testing.UseCaseTest
 import com.lumeserve.api.platform.testing.fixtures.CommandRows
 import com.lumeserve.api.platform.testing.fixtures.EventBench
@@ -24,6 +25,7 @@ import org.junit.jupiter.api.parallel.Isolated
 import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.context.annotation.Import
+import tools.jackson.databind.json.JsonMapper
 import java.time.Clock
 
 @ExtendWith(OutputCaptureExtension::class)
@@ -35,6 +37,7 @@ class EventsTest(
     private val gates: TestGates,
     private val bench: EventBench,
     private val commands: CommandRows,
+    private val json: JsonMapper,
 ) : UseCaseTest(dispatcher, clock) {
     private val person = aPerson()
     private val account = gates.anAccountWithListeners(person)
@@ -77,6 +80,43 @@ class EventsTest(
         header.accountId shouldBe account
         header.commandId shouldBe command
         header.actor shouldBe person
+    }
+
+    @Test
+    fun `an agent is written into the header as kind agent, and read back the same`() {
+        // given
+        val agent = anAgent(account)
+        gates.grant(agent, account, EventPermissions.WIDGETS_PUBLISH)
+        val name = aWidgetName()
+
+        // when
+        val header = send(PublishWidgetCommand(account, name), by = agent)
+
+        // then
+        eventually { bench.hearings.heard[name].shouldNotBeNull() }
+        val call =
+            bench.hearings.heard
+                .getValue(name)
+                .call
+        call.causedBy shouldBe agent
+        val stored =
+            bench.rows
+                .of(header.eventId)
+                .first()
+                .json
+        json.readTree(stored)["header"]["actor"] shouldBe
+            json.readTree(
+                """
+                {"kind": "agent", "person": "${agent.person.value}",
+                 "account": "${agent.account.value}",
+                 "connection": "${agent.connection.value}", "client": "${agent.client.value}"}
+                """,
+            )
+        val logged = commands.logged(account, checkNotNull(call.commandId)).shouldNotBeNull()
+        logged.actorKind shouldBe "agent"
+        logged.person shouldBe agent.person.value
+        logged.connection shouldBe agent.connection.value
+        eventually { bench.statusOf(header) shouldBe "COMPLETED" }
     }
 
     @Test
