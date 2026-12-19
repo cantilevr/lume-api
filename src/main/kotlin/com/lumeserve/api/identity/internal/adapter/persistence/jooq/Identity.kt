@@ -51,6 +51,11 @@ open class Identity : SchemaImpl(DSL.name("identity"), com.lumeserve.api.identit
     val OAUTH_CLIENT: com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.OauthClient get() = com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.OauthClient.OAUTH_CLIENT
 
     /**
+     * The table <code>identity.oauth_token</code>.
+     */
+    val OAUTH_TOKEN: com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.OauthToken get() = com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.OauthToken.OAUTH_TOKEN
+
+    /**
      * The table <code>identity.person</code>.
      */
     val PERSON: com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Person get() = com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Person.PERSON
@@ -68,6 +73,7 @@ open class Identity : SchemaImpl(DSL.name("identity"), com.lumeserve.api.identit
         com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Membership.MEMBERSHIP,
         com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.OauthAuthorization.OAUTH_AUTHORIZATION,
         com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.OauthClient.OAUTH_CLIENT,
+        com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.OauthToken.OAUTH_TOKEN,
         com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Person.PERSON,
         com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Session.SESSION
     )

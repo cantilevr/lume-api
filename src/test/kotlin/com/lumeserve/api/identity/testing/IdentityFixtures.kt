@@ -13,6 +13,7 @@ import org.springframework.context.annotation.Import
     ConnectionRows::class,
     InCommand::class,
     LinkRows::class,
+    OAuthTokenRows::class,
     RequestedLinks::class,
     SessionBuilder::class,
     SweptRows::class,

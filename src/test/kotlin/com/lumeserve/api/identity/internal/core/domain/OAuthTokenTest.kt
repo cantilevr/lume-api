@@ -1,0 +1,148 @@
+package com.lumeserve.api.identity.internal.core.domain
+
+import com.lumeserve.api.platform.security.ConnectionId
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.Test
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
+
+class OAuthTokenTest {
+    private val now = Instant.parse("2026-12-19T10:00:00Z")
+    private val connection = ConnectionId(UUID.randomUUID())
+
+    @Nested
+    inner class Pair {
+        @Test
+        fun `makes an access token for an hour and a refresh token for 30 days`() {
+            // when
+            val pair = OAuthToken.pair(connection, now)
+
+            // then
+            pair.access.kind shouldBe OAuthTokenKind.ACCESS
+            pair.access.expiresAt shouldBe now + Duration.ofHours(1)
+            pair.refresh.kind shouldBe OAuthTokenKind.REFRESH
+            pair.refresh.expiresAt shouldBe now + Duration.ofDays(30)
+        }
+
+        @Test
+        fun `makes both for the connection, new, at that moment`() {
+            // when
+            val pair = OAuthToken.pair(connection, now)
+
+            // then
+            for (token in listOf(pair.access, pair.refresh)) {
+                token.connection shouldBe connection
+                token.createdAt shouldBe now
+                token.lastUsedAt.shouldBeNull()
+                token.rotatedAt.shouldBeNull()
+                token.version shouldBe 0
+                token.id.value.version() shouldBe 7
+                token.id.value.mostSignificantBits ushr 16 shouldBe now.toEpochMilli()
+            }
+            pair.refresh.id shouldNotBe pair.access.id
+        }
+
+        @Test
+        fun `keeps only each value's hash, beside the value of its own kind`() {
+            // when
+            val pair = OAuthToken.pair(connection, now)
+
+            // then
+            pair.accessValue.kind shouldBe OAuthTokenKind.ACCESS
+            pair.refreshValue.kind shouldBe OAuthTokenKind.REFRESH
+            pair.access.tokenHash.value
+                .toList() shouldContainExactly
+                pair.accessValue
+                    .hash()
+                    .value
+                    .toList()
+            pair.refresh.tokenHash.value
+                .toList() shouldContainExactly
+                pair.refreshValue
+                    .hash()
+                    .value
+                    .toList()
+            pair.refreshValue.token shouldNotBe pair.accessValue.token
+        }
+    }
+
+    @Nested
+    inner class IsLive {
+        @Test
+        fun `is live until it expires`() {
+            // given
+            val access = OAuthToken.pair(connection, now).access
+
+            // then
+            access.isLive(now + Duration.ofHours(1) - Duration.ofMillis(1)).shouldBeTrue()
+            access.isLive(now + Duration.ofHours(1)).shouldBeFalse()
+        }
+
+        @Test
+        fun `a refresh token isn't live once rotated`() {
+            // given
+            val refresh = OAuthToken.pair(connection, now).refresh
+
+            // when
+            refresh.rotate(now)
+
+            // then
+            refresh.isLive(now).shouldBeFalse()
+        }
+    }
+
+    @Nested
+    inner class Rotate {
+        @Test
+        fun `rotates a live refresh token at that moment`() {
+            // given
+            val refresh = OAuthToken.pair(connection, now).refresh
+            val later = now + Duration.ofDays(1)
+
+            // when
+            refresh.rotate(later)
+
+            // then
+            refresh.rotatedAt shouldBe later
+        }
+
+        @Test
+        fun `refuses an access token`() {
+            // given
+            val access = OAuthToken.pair(connection, now).access
+
+            // then
+            shouldThrow<IllegalStateException> { access.rotate(now) }
+            access.rotatedAt.shouldBeNull()
+        }
+
+        @Test
+        fun `refuses a rotated refresh token, keeping its first rotation`() {
+            // given
+            val refresh = OAuthToken.pair(connection, now).refresh
+            refresh.rotate(now)
+
+            // then
+            shouldThrow<IllegalStateException> { refresh.rotate(now + Duration.ofSeconds(1)) }
+            refresh.rotatedAt shouldBe now
+        }
+
+        @Test
+        fun `refuses an expired refresh token`() {
+            // given
+            val refresh = OAuthToken.pair(connection, now).refresh
+
+            // then
+            shouldThrow<IllegalStateException> { refresh.rotate(now + Duration.ofDays(30)) }
+            refresh.rotatedAt.shouldBeNull()
+        }
+    }
+}
