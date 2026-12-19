@@ -29,7 +29,12 @@ class IdentityPermissionsTest {
         val roles = catalogue.roles
 
         // then
-        anonymous shouldBe setOf("identity:sign-in-links:request", "identity:sessions:open")
+        anonymous shouldBe
+            setOf(
+                "identity:sign-in-links:request",
+                "identity:sessions:open",
+                "identity:oauth-clients:register",
+            )
         ownedByPerson shouldBe
             anonymous +
             setOf("identity:sessions:end", "identity:me:view", "identity:me:change-language")

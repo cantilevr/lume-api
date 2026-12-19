@@ -78,7 +78,12 @@ classDiagram
   }
   class OAuthErrors {
     <<object>>
-    +of(refusal) OAuthError
+    +ofRegistration(invalid) OAuthError
+    +MALFORMED_REGISTRATION OAuthError
+    +TOO_MANY OAuthError
+  }
+  class OAuthErrorHandler {
+    <<RestControllerAdvice, OAuthController only>>
   }
   class OAuthError {
     +Int status
@@ -158,7 +163,7 @@ classDiagram
   }
   AgentController --> Dispatcher
   OAuthController --> Dispatcher
-  OAuthController ..> OAuthErrors
+  OAuthErrorHandler ..> OAuthErrors
   OAuthErrors ..> OAuthError
   OAuthController ..> OAuthIssuer
   OAuthMetadataController ..> OAuthIssuer
@@ -220,8 +225,10 @@ the rule allows on a `@Hidden` controller (see `platform/web/openapi.md`).
 
 ### OAuth's errors
 
-`OAuthErrors` maps the use cases' refusals to OAuth's errors. The machinery's own refusals keep their
-meaning:
+`OAuthErrors` maps the use cases' refusals to OAuth's errors, and `OAuthErrorHandler`, an advice on
+`OAuthController` only, ahead of `ProblemHandler`, answers them as `OAuthError`, setting the request
+line's refusal code as `Problems.stamp` does. A refusal it doesn't map is answered by `ProblemHandler`.
+Each mapping comes with the endpoint that needs it. The machinery's own refusals keep their meaning:
 
 | Refusal | Status | `error` |
 |---|---|---|
@@ -232,8 +239,9 @@ meaning:
 | `identity.oauth_request.invalid` | 400 | `invalid_request`, with the parameter in `error_description` |
 | `identity.oauth_request.resource_invalid` | 400 | `invalid_target` |
 | A `grant_type` other than the two | 400 | `unsupported_grant_type` |
-| `identity.oauth_client.redirect_invalid`, at registration | 400 | `invalid_redirect_uri` |
-| Any other refusal of a registration's fields | 400 | `invalid_client_metadata`, with the codes in `error_description` |
+| `identity.oauth_client.redirect_invalid`, at registration, when every refused field is a redirect URI | 400 | `invalid_redirect_uri`, with the code in `error_description` |
+| Any other refusal of a registration's fields, a redirect URI's with them | 400 | `invalid_client_metadata`, with the codes in `error_description`, each once, separated by spaces |
+| A registration's body that isn't JSON, or a field of the wrong type | 400 | `invalid_client_metadata`, `request.malformed` |
 | `TryLater`, any limit on `/oauth/...`: the client registrations', a connection's refreshes or the anonymous one | 429 | `temporarily_unavailable`, with `Retry-After` |
 | `Unavailable` | 503 | `temporarily_unavailable` |
 
@@ -253,6 +261,14 @@ agent's redirect URI keeps any query the URI already has and adds its parameters
 - The token endpoint answers `TokenResponse`: `token_type` `Bearer`, `expires_in` 3600.
 - Registration takes JSON (RFC 7591). `token_endpoint_auth_method` must be `none` or absent,
   `grant_types` within `authorization_code` and `refresh_token`, `response_types` within `code`;
-  every other field is ignored. It answers 201, `ClientRegistrationResponse`, with no secret.
+  every other field is ignored (`ClientRegistrationRequest` ignores unknown fields, unlike the API's
+  other requests), and reads its text fields with `StrictText`, which refuses a number or a boolean
+  where text belongs, as `request.malformed`, instead of Jackson's coercing it. A blank `client_name`
+  is as none. It answers 201, `ClientRegistrationResponse`,
+  with no secret: `client_id_issued_at` in epoch seconds, `none`, and lume's two grant types and
+  `code`, whatever the request sent. It reads the caller's address with `ClientAddress.of` for the
+  command. The values lume offers, `none`, the two grant types and `code`, are
+  `ClientRegistrationResponse`'s, which `AuthorizationServerMetadata` also names, so the metadata and
+  registration can't disagree.
 - Revocation takes `token` and `client_id`, form-encoded, and answers 200 with no body whatever the
   token was (RFC 7009, 2.2).

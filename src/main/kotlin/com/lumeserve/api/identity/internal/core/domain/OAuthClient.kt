@@ -22,6 +22,15 @@ class OAuthClient(
     companion object {
         const val MAX_REDIRECT_URIS = 10
 
+        fun checkRedirectCount(count: Int) {
+            if (count !in 1..MAX_REDIRECT_URIS) {
+                throw InvalidValue(
+                    IdentityErrors.OAUTH_REDIRECTS_TOO_MANY,
+                    mapOf("max" to MAX_REDIRECT_URIS),
+                )
+            }
+        }
+
         fun register(
             name: ClientName,
             redirectUris: List<RedirectUri>,
@@ -48,12 +57,7 @@ class OAuthClient(
             redirectUris: List<RedirectUri>,
             now: Instant,
         ): OAuthClient {
-            if (redirectUris.isEmpty() || redirectUris.size > MAX_REDIRECT_URIS) {
-                throw InvalidValue(
-                    IdentityErrors.OAUTH_REDIRECTS_TOO_MANY,
-                    mapOf("max" to MAX_REDIRECT_URIS),
-                )
-            }
+            checkRedirectCount(redirectUris.size)
             return OAuthClient(
                 OAuthClientId(UuidV7.next(Clock.fixed(now, ZoneOffset.UTC))),
                 clientId,

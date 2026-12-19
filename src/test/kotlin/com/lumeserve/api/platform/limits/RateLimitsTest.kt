@@ -12,7 +12,14 @@ import java.time.Instant
 class RateLimitsTest {
     private val clock = TestClock(Instant.parse("2026-12-18T10:00:00Z"))
     private val limits =
-        RateLimits(LimitSettings(peoplePerMinute = 3, anonymousPerMinute = 2), clock)
+        RateLimits(
+            LimitSettings(
+                peoplePerMinute = 3,
+                anonymousPerMinute = 2,
+                clientRegistrationsPerHour = 2,
+            ),
+            clock,
+        )
 
     @Test
     fun `a caller over its rule's limit in a minute is refused until the next fits`() {
@@ -36,6 +43,18 @@ class RateLimitsTest {
 
         // then
         wait shouldBe Duration.ofSeconds(90)
+    }
+
+    @Test
+    fun `client registrations count over an hour`() {
+        // given
+        repeat(2) { limits.take(LimitRule.CLIENT_REGISTRATIONS, ADDRESS).shouldBeNull() }
+
+        // when
+        val wait = limits.take(LimitRule.CLIENT_REGISTRATIONS, ADDRESS)
+
+        // then
+        wait shouldBe Duration.ofMinutes(90)
     }
 
     @Test
