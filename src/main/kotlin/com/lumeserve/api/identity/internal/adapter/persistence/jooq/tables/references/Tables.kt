@@ -18,6 +18,11 @@ val MAGIC_LINK: com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.t
 val MEMBERSHIP: com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Membership = com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Membership.MEMBERSHIP
 
 /**
+ * The table <code>identity.oauth_authorization</code>.
+ */
+val OAUTH_AUTHORIZATION: com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.OauthAuthorization = com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.OauthAuthorization.OAUTH_AUTHORIZATION
+
+/**
  * The table <code>identity.oauth_client</code>.
  */
 val OAUTH_CLIENT: com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.OauthClient = com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.OauthClient.OAUTH_CLIENT

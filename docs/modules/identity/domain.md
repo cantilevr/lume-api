@@ -186,26 +186,32 @@ classDiagram
   }
   class Authorization {
     +AuthorizationId id
+    +AuthorizationRequest request
+    +Instant createdAt
+    +Instant expiresAt
+    +Approval? approval
+    +Instant? usedAt
+    +Instant? deniedAt
+    +Long version
+    +start(request, now)$ Authorization
+    +approve(connection, codeHash, now)
+    +deny(now)
+    +redeem(clientId, redirectUri, verifier, now)
+    +isPending(now) Boolean
+    +Instant deadSince
+  }
+  class AuthorizationRequest {
     +ClientIdentifier clientId
     +ClientName clientName
     +ClientDocument? document
     +RedirectUri redirectUri
     +CodeChallenge codeChallenge
     +String? state
-    +Instant createdAt
-    +Instant expiresAt
-    +ConnectionId? connection
-    +TokenHash? codeHash
-    +Instant? codeExpiresAt
-    +Instant? usedAt
-    +Instant? deniedAt
-    +Long version
-    +start(client, document, redirectUri, challenge, state, now)$ Authorization
-    +approve(connection, codeHash, now)
-    +deny(now)
-    +redeem(clientId, redirectUri, verifier, now)
-    +isPending(now) Boolean
-    +Instant deadSince
+  }
+  class Approval {
+    +ConnectionId connection
+    +TokenHash codeHash
+    +Instant codeExpiresAt
   }
   class ClientDocument {
     +List~RedirectUri~ redirectUris
@@ -285,11 +291,13 @@ classDiagram
   OAuthClient --> OAuthClientKind
   OAuthClient --> ClientIdentifier
   OAuthClient --> "1..10" RedirectUri
-  Authorization ..> OAuthClient : names, by clientId
-  Authorization --> ClientDocument : a document fetched at the start
-  Authorization --> CodeChallenge
+  Authorization --> AuthorizationRequest
+  Authorization --> Approval : once approved
+  AuthorizationRequest ..> OAuthClient : names, by clientId
+  AuthorizationRequest --> ClientDocument : a document fetched at the start
+  AuthorizationRequest --> CodeChallenge
   Authorization ..> CodeVerifier : redeem
-  Authorization --> Connection : approved into
+  Approval --> Connection : approved into
   Connection --> ConnectionEndReason
   Connection "1" --> "*" OAuthToken
   OAuthToken --> OAuthTokenKind
@@ -326,19 +334,20 @@ classDiagram
   joining with `&`, for the answers sent back to it.
 - `use` records when the client was last connected, which the sweep reads.
 - A client is saved only when a person connects it. Starting an authorization is anonymous, so it
-  writes no client: a metadata document fetched at the start travels on the authorization as its
+  writes no client: a metadata document fetched at the start travels on the authorization's request as its
   `document`, a `ClientDocument` with its redirect URIs and when it was fetched, and Allow an authorization
   saves it, inserting the client or refreshing it. A document client is saved by its `clientId`,
   one row per URL, however many connect it at once (see `persistence.md`).
 - **An authorization** is one agent's request to connect, from the moment the agent sends the person
   to `/oauth/authorize` until the person answers it and the agent redeems its code. `start` makes it
-  pending for 10 minutes, keeping the client's `clientId` and name as they were then, its `document`
-  when one was fetched, and the redirect URI the agent asked with. `state` is the agent's own value, at most 1,000 characters, sent back with
+  pending for 10 minutes, keeping its `AuthorizationRequest`, what the agent asked with: the client's
+  `clientId` and name as they were then, its `document` when one was fetched, the redirect URI, the
+  challenge and `state`. `state` is the agent's own value, at most 1,000 characters, sent back with
   the answer untouched.
 - `approve` takes a pending authorization only, and refuses otherwise: `Refused`,
   `identity.authorization.expired` after its 10 minutes, `identity.authorization.answered`
-  once approved or denied. It records the connection it opened and the hash of a new one-use code,
-  valid 1 minute (`codeExpiresAt`). `deny` takes a pending one the same way, and records `deniedAt`.
+  once approved or denied. It records its `Approval`: the connection it opened and the hash of a
+  new one-use code, valid 1 minute (`codeExpiresAt`), all three set together. `deny` takes a pending one the same way, and records `deniedAt`.
 - `redeem` takes an approved authorization whose code is unused and inside its minute, whose client
   is the one sending it, whose redirect URI matches the one it was started with, and whose challenge
   the verifier meets; it marks the code used. Every other case is refused alike, `Refused`,
@@ -348,9 +357,11 @@ classDiagram
   ending that connection and the same refusal (RFC 6749, 4.1.2: a code used twice revokes what it
   issued).
 - `CodeChallenge` is S256 only: 43 base64url characters, the SHA-256 of the verifier's ASCII.
-  `CodeVerifier` is 43 to 128 characters of `[A-Za-z0-9-._~]` (RFC 7636). Neither prints itself.
+  `CodeVerifier` is 43 to 128 characters of `[A-Za-z0-9-._~]` (RFC 7636). Anything else is refused
+  with `identity.oauth_request.invalid`, its `parameter` `code_challenge` or `code_verifier`. Neither
+  prints itself.
 - An authorization is pending while unanswered and inside its 10 minutes. It's dead once denied,
-  used, or expired: `deadSince` is the earliest of `deniedAt`, `usedAt`, `codeExpiresAt` and, when it
+  used, or expired: `deadSince` is the earliest of `deniedAt`, `usedAt`, the approval's `codeExpiresAt` and, when it
   was never answered, `expiresAt`. Dead authorizations are kept a day, then the sweep deletes them
   (`Authorization.KEPT_DEAD`).
 - **A connection** is one person's agent, through one client, in one account: what Console lists as a

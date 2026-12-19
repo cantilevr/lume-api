@@ -10,4 +10,5 @@ object IdentityErrors {
     const val OAUTH_REDIRECT_INVALID = "identity.oauth_client.redirect_invalid"
     const val OAUTH_CLIENT_NAME_INVALID = "identity.oauth_client.name_invalid"
     const val OAUTH_REDIRECTS_TOO_MANY = "identity.oauth_client.redirects_too_many"
+    const val OAUTH_REQUEST_INVALID = "identity.oauth_request.invalid"
 }
