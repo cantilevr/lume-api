@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test
 
 class LimitSettingsTest {
     @Test
-    fun `unset, a person may make 600 calls a minute, an account's agents 300, an address 120`() {
+    fun `unset, the limits are 600, 300 and 120 a minute, and 100 registrations an hour`() {
         // given
         val settings = LimitSettings()
 
@@ -13,11 +13,13 @@ class LimitSettingsTest {
         val people = settings.limitOf(LimitRule.PEOPLE)
         val agents = settings.limitOf(LimitRule.AGENTS)
         val anonymous = settings.limitOf(LimitRule.ANONYMOUS)
+        val registrations = settings.limitOf(LimitRule.CLIENT_REGISTRATIONS)
 
         // then
         people shouldBe 600
         agents shouldBe 300
         anonymous shouldBe 120
+        registrations shouldBe 100
     }
 
     @Test
@@ -26,6 +28,7 @@ class LimitSettingsTest {
         val people = runCatching { LimitSettings(peoplePerMinute = 0) }
         val agents = runCatching { LimitSettings(agentsPerMinute = 0) }
         val anonymous = runCatching { LimitSettings(anonymousPerMinute = -1) }
+        val registrations = runCatching { LimitSettings(clientRegistrationsPerHour = 0) }
 
         // then
         people.exceptionOrNull()?.message shouldBe
@@ -34,5 +37,7 @@ class LimitSettingsTest {
             "lume.limits.agents-per-minute must be at least 1"
         anonymous.exceptionOrNull()?.message shouldBe
             "lume.limits.anonymous-per-minute must be at least 1"
+        registrations.exceptionOrNull()?.message shouldBe
+            "lume.limits.client-registrations-per-hour must be at least 1"
     }
 }

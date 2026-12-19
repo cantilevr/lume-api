@@ -14,6 +14,7 @@ classDiagram
     CLIENT_REGISTRATIONS
     AGENT_REFRESHES
     +Duration window
+    +String tag
   }
   class LimitKey {
     +LimitRule rule
@@ -92,8 +93,9 @@ classDiagram
   `CLIENT_REGISTRATIONS` is taken by
   Register a client itself, through `RateLimits.take(CLIENT_REGISTRATIONS, address)`, the
   address from `ClientAddress.of`, after the request has passed `ANONYMOUS`; over it, the registration
-  is refused as every 429 on `/oauth/...` is, below (see
-  `modules/identity/use-cases/register-client.md`).
+  is refused as every 429 on `/oauth/...` is, below, and counts its refusal in `lume.limit.refused`
+  itself (see `modules/identity/use-cases/register-client.md`). A registration with no address, from
+  inside the cluster, takes nothing, as `ANONYMOUS` doesn't.
 
 - Each limit is at least 1: `LimitSettings` refuses a smaller one when it's bound, so the API doesn't
   start with it, naming the setting.
@@ -126,6 +128,7 @@ classDiagram
   `request.too_many`, as every refusal's does.
 - On `/mcp` the 429 is the transport's answer to the request, before any tool runs: the agent's client
   sees it as the HTTP failure it is, and waits.
-- Each refusal counts in `lume.limit.refused`, tagged with its `rule`, so an alert or a dashboard sees
+- Each refusal counts in `lume.limit.refused`, tagged with its `rule`, the rule's name in lower kebab
+  case (`client-registrations`), so an alert or a dashboard sees
   who is being turned away. The key isn't a tag: an address or an account would make a series of
   each.

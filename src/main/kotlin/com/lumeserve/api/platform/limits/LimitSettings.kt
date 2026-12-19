@@ -7,11 +7,15 @@ data class LimitSettings(
     val peoplePerMinute: Int = 600,
     val agentsPerMinute: Int = 300,
     val anonymousPerMinute: Int = 120,
+    val clientRegistrationsPerHour: Int = 100,
 ) {
     init {
         require(peoplePerMinute >= 1) { "lume.limits.people-per-minute must be at least 1" }
         require(agentsPerMinute >= 1) { "lume.limits.agents-per-minute must be at least 1" }
         require(anonymousPerMinute >= 1) { "lume.limits.anonymous-per-minute must be at least 1" }
+        require(clientRegistrationsPerHour >= 1) {
+            "lume.limits.client-registrations-per-hour must be at least 1"
+        }
     }
 
     fun limitOf(rule: LimitRule): Int =
@@ -19,5 +23,6 @@ data class LimitSettings(
             LimitRule.PEOPLE -> peoplePerMinute
             LimitRule.AGENTS -> agentsPerMinute
             LimitRule.ANONYMOUS -> anonymousPerMinute
+            LimitRule.CLIENT_REGISTRATIONS -> clientRegistrationsPerHour
         }
 }

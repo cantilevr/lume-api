@@ -20,11 +20,13 @@ class Http(
         path: String,
         body: String,
         type: String = "application/json",
+        headers: Map<String, String> = emptyMap(),
     ): HttpResponse<String> =
         send(
-            request(
-                path,
-            ).header("Content-Type", type).POST(HttpRequest.BodyPublishers.ofString(body)),
+            request(path)
+                .header("Content-Type", type)
+                .apply { headers.forEach { (name, value) -> header(name, value) } }
+                .POST(HttpRequest.BodyPublishers.ofString(body)),
         )
 
     fun delete(path: String): HttpResponse<String> = send(request(path).DELETE())
