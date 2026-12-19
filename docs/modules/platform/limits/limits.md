@@ -15,6 +15,8 @@ classDiagram
     AGENT_REFRESHES
     +Duration window
     +String tag
+    +REFUSED$ lume.limit.refused
+    +RULE_TAG$ rule
   }
   class LimitKey {
     +LimitRule rule

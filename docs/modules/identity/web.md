@@ -262,9 +262,13 @@ agent's redirect URI keeps any query the URI already has and adds its parameters
 - Registration takes JSON (RFC 7591). `token_endpoint_auth_method` must be `none` or absent,
   `grant_types` within `authorization_code` and `refresh_token`, `response_types` within `code`;
   every other field is ignored (`ClientRegistrationRequest` ignores unknown fields, unlike the API's
-  other requests). A blank `client_name` is as none. It answers 201, `ClientRegistrationResponse`,
+  other requests), and reads its text fields with `StrictText`, which refuses a number or a boolean
+where text belongs, as `request.malformed`, instead of Jackson's coercing it. A blank `client_name`
+is as none. It answers 201, `ClientRegistrationResponse`,
   with no secret: `client_id_issued_at` in epoch seconds, `none`, and lume's two grant types and
   `code`, whatever the request sent. It reads the caller's address with `ClientAddress.of` for the
-  command.
+  command. The values lume offers, `none`, the two grant types and `code`, are
+  `ClientRegistrationResponse`'s, which `AuthorizationServerMetadata` also names, so the metadata and
+  registration can't disagree.
 - Revocation takes `token` and `client_id`, form-encoded, and answers 200 with no body whatever the
   token was (RFC 7009, 2.2).

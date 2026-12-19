@@ -12,6 +12,11 @@ enum class LimitRule(
     ;
 
     val tag: String = name.lowercase().replace('_', '-')
+
+    companion object {
+        const val REFUSED = "lume.limit.refused"
+        const val RULE_TAG = "rule"
+    }
 }
 
 data class LimitKey(

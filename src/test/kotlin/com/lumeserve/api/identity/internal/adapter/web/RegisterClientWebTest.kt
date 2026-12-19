@@ -171,6 +171,40 @@ class RegisterClientWebTest(
     }
 
     @Test
+    fun `a body that isn't JSON is invalid_client_metadata`() {
+        // when
+        val response = register("not json")
+
+        // then
+        refused(response, "invalid_client_metadata", "request.malformed")
+    }
+
+    @Test
+    fun `a number where text belongs is invalid_client_metadata`() {
+        // when
+        val name = register("""{"client_name": 123, "redirect_uris": [$GOOD]}""")
+        val uri = register("""{"redirect_uris": [123]}""")
+
+        // then
+        refused(name, "invalid_client_metadata", "request.malformed")
+        refused(uri, "invalid_client_metadata", "request.malformed")
+    }
+
+    @Test
+    fun `a blank name is as none, named after the first redirect URI's host`() {
+        // when
+        val response = register("""{"client_name": "  ", "redirect_uris": [$GOOD]}""")
+
+        // then
+        response
+            .expectStatus()
+            .isCreated
+            .expectBody()
+            .jsonPath("$.client_name")
+            .isEqualTo("agent.example")
+    }
+
+    @Test
     fun `over 100 registrations in an hour from one address is 429 temporarily_unavailable`() {
         // given
         val address = anAddress()

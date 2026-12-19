@@ -74,7 +74,7 @@ sequenceDiagram
   participant St as OAuthClientStore
   participant Repo as OAuthClientRepository
   A->>Ctl: POST /oauth/register
-  Ctl->>Ctl: Fields: each redirect URI, the name, the method and types
+  Ctl->>Ctl: Fields: each redirect URI, their count, the name, the method and types
   alt any refused
     Ctl-->>A: 400 invalid_redirect_uri or invalid_client_metadata
   end

@@ -44,10 +44,17 @@ class OAuthController(
                 ?.takeIf { it.isNotBlank() }
                 ?.let { fields.field("client_name") { ClientName.of(it) } }
         fields.field("token_endpoint_auth_method") {
-            supported(request.tokenEndpointAuthMethod?.let(::listOf), AUTH_METHODS)
+            supported(
+                request.tokenEndpointAuthMethod?.let(::listOf),
+                listOf(ClientRegistrationResponse.AUTH_METHOD),
+            )
         }
-        fields.field("grant_types") { supported(request.grantTypes, GRANT_TYPES) }
-        fields.field("response_types") { supported(request.responseTypes, RESPONSE_TYPES) }
+        fields.field("grant_types") {
+            supported(request.grantTypes, ClientRegistrationResponse.GRANT_TYPES)
+        }
+        fields.field("response_types") {
+            supported(request.responseTypes, ClientRegistrationResponse.RESPONSE_TYPES)
+        }
         fields.orThrow()
         val client =
             dispatcher.send(
@@ -67,11 +74,5 @@ class OAuthController(
         if (!offered.containsAll(sent.orEmpty())) {
             throw InvalidValue(IdentityErrors.OAUTH_AUTH_METHOD_UNSUPPORTED)
         }
-    }
-
-    private companion object {
-        val AUTH_METHODS = listOf(ClientRegistrationResponse.AUTH_METHOD)
-        val GRANT_TYPES = ClientRegistrationResponse.GRANT_TYPES
-        val RESPONSE_TYPES = ClientRegistrationResponse.RESPONSE_TYPES
     }
 }

@@ -29,7 +29,9 @@ class RegisterClient(
 
     private fun take(caller: String) {
         val wait = limits.take(LimitRule.CLIENT_REGISTRATIONS, caller) ?: return
-        meters.counter(REFUSED, "rule", LimitRule.CLIENT_REGISTRATIONS.tag).increment()
+        meters
+            .counter(LimitRule.REFUSED, LimitRule.RULE_TAG, LimitRule.CLIENT_REGISTRATIONS.tag)
+            .increment()
         throw TryLater(PlatformErrors.REQUEST_TOO_MANY, wait)
     }
 
@@ -38,8 +40,4 @@ class RegisterClient(
         val redirectUris: List<RedirectUri>,
         val caller: String?,
     ) : PlatformCommand<OAuthClient>
-
-    private companion object {
-        const val REFUSED = "lume.limit.refused"
-    }
 }
