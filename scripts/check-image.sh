@@ -32,6 +32,7 @@ docker run -d --name lume-check-api --network lume-check --platform "linux/$arch
   -e LUME_EMAIL_SENDER=smtp -e "LUME_EMAIL_FROM=lume <no-reply@lume.test>" \
   -e SPRING_MAIL_HOST=localhost -e SPRING_MAIL_PORT=1025 \
   -e LUME_WEB_SIGNINURL=http://localhost/sign-in -e LUME_WEB_ALLOWEDORIGIN=http://localhost \
+  -e LUME_OAUTH_ISSUER=http://localhost:8080 -e LUME_OAUTH_CONNECTURL=http://localhost/connect \
   -e LUME_FILES_BUCKET=lume-files -e LUME_FILES_ENDPOINT=http://localhost:9000 \
   -e LUME_FILES_ACCESSKEYID=check -e LUME_FILES_SECRETACCESSKEY=check \
   -e LUME_FILES_PUBLICBASEURL=http://localhost:9000/lume-files \

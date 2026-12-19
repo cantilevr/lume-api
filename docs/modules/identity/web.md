@@ -130,6 +130,26 @@ classDiagram
     +Long expires_in
     +String refresh_token
   }
+  class AuthorizationServerMetadata {
+    +String issuer
+    +String authorization_endpoint
+    +String token_endpoint
+    +String registration_endpoint
+    +String revocation_endpoint
+    +List~String~ response_types_supported
+    +List~String~ grant_types_supported
+    +List~String~ code_challenge_methods_supported
+    +List~String~ token_endpoint_auth_methods_supported
+    +List~String~ revocation_endpoint_auth_methods_supported
+    +Boolean client_id_metadata_document_supported
+    +Boolean authorization_response_iss_parameter_supported
+  }
+  class ProtectedResourceMetadata {
+    +String resource
+    +List~String~ authorization_servers
+    +List~String~ bearer_methods_supported
+    +String resource_name
+  }
   class OAuthIssuer {
     <<configuration>>
     +issuer String
@@ -142,6 +162,8 @@ classDiagram
   OAuthErrors ..> OAuthError
   OAuthController ..> OAuthIssuer
   OAuthMetadataController ..> OAuthIssuer
+  OAuthMetadataController ..> AuthorizationServerMetadata
+  OAuthMetadataController ..> ProtectedResourceMetadata
   AgentController ..> AuthorizationResponse
   AgentController ..> AllowAuthorizationRequest
   AgentController ..> RedirectResponse
@@ -190,8 +212,9 @@ classDiagram
 `bearer_methods_supported`, `["header"]`; `resource_name`, `lume`. There's no document at the root,
 `/.well-known/oauth-protected-resource`, since `/mcp` is the API's only protected resource for
 agents, and a root document would name a resource that isn't its address. Neither metadata answer
-is a use case: both are fixed values from settings, served to anyone, with `Cache-Control: no-store`
-like every answer.
+is a use case: both are fixed values from settings, built once when the controller is, served to
+anyone, with `Cache-Control: no-store` like every answer. So their endpoints carry no `@Sends`, which
+the rule allows on a `@Hidden` controller (see `platform/web/openapi.md`).
 
 ### OAuth's errors
 

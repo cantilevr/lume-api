@@ -95,7 +95,9 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   `security: [{session: ["account:details:change"]}]`, written by a springdoc customiser from the use
   case. A controller method names the command or query it sends, `@Sends(ChangeAccountDetails.Command::class)`;
   the customiser asks the dispatcher for the permission of the use case that takes it. A test fails
-  on an endpoint without `@Sends`. The scheme is `session`, the `lume_session` cookie, or
+  on an endpoint without `@Sends`, unless it, or its controller, is `@Hidden`: such an endpoint isn't
+  in the spec, so it has no security to write, and some, such as `identity`'s OAuth metadata, send no
+  command or query at all. The scheme is `session`, the `lume_session` cookie, or
   `adminKey`, the `Lume-Api-Key` header, for a path under `/admin/`. Each spec declares only the schemes
   its operations use. An operation whose permission the `AnonymousActor` holds needs no credentials,
   so an empty requirement comes before its scheme's: `security: [{}, {session: ["identity:sign-in-links:request"]}]`.

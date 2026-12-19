@@ -176,7 +176,13 @@ object StructuralRules {
             .functions(includeNested = true, includeLocal = false)
             .filter { function -> function.annotations.any { it.name in mappings } }
             .filterNot { it.hasAnnotationWithName("Sends") }
-            .map { "${it.path}: ${it.name}" }
+            .filterNot { function ->
+                function.hasAnnotationWithName("Hidden") ||
+                    (function.containingDeclaration as? KoClassDeclaration)?.hasAnnotationWithName(
+                        "Hidden",
+                    ) ==
+                    true
+            }.map { "${it.path}: ${it.name}" }
 
     fun transactionsWithoutOneAccount(scope: KoScope): List<String> {
         val methods =
