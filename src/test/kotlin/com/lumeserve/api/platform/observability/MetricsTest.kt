@@ -78,7 +78,7 @@ class MetricsTest(
     @Test
     fun `each job's interval is scraped from its cron's default, a day for the daily ones`() {
         // given
-        val jobs = jobsIn("lume_job_last_success_seconds") - RETRY_EVENTS
+        val jobs = jobsIn("lume_job_last_success_seconds") - EVERY_MINUTE
 
         // when
         val intervals =
@@ -90,7 +90,7 @@ class MetricsTest(
         jobs shouldBe DAILY_JOBS
         intervals shouldContainExactlyInAnyOrder
             jobs.map { """lume_job_interval_seconds{job="$it"} 86400.0""" } +
-            """lume_job_interval_seconds{job="$RETRY_EVENTS"} 60.0"""
+            EVERY_MINUTE.map { """lume_job_interval_seconds{job="$it"} 60.0""" }
     }
 
     @Test
@@ -173,7 +173,7 @@ class MetricsTest(
             .toSet()
 
     private companion object {
-        const val RETRY_EVENTS = "retry-events"
+        val EVERY_MINUTE = setOf("retry-events", "sweep-limits")
         val DAILY_JOBS =
             setOf(
                 "sweep-dead-links",
