@@ -186,7 +186,9 @@ classDiagram
   every address the metadata names, and `lume.oauth.connect-url`
   (`https://console.lumeserve.com/connect`). `resource` is the issuer and `/mcp`. The API doesn't start
   unless both are absolute `https` URLs with no query or fragment (or `http` on a loopback host, for
-  the tests).
+  the tests), and the issuer has no path, not even `/`: the metadata is served at the root's
+  `/.well-known/...`, where RFC 8414 and RFC 9728 look only for an issuer with no path, and every
+  address it names is the issuer and a path.
 
 ### The authorization server's metadata
 

@@ -19,7 +19,6 @@ class OAuthIssuerTest {
     @ValueSource(
         strings = [
             "https://api.lumeserve.com",
-            "https://api.lumeserve.com/lume",
             "http://localhost:8080",
             "http://127.0.0.1:8080",
             "http://[::1]:8080",
@@ -105,6 +104,13 @@ class OAuthIssuerTest {
                 "https://api.lumeserve.com#x",
                 "https://",
                 "http://localhost.lumeserve.com",
-            ).flatMap { value -> listOf(ISSUER, CONNECT_URL_SETTING).map { arguments(it, value) } }
+            ).flatMap { value ->
+                listOf(ISSUER, CONNECT_URL_SETTING).map { arguments(it, value) }
+            } +
+                listOf(
+                    "https://api.lumeserve.com/",
+                    "https://api.lumeserve.com/lume",
+                    "http://localhost:8080/",
+                ).map { arguments(ISSUER, it) }
     }
 }
