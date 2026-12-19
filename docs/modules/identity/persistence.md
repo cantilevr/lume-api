@@ -270,7 +270,8 @@ classDiagram
 - `findAcrossAccounts(id)` reads a connection outside any account, through `across_accounts`, for
   the filter and the token endpoint. Every other method takes the account.
 - `upsertDocument(client)` saves a metadata document's client by its `client_id`, `insert ... on
-  conflict (client_id) do update` its name, redirect URIs and `fetched_at`, answering the row, so two
+  conflict (client_id) do update` its name, redirect URIs and `fetched_at`, raising its version,
+  and answers the row, so two
   people connecting the same client at once can't collide on its unique key.
 - `findByHash(hash, kind)` reads a token of that kind only, so a refresh token's secret sent with
   `lume_at_`, or an access token's with `lume_rt_`, finds nothing.

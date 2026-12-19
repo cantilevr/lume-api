@@ -46,8 +46,8 @@ classDiagram
   `identity`'s fixtures don't depend on `account`'s.
 - `TestPerson.actor` is a `PersonActor` with a fresh session id and no session row: use case tests
   never read the session. A test that needs a real one, such as signing out, uses `SessionBuilder`.
-- `IdentityFixtures` imports them with the fixtures `identity`'s own tests use: `platform`'s
-  `InCommand`, to call the front door as `account`'s invite would; `LinkRows` reads a link's stored hash, marks a link used directly, for the front door's tests, holds
+- `IdentityFixtures` imports them, and `AgentBuilder` and `ClientRows` below, with the fixtures
+  `identity`'s own tests use: `platform`'s `InCommand`, to call the front door as `account`'s invite would; `LinkRows` reads a link's stored hash, marks a link used directly, for the front door's tests, holds
   an issue's transaction open for the test of an invite waiting on it, holds a sign-in request's
   transaction open (`requestingHeld`) for the tests of an invite or a second request waiting on it,
   and counts the sessions waiting behind it; `RequestedLinks` keeps every `SignInLinkRequested` whose
@@ -103,13 +103,17 @@ classDiagram
     +fetchesOf(url) Int
   }
   AgentBuilder ..> TestAgent
+  AgentBuilder ..> OAuthClientRepository : insert
+  ClientRows ..> OAuthClientRepository
   AgentBuilder ..> PendingAuthorization
   AgentBuilder ..> AuthorizationStore : approve, redeem, the real way
   FakeClientMetadataFetcher ..|> ClientMetadataFetcher
 ```
 
 - `aClient()` takes every argument with a default: a registered client named `Test agent`, redirecting
-  to `https://agent.example/callback`.
+  to `https://agent.example/callback`. A `METADATA_DOCUMENT` one gets a random URL under
+  `https://agent.example/`.
+- `ClientRows` calls `OAuthClientRepository` outside any account, for its own test.
 - `aConnection(account, person, client)` connects an agent the real way: a pending authorization,
   approved by `AuthorizationStore.approve` in the account, and its code redeemed, so the connection
   holds a live pair of tokens. It answers a `TestAgent`: the connection, its client, its access token
