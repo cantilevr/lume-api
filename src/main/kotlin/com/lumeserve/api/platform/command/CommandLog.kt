@@ -2,7 +2,9 @@ package com.lumeserve.api.platform.command
 
 import com.lumeserve.api.platform.security.Actor
 import com.lumeserve.api.platform.security.AdminActor
+import com.lumeserve.api.platform.security.AgentActor
 import com.lumeserve.api.platform.security.AnonymousActor
+import com.lumeserve.api.platform.security.ConnectionId
 import com.lumeserve.api.platform.security.CurrentCall
 import com.lumeserve.api.platform.security.PersonActor
 import com.lumeserve.api.platform.security.SystemActor
@@ -67,6 +69,7 @@ data class LogEntry(
     val occurredAt: Instant,
     val receivedAt: Instant,
     val causedBy: CommandId? = null,
+    val connection: ConnectionId? = null,
 ) {
     companion object {
         fun of(
@@ -80,17 +83,26 @@ data class LogEntry(
                 id = id,
                 name = name,
                 actorKind = kindOf(actor),
-                person = (actor as? PersonActor)?.person,
+                person = personOf(actor),
                 occurredAt = call.occurredAt,
                 receivedAt = clock.instant(),
                 causedBy = call.causedByCommand,
+                connection = (actor as? AgentActor)?.connection,
             )
         }
+
+        private fun personOf(actor: Actor): PersonId? =
+            when (actor) {
+                is PersonActor -> actor.person
+                is AgentActor -> actor.person
+                AnonymousActor, AdminActor, SystemActor -> null
+            }
 
         private fun kindOf(actor: Actor): String =
             when (actor) {
                 AnonymousActor -> "anonymous"
                 is PersonActor -> "person"
+                is AgentActor -> "agent"
                 AdminActor -> "admin"
                 SystemActor -> "system"
             }

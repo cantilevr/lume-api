@@ -6,7 +6,10 @@ import com.lumeserve.api.identity.testing.PersonBuilder
 import com.lumeserve.api.platform.command.Dispatcher
 import com.lumeserve.api.platform.security.Actor
 import com.lumeserve.api.platform.security.AdminActor
+import com.lumeserve.api.platform.security.AgentActor
 import com.lumeserve.api.platform.security.AnonymousActor
+import com.lumeserve.api.platform.security.ConnectionId
+import com.lumeserve.api.platform.security.OAuthClientId
 import com.lumeserve.api.platform.security.Permission
 import com.lumeserve.api.platform.security.PermissionCatalogue
 import com.lumeserve.api.platform.security.PermissionGate
@@ -180,6 +183,28 @@ class PermissionGateTest(
 
             // then
             allowed shouldBe false
+        }
+
+        @Test
+        fun `refuses an agent everything, even its owner's role permissions in its account`() {
+            // given
+            val account = anAccount()
+            val owner = builder.anOwner(account)
+            val agent =
+                AgentActor(
+                    owner.actor.person,
+                    account,
+                    ConnectionId(UUID.randomUUID()),
+                    OAuthClientId(UUID.randomUUID()),
+                )
+
+            // when
+            val allowed = catalogue.declared.filter { gate.allows(agent, account, it) }
+            val granted = gate.granted(agent, account)
+
+            // then
+            allowed.shouldBeEmpty()
+            granted.shouldBeEmpty()
         }
 
         @Test

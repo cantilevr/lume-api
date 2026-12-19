@@ -3,6 +3,7 @@ package com.lumeserve.api.platform.observability
 import com.lumeserve.api.platform.command.Dispatcher
 import com.lumeserve.api.platform.security.PersonActor
 import com.lumeserve.api.platform.security.SessionId
+import com.lumeserve.api.platform.security.anAgent
 import com.lumeserve.api.platform.testing.UseCaseTest
 import com.lumeserve.api.platform.testing.fixtures.module.ContextSeenCommand
 import com.lumeserve.api.platform.testing.fixtures.module.TestGates
@@ -74,6 +75,22 @@ class LogContextTest(
         MDC.get("use_case").shouldBeNull()
         MDC.get("command_id").shouldBeNull()
         MDC.get("account_id").shouldBeNull()
+    }
+
+    @Test
+    fun `an agent is written as agent and its connection`() {
+        // given
+        val agent = anAgent(AccountId(UUID.randomUUID()))
+
+        // when
+        val written =
+            LogContext.with(emptyMap()) {
+                LogContext.put(LogField.ACTOR, agent)
+                MDC.get("actor")
+            }
+
+        // then
+        written shouldBe "agent:${agent.connection.value}"
     }
 
     @Test

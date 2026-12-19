@@ -20,7 +20,7 @@ from).
 | `lume.oauth.issuer` | The OAuth issuer agents connect to, the API's own address; the MCP resource is it with `/mcp` (see `modules/identity/security.md`) | `https://api.lumeserve.com` |
 | `lume.oauth.connect-url` | Console's page where a person allows an agent | `https://console.lumeserve.com/connect` |
 | `lume.limits.people-per-minute` | A person's requests a minute, across every account, at least 1; unset, 600 (see `modules/platform/limits/limits.md`) | Not set |
-| `lume.limits.agents-per-minute` | An account's agents' calls a minute, together; unset, 300 | Not set |
+| `lume.limits.agents-per-minute` | An account's agents' calls a minute, together, at least 1; unset, 300 (see `modules/platform/limits/limits.md`) | Not set |
 | `lume.limits.anonymous-per-minute` | An anonymous caller's requests a minute, per address, at least 1; unset, 120 | Not set |
 | `lume.limits.client-registrations-per-hour` | OAuth clients registered an hour, per address; unset, 100 | Not set |
 | `lume.limits.agent-refreshes-per-hour` | Token refreshes an hour, per connection; unset, 60 | Not set |

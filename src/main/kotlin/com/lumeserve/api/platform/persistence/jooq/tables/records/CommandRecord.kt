@@ -72,6 +72,10 @@ open class CommandRecord private constructor() : UpdatableRecordImpl<CommandReco
         set(value): Unit = set(12, value)
         get(): JSONB? = get(12) as JSONB?
 
+    open var connectionId: UUID?
+        set(value): Unit = set(13, value)
+        get(): UUID? = get(13) as UUID?
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -81,7 +85,7 @@ open class CommandRecord private constructor() : UpdatableRecordImpl<CommandReco
     /**
      * Create a detached, initialised CommandRecord
      */
-    constructor(id: UUID, accountId: UUID, name: String, actorKind: String, personId: UUID? = null, occurredAt: Instant, receivedAt: Instant, causedBy: UUID? = null, requestHash: ByteArray? = null, run: UUID? = null, state: String, claimedAt: Instant? = null, result: JSONB? = null): this() {
+    constructor(id: UUID, accountId: UUID, name: String, actorKind: String, personId: UUID? = null, occurredAt: Instant, receivedAt: Instant, causedBy: UUID? = null, requestHash: ByteArray? = null, run: UUID? = null, state: String, claimedAt: Instant? = null, result: JSONB? = null, connectionId: UUID? = null): this() {
         this.id = id
         this.accountId = accountId
         this.name = name
@@ -95,6 +99,7 @@ open class CommandRecord private constructor() : UpdatableRecordImpl<CommandReco
         this.state = state
         this.claimedAt = claimedAt
         this.result = result
+        this.connectionId = connectionId
         resetTouchedOnNotNull()
     }
 }

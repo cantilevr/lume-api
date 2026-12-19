@@ -1,5 +1,6 @@
 package com.lumeserve.api.platform.security
 
+import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Module
 import com.lumeserve.api.shared.PersonId
 import io.kotest.assertions.throwables.shouldThrow
@@ -26,8 +27,8 @@ class PermissionCatalogueTest {
         @Test
         fun `holds every module's role permissions`() {
             // given
-            val cellar = declared(roles = setOf(wines))
-            val kitchen = declared(roles = setOf(menu), admin = setOf(list))
+            val cellar = Declared(roles = setOf(wines))
+            val kitchen = Declared(roles = setOf(menu), admin = setOf(list))
 
             // when
             val catalogue = PermissionCatalogue(listOf(cellar, kitchen))
@@ -64,8 +65,8 @@ class PermissionCatalogueTest {
         @Test
         fun `holds every permission any module declares, whoever holds it`() {
             // given
-            val cellar = declared(roles = setOf(wines), anonymous = setOf(look))
-            val account = declared(person = setOf(mine), admin = setOf(list), system = setOf(sweep))
+            val cellar = Declared(roles = setOf(wines), anonymous = setOf(look))
+            val account = Declared(person = setOf(mine), admin = setOf(list), system = setOf(sweep))
 
             // when
             val catalogue = PermissionCatalogue(listOf(cellar, account))
@@ -81,8 +82,8 @@ class PermissionCatalogueTest {
         fun `holds a person's own permissions and anyone's, from every module`() {
             // given
             val account =
-                declared(roles = setOf(wines), anonymous = setOf(look), admin = setOf(list))
-            val identity = declared(person = setOf(mine), system = setOf(sweep))
+                Declared(roles = setOf(wines), anonymous = setOf(look), admin = setOf(list))
+            val identity = Declared(person = setOf(mine), system = setOf(sweep))
 
             // when
             val catalogue = PermissionCatalogue(listOf(account, identity))
@@ -93,14 +94,49 @@ class PermissionCatalogueTest {
     }
 
     @Nested
+    inner class OpenToAgents {
+        @Test
+        fun `is the union of what each module opens, and nothing a module doesn't list`() {
+            // given
+            val cellar = Declared(roles = setOf(wines, menu), agents = setOf(wines))
+            val account = Declared(roles = setOf(look), agents = setOf(look))
+
+            // when
+            val catalogue = PermissionCatalogue(listOf(cellar, account))
+
+            // then
+            catalogue.openToAgents shouldContainExactlyInAnyOrder setOf(wines, look)
+        }
+
+        @Test
+        fun `refuses one that isn't a role permission`() {
+            // given
+            val opened = Declared(person = setOf(mine), agents = setOf(mine))
+
+            // when
+            val refused = shouldThrow<IllegalStateException> { PermissionCatalogue(listOf(opened)) }
+
+            // then
+            refused.message shouldContain "account:accounts:list-mine"
+        }
+    }
+
+    @Nested
     inner class Own {
         @Test
         fun `answers each actor's own permissions, from every module`() {
             // given
             val person = PersonActor(PersonId(UUID.randomUUID()), SessionId(UUID.randomUUID()))
+            val agent = anAgent(AccountId(UUID.randomUUID()))
             val account =
-                declared(anonymous = setOf(look), person = setOf(mine), admin = setOf(list))
-            val identity = declared(system = setOf(sweep))
+                Declared(
+                    roles = setOf(wines),
+                    anonymous = setOf(look),
+                    person = setOf(mine),
+                    admin = setOf(list),
+                    agents = setOf(wines),
+                )
+            val identity = Declared(system = setOf(sweep))
             val catalogue = PermissionCatalogue(listOf(account, identity))
 
             // when
@@ -108,6 +144,7 @@ class PermissionCatalogueTest {
                 listOf(
                     AnonymousActor,
                     person,
+                    agent,
                     AdminActor,
                     SystemActor,
                 ).associateWith(catalogue::own)
@@ -117,6 +154,7 @@ class PermissionCatalogueTest {
                 mapOf(
                     AnonymousActor to setOf(look),
                     person to setOf(mine, look),
+                    agent to emptySet(),
                     AdminActor to setOf(list),
                     SystemActor to setOf(sweep),
                 )
@@ -125,7 +163,7 @@ class PermissionCatalogueTest {
         @Test
         fun `never includes a role permission`() {
             // given
-            val catalogue = PermissionCatalogue(listOf(declared(roles = setOf(wines))))
+            val catalogue = PermissionCatalogue(listOf(Declared(roles = setOf(wines))))
 
             // when
             val own = Actors.all().flatMap { catalogue.own(it) }
@@ -138,23 +176,17 @@ class PermissionCatalogueTest {
     enum class Holder(
         val declaring: (Permission) -> DeclaredPermissions,
     ) {
-        PERSON({ declared(roles = setOf(it), person = setOf(it)) }),
-        ADMIN({ declared(roles = setOf(it), admin = setOf(it)) }),
-        SYSTEM({ declared(roles = setOf(it), system = setOf(it)) }),
+        PERSON({ Declared(roles = setOf(it), person = setOf(it)) }),
+        ADMIN({ Declared(roles = setOf(it), admin = setOf(it)) }),
+        SYSTEM({ Declared(roles = setOf(it), system = setOf(it)) }),
     }
 }
 
-private fun declared(
-    roles: Set<Permission> = emptySet(),
-    anonymous: Set<Permission> = emptySet(),
-    person: Set<Permission> = emptySet(),
-    admin: Set<Permission> = emptySet(),
-    system: Set<Permission> = emptySet(),
-): DeclaredPermissions =
-    object : DeclaredPermissions {
-        override val roles = roles
-        override val anonymous = anonymous
-        override val person = person
-        override val admin = admin
-        override val system = system
-    }
+private class Declared(
+    override val roles: Set<Permission> = emptySet(),
+    override val anonymous: Set<Permission> = emptySet(),
+    override val person: Set<Permission> = emptySet(),
+    override val admin: Set<Permission> = emptySet(),
+    override val system: Set<Permission> = emptySet(),
+    override val agents: Set<Permission> = emptySet(),
+) : DeclaredPermissions

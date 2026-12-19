@@ -6,4 +6,5 @@ interface DeclaredPermissions {
     val person: Set<Permission> get() = emptySet()
     val admin: Set<Permission> get() = emptySet()
     val system: Set<Permission> get() = emptySet()
+    val agents: Set<Permission> get() = emptySet()
 }

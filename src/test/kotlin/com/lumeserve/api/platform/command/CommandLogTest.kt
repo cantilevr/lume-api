@@ -5,6 +5,7 @@ import com.lumeserve.api.platform.security.CurrentCall
 import com.lumeserve.api.platform.security.PersonActor
 import com.lumeserve.api.platform.security.SessionId
 import com.lumeserve.api.platform.security.SystemActor
+import com.lumeserve.api.platform.security.anAgent
 import com.lumeserve.api.platform.testing.UseCaseTest
 import com.lumeserve.api.platform.testing.fixtures.CommandRows
 import com.lumeserve.api.platform.testing.fixtures.attempt
@@ -98,7 +99,26 @@ class CommandLogTest(
                 state = "done",
                 claimed = true,
                 causedBy = null,
+                connection = null,
             )
+    }
+
+    @Test
+    fun `an agent's command is logged as kind agent, with its person and its connection`() {
+        // given
+        val account = anAccount()
+        val agent = anAgent(account)
+        gates.grant(agent, account, TestPermissions.WIDGETS_COUNT)
+        val id = CommandId.new(clock)
+
+        // when
+        send(CountedCommand(account, aName()), by = agent, commandId = id)
+
+        // then
+        val logged = rows.logged(account, id).shouldNotBeNull()
+        logged.actorKind shouldBe "agent"
+        logged.person shouldBe agent.person.value
+        logged.connection shouldBe agent.connection.value
     }
 
     @Test

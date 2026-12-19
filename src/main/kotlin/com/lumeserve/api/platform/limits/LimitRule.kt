@@ -6,6 +6,7 @@ enum class LimitRule(
     val window: Duration,
 ) {
     PEOPLE(Duration.ofMinutes(1)),
+    AGENTS(Duration.ofMinutes(1)),
     ANONYMOUS(Duration.ofMinutes(1)),
     ;
 

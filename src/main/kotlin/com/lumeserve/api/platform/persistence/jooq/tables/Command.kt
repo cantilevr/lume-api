@@ -146,6 +146,11 @@ open class Command(
      */
     val RESULT: TableField<CommandRecord, JSONB?> = createField(DSL.name("result"), SQLDataType.JSONB, this, "")
 
+    /**
+     * The column <code>platform.command.connection_id</code>.
+     */
+    val CONNECTION_ID: TableField<CommandRecord, UUID?> = createField(DSL.name("connection_id"), SQLDataType.UUID, this, "")
+
     private constructor(alias: Name, aliased: Table<CommandRecord>?): this(alias, null, null, null, aliased, null, null)
     private constructor(alias: Name, aliased: Table<CommandRecord>?, parameters: Array<Field<*>?>?): this(alias, null, null, null, aliased, parameters, null)
     private constructor(alias: Name, aliased: Table<CommandRecord>?, where: Condition?): this(alias, null, null, null, aliased, null, where)
@@ -198,7 +203,7 @@ open class Command(
     val commandChange: CommandChangePath
         get(): CommandChangePath = commandChange()
     override fun getChecks(): List<Check<CommandRecord>> = listOf(
-        Internal.createCheck(this, DSL.name("command_actor_kind_check"), "((actor_kind = ANY (ARRAY['anonymous'::text, 'person'::text, 'admin'::text, 'system'::text])))", true),
+        Internal.createCheck(this, DSL.name("command_actor_kind_check"), "((actor_kind = ANY (ARRAY['anonymous'::text, 'person'::text, 'agent'::text, 'admin'::text, 'system'::text])))", true),
         Internal.createCheck(this, DSL.name("command_check"), "((((request_hash IS NULL) = (run IS NULL)) AND ((run IS NULL) = (claimed_at IS NULL))))", true),
         Internal.createCheck(this, DSL.name("command_state_check"), "((state = ANY (ARRAY['running'::text, 'written'::text, 'done'::text])))", true)
     )

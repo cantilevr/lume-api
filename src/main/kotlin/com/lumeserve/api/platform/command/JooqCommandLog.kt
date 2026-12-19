@@ -150,6 +150,7 @@ class JooqCommandLog(
             .set(COMMAND.NAME, entry.name)
             .set(COMMAND.ACTOR_KIND, entry.actorKind)
             .set(COMMAND.PERSON_ID, entry.person?.value)
+            .set(COMMAND.CONNECTION_ID, entry.connection?.value)
             .set(COMMAND.OCCURRED_AT, entry.occurredAt)
             .set(COMMAND.RECEIVED_AT, entry.receivedAt)
             .set(COMMAND.CAUSED_BY, entry.causedBy?.value)
