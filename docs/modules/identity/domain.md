@@ -162,7 +162,7 @@ classDiagram
     +String value
     +parse(raw)$ ClientIdentifier
     +isDocument Boolean
-    +registered()$ ClientIdentifier
+    +registered(now)$ ClientIdentifier
   }
   class OAuthClientKind {
     <<enum>>
@@ -305,18 +305,19 @@ classDiagram
     document's `client_name` and `redirect_uris` are copied onto the client by `fromDocument` and
     `refresh`.
   - `REGISTERED`: registered through dynamic client registration; its `clientId` is
-    `lume-client-` and a UUIDv7, made by `ClientIdentifier.registered()`.
+    `lume-client-` and a UUIDv7, made by `ClientIdentifier.registered(now)`.
 
   `ClientIdentifier.parse` takes an https URL with a path and no fragment, at most 2,000 characters
   (`isDocument`), or a registered id's form; anything else is refused with
   `identity.oauth_client.unknown`. Clients are public: none holds a secret.
 - `ClientName` is 1 to 100 characters, trimmed, with control characters refused. A client that sends
-  no name takes the host of its first redirect URI, or of its metadata document's URL
+  no name, or only spaces, takes the host of its first redirect URI, or of its metadata document's URL
   (`orHostOf`). The name proves nothing, since anyone can register any name; Console shows the
   redirect host beside it.
 - `RedirectUri` is an `https` URI, or an `http` one on a loopback host (`127.0.0.1`, `[::1]` or
   `localhost`; `localhost` is taken, as decided, since some clients use it), with no fragment and at most 2,000 characters; anything else is refused with
-  `identity.oauth_client.redirect_invalid`. A client has 1 to 10. Private-use schemes, such as
+  `identity.oauth_client.redirect_invalid`. A client has 1 to 10; `register` and `fromDocument`
+  refuse none or more with `identity.oauth_client.redirects_too_many`. Private-use schemes, such as
   `vscode://` (RFC 8252, 7.1), aren't taken, as decided for now: a desktop agent connects through a
   loopback redirect. `matches` compares exactly, character
   for character, except that a loopback URI matches whatever port is sent (RFC 8252, 7.3), for an

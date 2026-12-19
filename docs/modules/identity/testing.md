@@ -109,7 +109,9 @@ classDiagram
 ```
 
 - `aClient()` takes every argument with a default: a registered client named `Test agent`, redirecting
-  to `https://agent.example/callback`.
+  to `https://agent.example/callback` A `METADATA_DOCUMENT` one gets a random URL under
+  `https://agent.example/`.
+- `ClientRows` calls `OAuthClientRepository` outside any account, for its own test.
 - `aConnection(account, person, client)` connects an agent the real way: a pending authorization,
   approved by `AuthorizationStore.approve` in the account, and its code redeemed, so the connection
   holds a live pair of tokens. It answers a `TestAgent`: the connection, its client, its access token

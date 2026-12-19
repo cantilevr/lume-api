@@ -21,6 +21,7 @@ class TenancyRulesTest(
             "identity.person",
             "identity.magic_link",
             "identity.session",
+            "identity.oauth_client",
         )
 
     @Test
