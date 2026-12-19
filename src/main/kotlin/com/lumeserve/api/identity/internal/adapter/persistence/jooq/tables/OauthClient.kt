@@ -17,6 +17,7 @@ import org.jooq.ForeignKey
 import org.jooq.Index
 import org.jooq.InverseForeignKey
 import org.jooq.Name
+import org.jooq.Path
 import org.jooq.PlainSQL
 import org.jooq.QueryPart
 import org.jooq.Record
@@ -134,10 +135,39 @@ open class OauthClient(
      * Create a <code>identity.oauth_client</code> table reference
      */
     constructor(): this(DSL.name("oauth_client"), null)
+
+    constructor(path: Table<out Record>, childPath: ForeignKey<out Record, com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.records.OauthClientRecord>?, parentPath: InverseForeignKey<out Record, com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.records.OauthClientRecord>?): this(Internal.createPathAlias(path, childPath, parentPath), path, childPath, parentPath, OAUTH_CLIENT, null, null)
+
+    /**
+     * A subtype implementing {@link Path} for simplified path-based joins.
+     */
+    open class OauthClientPath : OauthClient, Path<com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.records.OauthClientRecord> {
+        constructor(path: Table<out Record>, childPath: ForeignKey<out Record, com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.records.OauthClientRecord>?, parentPath: InverseForeignKey<out Record, com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.records.OauthClientRecord>?): super(path, childPath, parentPath)
+        private constructor(alias: Name, aliased: Table<com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.records.OauthClientRecord>): super(alias, aliased)
+        override fun `as`(alias: String): OauthClientPath = OauthClientPath(DSL.name(alias), this)
+        override fun `as`(alias: Name): OauthClientPath = OauthClientPath(alias, this)
+        override fun `as`(alias: Table<*>): OauthClientPath = OauthClientPath(alias.qualifiedName, this)
+    }
     override fun getSchema(): Schema? = if (aliased()) null else com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.Identity.IDENTITY
     override fun getIndexes(): List<Index> = listOf(com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.indexes.OAUTH_CLIENT_LAST_USED)
     override fun getPrimaryKey(): UniqueKey<com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.records.OauthClientRecord> = com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.keys.OAUTH_CLIENT_PKEY
     override fun getUniqueKeys(): List<UniqueKey<com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.records.OauthClientRecord>> = listOf(com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.keys.OAUTH_CLIENT_CLIENT_ID_KEY)
+
+    private lateinit var _connection: com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Connection.ConnectionPath
+
+    /**
+     * Get the implicit to-many join path to the
+     * <code>identity.connection</code> table
+     */
+    fun connection(): com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Connection.ConnectionPath {
+        if (!this::_connection.isInitialized)
+            _connection = com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Connection.ConnectionPath(this, null, com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.keys.CONNECTION__CONNECTION_CLIENT_ID_FKEY.inverseKey)
+
+        return _connection;
+    }
+
+    val connection: com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Connection.ConnectionPath
+        get(): com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Connection.ConnectionPath = connection()
     override fun getChecks(): List<Check<com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.records.OauthClientRecord>> = listOf(
         Internal.createCheck(this, DSL.name("oauth_client_check"), "(((kind = 'metadata-document'::text) = (fetched_at IS NOT NULL)))", true),
         Internal.createCheck(this, DSL.name("oauth_client_client_id_check"), "((char_length(client_id) <= 2000))", true),

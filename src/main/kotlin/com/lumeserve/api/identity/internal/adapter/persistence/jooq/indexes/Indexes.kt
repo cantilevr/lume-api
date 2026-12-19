@@ -15,6 +15,8 @@ import org.jooq.impl.Internal
 // INDEX definitions
 // -------------------------------------------------------------------------
 
+val CONNECTION_CREATED: Index = Internal.createIndex(DSL.name("connection_created"), com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Connection.CONNECTION, arrayOf(com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Connection.CONNECTION.ACCOUNT_ID, com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Connection.CONNECTION.CREATED_AT), false)
+val CONNECTION_ID: Index = Internal.createIndex(DSL.name("connection_id"), com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Connection.CONNECTION, arrayOf(com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Connection.CONNECTION.ID), true)
 val MAGIC_LINK_NEVER_ISSUED: Index = Internal.createIndex(DSL.name("magic_link_never_issued"), com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.MagicLink.MAGIC_LINK, arrayOf(com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.MagicLink.MAGIC_LINK.CREATED_AT), false)
 val MAGIC_LINK_PERSON: Index = Internal.createIndex(DSL.name("magic_link_person"), com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.MagicLink.MAGIC_LINK, arrayOf(com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.MagicLink.MAGIC_LINK.PERSON_ID), false)
 val MEMBERSHIP_PERSON: Index = Internal.createIndex(DSL.name("membership_person"), com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Membership.MEMBERSHIP, arrayOf(com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Membership.MEMBERSHIP.PERSON_ID), false)

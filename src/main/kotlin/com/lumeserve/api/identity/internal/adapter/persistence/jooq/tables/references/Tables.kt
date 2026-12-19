@@ -8,6 +8,11 @@ package com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.re
 
 
 /**
+ * The table <code>identity.connection</code>.
+ */
+val CONNECTION: com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Connection = com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Connection.CONNECTION
+
+/**
  * The table <code>identity.magic_link</code>.
  */
 val MAGIC_LINK: com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.MagicLink = com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.MagicLink.MAGIC_LINK

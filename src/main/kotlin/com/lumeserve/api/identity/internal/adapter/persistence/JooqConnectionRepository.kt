@@ -1,0 +1,102 @@
+package com.lumeserve.api.identity.internal.adapter.persistence
+
+import com.lumeserve.api.identity.internal.adapter.persistence.jooq.tables.records.ConnectionRecord
+import com.lumeserve.api.identity.internal.adapter.persistence.jooq.tables.references.CONNECTION
+import com.lumeserve.api.identity.internal.core.application.port.ConnectionRepository
+import com.lumeserve.api.identity.internal.core.domain.Connection
+import com.lumeserve.api.identity.internal.core.domain.ConnectionEndReason
+import com.lumeserve.api.identity.internal.core.domain.RedirectUri
+import com.lumeserve.api.platform.security.ConnectionId
+import com.lumeserve.api.platform.security.OAuthClientId
+import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.PersonId
+import org.jooq.Condition
+import org.jooq.DSLContext
+import org.springframework.stereotype.Repository
+
+@Repository
+class JooqConnectionRepository(
+    private val db: DSLContext,
+) : ConnectionRepository {
+    override fun find(
+        account: AccountId,
+        id: ConnectionId,
+    ): Connection? = select(inAccount(account, id)).fetchOne(::connectionOf)
+
+    override fun lock(
+        account: AccountId,
+        id: ConnectionId,
+    ): Connection? = select(inAccount(account, id)).forUpdate().fetchOne(::connectionOf)
+
+    override fun findAcrossAccounts(id: ConnectionId): Connection? =
+        select(CONNECTION.ID.eq(id.value)).fetchOne(::connectionOf)
+
+    override fun insert(connection: Connection) {
+        db
+            .insertInto(CONNECTION)
+            .set(CONNECTION.ACCOUNT_ID, connection.account.value)
+            .set(CONNECTION.ID, connection.id.value)
+            .set(CONNECTION.PERSON_ID, connection.person.value)
+            .set(CONNECTION.CLIENT_ID, connection.client.value)
+            .set(CONNECTION.REDIRECT_URI, connection.redirectUri.value)
+            .set(CONNECTION.CREATED_AT, connection.createdAt)
+            .set(CONNECTION.ENDED_AT, connection.endedAt)
+            .set(CONNECTION.END_REASON, connection.endReason?.let(::keyOf))
+            .set(CONNECTION.VERSION, connection.version)
+            .execute()
+    }
+
+    override fun update(connection: Connection): Boolean =
+        db
+            .update(CONNECTION)
+            .set(CONNECTION.ENDED_AT, connection.endedAt)
+            .set(CONNECTION.END_REASON, connection.endReason?.let(::keyOf))
+            .set(CONNECTION.VERSION, connection.version + 1)
+            .where(inAccount(connection.account, connection.id))
+            .and(CONNECTION.VERSION.eq(connection.version))
+            .execute() == 1
+
+    private fun select(condition: Condition) = db.selectFrom(CONNECTION).where(condition)
+
+    private fun inAccount(
+        account: AccountId,
+        id: ConnectionId,
+    ) = CONNECTION.ACCOUNT_ID.eq(account.value).and(CONNECTION.ID.eq(id.value))
+
+    private fun connectionOf(row: ConnectionRecord) =
+        Connection(
+            ConnectionId(row.id),
+            AccountId(row.accountId),
+            PersonId(row.personId),
+            OAuthClientId(row.clientId),
+            RedirectUri.of(row.redirectUri),
+            row.createdAt,
+            row.endedAt,
+            row.endReason?.let(::reasonOf),
+            row.version,
+        )
+
+    private fun keyOf(reason: ConnectionEndReason): String =
+        when (reason) {
+            ConnectionEndReason.DISCONNECTED -> DISCONNECTED
+            ConnectionEndReason.REVOKED -> REVOKED
+            ConnectionEndReason.REFRESH_REUSED -> REFRESH_REUSED
+            ConnectionEndReason.MEMBERSHIP_GONE -> MEMBERSHIP_GONE
+        }
+
+    private fun reasonOf(key: String): ConnectionEndReason =
+        when (key) {
+            DISCONNECTED -> ConnectionEndReason.DISCONNECTED
+            REVOKED -> ConnectionEndReason.REVOKED
+            REFRESH_REUSED -> ConnectionEndReason.REFRESH_REUSED
+            MEMBERSHIP_GONE -> ConnectionEndReason.MEMBERSHIP_GONE
+            else -> error("unknown end reason $key")
+        }
+
+    private companion object {
+        const val DISCONNECTED = "disconnected"
+        const val REVOKED = "revoked"
+        const val REFRESH_REUSED = "refresh-reused"
+        const val MEMBERSHIP_GONE = "membership-gone"
+    }
+}

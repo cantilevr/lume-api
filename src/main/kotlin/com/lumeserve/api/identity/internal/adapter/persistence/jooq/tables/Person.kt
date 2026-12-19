@@ -136,6 +136,22 @@ open class Person(
     override fun getPrimaryKey(): UniqueKey<com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.records.PersonRecord> = com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.keys.PERSON_PKEY
     override fun getUniqueKeys(): List<UniqueKey<com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.records.PersonRecord>> = listOf(com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.keys.PERSON_EMAIL_KEY)
 
+    private lateinit var _connection: com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Connection.ConnectionPath
+
+    /**
+     * Get the implicit to-many join path to the
+     * <code>identity.connection</code> table
+     */
+    fun connection(): com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Connection.ConnectionPath {
+        if (!this::_connection.isInitialized)
+            _connection = com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Connection.ConnectionPath(this, null, com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.keys.CONNECTION__CONNECTION_PERSON_ID_FKEY.inverseKey)
+
+        return _connection;
+    }
+
+    val connection: com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Connection.ConnectionPath
+        get(): com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.Connection.ConnectionPath = connection()
+
     private lateinit var _magicLink: com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.MagicLink.MagicLinkPath
 
     /**

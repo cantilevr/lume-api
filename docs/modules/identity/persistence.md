@@ -129,7 +129,7 @@ erDiagram
 | Table | Notes |
 |---|---|
 | `identity.oauth_client`, `identity.oauth_authorization`, `identity.oauth_token` | Belong to no account: on the list of tables without `account_id`, with no policy. An authorization has no account until it's approved, and a token is read by its hash before anyone knows the account, as a session is |
-| `identity.connection` | Has `account_id`, the standard policy, and `across_accounts` (`for select using (true)`), written in its migration, as `membership`'s: the filter and the token endpoint read a connection by its token before the actor is known, outside any account. Its primary key is `(account_id, id)`; an index on `(account_id, created_at)` serves the list |
+| `identity.connection` | Has `account_id`, the standard policy, and `across_accounts` (`for select using (true)`), written in its migration, as `membership`'s: the filter and the token endpoint read a connection by its token before the actor is known, outside any account. Its primary key is `(account_id, id)`; a unique index on `id` serves `findAcrossAccounts`, which reads by id alone outside any account, and holds the one row it expects; an index on `(account_id, created_at)` serves the list |
 
 - `oauth_token` and `oauth_authorization` name their connection by `connection_id` alone, with no
   foreign key: a foreign key to `connection` must include `account_id` (see `tenancy.md`), and
