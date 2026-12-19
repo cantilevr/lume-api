@@ -91,8 +91,7 @@ class LimitFilterTest(
     fun `an account's agents count together, by the account, and are refused over its limit`() {
         // given
         val account = AccountId(UUID.randomUUID())
-        repeat(2) { filtered(anAgent(account), "/mcp").passed shouldBe true }
-        filtered(anAgent(account), "/mcp").passed shouldBe true
+        repeat(3) { filtered(anAgent(account), "/mcp").passed shouldBe true }
         val agents = refusedCount("agents")
 
         // when
