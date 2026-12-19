@@ -5,9 +5,11 @@ create table identity.oauth_token (
     token_hash bytea not null unique,
     created_at timestamptz not null,
     expires_at timestamptz not null,
-    last_used_at timestamptz check (last_used_at is null or kind = 'access'),
-    rotated_at timestamptz check (rotated_at is null or kind = 'refresh'),
-    version bigint not null
+    last_used_at timestamptz,
+    rotated_at timestamptz,
+    version bigint not null,
+    check (last_used_at is null or kind = 'access'),
+    check (rotated_at is null or kind = 'refresh')
 );
 
 create index oauth_token_connection on identity.oauth_token (connection_id);
