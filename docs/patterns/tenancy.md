@@ -108,9 +108,9 @@ holds every query to it.
   `account.account` has a `FOR SELECT` policy reading `app.admin` first, and insert, update and delete
   policies held to `id = (select platform.current_account())`. `account.account_product` and
   `account.account_language` write their own `in_account`, as above.
-- `membership`, `connection` and `public_address` are read across accounts. `public_address` is how a public
-  page finds its account, read only through `account`'s `byAddress`; its migration gives it
-  `across_accounts` as `identity`'s gives `membership`.
+- `membership`, `connection` and `public_address` are read across accounts. `public_address` is
+  how a public page finds its account, read only through `account`'s `byAddress`; its migration
+  gives it `across_accounts` as `identity`'s gives `membership`.
 - `membership` is read across accounts: it's `identity`'s access-control data, read across accounts
   by nature and only by `identity`, whose queries filter it themselves. Beside `in_account`,
   `identity`'s own migration gives it `across_accounts`, `for select using (true)`. Reads see every
