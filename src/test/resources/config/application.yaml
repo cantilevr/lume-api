@@ -5,6 +5,9 @@ lume:
   web:
     sign-in-url: https://console.lumeserve.test/sign-in
     allowed-origin: https://console.lumeserve.test
+  oauth:
+    issuer: https://api.lumeserve.test
+    connect-url: https://console.lumeserve.test/connect
   commands:
     delete-old-cron: "-"
   events:

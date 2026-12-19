@@ -3,6 +3,7 @@ package com.lumeserve.api.architecture
 import com.lemonappdev.konsist.api.container.KoScope
 import com.lemonappdev.konsist.api.declaration.KoClassDeclaration
 import com.lemonappdev.konsist.api.declaration.KoFileDeclaration
+import com.lemonappdev.konsist.api.declaration.KoFunctionDeclaration
 import com.lemonappdev.konsist.api.declaration.type.KoTypeDeclaration
 
 object StructuralRules {
@@ -176,7 +177,13 @@ object StructuralRules {
             .functions(includeNested = true, includeLocal = false)
             .filter { function -> function.annotations.any { it.name in mappings } }
             .filterNot { it.hasAnnotationWithName("Sends") }
+            .filterNot { it.isHidden() }
             .map { "${it.path}: ${it.name}" }
+
+    private fun KoFunctionDeclaration.isHidden(): Boolean {
+        val owner = containingDeclaration as? KoClassDeclaration
+        return hasAnnotationWithName("Hidden") || owner?.hasAnnotationWithName("Hidden") == true
+    }
 
     fun transactionsWithoutOneAccount(scope: KoScope): List<String> {
         val methods =

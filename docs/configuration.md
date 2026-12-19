@@ -17,7 +17,7 @@ from).
 | `lume.web.sign-in-url` | Console's sign-in page | `https://console.lumeserve.com/sign-in` |
 | `lume.web.allowed-origin` | The one origin CORS lets send the session cookie | `https://console.lumeserve.com` |
 | `lume.web.cookie-domain` | The session cookie's domain; unset, the cookie is host-only | `.lumeserve.com` |
-| `lume.oauth.issuer` | The OAuth issuer agents connect to, the API's own address; the MCP resource is it with `/mcp` (see `modules/identity/security.md`) | `https://api.lumeserve.com` |
+| `lume.oauth.issuer` | The OAuth issuer agents connect to, the API's own address, with no path; the MCP resource is it with `/mcp` (see `modules/identity/security.md`) | `https://api.lumeserve.com` |
 | `lume.oauth.connect-url` | Console's page where a person allows an agent | `https://console.lumeserve.com/connect` |
 | `lume.limits.people-per-minute` | A person's requests a minute, across every account, at least 1; unset, 600 (see `modules/platform/limits/limits.md`) | Not set |
 | `lume.limits.agents-per-minute` | An account's agents' calls a minute, together, at least 1; unset, 300 (see `modules/platform/limits/limits.md`) | Not set |
