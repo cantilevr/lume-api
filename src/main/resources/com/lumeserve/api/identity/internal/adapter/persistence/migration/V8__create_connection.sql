@@ -13,7 +13,7 @@ create table identity.connection (
     check ((ended_at is null) = (end_reason is null))
 );
 
-create unique index connection_id on identity.connection (id);
+create unique index connection_id_key on identity.connection (id);
 create index connection_created on identity.connection (account_id, created_at);
 
 create policy across_accounts on identity.connection for select using (true);

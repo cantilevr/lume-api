@@ -149,7 +149,7 @@ open class Connection(
         override fun `as`(alias: Table<*>): ConnectionPath = ConnectionPath(alias.qualifiedName, this)
     }
     override fun getSchema(): Schema? = if (aliased()) null else com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.Identity.IDENTITY
-    override fun getIndexes(): List<Index> = listOf(com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.indexes.CONNECTION_CREATED, com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.indexes.CONNECTION_ID)
+    override fun getIndexes(): List<Index> = listOf(com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.indexes.CONNECTION_CREATED, com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.indexes.CONNECTION_ID_KEY)
     override fun getPrimaryKey(): UniqueKey<com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.records.ConnectionRecord> = com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.keys.CONNECTION_PKEY
     override fun getReferences(): List<ForeignKey<com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.tables.records.ConnectionRecord, *>> = listOf(com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.keys.CONNECTION__CONNECTION_CLIENT_ID_FKEY, com.lumeserve.api.identity.`internal`.adapter.persistence.jooq.keys.CONNECTION__CONNECTION_PERSON_ID_FKEY)
 

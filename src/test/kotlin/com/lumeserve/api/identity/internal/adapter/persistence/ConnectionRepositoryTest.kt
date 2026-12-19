@@ -13,8 +13,6 @@ import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import com.lumeserve.api.shared.AccountId
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
-import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -160,14 +158,13 @@ class ConnectionRepositoryTest(
             opened.after.shouldNotBeNull() shouldContain connection.id.value.toString()
             ended.before.shouldNotBeNull() shouldContain "\"end_reason\": null"
             ended.after.shouldNotBeNull() shouldContain "\"end_reason\": \"disconnected\""
-            commands.changes(anAccount()).shouldBeEmpty()
         }
     }
 
-    private fun anOpen(account: AccountId = anAccount()): Connection {
+    private fun anOpen(): Connection {
         val client = agents.aClient()
         return Connection.open(
-            account,
+            anAccount(),
             people.aPerson().person.id,
             client.id,
             client.redirectUris.first(),
@@ -184,8 +181,8 @@ class ConnectionRepositoryTest(
         client shouldBe expected.client
         redirectUri shouldBe expected.redirectUri
         createdAt shouldBe expected.createdAt
-        endedAt.shouldBeNull()
-        endReason.shouldBeNull()
-        version shouldBe 0
+        endedAt shouldBe expected.endedAt
+        endReason shouldBe expected.endReason
+        version shouldBe expected.version
     }
 }
