@@ -59,11 +59,19 @@ class AuthorizationTest {
 
         @Test
         fun `is pending for 10 minutes from its start`() {
+            // given
+            val tenMinutes = now + Duration.ofMinutes(10)
+
+            // when
+            val atStart = started.isPending(now)
+            val justBefore = started.isPending(tenMinutes - Duration.ofMillis(1))
+            val atTen = started.isPending(tenMinutes)
+
             // then
-            started.expiresAt shouldBe now + Duration.ofMinutes(10)
-            started.isPending(now).shouldBeTrue()
-            started.isPending(now + Duration.ofMinutes(10) - Duration.ofMillis(1)).shouldBeTrue()
-            started.isPending(now + Duration.ofMinutes(10)).shouldBeFalse()
+            started.expiresAt shouldBe tenMinutes
+            atStart.shouldBeTrue()
+            justBefore.shouldBeTrue()
+            atTen.shouldBeFalse()
         }
 
         @Test

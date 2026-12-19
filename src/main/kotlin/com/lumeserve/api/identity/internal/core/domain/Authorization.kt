@@ -24,7 +24,7 @@ data class AuthorizationRequest(
     val state: String?,
 )
 
-data class Approval(
+class Approval(
     val connection: ConnectionId,
     val codeHash: TokenHash,
     val codeExpiresAt: Instant,

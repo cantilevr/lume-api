@@ -50,7 +50,11 @@ class CodeChallengeTest {
 
         @Test
         fun `doesn't print itself`() {
-            CodeChallenge.of(challenge).toString() shouldBe "CodeChallenge(***)"
+            // when
+            val printed = CodeChallenge.of(challenge).toString()
+
+            // then
+            printed shouldBe "CodeChallenge(***)"
         }
     }
 
@@ -58,7 +62,11 @@ class CodeChallengeTest {
     inner class Verifies {
         @Test
         fun `is met by the verifier whose SHA-256, base64url, is the challenge`() {
-            CodeChallenge.of(challenge).verifies(verifier).shouldBeTrue()
+            // when
+            val met = CodeChallenge.of(challenge).verifies(verifier)
+
+            // then
+            met.shouldBeTrue()
         }
 
         @Test

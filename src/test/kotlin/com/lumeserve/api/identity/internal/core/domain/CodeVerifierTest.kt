@@ -45,12 +45,21 @@ class CodeVerifierTest {
     }
 
     @Test
-    fun `refuses 129 characters`() {
-        shouldThrow<InvalidValue> { CodeVerifier.of("a".repeat(129)) }
+    fun `refuses 129 characters, as an invalid code_verifier`() {
+        // when
+        val refusal = shouldThrow<InvalidValue> { CodeVerifier.of("a".repeat(129)) }
+
+        // then
+        refusal.code shouldBe "identity.oauth_request.invalid"
+        refusal.params shouldBe mapOf("parameter" to "code_verifier")
     }
 
     @Test
     fun `doesn't print itself`() {
-        CodeVerifier.of("a".repeat(43)).toString() shouldBe "CodeVerifier(***)"
+        // when
+        val printed = CodeVerifier.of("a".repeat(43)).toString()
+
+        // then
+        printed shouldBe "CodeVerifier(***)"
     }
 }

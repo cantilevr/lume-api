@@ -13,11 +13,8 @@ value class CodeChallenge private constructor(
     override fun toString() = "CodeChallenge(***)"
 
     fun verifies(verifier: CodeVerifier): Boolean {
-        val digest =
-            MessageDigest
-                .getInstance(
-                    "SHA-256",
-                ).digest(verifier.value.toByteArray(US_ASCII))
+        val sha256 = MessageDigest.getInstance("SHA-256")
+        val digest = sha256.digest(verifier.value.toByteArray(US_ASCII))
         val expected = Base64.getUrlEncoder().withoutPadding().encodeToString(digest)
         return MessageDigest.isEqual(expected.toByteArray(US_ASCII), value.toByteArray(US_ASCII))
     }
