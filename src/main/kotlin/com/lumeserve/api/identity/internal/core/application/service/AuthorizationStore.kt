@@ -3,19 +3,24 @@ package com.lumeserve.api.identity.internal.core.application.service
 import com.lumeserve.api.identity.internal.core.application.port.AuthorizationRepository
 import com.lumeserve.api.identity.internal.core.application.port.ConnectionRepository
 import com.lumeserve.api.identity.internal.core.application.port.OAuthClientRepository
+import com.lumeserve.api.identity.internal.core.application.port.OAuthTokenRepository
 import com.lumeserve.api.identity.internal.core.domain.Authorization
 import com.lumeserve.api.identity.internal.core.domain.AuthorizationId
 import com.lumeserve.api.identity.internal.core.domain.AuthorizationRequest
 import com.lumeserve.api.identity.internal.core.domain.ClientDocument
+import com.lumeserve.api.identity.internal.core.domain.ClientIdentifier
 import com.lumeserve.api.identity.internal.core.domain.CodeChallenge
+import com.lumeserve.api.identity.internal.core.domain.CodeVerifier
 import com.lumeserve.api.identity.internal.core.domain.Connection
 import com.lumeserve.api.identity.internal.core.domain.OAuthClient
+import com.lumeserve.api.identity.internal.core.domain.OAuthToken
 import com.lumeserve.api.identity.internal.core.domain.RedirectUri
 import com.lumeserve.api.identity.internal.core.domain.Token
 import com.lumeserve.api.identity.internal.core.domain.error.IdentityErrors
 import com.lumeserve.api.platform.command.InAccount
 import com.lumeserve.api.platform.command.OutsideAccount
 import com.lumeserve.api.platform.error.NotFound
+import com.lumeserve.api.platform.error.Refused
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.PersonId
 import org.springframework.stereotype.Service
@@ -27,6 +32,7 @@ class AuthorizationStore(
     private val authorizations: AuthorizationRepository,
     private val clients: OAuthClientRepository,
     private val connections: ConnectionRepository,
+    private val tokens: OAuthTokenRepository,
     private val clock: Clock,
 ) {
     @Transactional
@@ -102,6 +108,30 @@ class AuthorizationStore(
         check(authorizations.update(authorization)) { "$id changed while it was being denied" }
         return authorization
     }
+
+    @Transactional
+    @OutsideAccount
+    fun redeem(
+        code: Token,
+        clientId: ClientIdentifier,
+        redirectUri: String,
+        verifier: CodeVerifier,
+    ): IssuedTokens {
+        val authorization = authorizations.lockByCodeHash(code.hash()) ?: throw codeInvalid()
+        val approval = checkNotNull(authorization.approval) { "${authorization.id} has no code" }
+        val connection = connections.findAcrossAccounts(approval.connection) ?: throw codeInvalid()
+        val now = clock.instant()
+        authorization.redeem(connection, clientId, redirectUri, verifier, now)
+        check(authorizations.update(authorization)) {
+            "${authorization.id} changed while it was being redeemed"
+        }
+        val pair = OAuthToken.pair(connection.id, now)
+        tokens.insert(pair.access)
+        tokens.insert(pair.refresh)
+        return IssuedTokens.of(pair)
+    }
+
+    private fun codeInvalid() = Refused(IdentityErrors.OAUTH_CODE_INVALID)
 
     private fun lockPresent(id: AuthorizationId): Authorization =
         authorizations.lock(id) ?: throw NotFound(IdentityErrors.AUTHORIZATION_NOT_FOUND)

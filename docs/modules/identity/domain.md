@@ -199,7 +199,7 @@ classDiagram
     +start(request, now)$ Authorization
     +approve(connection, codeHash, now)
     +deny(now)
-    +redeem(clientId, redirectUri, verifier, now)
+    +redeem(connection, clientId, redirectUri, verifier, now)
     +isPending(now) Boolean
     +checkPending(now)
     +Instant deadSince
@@ -361,14 +361,16 @@ classDiagram
   `identity.authorization.expired` after its 10 minutes, `identity.authorization.answered`
   once approved or denied. It records its `Approval`: the connection it opened and the hash of a
   new one-use code, valid 1 minute (`codeExpiresAt`), all three set together. `deny` takes a pending one the same way, and records `deniedAt`. `checkPending` is the refusal both make, for a caller that only reads one, answered before expired: an approved or denied one is `answered` even after its 10 minutes.
-- `redeem` takes an approved authorization whose code is unused and inside its minute, whose client
-  is the one sending it, whose redirect URI matches the one it was started with, and whose challenge
-  the verifier meets; it marks the code used. Every other case is refused alike, `Refused`,
-  `identity.oauth_code.invalid`, so an agent can't tell them apart. A code already used is
-  `OAuthCodeReused`, an exception of the domain carrying the connection and its account, which the
-  use case turns into
-  ending that connection and the same refusal (RFC 6749, 4.1.2: a code used twice revokes what it
-  issued).
+- `redeem` takes an approved authorization, with the connection it opened, whose code is unused and
+  inside its minute, whose client is the one sending it, whose redirect URI is the one it was started
+  with, character for character (RFC 6749, 4.1.3: not `matches`, so a loopback one on another port
+  is refused), whose challenge the verifier meets, and whose connection hasn't ended; it marks the
+  code used (`usedAt`). Every other case is refused alike, `Refused`, `identity.oauth_code.invalid`,
+  so an agent can't tell them apart. A code already used is checked first, and is
+  `OAuthCodeReused`, an exception of the domain carrying the connection's account and id, which the
+  use case turns into ending that connection and the same refusal (RFC 6749, 4.1.2: a code used
+  twice revokes what it issued). The authorization knows its connection only by id, so the caller
+  reads the connection and passes it in.
 - `CodeChallenge` is S256 only: 43 base64url characters, the SHA-256 of the verifier's ASCII.
   `CodeVerifier` is 43 to 128 characters of `[A-Za-z0-9-._~]` (RFC 7636). Anything else is refused
   with `identity.oauth_request.invalid`, its `parameter` `code_challenge` or `code_verifier`. Neither

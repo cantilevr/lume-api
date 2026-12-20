@@ -367,10 +367,12 @@ classDiagram
   into it, refusing one that isn't pending; a refusal rolls back the client it saved. The connection
   is inserted in the account, so it's logged under it. The code's plain value is answered, and on
   the authorization only its hash is stored.
-- `AuthorizationStore.redeem` locks the authorization by the code's hash (`lockByCodeHash`), redeems
-  it, then, after that lock, reads its connection with `findAcrossAccounts`, refusing as
-  `identity.oauth_code.invalid` a connection that ended meanwhile, and inserts the first pair of
-  tokens. It writes only tables that belong to no account, so it's outside any.
+- `AuthorizationStore.redeem` locks the authorization by the code's hash (`lockByCodeHash`), then,
+  after that lock, reads its connection with `findAcrossAccounts`, and lets the domain redeem it with
+  the connection, which refuses as `identity.oauth_code.invalid` a connection that ended meanwhile;
+  a connection that's gone, with its account, is refused the same way. It inserts the first pair of
+  tokens and answers `IssuedTokens`, the two values and the access token's lifetime. It writes only
+  tables that belong to no account, so it's outside any.
 - Both `redeem` and `refresh` check the connection hasn't ended after taking their lock, on the
   authorization or the token, never before. A disconnect racing them ends the connection first, and
   they refuse; or it ends it while they commit, and the pair they made belongs to an ended
@@ -510,6 +512,7 @@ classDiagram
 | `AUTHORIZATION_ANSWERED` | `identity.authorization.answered` | None |
 | `OAUTH_REQUEST_INVALID` | `identity.oauth_request.invalid` | `parameter`: the one at fault |
 | `OAUTH_RESOURCE_INVALID` | `identity.oauth_request.resource_invalid` | None |
+| `OAUTH_GRANT_TYPE_UNSUPPORTED` | `identity.oauth_request.grant_type_unsupported` | None |
 | `OAUTH_CODE_INVALID` | `identity.oauth_code.invalid` | None |
 | `OAUTH_TOKEN_INVALID` | `identity.oauth_token.invalid` | None |
 | `AGENT_NOT_FOUND` | `identity.agent.not_found` | None |

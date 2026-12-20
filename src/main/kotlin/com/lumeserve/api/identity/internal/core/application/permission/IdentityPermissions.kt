@@ -17,11 +17,18 @@ object IdentityPermissions : DeclaredPermissions {
     val AUTHORIZATIONS_VIEW = Permission(Module.IDENTITY, "authorizations", "view")
     val AUTHORIZATIONS_DENY = Permission(Module.IDENTITY, "authorizations", "deny")
     val AGENTS_CONNECT = Permission(Module.IDENTITY, "agents", "connect")
+    val OAUTH_TOKENS_ISSUE = Permission(Module.IDENTITY, "oauth-tokens", "issue")
 
     override val roles = setOf(AGENTS_CONNECT)
 
     override val anonymous =
-        setOf(SIGN_IN_LINKS_REQUEST, SESSIONS_OPEN, OAUTH_CLIENTS_REGISTER, AUTHORIZATIONS_START)
+        setOf(
+            SIGN_IN_LINKS_REQUEST,
+            SESSIONS_OPEN,
+            OAUTH_CLIENTS_REGISTER,
+            AUTHORIZATIONS_START,
+            OAUTH_TOKENS_ISSUE,
+        )
     override val person =
         setOf(SESSIONS_END, ME_VIEW, ME_CHANGE_LANGUAGE, AUTHORIZATIONS_VIEW, AUTHORIZATIONS_DENY)
     override val system = setOf(LINKS_DELETE_DEAD, SESSIONS_DELETE_ENDED)

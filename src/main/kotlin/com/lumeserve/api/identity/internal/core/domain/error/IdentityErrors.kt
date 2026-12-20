@@ -16,4 +16,7 @@ object IdentityErrors {
     const val AUTHORIZATION_EXPIRED = "identity.authorization.expired"
     const val AUTHORIZATION_ANSWERED = "identity.authorization.answered"
     const val OAUTH_REQUEST_INVALID = "identity.oauth_request.invalid"
+    const val OAUTH_RESOURCE_INVALID = "identity.oauth_request.resource_invalid"
+    const val OAUTH_GRANT_TYPE_UNSUPPORTED = "identity.oauth_request.grant_type_unsupported"
+    const val OAUTH_CODE_INVALID = "identity.oauth_code.invalid"
 }

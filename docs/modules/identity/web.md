@@ -222,7 +222,9 @@ the rule allows on a `@Hidden` controller (see `platform/web/openapi.md`).
 
 `OAuthErrors` maps the use cases' refusals to OAuth's errors, and `OAuthErrorHandler`, an advice on
 `OAuthController` only, ahead of `ProblemHandler`, answers them as `OAuthError`, setting the request
-line's refusal code as `Problems.stamp` does. A refusal it doesn't map is answered by `ProblemHandler`.
+line's refusal code as `Problems.stamp` does. A refusal it doesn't map is answered by `ProblemHandler`,
+which it calls. An `InvalidValue` a value type throws, such as `CodeVerifier.of`'s, is answered as the
+`Refused` with its code and params.
 Each mapping comes with the endpoint that needs it. The machinery's own refusals keep their meaning:
 
 | Refusal | Status | `error` |
@@ -233,7 +235,7 @@ Each mapping comes with the endpoint that needs it. The machinery's own refusals
 | A known client that isn't the code's or the token's | 400 | `invalid_grant`, as `identity.oauth_code.invalid` or `identity.oauth_token.invalid` |
 | `identity.oauth_request.invalid` | 400 | `invalid_request`, with the parameter in `error_description` |
 | `identity.oauth_request.resource_invalid` | 400 | `invalid_target` |
-| A `grant_type` other than the two | 400 | `unsupported_grant_type` |
+| `identity.oauth_request.grant_type_unsupported`: a `grant_type` other than the two | 400 | `unsupported_grant_type` |
 | `identity.oauth_client.redirect_invalid`, at registration, when every refused field is a redirect URI | 400 | `invalid_redirect_uri`, with the code in `error_description` |
 | Any other refusal of a registration's fields, a redirect URI's with them | 400 | `invalid_client_metadata`, with the codes in `error_description`, each once, separated by spaces |
 | A registration's body that isn't JSON, sent with another `Content-Type` or none, or a field of the wrong type | 400 | `invalid_client_metadata`, `request.malformed` |
@@ -254,8 +256,10 @@ with `Location`: the connect page with `authorization` or `error`, or the redire
 - The token endpoint takes `application/x-www-form-urlencoded` only: `grant_type`, and for a code
   `code`, `redirect_uri`, `client_id`, `code_verifier` and, if sent, `resource`; for a refresh
   `refresh_token`, `client_id` and, if sent, `resource`. A `scope` is ignored: lume issues no scopes,
-  and an agent holds what its person's role grants among the permissions open to agents. A parameter
-  sent twice is `invalid_request`.
+  and an agent holds what its person's role grants among the permissions open to agents. Any
+  parameter sent twice, an ignored one included, is `invalid_request` naming it (RFC 6749, 3.2), and
+  one sent empty is as one not sent. Like registration, it declares no `consumes`: a body of another
+  type carries no parameters, and is `invalid_request` for its missing `grant_type`.
 - The token endpoint answers `TokenResponse`: `token_type` `Bearer`, `expires_in` 3600.
 - Registration takes JSON (RFC 7591); it declares no `consumes`, so a body of another type reaches
   the controller and is answered as OAuth's `invalid_client_metadata`, not a 415 problem. `token_endpoint_auth_method` must be `none` or absent,
