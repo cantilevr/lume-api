@@ -3,10 +3,12 @@ package com.lumeserve.api.identity.internal.core.domain
 import com.lumeserve.api.shared.InvalidValue
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import java.time.Duration
 import java.time.Instant
 
 class OAuthClientTest {
@@ -82,6 +84,71 @@ class OAuthClientTest {
             // then
             none.code shouldBe "identity.oauth_client.redirects_too_many"
             tooMany.code shouldBe "identity.oauth_client.redirects_too_many"
+        }
+    }
+
+    @Nested
+    inner class Freshness {
+        private val client =
+            OAuthClient.fromDocument(
+                ClientIdentifier.parse("https://claude.ai/oauth/mcp-client.json"),
+                name,
+                listOf(callback),
+                now,
+            )
+
+        @Test
+        fun `is stale from a day after it was fetched`() {
+            // then
+            client.isStale(now + Duration.ofDays(1).minusNanos(1000)).shouldBeFalse()
+            client.isStale(now + Duration.ofDays(1)).shouldBeTrue()
+        }
+
+        @Test
+        fun `serves until 30 days after it was fetched`() {
+            // then
+            client.isServable(now + Duration.ofDays(30).minusNanos(1000)).shouldBeTrue()
+            client.isServable(now + Duration.ofDays(30)).shouldBeFalse()
+        }
+    }
+
+    @Nested
+    inner class Refresh {
+        private val url = ClientIdentifier.parse("https://claude.ai/oauth/mcp-client.json")
+
+        @Test
+        fun `takes the document's name and redirect URIs, fetched now`() {
+            // given
+            val client = OAuthClient.fromDocument(url, name, listOf(callback), now)
+            val later = now + Duration.ofDays(2)
+            val renamed = ClientName.of("Claude")
+            val uris = listOf(RedirectUri.of("https://claude.ai/api/mcp/auth_callback"))
+
+            // when
+            client.refresh(renamed, uris, later)
+
+            // then
+            client.name shouldBe renamed
+            client.redirectUris shouldBe uris
+            client.fetchedAt shouldBe later
+            client.isStale(later).shouldBeFalse()
+            client.createdAt shouldBe now
+        }
+
+        @Test
+        fun `refuses none or 11 redirect URIs, changing nothing`() {
+            // given
+            val client = OAuthClient.fromDocument(url, name, listOf(callback), now)
+            val uris = (1..11).map { RedirectUri.of("https://claude.ai/callback/$it") }
+
+            // when
+            val none = shouldThrow<InvalidValue> { client.refresh(name, emptyList(), now) }
+            val tooMany = shouldThrow<InvalidValue> { client.refresh(name, uris, now) }
+
+            // then
+            none.code shouldBe "identity.oauth_client.redirects_too_many"
+            tooMany.code shouldBe "identity.oauth_client.redirects_too_many"
+            client.redirectUris shouldBe listOf(callback)
         }
     }
 }

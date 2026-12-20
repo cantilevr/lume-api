@@ -5,6 +5,7 @@ import com.lumeserve.api.platform.security.OAuthClientId
 import com.lumeserve.api.shared.InvalidValue
 import com.lumeserve.api.shared.UuidV7
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
 
@@ -12,15 +13,48 @@ class OAuthClient(
     val id: OAuthClientId,
     val clientId: ClientIdentifier,
     val kind: OAuthClientKind,
-    val name: ClientName,
-    val redirectUris: List<RedirectUri>,
-    val fetchedAt: Instant?,
+    name: ClientName,
+    redirectUris: List<RedirectUri>,
+    fetchedAt: Instant?,
     val createdAt: Instant,
     val lastUsedAt: Instant,
     val version: Long,
 ) {
+    var name = name
+        private set
+    var redirectUris = redirectUris
+        private set
+    var fetchedAt = fetchedAt
+        private set
+
+    fun isStale(now: Instant): Boolean = isOlderThan(STALE_AFTER, now)
+
+    fun isServable(now: Instant): Boolean = !isOlderThan(SERVES_STALE, now)
+
+    fun refresh(
+        name: ClientName,
+        redirectUris: List<RedirectUri>,
+        now: Instant,
+    ) {
+        check(kind == OAuthClientKind.METADATA_DOCUMENT) { "$id has no document to refresh" }
+        checkRedirectCount(redirectUris.size)
+        this.name = name
+        this.redirectUris = redirectUris
+        fetchedAt = now
+    }
+
+    private fun isOlderThan(
+        age: Duration,
+        now: Instant,
+    ): Boolean {
+        val fetched = checkNotNull(fetchedAt) { "$id was never fetched" }
+        return !now.isBefore(fetched + age)
+    }
+
     companion object {
         const val MAX_REDIRECT_URIS = 10
+        val STALE_AFTER: Duration = Duration.ofDays(1)
+        val SERVES_STALE: Duration = Duration.ofDays(30)
 
         fun checkRedirectCount(count: Int) {
             if (count !in 1..MAX_REDIRECT_URIS) {
