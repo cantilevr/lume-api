@@ -32,7 +32,7 @@ import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.context.annotation.Import
-import org.springframework.core.io.ClassPathResource
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
@@ -426,11 +426,14 @@ class McpEndpointTest(
         tool: String,
         part: String,
     ): Any? {
-        val file =
-            ClassPathResource(ToolSchemas.FILE).inputStream.use {
-                json.readValue(it, Map::class.java)
-            }
-        return (file[tool] as Map<*, *>)[part]
+        val files =
+            PathMatchingResourcePatternResolver()
+                .getResources(
+                    "classpath*:${ToolSchemas.FILE}",
+                ).map { resource ->
+                    resource.inputStream.use { json.readValue(it, Map::class.java) }
+                }
+        return (files.firstNotNullOf { it[tool] } as Map<*, *>)[part]
     }
 
     private fun namesOf(listed: Map<String, Any?>) = toolsOf(listed).map { it["name"] }
