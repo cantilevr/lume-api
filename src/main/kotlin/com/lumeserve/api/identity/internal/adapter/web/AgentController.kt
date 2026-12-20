@@ -14,6 +14,7 @@ import com.lumeserve.api.platform.security.PersonActor
 import com.lumeserve.api.platform.web.Refuses
 import com.lumeserve.api.platform.web.Sends
 import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.PersonId
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.web.bind.annotation.GetMapping
@@ -70,17 +71,18 @@ class AgentController(
         @PathVariable accountId: UUID,
         @RequestBody request: AllowAuthorizationRequest,
     ): RedirectResponse {
-        val person =
-            (CurrentCall.get().actor as? PersonActor)?.person
-                ?: throw Unauthenticated(PlatformErrors.AUTH_REQUIRED)
         val command =
             AllowAuthorization.Command(
                 AccountId(accountId),
                 authorizationOf(request.authorization),
-                person,
+                signedInPerson(),
             )
         return RedirectResponse(dispatcher.send(command).redirectTo)
     }
+
+    private fun signedInPerson(): PersonId =
+        (CurrentCall.get().actor as? PersonActor)?.person
+            ?: throw Unauthenticated(PlatformErrors.AUTH_REQUIRED)
 
     private fun authorizationOf(id: String): AuthorizationId {
         val uuid =

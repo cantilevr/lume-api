@@ -136,9 +136,17 @@ class AllowAuthorizationTest(
     }
 
     @Test
-    fun `refreshes a document's client already saved, keeping its id`() {
+    fun `refreshes a document's client saved from an older copy, keeping its id`() {
         // given
-        val kept = agents.aClient(OAuthClientKind.METADATA_DOCUMENT)
+        val kept =
+            clients.upsertDocument(
+                OAuthClient.fromDocument(
+                    ClientIdentifier.parse("https://agent.example/${UUID.randomUUID()}.json"),
+                    ClientName.of("Document agent"),
+                    listOf(RedirectUri.of(CALLBACK)),
+                    clock.instant() - Duration.ofHours(2),
+                ),
+            )
         val authorization = aPendingWithDocument(kept.clientId, ClientName.of("Renamed"))
 
         // when
@@ -148,6 +156,23 @@ class AllowAuthorizationTest(
         val saved = clients.find(kept.id).shouldNotBeNull()
         saved.name shouldBe ClientName.of("Renamed")
         saved.fetchedAt shouldBe authorization.request.document?.fetchedAt
+        connections.find(account, allowed.connection).shouldNotBeNull().client shouldBe kept.id
+    }
+
+    @Test
+    fun `keeps a document's client saved from a newer copy`() {
+        // given
+        val kept = agents.aClient(OAuthClientKind.METADATA_DOCUMENT)
+        val authorization = aPendingWithDocument(kept.clientId, ClientName.of("Older name"))
+
+        // when
+        val allowed = allow(authorization.id)
+
+        // then
+        val saved = clients.find(kept.id).shouldNotBeNull()
+        saved.name shouldBe kept.name
+        saved.fetchedAt shouldBe kept.fetchedAt
+        saved.lastUsedAt shouldBe clock.instant()
         connections.find(account, allowed.connection).shouldNotBeNull().client shouldBe kept.id
     }
 

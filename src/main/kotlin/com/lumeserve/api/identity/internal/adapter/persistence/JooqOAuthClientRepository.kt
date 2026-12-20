@@ -33,8 +33,10 @@ class JooqOAuthClientRepository(
             .set(OAUTH_CLIENT.REDIRECT_URIS, urisOf(client))
             .set(OAUTH_CLIENT.FETCHED_AT, client.fetchedAt)
             .set(OAUTH_CLIENT.VERSION, OAUTH_CLIENT.VERSION.plus(1))
+            .where(OAUTH_CLIENT.FETCHED_AT.lt(client.fetchedAt))
             .returning()
-            .fetchSingle(::clientOf)
+            .fetchOne(::clientOf)
+            ?: checkNotNull(lockByClientId(client.clientId)) { "${client.clientId} vanished" }
 
     override fun insert(client: OAuthClient) {
         insertOf(client).execute()

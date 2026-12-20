@@ -358,15 +358,15 @@ classDiagram
   domain refuses (`ClientName`, `RedirectUri`, over 10) make it unreadable too, never their own
   codes. A document that fails, for any of these, while a copy under 30 days old is kept uses the
   copy (`fetched` false), so a client's site being down doesn't stop its users.
-- `AuthorizationStore.approve` runs in the account, as the command's writing transaction: it locks the
-  authorization (`lock`) and refuses one that isn't pending (`checkPending`) before it writes
-  anything; it saves the client, with `upsertDocument` when the authorization carries a document,
-  the client built from it as it was fetched (its `fetchedAt`), or locks the registered one by its
-  identifier (`lockByClientId`), so two approvals of one client wait for each other, and marks it
-  used; then it opens the new connection, with the authorization's redirect
-  URI, and lets the domain approve the authorization into it. The connection is inserted in the
-  account, so it's logged under it. The code's plain value is answered, and on the authorization
-  only its hash is stored.
+- `AuthorizationStore.approve` runs in the account, as the command's writing transaction. It locks
+  the authorization (`lock`), then saves its client: with `upsertDocument` when the authorization
+  carries a document, the client built from it as it was fetched (its `fetchedAt`), or by locking
+  the registered one by its identifier (`lockByClientId`), so two approvals of one client wait for
+  each other. With both locks held, it reads the clock, marks the client used, opens the new
+  connection with the authorization's redirect URI, and lets the domain approve the authorization
+  into it, refusing one that isn't pending; a refusal rolls back the client it saved. The connection
+  is inserted in the account, so it's logged under it. The code's plain value is answered, and on
+  the authorization only its hash is stored.
 - `AuthorizationStore.redeem` locks the authorization by the code's hash (`lockByCodeHash`), redeems
   it, then, after that lock, reads its connection with `findAcrossAccounts`, refusing as
   `identity.oauth_code.invalid` a connection that ended meanwhile, and inserts the first pair of

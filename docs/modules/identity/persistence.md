@@ -273,7 +273,9 @@ classDiagram
 - `upsertDocument(client)` saves a metadata document's client by its `client_id`, `insert ... on
   conflict (client_id) do update` its name, redirect URIs and `fetched_at`, raising its version,
   and answers the row, so two
-  people connecting the same client at once can't collide on its unique key.
+  people connecting the same client at once can't collide on its unique key. It never moves a
+  document backwards: the update runs only when the saved `fetched_at` is older than the client's,
+  and otherwise the saved row, locked by the conflict, is answered as it is.
 - `findByHash(hash, kind)` reads a token of that kind only, so a refresh token's secret sent with
   `lume_at_`, or an access token's with `lume_rt_`, finds nothing.
 - `listActive(account, now)` reads the account's connections that haven't ended and whose latest

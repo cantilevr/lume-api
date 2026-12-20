@@ -64,11 +64,10 @@ class AuthorizationStore(
         id: AuthorizationId,
         person: PersonId,
     ): Approved {
-        val now = clock.instant()
         val authorization = lockPresent(id)
-        authorization.checkPending(now)
-        val code = Token.generate()
         val client = clientOf(authorization.request)
+        val now = clock.instant()
+        val code = Token.generate()
         val connection =
             Connection.open(account, person, client.id, authorization.request.redirectUri, now)
         authorization.approve(connection.id, code.hash(), now)

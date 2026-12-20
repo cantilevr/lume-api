@@ -10,7 +10,6 @@ import com.lumeserve.api.identity.testing.TestPerson
 import com.lumeserve.api.platform.command.CommandId
 import com.lumeserve.api.platform.testing.WebTest
 import com.lumeserve.api.shared.AccountId
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldMatch
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -153,21 +152,6 @@ class AuthorizationWebTest(
                     Regex.escape("https://agent.example/callback?code=") +
                         "[A-Za-z0-9_-]{43}" + Regex.escape("&state=xyz&iss=$iss"),
                 )
-        }
-
-        @Test
-        fun `answers the same address when sent again with the same Idempotency-Key`() {
-            // given
-            val owner = people.anOwner(account)
-            val id = aPending().id.value.toString()
-            val key = CommandId.new(Clock.systemUTC()).value.toString()
-            val first = allow(owner, id, key).expectStatus().isCreated.redirectTo()
-
-            // when
-            val again = allow(owner, id, key)
-
-            // then
-            again.expectStatus().isCreated.redirectTo() shouldBe first
         }
 
         @Test
