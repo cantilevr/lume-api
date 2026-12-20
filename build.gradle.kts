@@ -62,6 +62,9 @@ dependencies {
     }
     implementation(libs.jmustache)
     implementation(libs.httpclient5)
+    implementation(libs.mcp.core)
+    implementation(libs.mcp.json.jackson3)
+    implementation(libs.mcp.spring.webmvc)
     implementation(libs.spring.modulith.starter.jdbc)
     implementation(libs.flyway.core)
     implementation(libs.flyway.database.postgresql)

@@ -4,18 +4,28 @@ How a customer's own agent calls lume: the MCP server at `/mcp`, and the tools e
 Who may call it, and how an agent connects, is `identity`'s (see `modules/identity/security.md`); how
 a module writes its tools is in `patterns/agents.md`.
 
-It's built on the MCP Java SDK's stateless server, over its Streamable HTTP transport for Spring
-WebMvc (the `mcp-spring-webmvc` artifact), without Spring AI's starter. Stateless, as the MCP
-specification's 2026-07-28 revision has it: no protocol session, no `Mcp-Session-Id`, each request a
-POST that stands alone, so nothing about a call outlives it and any replica can answer it. The SDK
-negotiates the protocol's version with a client that still speaks an earlier one.
+It's built on the MCP Java SDK (`mcp-core`, with `mcp-json-jackson3`) and its transports for Spring
+WebMvc (`org.springframework.ai:mcp-spring-webmvc`), without Spring AI's starter. It speaks two eras of
+the protocol, since the clients agents use today don't all speak the newest yet:
+
+- The 2026-07-28 revision, through the SDK's server for it (`io.modelcontextprotocol.modern`):
+  stateless, with no `initialize`, no protocol session and no `Mcp-Session-Id`; each request a POST
+  that stands alone, carrying its version in `_meta` and its method in the `Mcp-Method` header.
+- The earlier revisions, up to 2025-11-25, through the SDK's legacy stateless server: the client
+  opens with `initialize`, which the server answers with the client's version, or its own newest,
+  and keeps nothing after it; each later request also stands alone.
+
+Either way nothing about a call outlives it and any replica can answer it. Both servers take their
+tools from one `ToolRegistry` and run them through one `ToolCalls`, so a module writes a tool once.
 
 ```mermaid
 classDiagram
   class McpConfig {
     <<configuration>>
-    +mcpServer(registry, calls) the SDK's stateless server
-    +mcpRoutes(server) the routes at /mcp
+    +mcpServer(registry, calls, json) the 2026-07-28 server
+    +legacyMcpTransport(json) the earlier revisions' transport
+    +legacyMcpServer(transport, registry, calls, json) the earlier revisions' server
+    +mcpRoutes(server, legacy, legacyServer, json) the routes at /mcp
   }
   class ToolDeclarations {
     <<interface>>
@@ -75,9 +85,14 @@ classDiagram
 
 ## The endpoint
 
-- `McpConfig` builds the SDK's stateless server, named `lume`, with the API's version, offering tools
-  only: no resources, prompts or sampling. Its transport answers `POST /mcp`; a `GET` or `DELETE` is
-  answered 405, since a stateless server opens no stream and keeps no session.
+- `McpConfig` builds both servers, each named `lume`, with the API's version (the OpenAPI spec's,
+  `OpenApiConfig.VERSION`), offering tools only: no resources, prompts or sampling. `mcpRoutes` sends
+  a `POST /mcp` carrying `Mcp-Method` to the 2026-07-28 server, and any other `POST /mcp` to the
+  earlier revisions'; a `GET` or `DELETE` is answered 405 with `Allow: POST`, since neither opens a
+  stream or keeps a session.
+- The SDK's own checks that would answer before `ToolCalls` are off: its check of the arguments and
+  the output against the tools' schemas, since `ToolCalls` reads the arguments as an endpoint reads a
+  body, with the API's codes; and its `Origin` check, since the agents' chain owns CORS.
 - `/mcp` is on `identity`'s agents chain (see `modules/identity/security.md`): only an `AgentActor`
   reaches it. A request without a working access token is refused there, with a 401 and
   `WWW-Authenticate: Bearer resource_metadata="<issuer>/.well-known/oauth-protected-resource/mcp"`,
@@ -88,7 +103,9 @@ classDiagram
   request against the agents' limit before the transport reads it (see `limits/limits.md`). One HTTP
   request is one JSON-RPC message, so one tool call is one request, counted once.
 - `RequestBoundary` writes the request's line as for any other, with the route `/mcp`; `ToolCalls`
-  puts the tool's name in the log context as `tool` (`LogField.TOOL`), so the line says which.
+  puts the tool's name in the log context as `tool` (`LogField.TOOL`), so the line says which, and
+  stamps a refusal's problem as `ProblemStamp` does an endpoint's, so the line carries its `code`
+  though the HTTP status is 200.
 
 ## The tools
 
@@ -108,9 +125,10 @@ classDiagram
 - `tools/list` answers the tools for the agent's account, sorted by name, read on each request: every
   base module's tools, such as `account`'s, always, and a product's only while the account has that
   product on, asked of `ProductGate`. So the list differs between accounts, and changes when a product
-  is turned on or off. It carries the specification's caching hints for that: `cacheScope` private,
-  since it's the caller's own, and a `ttlMs` of 5 minutes, so a client that keeps it sees a product's
-  change within that. A call to a tool of a product that's off, from a list kept from before, still
+  is turned on or off. On the 2026-07-28 revision it carries the specification's caching hints for
+  that: `cacheScope` private, since it's the caller's own, and a `ttlMs` of 5 minutes, so a client
+  that keeps it sees a product's change within that; the earlier revisions have no such hints. The
+  earlier revisions' server holds every tool and hides, per request, those `listFor` leaves out. A call to a tool of a product that's off, from a list kept from before, still
   reaches the dispatcher, whose product check refuses it with `product.off`, as a tool error. The list
   isn't narrowed by the agent's permissions: a tool the person's role doesn't grant is listed, and
   calling it is refused with `access.denied`. Each entry has the tool's name, title,
@@ -126,6 +144,8 @@ classDiagram
   `MoneySchemas`, `TranslatedTextSchemas`) and every `ValueSchema` bean (see `web/openapi.md`). So a
   tool's limits and codes are the endpoint's: a name over its length is refused with the same code
   either way, and an agent reads the same `maxLength` a Console form does.
+- Until `ToolSchemas` is built (LUME-307), `McpConfig` gives every tool a bare object,
+  `{"type": "object"}`, as its input schema, and no output schema.
 - MCP wants each schema whole, an `object` at its root, so `ToolSchemas` copies every component a
   schema refers to into its own `$defs`, and points its `$ref`s there. A tool with no input takes
   `NoInput`, an object with no properties.
@@ -158,7 +178,7 @@ sequenceDiagram
   LF->>T: the request
   T->>TC: call(name, arguments)
   alt no such tool
-    TC-->>A: a JSON-RPC error, as the SDK answers an unknown tool
+    T-->>A: a JSON-RPC error, as the SDK answers an unknown tool
   end
   TC->>TC: read the arguments as the tool's input type
   alt they don't read
@@ -195,10 +215,20 @@ sequenceDiagram
 ## Testing
 
 - `McpTest`, in `platform.testing`, beside `WebTest`, starts the context with its HTTP layer and
-  calls `/mcp` as an agent: `callTool(name, arguments, token)` sends the call with the token, a
-  `String`, as `Authorization: Bearer`, and answers the tool's result, structured, or its problem.
+  calls `/mcp` as an agent, on the 2026-07-28 revision: `callTool(name, arguments, token)` sends the
+  call with the token, a `String`, as `Authorization: Bearer`, and answers the tool's result,
+  structured, or its problem, as a `ToolResult`; `listTools(token)` answers `tools/list`'s result;
+  `send(method, params, credentials, name)` sends any request with the headers and `_meta` the
+  revision asks for, for a test that reads the answer itself.
   `platform.testing` imports nothing of `identity`: a module's test gets the token from `identity`'s
   `aConnection(...)`, as its `TestAgent.access` (see `modules/identity/testing.md`).
 - Each module's tools are tested through `McpTest`: one test per tool that it answers what its
   endpoint answers, and one that a refusal arrives as a tool error with the endpoint's code. The use
   case's own tests stay where they are.
+- `ToolRegistryTest` checks each reason the registry refuses to start, and `listFor`, with a
+  `ProductGate` of its own.
+- The server's own tests, `McpEndpointTest`, sit beside `AgentChainTest` in `identity`, since they
+  need a real agent's token: on both revisions, the list, an answer, a refusal, arguments that don't
+  read, a failure, an unknown tool, and the request's line. They call `TestTools`, fixture tools in
+  the test module that send `TestUseCases`' commands, so they import `identity`'s
+  `DeclaredTestPermissions`, which opens those commands' permissions to agents.

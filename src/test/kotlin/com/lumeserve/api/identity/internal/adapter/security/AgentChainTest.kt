@@ -5,18 +5,21 @@ import com.lumeserve.api.identity.internal.core.domain.OAuthTokenValue
 import com.lumeserve.api.identity.testing.AdminKey
 import com.lumeserve.api.identity.testing.AgentBuilder
 import com.lumeserve.api.identity.testing.AgentCallController
+import com.lumeserve.api.identity.testing.DeclaredTestPermissions
 import com.lumeserve.api.identity.testing.IdentityFixtures
 import com.lumeserve.api.identity.testing.OAuthTokenRows
 import com.lumeserve.api.identity.testing.PersonBuilder
 import com.lumeserve.api.identity.testing.SessionBuilder
 import com.lumeserve.api.identity.testing.TestAgent
+import com.lumeserve.api.platform.mcp.ToolResult
 import com.lumeserve.api.platform.security.AgentActor
-import com.lumeserve.api.platform.security.AgentCalls
 import com.lumeserve.api.platform.security.AnonymousActor
-import com.lumeserve.api.platform.testing.WebTest
+import com.lumeserve.api.platform.testing.McpTest
 import com.lumeserve.api.platform.testing.fixtures.CallController
 import com.lumeserve.api.platform.testing.fixtures.CallSeen
 import com.lumeserve.api.platform.testing.fixtures.TestClock
+import com.lumeserve.api.platform.testing.fixtures.module.TestTools
+import com.lumeserve.api.platform.testing.fixtures.module.TestUseCases
 import com.lumeserve.api.shared.AccountId
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -34,7 +37,14 @@ import java.time.Duration
 import java.util.UUID
 import java.util.function.Consumer
 
-@Import(IdentityFixtures::class, CallController::class, AgentCallController::class)
+@Import(
+    IdentityFixtures::class,
+    DeclaredTestPermissions::class,
+    TestUseCases::class,
+    TestTools::class,
+    CallController::class,
+    AgentCallController::class,
+)
 class AgentChainTest(
     client: RestTestClient,
     private val clock: TestClock,
@@ -42,7 +52,7 @@ class AgentChainTest(
     private val signedIn: SessionBuilder,
     private val agents: AgentBuilder,
     private val tokens: OAuthTokenRows,
-) : WebTest(client) {
+) : McpTest(client) {
     private val account = AccountId(UUID.randomUUID())
     private val owner by lazy { people.anOwner(account) }
 
@@ -54,7 +64,7 @@ class AgentChainTest(
             val agent = agents.aConnection(account, owner)
 
             // when
-            val response = mcp(agents.connected(agent))
+            val response = addWidget(agents.connected(agent))
 
             // then
             response.seenActor() shouldBe actorOf(agent).toString()
@@ -66,7 +76,7 @@ class AgentChainTest(
             val agent = agents.aConnection(account, owner)
 
             // when
-            val response = mcp(bearer("bearer", agent.access.value))
+            val response = addWidget(bearer("bearer", agent.access.value))
 
             // then
             response.seenActor() shouldBe actorOf(agent).toString()
@@ -165,9 +175,9 @@ class AgentChainTest(
             val firstUse = clock.now()
 
             // when
-            mcp(agents.connected(agent)).expectStatus().isOk
+            listTools(agent.access.value)
             clock.advance(Duration.ofMinutes(58))
-            mcp(agents.connected(agent)).expectStatus().isOk
+            listTools(agent.access.value)
 
             // then
             lastUseOf(agent) shouldBe firstUse
@@ -185,7 +195,7 @@ class AgentChainTest(
             val response =
                 client
                     .get()
-                    .uri(CALL)
+                    .uri(FIXTURE_CALL)
                     .headers(agents.connected(agent))
                     .exchange()
 
@@ -227,11 +237,17 @@ class AgentChainTest(
     }
 
     private fun mcp(headers: Consumer<HttpHeaders>): RestTestClient.ResponseSpec =
-        client
-            .post()
-            .uri(AgentCalls.MCP)
-            .headers(headers)
-            .exchange()
+        send(LIST, emptyMap(), headers)
+
+    private fun addWidget(headers: Consumer<HttpHeaders>): ToolResult =
+        toolResultOf(
+            send(
+                CALL,
+                mapOf("name" to TestTools.ADD_WIDGET, "arguments" to WIDGET),
+                headers,
+                TestTools.ADD_WIDGET,
+            ),
+        )
 
     private fun get(
         path: String,
@@ -257,6 +273,8 @@ class AgentChainTest(
             .shouldNotBeNull()
             .lastUsedAt
 
+    private fun ToolResult.seenActor(): Any? = (this as ToolResult.Answered).structured["actor"]
+
     private fun RestTestClient.ResponseSpec.seenActor(): String? =
         expectStatus()
             .isOk
@@ -276,7 +294,8 @@ class AgentChainTest(
     }
 
     private companion object {
-        const val CALL = "/fixture/call"
+        const val FIXTURE_CALL = "/fixture/call"
         const val ISSUER = "https://api.lumeserve.test"
+        val WIDGET = mapOf("label" to "a widget")
     }
 }

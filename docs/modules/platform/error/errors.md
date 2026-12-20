@@ -52,6 +52,10 @@ classDiagram
   class Problems {
     <<object>>
     +of(status, code, params, retryAfter, errors) Problem
+    +of(refusal) Problem
+    +of(value InvalidValue) Problem
+    +unreadable(cause) Problem
+    +malformed(field) Problem
     +allowing(problem, methods) Problem
     +answer(request, response, status, code, json)
     +answer(request, response, problem, json)
@@ -89,7 +93,8 @@ classDiagram
   `Set`'s value, and builds none for a `Clear`, so a value type that needs a value refuses it, such as
   `language.required`, and one that takes none answers `Clear`. `orThrow` throws
   `Invalid` with all of them.
-- `ProblemHandler` turns a `Refusal` into a problem details response, built by `Problems`: `status`,
+- `ProblemHandler` turns a `Refusal` into a problem details response, built by `Problems.of(refusal)`,
+  which `ToolCalls` uses too, so a tool's refusal is the endpoint's (see `mcp/mcp.md`): `status`,
   `title`, `code` and `params`, and `errors` when there are fields. `type` is left out, which RFC 9457
   reads as `about:blank`. `Retry-After` is sent only with a 429, in whole seconds, rounded up: the
   client decides when to retry anything else (see `web/openapi.md`).

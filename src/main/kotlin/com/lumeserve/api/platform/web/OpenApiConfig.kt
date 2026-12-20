@@ -22,7 +22,7 @@ class OpenApiConfig {
     @Bean
     fun openApi(): OpenAPI =
         OpenAPI()
-            .info(Info().title("lume API").version("0.0.0"))
+            .info(Info().title("lume API").version(VERSION))
             .servers(listOf(Server().url("https://api.lumeserve.com")))
             .components(
                 Components()
@@ -77,7 +77,8 @@ class OpenApiConfig {
                 ArraySchema().items(Schema<Any>().`$ref`("#/components/schemas/FieldError")),
             ).required(listOf("status", "code", "params")) as Schema<Any>
 
-    private companion object {
-        const val PROBLEM_JSON = "application/problem+json"
+    companion object {
+        const val VERSION = "0.0.0"
+        private const val PROBLEM_JSON = "application/problem+json"
     }
 }

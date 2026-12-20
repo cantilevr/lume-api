@@ -16,6 +16,8 @@ sentry = "8.65.0"
 datasource-micrometer = "2.3.0"
 aws-sdk = "2.59.15"
 wiremock = "3.13.2"
+mcp = "2.2.1"
+mcp-spring = "2.1.1"
 
 [libraries]
 spring-boot-starter-webmvc = { module = "org.springframework.boot:spring-boot-starter-webmvc" }
@@ -53,6 +55,9 @@ aws-sdk-bom = { module = "software.amazon.awssdk:bom", version.ref = "aws-sdk" }
 aws-sdk-s3 = { module = "software.amazon.awssdk:s3" }
 jmustache = { module = "com.samskivert:jmustache" }
 httpclient5 = { module = "org.apache.httpcomponents.client5:httpclient5" }
+mcp-core = { module = "io.modelcontextprotocol.sdk:mcp-core", version.ref = "mcp" }
+mcp-json-jackson3 = { module = "io.modelcontextprotocol.sdk:mcp-json-jackson3", version.ref = "mcp" }
+mcp-spring-webmvc = { module = "org.springframework.ai:mcp-spring-webmvc", version.ref = "mcp-spring" }
 wiremock-standalone = { module = "org.wiremock:wiremock-standalone", version.ref = "wiremock" }
 spring-modulith-bom = { module = "org.springframework.modulith:spring-modulith-bom", version.ref = "spring-modulith" }
 spring-modulith-starter-jdbc = { module = "org.springframework.modulith:spring-modulith-starter-jdbc" }

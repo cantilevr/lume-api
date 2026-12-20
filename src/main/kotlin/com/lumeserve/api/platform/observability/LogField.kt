@@ -10,4 +10,5 @@ enum class LogField(
     CAUSED_BY("caused_by"),
     LISTENER("listener"),
     JOB("job"),
+    TOOL("tool"),
 }
