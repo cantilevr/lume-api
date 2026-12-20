@@ -18,10 +18,6 @@ class OAuthMetadataController(
     @GetMapping("/.well-known/oauth-authorization-server")
     fun authorizationServer(): AuthorizationServerMetadata = authorizationServer
 
-    @GetMapping(PROTECTED_RESOURCE)
+    @GetMapping(OAuthIssuer.RESOURCE_METADATA_PATH)
     fun protectedResource(): ProtectedResourceMetadata = protectedResource
-
-    companion object {
-        const val PROTECTED_RESOURCE = "/.well-known/oauth-protected-resource/mcp"
-    }
 }

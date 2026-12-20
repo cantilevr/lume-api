@@ -51,9 +51,10 @@ classDiagram
   SecurityConfig ..> StrayApiKeyFilter
   SecurityConfig ..> SessionFilter
   SecurityConfig ..> OAuthTokenFilter
-  OAuthTokenFilter ..> OAuthTokenReader : the live access token, its connection and client
+  OAuthTokenFilter ..> OAuthTokenReader : the live access token and its connection
   OAuthTokenFilter ..> OAuthTokenStore : touch, at most hourly
   OAuthTokenFilter ..> BearerChallenge : on /mcp, when refused
+  BearerChallenge ..> OAuthIssuer : resourceMetadata
   SecurityConfig ..> AllowedOrigin : CORS
   SecurityConfig ..> AgentCalls : the agents' chain's paths, its CORS
 ```
@@ -136,7 +137,7 @@ sequenceDiagram
   alt missing, another form, or a session's token
     F-->>A: 401, WWW-Authenticate Bearer with resource_metadata
   end
-  F->>Rd: active(value), an access token by its hash, with its connection across accounts and its client
+  F->>Rd: active(value), an access token by its hash, with its connection across accounts
   alt gone, expired, or its connection ended
     F-->>A: 401, WWW-Authenticate Bearer, error invalid_token, with resource_metadata
   end
@@ -154,7 +155,7 @@ sequenceDiagram
   `lume_at_` and 43 base64url characters (the scheme in any case), as `SessionFilter` reads it. No
   token, a session's token or a
   refresh token is refused with a 401 and `WWW-Authenticate: Bearer resource_metadata="<issuer>/.well-known/oauth-protected-resource/mcp"`,
-  written by `BearerChallenge` from `lume.oauth.issuer` (`OAuthIssuer`); a token that doesn't work,
+  written by `BearerChallenge` from `OAuthIssuer.resourceMetadata`; a token that doesn't work,
   one `OAuthTokenReader.active` doesn't answer, adds `error="invalid_token"`
   (`Bearer error="invalid_token", resource_metadata="..."`). The body is the API's own problem, `auth.required`. That header is how an
   agent finds lume's sign-in (RFC 9728, the MCP specification's authorization).
