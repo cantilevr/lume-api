@@ -96,12 +96,13 @@ class IdentityApiImpl(
             }
 
             is AgentActor -> {
-                reader
-                    .roleIn(actor.person, account)
-                    ?.takeIf {
-                        actor.account == account &&
-                            it.grants(IdentityPermissions.AGENTS_CONNECT)
-                    }
+                if (actor.account != account) {
+                    null
+                } else {
+                    reader
+                        .roleIn(actor.person, account)
+                        ?.takeIf { it.grants(IdentityPermissions.AGENTS_CONNECT) }
+                }
             }
 
             AnonymousActor, AdminActor, SystemActor -> {

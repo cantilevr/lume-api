@@ -57,8 +57,8 @@ classDiagram
 - The sweeps' tests are `@Isolated`: each sweep deletes across the whole table, so it would take rows
   another test made dead on purpose.
 - `DeclaredTestPermissions` declares the test module's permissions (`TestPermissions`): three for roles
-  and one for each kind of actor, and opens two of the three role permissions to agents. The gate's tests import it beside `IdentityFixtures`; other tests see
-  only what the modules declare.
+  and one for each kind of actor, and opens two of the three role permissions to agents. The gate's
+  tests import it beside `IdentityFixtures`; other tests see only what the modules declare.
 - `SessionBuilder.signedIn(person)` signs in the real way (a requested link, issued through
   `IdentityApi.issueLink`, then `SessionStore.signIn`) and answers a `Consumer<HttpHeaders>` that sets
   the `lume_session` cookie, for `RestTestClient`: `.headers(signedIn.signedIn(owner))`. `signIn(person)`

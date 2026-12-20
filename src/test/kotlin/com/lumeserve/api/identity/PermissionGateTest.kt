@@ -309,9 +309,9 @@ class PermissionGateTest(
             val account = anAccount()
             val owner = builder.anOwner(account)
             val agent = anAgentOf(owner, account)
+            val closed = TestPermissions.WIDGETS_READ
 
             // when
-            val closed = TestPermissions.WIDGETS_READ
             val asAgent = gate.allows(agent, account, closed)
             val asPerson = gate.allows(owner.actor, account, closed)
             val connect = gate.allows(agent, account, IdentityPermissions.AGENTS_CONNECT)
