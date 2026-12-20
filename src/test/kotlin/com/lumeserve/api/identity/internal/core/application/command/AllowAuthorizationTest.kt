@@ -279,7 +279,7 @@ class AllowAuthorizationTest(
         @Test
         fun `refuses one whose 10 minutes are up as expired, leaving it unapproved`() {
             // given
-            val authorization = agents.aPendingAuthorization(agents.aClient()).authorization
+            val authorization = aPendingWithDocument()
             clock.advance(Duration.ofMinutes(10))
 
             // when
@@ -292,6 +292,7 @@ class AllowAuthorizationTest(
                 .shouldNotBeNull()
                 .approval
                 .shouldBeNull()
+            clients.findByClientId(authorization.request.clientId).shouldBeNull()
         }
     }
 
