@@ -6,6 +6,7 @@ import com.lumeserve.api.identity.testing.IdentityFixtures
 import com.lumeserve.api.identity.testing.PersonBuilder
 import com.lumeserve.api.platform.mcp.ToolCalls
 import com.lumeserve.api.platform.mcp.ToolResult
+import com.lumeserve.api.platform.mcp.ToolSchemas
 import com.lumeserve.api.platform.observability.RequestBoundary
 import com.lumeserve.api.platform.security.AgentCalls
 import com.lumeserve.api.platform.testing.McpTest
@@ -36,6 +37,7 @@ import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
 import tools.jackson.databind.json.JsonMapper
+import java.io.File
 import java.util.UUID
 
 @Import(
@@ -68,7 +70,7 @@ class McpEndpointTest(
         }
 
         @Test
-        fun `gives each tool its title, description, hints and a bare object as its input`() {
+        fun `gives each tool its title, description, hints and its schemas`() {
             // when
             val listed = listTools(token)
 
@@ -79,6 +81,7 @@ class McpEndpointTest(
                     "title" to "Break a widget",
                     "description" to "Always fails.",
                     "inputSchema" to mapOf("type" to "object"),
+                    "outputSchema" to committed(TestTools.BREAK_WIDGET, "output"),
                     "annotations" to
                         mapOf(
                             "readOnlyHint" to false,
@@ -87,6 +90,16 @@ class McpEndpointTest(
                             "openWorldHint" to false,
                         ),
                 )
+        }
+
+        @Test
+        fun `gives a tool its input as written in mcp-tools json, with its own defs`() {
+            // when
+            val listed = listTools(token)
+
+            // then
+            toolsOf(listed).first { it["name"] == TestTools.ADD_WIDGET }["inputSchema"] shouldBe
+                committed(TestTools.ADD_WIDGET, "input")
         }
 
         @Test
@@ -242,7 +255,7 @@ class McpEndpointTest(
         }
 
         @Test
-        fun `gives each tool its title, description, hints and a bare object as its input`() {
+        fun `gives each tool its title, description, hints and its schemas`() {
             // when
             val listed = resultOf(legacy("tools/list", emptyMap()))
 
@@ -253,6 +266,7 @@ class McpEndpointTest(
                     "title" to "Break a widget",
                     "description" to "Always fails.",
                     "inputSchema" to mapOf("type" to "object"),
+                    "outputSchema" to committed(TestTools.BREAK_WIDGET, "output"),
                     "annotations" to
                         mapOf(
                             "readOnlyHint" to false,
@@ -261,6 +275,16 @@ class McpEndpointTest(
                             "openWorldHint" to false,
                         ),
                 )
+        }
+
+        @Test
+        fun `gives a tool its input as written in mcp-tools json, with its own defs`() {
+            // when
+            val listed = resultOf(legacy("tools/list", emptyMap()))
+
+            // then
+            toolsOf(listed).first { it["name"] == TestTools.ADD_WIDGET }["inputSchema"] shouldBe
+                committed(TestTools.ADD_WIDGET, "input")
         }
 
         @Test
@@ -397,6 +421,17 @@ class McpEndpointTest(
 
     private fun toolsOf(listed: Map<String, Any?>): List<Map<*, *>> =
         (listed["tools"] as List<*>).map { it as Map<*, *> }
+
+    private fun committed(
+        tool: String,
+        part: String,
+    ): Any? =
+        (
+            json.readValue(
+                File("src/test/resources/${ToolSchemas.FILE}"),
+                Map::class.java,
+            )[tool] as Map<*, *>
+        )[part]
 
     private fun namesOf(listed: Map<String, Any?>) = toolsOf(listed).map { it["name"] }
 

@@ -11,6 +11,9 @@ import com.lumeserve.api.platform.security.AgentActor
 import com.lumeserve.api.platform.security.CurrentCall
 import com.lumeserve.api.platform.testing.fixtures.CallSeen
 import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.Language
+import com.lumeserve.api.shared.Money
+import io.swagger.v3.oas.annotations.media.Schema
 import org.springframework.boot.test.context.TestComponent
 import java.time.Duration
 
@@ -71,4 +74,7 @@ class TestTools(
 data class WidgetInput(
     val label: String,
     val count: Int = 1,
+    val price: Money? = null,
+    @field:Schema(ref = "#/components/schemas/languages")
+    val languages: List<Language>? = null,
 )

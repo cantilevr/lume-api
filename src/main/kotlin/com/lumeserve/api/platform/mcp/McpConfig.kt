@@ -41,6 +41,7 @@ class McpConfig {
     @Bean
     fun mcpServer(
         registry: ToolRegistry,
+        schemas: ToolSchemas,
         calls: ToolCalls,
         json: JsonMapper,
     ): McpServer {
@@ -48,7 +49,7 @@ class McpConfig {
         val tools =
             registry.tools.associate {
                 it.name to
-                    McpSyncTool.of(modernTool(it), modernCall(calls, mapper))
+                    McpSyncTool.of(modernTool(it, schemas), modernCall(calls, mapper))
             }
         val repository =
             object : McpSyncToolRepository {
@@ -84,6 +85,7 @@ class McpConfig {
     fun mcpRoutes(
         server: McpServer,
         registry: ToolRegistry,
+        schemas: ToolSchemas,
         calls: ToolCalls,
         json: JsonMapper,
     ): RouterFunction<ServerResponse> {
@@ -98,7 +100,7 @@ class McpConfig {
                 .routerFunction
         val speaksModern =
             RequestPredicates.headers { it.firstHeader(McpHttp.Headers.MCP_METHOD) != null }
-        val legacy = legacyRoutes(registry, calls, mapper)
+        val legacy = legacyRoutes(registry, schemas, calls, mapper)
         return RouterFunctions
             .nest(speaksModern, modern)
             .and(RouterFunctions.nest(RequestPredicates.method(HttpMethod.POST), legacy))
@@ -107,6 +109,7 @@ class McpConfig {
 
     private fun legacyRoutes(
         registry: ToolRegistry,
+        schemas: ToolSchemas,
         calls: ToolCalls,
         mapper: McpJsonMapper,
     ): RouterFunction<ServerResponse> {
@@ -131,7 +134,7 @@ class McpConfig {
             .jsonSchemaValidator(AcceptAll)
             .validateToolInputs(false)
             .immediateExecution(true)
-            .tools(registry.tools.map { legacySpecification(it, calls, mapper) })
+            .tools(registry.tools.map { legacySpecification(it, schemas, calls, mapper) })
             .addToolFilter { context, tool ->
                 val listed = (context.get(LISTED) as Lazy<*>).value as Set<*>
                 tool.name() in listed
@@ -139,9 +142,13 @@ class McpConfig {
         return transport.routerFunction
     }
 
-    private fun modernTool(tool: ToolDefinition<*>): Modern.Tool =
+    private fun modernTool(
+        tool: ToolDefinition<*>,
+        schemas: ToolSchemas,
+    ): Modern.Tool =
         Modern.Tool
-            .builder(tool.name, BARE_OBJECT)
+            .builder(tool.name, schemas.inputOf(tool))
+            .outputSchema(schemas.outputOf(tool))
             .title(tool.title)
             .description(tool.description)
             .annotations(
@@ -173,6 +180,7 @@ class McpConfig {
 
     private fun legacySpecification(
         tool: ToolDefinition<*>,
+        schemas: ToolSchemas,
         calls: ToolCalls,
         mapper: McpJsonMapper,
     ): SyncToolSpecification =
@@ -180,7 +188,8 @@ class McpConfig {
             .builder()
             .tool(
                 Legacy.Tool
-                    .builder(tool.name, BARE_OBJECT)
+                    .builder(tool.name, schemas.inputOf(tool))
+                    .outputSchema(schemas.outputOf(tool))
                     .title(tool.title)
                     .description(tool.description)
                     .annotations(
@@ -226,6 +235,5 @@ class McpConfig {
         const val NAME = "lume"
         const val LISTED = "lume.listed"
         val LIST_TTL: Duration = Duration.ofMinutes(5)
-        val BARE_OBJECT: Map<String, Any> = mapOf("type" to "object")
     }
 }

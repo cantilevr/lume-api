@@ -1,5 +1,6 @@
 package com.lumeserve.api.platform.mcp
 
+import io.swagger.v3.oas.annotations.media.Schema
 import kotlin.reflect.KClass
 
 interface ToolDeclarations {
@@ -25,6 +26,7 @@ data class ToolHints(
     val idempotent: Boolean = false,
 )
 
+@Schema(types = ["object"])
 data object NoInput
 
 sealed interface ToolResult {

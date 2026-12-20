@@ -95,6 +95,10 @@ Only the use case's own behaviour:
   `openapi-admin.json` (the admin group; see `modules/platform/web/openapi.md`). A test fails if
   either generated spec differs, so every change to the contract shows in the pull request.
   `./gradlew test -PwriteOpenApi` writes both over them.
+- The MCP tools' schemas are committed as `mcp-tools.json`, beside the spec, and the fixtures' as
+  `src/test/resources/mcp-tools.json` (see `modules/platform/mcp/mcp.md`, Schemas). A test fails if
+  either differs from what the code generates; `./gradlew test -PwriteMcpTools` writes both over
+  them.
 - The jOOQ classes are committed too (see `modules/platform/persistence/persistence.md`). A test
   fails if what the migrations generate differs, so a schema change shows in the pull request as
   both its migration and its classes. `./gradlew test -PwriteJooq` writes the generated classes over
