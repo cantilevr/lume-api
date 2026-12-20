@@ -159,12 +159,13 @@ class McpConfig {
         mapper: McpJsonMapper,
     ) = McpSyncTool.Handler { _, request ->
         val result = calls.call(request.name(), request.arguments().orEmpty())
-        val text = mapper.writeValueAsString(contentOf(result))
+        val content = contentOf(result)
+        val text = mapper.writeValueAsString(content)
         McpSyncResponse.result(
             Modern.CallToolResult
                 .builder()
                 .addContent(Modern.TextContent.builder(text).build())
-                .structuredContent(contentOf(result))
+                .structuredContent(content)
                 .isError(result is ToolResult.Refused)
                 .build(),
         )
