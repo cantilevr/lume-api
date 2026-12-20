@@ -38,7 +38,13 @@ class IdentityPermissionsTest {
             )
         ownedByPerson shouldBe
             anonymous +
-            setOf("identity:sessions:end", "identity:me:view", "identity:me:change-language")
+            setOf(
+                "identity:sessions:end",
+                "identity:me:view",
+                "identity:me:change-language",
+                "identity:authorizations:view",
+                "identity:authorizations:deny",
+            )
         system shouldBe setOf("identity:links:delete-dead", "identity:sessions:delete-ended")
         admin.shouldBeEmpty()
         roles.shouldBeEmpty()

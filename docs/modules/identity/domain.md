@@ -200,6 +200,7 @@ classDiagram
     +deny(now)
     +redeem(clientId, redirectUri, verifier, now)
     +isPending(now) Boolean
+    +checkPending(now)
     +Instant deadSince
   }
   class AuthorizationRequest {
@@ -356,7 +357,7 @@ classDiagram
 - `approve` takes a pending authorization only, and refuses otherwise: `Refused`,
   `identity.authorization.expired` after its 10 minutes, `identity.authorization.answered`
   once approved or denied. It records its `Approval`: the connection it opened and the hash of a
-  new one-use code, valid 1 minute (`codeExpiresAt`), all three set together. `deny` takes a pending one the same way, and records `deniedAt`.
+  new one-use code, valid 1 minute (`codeExpiresAt`), all three set together. `deny` takes a pending one the same way, and records `deniedAt`. `checkPending` is the refusal both make, for a caller that only reads one, answered before expired: an approved or denied one is `answered` even after its 10 minutes.
 - `redeem` takes an approved authorization whose code is unused and inside its minute, whose client
   is the one sending it, whose redirect URI matches the one it was started with, and whose challenge
   the verifier meets; it marks the code used. Every other case is refused alike, `Refused`,

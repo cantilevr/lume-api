@@ -1,6 +1,8 @@
 package com.lumeserve.api.identity.internal.core.domain
 
+import com.lumeserve.api.platform.error.Refused
 import com.lumeserve.api.platform.security.ConnectionId
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldBeNull
@@ -113,6 +115,77 @@ class AuthorizationTest {
             deniedAt = deniedAt,
             version = started.version,
         )
+    }
+
+    @Nested
+    inner class Deny {
+        @Test
+        fun `records when a pending one was denied`() {
+            // given
+            val authorization = Authorization.start(request, now)
+
+            // when
+            authorization.deny(now + Duration.ofMinutes(1))
+
+            // then
+            authorization.deniedAt shouldBe now + Duration.ofMinutes(1)
+            authorization.isPending(now + Duration.ofMinutes(1)).shouldBeFalse()
+        }
+
+        @Test
+        fun `refuses one whose 10 minutes are up as expired`() {
+            // given
+            val authorization = Authorization.start(request, now)
+
+            // when
+            val refused =
+                shouldThrow<Refused> { authorization.deny(now + Duration.ofMinutes(10)) }
+
+            // then
+            refused.code.key shouldBe "identity.authorization.expired"
+            authorization.deniedAt.shouldBeNull()
+        }
+
+        @Test
+        fun `refuses one already denied as answered`() {
+            // given
+            val authorization = Authorization.start(request, now)
+            authorization.deny(now)
+
+            // when
+            val refused = shouldThrow<Refused> { authorization.deny(now) }
+
+            // then
+            refused.code.key shouldBe "identity.authorization.answered"
+        }
+
+        @Test
+        fun `refuses one approved as answered, even after its 10 minutes`() {
+            // given
+            val started = Authorization.start(request, now)
+            val approved =
+                Authorization(
+                    started.id,
+                    started.request,
+                    started.createdAt,
+                    started.expiresAt,
+                    Approval(
+                        ConnectionId(UUID.randomUUID()),
+                        Token.generate().hash(),
+                        now + Duration.ofMinutes(1),
+                    ),
+                    usedAt = null,
+                    deniedAt = null,
+                    version = started.version,
+                )
+
+            // when
+            val refused =
+                shouldThrow<Refused> { approved.deny(now + Duration.ofMinutes(11)) }
+
+            // then
+            refused.code.key shouldBe "identity.authorization.answered"
+        }
     }
 
     @Nested

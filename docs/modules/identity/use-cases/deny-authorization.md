@@ -37,7 +37,7 @@ classDiagram
 
 | Status | Code | When |
 |---|---|---|
-| 404 | `identity.authorization.not_found` | No such authorization |
+| 404 | `identity.authorization.not_found` | No such authorization, or an id that isn't a UUID |
 | 422 | `identity.authorization.expired` | Its 10 minutes are up |
 | 422 | `identity.authorization.answered` | It was allowed or cancelled already |
 
@@ -58,6 +58,9 @@ sequenceDiagram
   D->>UC: execute(command), not claimed
   UC->>St: deny(authorization)
   St->>Repo: lock(authorization), outside any account
+  alt none
+    St-->>Ctl: NotFound, identity.authorization.not_found
+  end
   St->>St: authorization.deny(now), refusing one expired or answered
   St->>Repo: update(authorization)
   St-->>UC: the authorization

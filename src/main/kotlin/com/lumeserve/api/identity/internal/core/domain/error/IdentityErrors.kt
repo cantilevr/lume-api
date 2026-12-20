@@ -12,5 +12,8 @@ object IdentityErrors {
     const val OAUTH_CLIENT_NAME_INVALID = "identity.oauth_client.name_invalid"
     const val OAUTH_REDIRECTS_TOO_MANY = "identity.oauth_client.redirects_too_many"
     const val OAUTH_AUTH_METHOD_UNSUPPORTED = "identity.oauth_client.auth_method_unsupported"
+    const val AUTHORIZATION_NOT_FOUND = "identity.authorization.not_found"
+    const val AUTHORIZATION_EXPIRED = "identity.authorization.expired"
+    const val AUTHORIZATION_ANSWERED = "identity.authorization.answered"
     const val OAUTH_REQUEST_INVALID = "identity.oauth_request.invalid"
 }

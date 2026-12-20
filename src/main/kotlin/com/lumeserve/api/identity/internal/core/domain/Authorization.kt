@@ -1,5 +1,7 @@
 package com.lumeserve.api.identity.internal.core.domain
 
+import com.lumeserve.api.identity.internal.core.domain.error.IdentityErrors
+import com.lumeserve.api.platform.error.Refused
 import com.lumeserve.api.platform.security.ConnectionId
 import com.lumeserve.api.shared.UuidV7
 import java.time.Clock
@@ -44,11 +46,26 @@ class Authorization(
     val expiresAt: Instant,
     val approval: Approval?,
     val usedAt: Instant?,
-    val deniedAt: Instant?,
+    deniedAt: Instant?,
     val version: Long,
 ) {
+    var deniedAt = deniedAt
+        private set
+
     fun isPending(now: Instant): Boolean =
         approval == null && deniedAt == null && now.isBefore(expiresAt)
+
+    fun checkPending(now: Instant) {
+        if (approval != null || deniedAt != null) {
+            throw Refused(IdentityErrors.AUTHORIZATION_ANSWERED)
+        }
+        if (!now.isBefore(expiresAt)) throw Refused(IdentityErrors.AUTHORIZATION_EXPIRED)
+    }
+
+    fun deny(now: Instant) {
+        checkPending(now)
+        deniedAt = now
+    }
 
     companion object {
         val LIFETIME: Duration = Duration.ofMinutes(10)

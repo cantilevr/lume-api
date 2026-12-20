@@ -258,6 +258,7 @@ classDiagram
   }
   class AuthorizationReader {
     <<ReadOnly>>
+    -Clock clock
     +get(id) AuthorizationView @OutsideAccount
   }
   class ConnectionStore {
@@ -318,7 +319,6 @@ classDiagram
   AuthorizationStore --> ConnectionRepository
   AuthorizationStore --> OAuthTokenRepository
   AuthorizationReader --> AuthorizationRepository
-  AuthorizationReader --> OAuthClientRepository
   ConnectionStore --> ConnectionRepository
   ConnectionStore --> OAuthTokenRepository
   ConnectionStore --> ChangeHistory : erase, after deleteInactive
@@ -342,6 +342,13 @@ classDiagram
   anyone may call `/oauth/authorize`. When the resolver fetched the document, the authorization keeps
   it (`ClientDocument`, the client's redirect URIs and `fetchedAt`) with the client's identifier and
   name; otherwise it keeps only those two.
+- `AuthorizationReader.get` answers a pending authorization only, deciding as `SessionReader.active`
+  does with its clock: none is `NotFound`, `identity.authorization.not_found`, and one that isn't
+  pending is refused by the domain's `checkPending`, `identity.authorization.expired` or `answered`.
+  It reads no client: what the view shows is on the authorization, and a client named by its
+  document has no `oauth_client` row until a person connects it.
+- `AuthorizationStore.deny` locks the authorization (`lock`), answering `NotFound` when there's none,
+  lets the domain deny it and updates it, outside any account: it writes no account's rows.
 - `OAuthIssuer`, the `lume.oauth` settings (see `web.md`), is in `application/service/`, so the use
   cases that answer the agent read the issuer, the resource and the connect page, as the controllers
   do.
@@ -472,7 +479,8 @@ classDiagram
 
 - `AuthorizationView` answers a pending authorization only: what Console shows before the person
   allows it. `redirectHost` is the host of the authorization's own redirect URI, the one the agent
-  asked with and the code would go to, never another of its client's. `clientKind` tells Console how to name the client: a
+  asked with and the code would go to, never another of its client's. `clientKind`, read from the
+  authorization's `clientId` (`ClientIdentifier.isDocument`), tells Console how to name the client: a
   `METADATA_DOCUMENT` one by its document's host, from `clientId`, since the URL names who publishes
   it; a `REGISTERED` one as unverified, since anyone can register any name. Either way the page shows
   `redirectHost`, where the code would go.
