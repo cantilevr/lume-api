@@ -112,6 +112,18 @@ class OAuthClientTest {
         }
     }
 
+    @Test
+    fun `records when it was last used`() {
+        // given
+        val client = OAuthClient.register(name, listOf(callback), now)
+
+        // when
+        client.use(now + Duration.ofDays(2))
+
+        // then
+        client.lastUsedAt shouldBe now + Duration.ofDays(2)
+    }
+
     @Nested
     inner class Refresh {
         private val url = ClientIdentifier.parse("https://claude.ai/oauth/mcp-client.json")

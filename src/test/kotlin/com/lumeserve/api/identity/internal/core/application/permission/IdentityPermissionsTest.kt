@@ -47,7 +47,8 @@ class IdentityPermissionsTest {
             )
         system shouldBe setOf("identity:links:delete-dead", "identity:sessions:delete-ended")
         admin.shouldBeEmpty()
-        roles.shouldBeEmpty()
+        roles.keys() shouldBe setOf("identity:agents:connect")
+        catalogue.openToAgents.shouldBeEmpty()
     }
 
     private fun Set<Permission>.keys() = map { it.key }.toSet()

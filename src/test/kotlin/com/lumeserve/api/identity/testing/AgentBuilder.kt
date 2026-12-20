@@ -48,10 +48,11 @@ class AgentBuilder(
         redirectUri: RedirectUri = client.redirectUris.first(),
         verifier: CodeVerifier = Pkce.aVerifier(),
         state: String? = null,
+        fetched: Boolean = false,
     ): PendingAuthorization =
         PendingAuthorization(
             authorizations.start(
-                ResolvedClient(client, fetched = false),
+                ResolvedClient(client, fetched),
                 redirectUri,
                 Pkce.challengeOf(verifier),
                 state,

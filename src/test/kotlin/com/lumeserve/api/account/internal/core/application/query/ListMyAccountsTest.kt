@@ -11,6 +11,7 @@ import com.lumeserve.api.platform.command.Dispatcher
 import com.lumeserve.api.platform.error.Invalid
 import com.lumeserve.api.platform.error.Unauthenticated
 import com.lumeserve.api.platform.security.AnonymousActor
+import com.lumeserve.api.platform.security.Permission
 import com.lumeserve.api.platform.testing.UseCaseTest
 import com.lumeserve.api.platform.web.Cursor
 import com.lumeserve.api.platform.web.PageRequest
@@ -18,6 +19,7 @@ import com.lumeserve.api.shared.Module
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -52,7 +54,10 @@ class ListMyAccountsTest(
         // then
         page.items.map { it.name } shouldContainExactly listOf("Ávila", "bistrô", "Tasca")
         page.items.first { it.id == tasca.id }.products shouldBe setOf(Module.MENU)
-        page.items.forEach { it.permissions shouldBe AccountPermissions.roles }
+        page.items.forEach {
+            it.permissions.map(Permission::key) shouldContainExactlyInAnyOrder
+                AccountPermissions.roles.map(Permission::key) + "identity:agents:connect"
+        }
         page.next.shouldBeNull()
         page.total.shouldBeNull()
     }

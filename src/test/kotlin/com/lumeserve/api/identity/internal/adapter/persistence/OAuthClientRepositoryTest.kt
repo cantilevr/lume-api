@@ -58,6 +58,7 @@ class OAuthClientRepositoryTest(
             byId.lastUsedAt shouldBe client.lastUsedAt
             byId.version shouldBe 0
             rows.findByClientId(client.clientId).shouldNotBeNull().id shouldBe client.id
+            rows.lockByClientId(client.clientId).shouldNotBeNull().id shouldBe client.id
         }
 
         @Test
@@ -79,6 +80,7 @@ class OAuthClientRepositoryTest(
             // then
             rows.find(unsaved.id).shouldBeNull()
             rows.findByClientId(unsaved.clientId).shouldBeNull()
+            rows.lockByClientId(unsaved.clientId).shouldBeNull()
         }
     }
 
@@ -127,6 +129,30 @@ class OAuthClientRepositoryTest(
                 .shouldNotBeNull()
                 .name.value shouldBe "Claude, renamed"
             rows.find(again.id).shouldBeNull()
+        }
+
+        @Test
+        fun `keeps a document's client fetched later than the one sent`() {
+            // given
+            val url = url()
+            val newer = rows.upsertDocument(aDocumentClient(url))
+            val older =
+                OAuthClient.fromDocument(
+                    url,
+                    ClientName.of("Claude, as it was"),
+                    listOf(RedirectUri.of("https://claude.ai/old_callback")),
+                    clock.instant() - Duration.ofHours(1),
+                )
+
+            // when
+            val saved = rows.upsertDocument(older)
+
+            // then
+            saved.id shouldBe newer.id
+            saved.name shouldBe newer.name
+            saved.redirectUris shouldBe newer.redirectUris
+            saved.fetchedAt shouldBe newer.fetchedAt
+            saved.version shouldBe newer.version
         }
     }
 

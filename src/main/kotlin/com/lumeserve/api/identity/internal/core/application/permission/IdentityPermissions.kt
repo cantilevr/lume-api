@@ -16,6 +16,9 @@ object IdentityPermissions : DeclaredPermissions {
     val AUTHORIZATIONS_START = Permission(Module.IDENTITY, "authorizations", "start")
     val AUTHORIZATIONS_VIEW = Permission(Module.IDENTITY, "authorizations", "view")
     val AUTHORIZATIONS_DENY = Permission(Module.IDENTITY, "authorizations", "deny")
+    val AGENTS_CONNECT = Permission(Module.IDENTITY, "agents", "connect")
+
+    override val roles = setOf(AGENTS_CONNECT)
 
     override val anonymous =
         setOf(SIGN_IN_LINKS_REQUEST, SESSIONS_OPEN, OAUTH_CLIENTS_REGISTER, AUTHORIZATIONS_START)

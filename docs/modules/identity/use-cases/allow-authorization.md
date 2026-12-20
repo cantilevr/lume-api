@@ -49,7 +49,7 @@ classDiagram
 
 | Status | Code | When |
 |---|---|---|
-| 404 | `identity.authorization.not_found` | No such authorization |
+| 404 | `identity.authorization.not_found` | No such authorization, or an id that isn't a UUID |
 | 422 | `identity.authorization.expired` | Its 10 minutes are up |
 | 422 | `identity.authorization.answered` | It was allowed or cancelled already |
 
@@ -73,16 +73,16 @@ sequenceDiagram
   alt none
     St-->>Ctl: NotFound, identity.authorization.not_found
   end
-  alt not pending
-    St-->>Ctl: Refused, identity.authorization.expired or answered
-  end
   alt the authorization carries a document
-    St->>Repo: upsertDocument(client), insert on conflict of client_id do update
+    St->>Repo: upsertDocument(the client built from the document, as fetched), insert on conflict of client_id do update, unless the saved one was fetched later
   else a registered client
-    St->>Repo: findByClientId
+    St->>Repo: lockByClientId
   end
   St->>St: client.use(now), Connection.open(account, person, client, redirectUri, now)
   St->>St: a new Token for the code, authorization.approve(connection, its hash, now)
+  alt not pending
+    St-->>Ctl: Refused, identity.authorization.expired or answered, rolling back the client
+  end
   St->>Repo: update(client), insert(connection), update(authorization), in the account
   St-->>UC: Approved, the connection, the code, the authorization
   UC->>UC: redirectTo, the redirect URI with code, state and iss added to its query

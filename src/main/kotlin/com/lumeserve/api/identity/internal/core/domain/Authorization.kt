@@ -44,11 +44,13 @@ class Authorization(
     val request: AuthorizationRequest,
     val createdAt: Instant,
     val expiresAt: Instant,
-    val approval: Approval?,
+    approval: Approval?,
     val usedAt: Instant?,
     deniedAt: Instant?,
     val version: Long,
 ) {
+    var approval = approval
+        private set
     var deniedAt = deniedAt
         private set
 
@@ -63,6 +65,15 @@ class Authorization(
 
     private fun isExpired(now: Instant): Boolean = !now.isBefore(expiresAt)
 
+    fun approve(
+        connection: ConnectionId,
+        codeHash: TokenHash,
+        now: Instant,
+    ) {
+        checkPending(now)
+        approval = Approval(connection, codeHash, now + CODE_LIFETIME)
+    }
+
     fun deny(now: Instant) {
         checkPending(now)
         deniedAt = now
@@ -70,6 +81,7 @@ class Authorization(
 
     companion object {
         val LIFETIME: Duration = Duration.ofMinutes(10)
+        val CODE_LIFETIME: Duration = Duration.ofMinutes(1)
 
         fun start(
             request: AuthorizationRequest,

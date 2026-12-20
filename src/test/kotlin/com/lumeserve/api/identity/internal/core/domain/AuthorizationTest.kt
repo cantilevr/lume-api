@@ -6,6 +6,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -115,6 +116,59 @@ class AuthorizationTest {
             deniedAt = deniedAt,
             version = started.version,
         )
+    }
+
+    @Nested
+    inner class Approve {
+        private val connection = ConnectionId(UUID.randomUUID())
+        private val code = Token.generate()
+
+        @Test
+        fun `records the connection and the code's hash, valid a minute`() {
+            // given
+            val authorization = Authorization.start(request, now)
+
+            // when
+            authorization.approve(connection, code.hash(), now + Duration.ofMinutes(2))
+
+            // then
+            val approval = authorization.approval.shouldNotBeNull()
+            approval.connection shouldBe connection
+            approval.codeHash.value shouldBe code.hash().value
+            approval.codeExpiresAt shouldBe now + Duration.ofMinutes(3)
+            authorization.isPending(now + Duration.ofMinutes(2)).shouldBeFalse()
+        }
+
+        @Test
+        fun `refuses one whose 10 minutes are up as expired`() {
+            // given
+            val authorization = Authorization.start(request, now)
+
+            // when
+            val refused =
+                shouldThrow<Refused> {
+                    authorization.approve(connection, code.hash(), now + Duration.ofMinutes(10))
+                }
+
+            // then
+            refused.code.key shouldBe "identity.authorization.expired"
+            authorization.approval.shouldBeNull()
+        }
+
+        @Test
+        fun `refuses one already answered as answered`() {
+            // given
+            val denied = Authorization.start(request, now).also { it.deny(now) }
+            val approved =
+                Authorization.start(request, now).also { it.approve(connection, code.hash(), now) }
+
+            // then
+            for (answered in listOf(denied, approved)) {
+                val refused =
+                    shouldThrow<Refused> { answered.approve(connection, code.hash(), now) }
+                refused.code.key shouldBe "identity.authorization.answered"
+            }
+        }
     }
 
     @Nested

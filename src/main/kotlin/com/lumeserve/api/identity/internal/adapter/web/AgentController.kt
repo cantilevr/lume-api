@@ -1,17 +1,27 @@
 package com.lumeserve.api.identity.internal.adapter.web
 
+import com.lumeserve.api.identity.internal.core.application.command.AllowAuthorization
 import com.lumeserve.api.identity.internal.core.application.command.DenyAuthorization
 import com.lumeserve.api.identity.internal.core.application.query.GetAuthorization
 import com.lumeserve.api.identity.internal.core.domain.AuthorizationId
 import com.lumeserve.api.identity.internal.core.domain.error.IdentityErrors
 import com.lumeserve.api.platform.command.Dispatcher
 import com.lumeserve.api.platform.error.NotFound
+import com.lumeserve.api.platform.error.PlatformErrors
+import com.lumeserve.api.platform.error.Unauthenticated
+import com.lumeserve.api.platform.security.CurrentCall
+import com.lumeserve.api.platform.security.PersonActor
 import com.lumeserve.api.platform.web.Refuses
 import com.lumeserve.api.platform.web.Sends
+import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.PersonId
+import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
@@ -45,6 +55,34 @@ class AgentController(
         @PathVariable id: String,
     ): RedirectResponse =
         RedirectResponse(dispatcher.send(DenyAuthorization.Command(authorizationOf(id))))
+
+    @PostMapping(
+        "/accounts/{accountId}/identity/agents",
+        produces = [MediaType.APPLICATION_JSON_VALUE],
+    )
+    @ResponseStatus(HttpStatus.CREATED)
+    @Sends(AllowAuthorization.Command::class)
+    @Refuses(
+        IdentityErrors.AUTHORIZATION_NOT_FOUND,
+        IdentityErrors.AUTHORIZATION_EXPIRED,
+        IdentityErrors.AUTHORIZATION_ANSWERED,
+    )
+    fun allowAuthorization(
+        @PathVariable accountId: UUID,
+        @RequestBody request: AllowAuthorizationRequest,
+    ): RedirectResponse {
+        val command =
+            AllowAuthorization.Command(
+                AccountId(accountId),
+                authorizationOf(request.authorization),
+                signedInPerson(),
+            )
+        return RedirectResponse(dispatcher.send(command).redirectTo)
+    }
+
+    private fun signedInPerson(): PersonId =
+        (CurrentCall.get().actor as? PersonActor)?.person
+            ?: throw Unauthenticated(PlatformErrors.AUTH_REQUIRED)
 
     private fun authorizationOf(id: String): AuthorizationId {
         val uuid =

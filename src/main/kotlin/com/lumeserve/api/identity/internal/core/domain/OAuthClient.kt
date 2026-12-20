@@ -17,9 +17,11 @@ class OAuthClient(
     redirectUris: List<RedirectUri>,
     fetchedAt: Instant?,
     val createdAt: Instant,
-    val lastUsedAt: Instant,
+    lastUsedAt: Instant,
     val version: Long,
 ) {
+    var lastUsedAt = lastUsedAt
+        private set
     var name = name
         private set
     var redirectUris = redirectUris
@@ -30,6 +32,10 @@ class OAuthClient(
     fun isStale(now: Instant): Boolean = isOlderThan(STALE_AFTER, now)
 
     fun isServable(now: Instant): Boolean = !isOlderThan(SERVES_STALE, now)
+
+    fun use(now: Instant) {
+        lastUsedAt = now
+    }
 
     fun accepts(redirectUri: RedirectUri): Boolean =
         redirectUris.any { it.matches(redirectUri.value) }

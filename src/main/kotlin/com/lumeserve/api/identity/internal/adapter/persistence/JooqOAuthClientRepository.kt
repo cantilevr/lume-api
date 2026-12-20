@@ -20,10 +20,10 @@ class JooqOAuthClientRepository(
         db.selectFrom(OAUTH_CLIENT).where(OAUTH_CLIENT.ID.eq(id.value)).fetchOne(::clientOf)
 
     override fun findByClientId(clientId: ClientIdentifier): OAuthClient? =
-        db
-            .selectFrom(OAUTH_CLIENT)
-            .where(OAUTH_CLIENT.CLIENT_ID.eq(clientId.value))
-            .fetchOne(::clientOf)
+        byClientId(clientId).fetchOne(::clientOf)
+
+    override fun lockByClientId(clientId: ClientIdentifier): OAuthClient? =
+        byClientId(clientId).forUpdate().fetchOne(::clientOf)
 
     override fun upsertDocument(client: OAuthClient): OAuthClient =
         insertOf(client)
@@ -33,8 +33,10 @@ class JooqOAuthClientRepository(
             .set(OAUTH_CLIENT.REDIRECT_URIS, urisOf(client))
             .set(OAUTH_CLIENT.FETCHED_AT, client.fetchedAt)
             .set(OAUTH_CLIENT.VERSION, OAUTH_CLIENT.VERSION.plus(1))
+            .where(OAUTH_CLIENT.FETCHED_AT.lt(client.fetchedAt))
             .returning()
-            .fetchSingle(::clientOf)
+            .fetchOne(::clientOf)
+            ?: checkNotNull(lockByClientId(client.clientId)) { "${client.clientId} vanished" }
 
     override fun insert(client: OAuthClient) {
         insertOf(client).execute()
@@ -51,6 +53,9 @@ class JooqOAuthClientRepository(
             .where(OAUTH_CLIENT.ID.eq(client.id.value))
             .and(OAUTH_CLIENT.VERSION.eq(client.version))
             .execute() == 1
+
+    private fun byClientId(clientId: ClientIdentifier) =
+        db.selectFrom(OAUTH_CLIENT).where(OAUTH_CLIENT.CLIENT_ID.eq(clientId.value))
 
     private fun insertOf(client: OAuthClient) =
         db
