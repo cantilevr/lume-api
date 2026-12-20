@@ -16,10 +16,6 @@ import tools.jackson.databind.json.JsonMapper
 import java.net.URI
 import java.time.Duration
 
-/**
- * Fetches a client's metadata document as if hostile: its URL comes from whoever calls
- * `/oauth/authorize`. The addresses it may reach are [CheckedDns]'s; see identity `application.md`.
- */
 class HttpClientMetadataFetcher(
     private val client: RestClient,
     private val json: JsonMapper,
@@ -28,7 +24,11 @@ class HttpClientMetadataFetcher(
 ) : ClientMetadataFetcher {
     override fun fetch(url: ClientIdentifier): ClientMetadata {
         val uri = URI(url.value)
-        if (!isFetchable(uri)) throw unreadable()
+        if (!url.isDocument || uri.rawUserInfo != null ||
+            portOf(uri) != httpsPort
+        ) {
+            throw unreadable()
+        }
         val started = System.nanoTime()
         var status: Int? = null
         val result =
@@ -42,22 +42,30 @@ class HttpClientMetadataFetcher(
                         read(response)
                     }
             }
+        if (!isRefusedAddress(result.exceptionOrNull())) record(result.isSuccess, status, started)
+        return result.getOrElse { throw unreadable() }
+    }
+
+    private fun portOf(uri: URI): Int = if (uri.port == -1) HTTPS_PORT else uri.port
+
+    private fun isRefusedAddress(failure: Throwable?): Boolean =
+        generateSequence(failure) { it.cause }.any { it is CheckedDns.RefusedAddress }
+
+    private fun record(
+        done: Boolean,
+        status: Int?,
+        started: Long,
+    ) {
         outsideCalls.record(
             OutsideCall(
                 SERVICE,
                 OPERATION,
-                if (result.isSuccess) Outcome.DONE else Outcome.FAILED,
+                if (done) Outcome.DONE else Outcome.FAILED,
                 status,
                 Duration.ofNanos(System.nanoTime() - started),
             ),
         )
-        return result.getOrElse { throw unreadable() }
     }
-
-    private fun isFetchable(uri: URI): Boolean =
-        uri.scheme == "https" &&
-            uri.rawUserInfo == null &&
-            (if (uri.port == -1) HTTPS_PORT else uri.port) == httpsPort
 
     private fun read(response: ClientHttpResponse): ClientMetadata {
         check(response.statusCode.is2xxSuccessful) { "answered ${response.statusCode}" }

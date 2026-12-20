@@ -41,31 +41,24 @@ class ClientMetadataConfig {
         )
 
     companion object {
-        /** The whole fetch, from resolving the host to the body's last byte. */
         val DEADLINE: Duration = Duration.ofSeconds(5)
 
-        /**
-         * A client that dials only the addresses [dns] answers, verifies TLS against the URL's
-         * host, follows no redirect, retries nothing, keeps no connection and no cookie, and gives
-         * up after [DEADLINE].
-         */
+        private const val MAX_FETCHES = 1_000
+
         fun client(
             restClients: RestClient.Builder,
             dns: DnsResolver,
             tls: SSLContext,
         ): RestClient {
-            val timeout = Timeout.of(DEADLINE)
             val connections =
                 PoolingHttpClientConnectionManagerBuilder
                     .create()
                     .setDnsResolver(dns)
+                    .setMaxConnTotal(MAX_FETCHES)
+                    .setMaxConnPerRoute(MAX_FETCHES)
                     .setTlsSocketStrategy(DefaultClientTlsStrategy(tls))
                     .setDefaultConnectionConfig(
-                        ConnectionConfig
-                            .custom()
-                            .setConnectTimeout(timeout)
-                            .setSocketTimeout(timeout)
-                            .build(),
+                        ConnectionConfig.custom().setConnectTimeout(Timeout.of(DEADLINE)).build(),
                     ).build()
             val http =
                 HttpClients
@@ -82,7 +75,6 @@ class ClientMetadataConfig {
         }
     }
 
-    /** Cancels each request at [DEADLINE], which closes its connection wherever it is. */
     private class DeadlineRequestFactory(
         http: HttpClient,
     ) : HttpComponentsClientHttpRequestFactory(http) {

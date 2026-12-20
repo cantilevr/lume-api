@@ -34,6 +34,7 @@ import org.springframework.web.client.RestClient
 import tools.jackson.databind.json.JsonMapper
 import java.net.InetAddress
 import java.time.Duration
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CopyOnWriteArrayList
 
 class HttpClientMetadataFetcherTest {
@@ -150,10 +151,11 @@ class HttpClientMetadataFetcherTest {
         shouldBeUnreadable { fetcher().fetch(url()) }
     }
 
-    @Test
-    fun `an answer other than 2xx is unreadable`() {
+    @ParameterizedTest
+    @ValueSource(ints = [404, 503])
+    fun `an answer other than 2xx is unreadable, never unavailable`(status: Int) {
         // given
-        site.stubFor(get("/client.json").willReturn(notFound()))
+        site.stubFor(get("/client.json").willReturn(aResponse().withStatus(status)))
 
         // then
         shouldBeUnreadable { fetcher().fetch(url()) }
@@ -199,6 +201,45 @@ class HttpClientMetadataFetcherTest {
 
         // then
         Duration.ofNanos(System.nanoTime() - started).toMillis() shouldBeLessThan 6_500
+    }
+
+    @Test
+    fun `a host resolving slower than 5 seconds is unreadable within 5`() {
+        // given
+        val fetcher =
+            fetcher(
+                answers = {
+                    Thread.sleep(9_000)
+                    listOf(loopback)
+                },
+            )
+        val started = System.nanoTime()
+
+        // when
+        shouldBeUnreadable { fetcher.fetch(url()) }
+
+        // then
+        Duration.ofNanos(System.nanoTime() - started).toMillis() shouldBeLessThan 6_500
+    }
+
+    @Test
+    fun `slow fetches to one host don't hold up another fetch`() {
+        // given
+        val url = url()
+        site.stubFor(
+            get("/slow.json").willReturn(okJson("""{"client_id": "x"}""").withFixedDelay(3_000)),
+        )
+        site.stubFor(get("/client.json").willReturn(okJson("""{"client_id": "${url.value}"}""")))
+        val fetcher = fetcher()
+        val slow = (1..10).map { CompletableFuture.runAsync { fetcher.fetch(url("/slow.json")) } }
+        Thread.sleep(500)
+
+        // when
+        val document = fetcher.fetch(url)
+
+        // then
+        document.clientId shouldBe url.value
+        CompletableFuture.allOf(*slow.toTypedArray()).join()
     }
 
     @Test
@@ -280,6 +321,7 @@ class HttpClientMetadataFetcherTest {
         shouldBeUnreadable { fetcher.fetch(url) }
         asked shouldBe listOf("agent.test")
         site.verify(0, anyRequestedFor(anyUrl()))
+        timedCalls("failed") shouldBe 0
     }
 
     @Test
@@ -355,15 +397,6 @@ class HttpClientMetadataFetcherTest {
         // then
         timedCalls("done") shouldBe 1
         timedCalls("failed") shouldBe 1
-    }
-
-    @Test
-    fun `the answer's error is the client's, never unavailable`() {
-        // given
-        site.stubFor(get("/client.json").willReturn(aResponse().withStatus(503)))
-
-        // then
-        shouldBeUnreadable { fetcher().fetch(url()) }
     }
 
     private fun fetcher(

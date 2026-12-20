@@ -9,14 +9,12 @@ import org.springframework.boot.test.context.TestComponent
 import org.springframework.context.annotation.Primary
 import java.util.concurrent.ConcurrentHashMap
 
-/** Replaces `HttpClientMetadataFetcher`: serves the documents a test gives, and counts fetches. */
 @TestComponent
 @Primary
 class FakeClientMetadataFetcher : ClientMetadataFetcher {
     private val documents = ConcurrentHashMap<ClientIdentifier, ClientMetadata>()
     private val fetches = ConcurrentHashMap<ClientIdentifier, Int>()
 
-    /** Serves [document] at [url] from now on, in place of anything served or failing there. */
     fun serve(
         url: ClientIdentifier,
         document: ClientMetadata,
@@ -24,7 +22,6 @@ class FakeClientMetadataFetcher : ClientMetadataFetcher {
         documents[url] = document
     }
 
-    /** Makes every fetch of [url] fail from now on, as a site that's down or answers nonsense. */
     fun fail(url: ClientIdentifier) {
         documents -= url
     }

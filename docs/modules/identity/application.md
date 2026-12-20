@@ -402,7 +402,8 @@ from whoever calls `/oauth/authorize`, so it's fetched as if hostile:
   the rest. A `client_id` that's missing, or a field of the wrong type, makes the document
   unreadable; a missing or `null` `redirect_uris` reads as none, which `ClientResolver` refuses.
 - Each fetch is one outside call, logged and timed by `OutsideCalls` as service `client-metadata`,
-  operation `fetch`; a failure is answered as `identity.oauth_client.unreadable`, never `Unavailable`,
+  operation `fetch`, except a fetch refused for its address, which made no call; a failure is
+  answered as `identity.oauth_client.unreadable`, never `Unavailable`,
   since it's the client's site, not a service lume needs.
 
 How it's built:
@@ -411,9 +412,13 @@ How it's built:
   HttpClient 5. Java's own `HttpClient` can't be given the addresses to dial; Apache's can, through
   its `DnsResolver`.
 - `CheckedDns` is that `DnsResolver`: it resolves the host once and answers its addresses only when
-  `RefusedAddresses` refuses none of them, so the connection dials only addresses it checked.
+  `RefusedAddresses` refuses none of them, so the connection dials only addresses it checked. The
+  lookup gives up at 5 seconds; it runs on a thread of its own, since a blocking lookup can't be
+  interrupted.
 - `ClientMetadataConfig.client` builds the client: no redirects, retries, cookies, compression or
-  kept connections, and no system proxy. Connecting and each read time out at 5 seconds, and each
+  kept connections, and no system proxy. Its pool allows 1,000 fetches at once, so fetches stalled
+  on slow sites don't make others wait for a connection. Connecting and each read time out at 5
+  seconds, and each
   request is cancelled at 5 seconds from when it's made, which closes its connection wherever it is,
   so an answer trickling in can't outlast the limit.
 - The resolver, the address check, the trusted certificates and the https port are the adapter's

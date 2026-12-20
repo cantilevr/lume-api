@@ -4,10 +4,6 @@ import java.math.BigInteger
 import java.net.Inet6Address
 import java.net.InetAddress
 
-/**
- * The addresses a client's metadata document is never fetched from (see identity `application.md`).
- * An IPv4-mapped (`::ffff:0:0/96`) or IPv4-compatible address is checked as its IPv4 form.
- */
 object RefusedAddresses {
     private const val IPV6_BYTES = 16
     private const val IPV4_AT = 12
