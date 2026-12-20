@@ -22,8 +22,8 @@ class ConnectionStore(
         id: ConnectionId,
         reason: ConnectionEndReason,
     ): Boolean {
-        val connection = checkNotNull(connections.lock(account, id)) { "$id isn't in $account" }
-        if (connection.isEnded) return false
+        val connection = connections.lock(account, id)
+        if (connection == null || connection.isEnded) return false
         connection.end(reason, clock.instant())
         check(connections.update(connection)) { "$id changed while it was being ended" }
         tokens.deleteOf(listOf(id))

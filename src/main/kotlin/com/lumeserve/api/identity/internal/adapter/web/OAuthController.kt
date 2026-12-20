@@ -30,6 +30,7 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder
 import java.net.URI
 
 @Hidden
@@ -117,21 +118,36 @@ class OAuthController(
     @PostMapping("/oauth/token", produces = [MediaType.APPLICATION_JSON_VALUE])
     fun token(
         @RequestParam params: MultiValueMap<String, String>,
+        request: HttpServletRequest,
     ): TokenResponse {
-        val sent = sentOnce(params)
+        val sent = sentOnce(params, request)
         checkGrantType(sent.required(GRANT_TYPE))
+        val code = sent.required(CODE)
+        val clientId = sent.required(CLIENT_ID)
+        val redirectUri = sent.required(REDIRECT_URI)
+        val verifier = sent.required(CODE_VERIFIER)
         val command =
             ExchangeCode.Command(
-                code = codeOf(sent.required(CODE)),
-                clientId = sent.required(CLIENT_ID),
-                redirectUri = sent.required(REDIRECT_URI),
-                verifier = CodeVerifier.of(sent.required(CODE_VERIFIER)),
+                code = codeOf(code),
+                clientId = clientId,
+                redirectUri = redirectUri,
+                verifier = CodeVerifier.of(verifier),
                 resource = sent[RESOURCE],
             )
         return TokenResponse.of(dispatcher.send(command))
     }
 
-    private fun sentOnce(params: MultiValueMap<String, String>): Map<String, String> {
+    private fun sentOnce(
+        params: MultiValueMap<String, String>,
+        request: HttpServletRequest,
+    ): Map<String, String> {
+        ServletUriComponentsBuilder
+            .fromRequest(request)
+            .build()
+            .queryParams
+            .keys
+            .firstOrNull()
+            ?.let { throw requestInvalid(it) }
         params.entries.firstOrNull { it.value.size > 1 }?.let { throw requestInvalid(it.key) }
         return params.toSingleValueMap().filterValues { it.isNotEmpty() }
     }

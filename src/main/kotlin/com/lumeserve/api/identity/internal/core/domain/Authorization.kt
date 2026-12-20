@@ -89,7 +89,6 @@ class Authorization(
         now: Instant,
     ) {
         val approval = checkNotNull(approval) { "$id has no code" }
-        check(connection.id == approval.connection) { "${connection.id} isn't $id's" }
         if (usedAt != null) throw OAuthCodeReused(connection.account, connection.id)
         val redeemable =
             clientId == request.clientId &&

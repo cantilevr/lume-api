@@ -158,6 +158,7 @@ classDiagram
   AgentController --> Dispatcher
   OAuthController --> Dispatcher
   OAuthErrorHandler ..> OAuthErrors
+  OAuthErrorHandler --> ProblemHandler
   OAuthErrors ..> OAuthError
   OAuthController ..> OAuthIssuer
   OAuthMetadataController ..> OAuthIssuer
@@ -258,7 +259,9 @@ with `Location`: the connect page with `authorization` or `error`, or the redire
   `refresh_token`, `client_id` and, if sent, `resource`. A `scope` is ignored: lume issues no scopes,
   and an agent holds what its person's role grants among the permissions open to agents. Any
   parameter sent twice, an ignored one included, is `invalid_request` naming it (RFC 6749, 3.2), and
-  one sent empty is as one not sent. Like registration, it declares no `consumes`: a body of another
+  one sent empty is as one not sent. A parameter in the URL's query is `invalid_request` too,
+  naming it: the servlet would merge it with the body's. Every parameter is required before the code's
+  form is read. Like registration, it declares no `consumes`: a body of another
   type carries no parameters, and is `invalid_request` for its missing `grant_type`.
 - The token endpoint answers `TokenResponse`: `token_type` `Bearer`, `expires_in` 3600.
 - Registration takes JSON (RFC 7591); it declares no `consumes`, so a body of another type reaches

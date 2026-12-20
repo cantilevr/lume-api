@@ -158,6 +158,30 @@ class ExchangeCodeWebTest(
     }
 
     @Test
+    fun `a parameter in the URL's query is invalid_request, naming it, and issues nothing`() {
+        // given
+        val allowed = allow()
+
+        // when
+        val response =
+            client
+                .post()
+                .uri("$TOKEN?${formOf(paramsOf(allowed))}")
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .exchange()
+
+        // then
+        response.isOAuthError(400, "invalid_request", "grant_type")
+        token(paramsOf(allowed)).expectStatus().isOk
+    }
+
+    @Test
+    fun `a missing parameter is invalid_request even beside a code that isn't a token's form`() {
+        token(paramsOf(allow()) + ("code" to "not-a-code") - "client_id")
+            .isOAuthError(400, "invalid_request", "client_id")
+    }
+
+    @Test
     fun `a verifier that isn't 43 to 128 of RFC 7636's characters is invalid_request`() {
         token(paramsOf(allow()) + ("code_verifier" to "too-short"))
             .isOAuthError(400, "invalid_request", "code_verifier")

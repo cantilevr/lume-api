@@ -17,7 +17,8 @@ the use case.
 
 `POST /oauth/token`, form-encoded, with `grant_type=authorization_code`, `code`, `redirect_uri`,
 `client_id`, `code_verifier` and, if sent, `resource`, which is optional, as decided, and must be
-`<issuer>/mcp` when sent. A parameter sent empty is as one not sent (RFC 6749, 3.2). It answers 200
+`<issuer>/mcp` when sent. Every parameter is in the body: one in the URL's query is `invalid_request`,
+naming it, so the code and verifier never sit in a URL. A parameter sent empty is as one not sent (RFC 6749, 3.2). It answers 200
 with `access_token`, `token_type`, `expires_in` and `refresh_token`.
 
 ## The command
@@ -44,13 +45,14 @@ classDiagram
   ExchangeCode --> OAuthClientReader
   ExchangeCode --> AuthorizationStore
   ExchangeCode --> ConnectionStore
+  ExchangeCode --> OAuthIssuer
 ```
 
 ## Refusals
 
 | Status | `error` | Code | When |
 |---|---|---|---|
-| 400 | `invalid_request` | `identity.oauth_request.invalid` | A parameter missing, or any parameter sent twice |
+| 400 | `invalid_request` | `identity.oauth_request.invalid` | A parameter missing, any parameter sent twice, or any in the URL's query; checked before the code's form |
 | 400 | `unsupported_grant_type` | `identity.oauth_request.grant_type_unsupported` | A `grant_type` other than `authorization_code`; `refresh_token` too, until [Refresh tokens](refresh-tokens.md) is built |
 | 400 | `invalid_request` | `identity.oauth_request.invalid` | A `code_verifier` that isn't 43 to 128 of RFC 7636's characters |
 | 400 | `invalid_target` | `identity.oauth_request.resource_invalid` | A `resource` other than `<issuer>/mcp` |
@@ -62,8 +64,9 @@ classDiagram
 | 400 | `invalid_grant` | `identity.oauth_code.invalid` | Its connection was disconnected meanwhile |
 | 400 | `invalid_grant` | `identity.oauth_code.invalid` | It was exchanged already; its connection ends |
 
-All the `invalid_grant` ones get the same answer, so an agent can't tell them apart. A code already
-exchanged is found before any other check, so a second exchange ends the connection whoever sends it.
+All the `invalid_grant` ones get the same answer, so an agent can't tell them apart. Of the checks on
+the code, a code already exchanged is found first: a second exchange that passes the request's own
+checks (its parameters, a known client, no other `resource`) ends the connection whoever sends it.
 
 ## The flow
 
