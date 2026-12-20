@@ -145,4 +145,52 @@ class OAuthTokenTest {
             refresh.rotatedAt.shouldBeNull()
         }
     }
+
+    @Nested
+    inner class Touch {
+        @Test
+        fun `records the first use at once`() {
+            // given
+            val access = OAuthToken.pair(connection, now).access
+            val used = now + Duration.ofMinutes(1)
+
+            // when
+            val touched = access.touch(used)
+
+            // then
+            touched.shouldBeTrue()
+            access.lastUsedAt shouldBe used
+        }
+
+        @Test
+        fun `records a use again only an hour after the last`() {
+            // given
+            val access = OAuthToken.pair(connection, now).access
+            access.touch(now)
+
+            // when
+            val within = access.touch(now + Duration.ofMinutes(59))
+            val after = access.touch(now + Duration.ofHours(1))
+
+            // then
+            within.shouldBeFalse()
+            after.shouldBeTrue()
+            access.lastUsedAt shouldBe now + Duration.ofHours(1)
+        }
+
+        @Test
+        fun `is due when touch would record, without recording`() {
+            // given
+            val access = OAuthToken.pair(connection, now).access
+
+            // when
+            val due = access.isTouchDue(now)
+
+            // then
+            due.shouldBeTrue()
+            access.lastUsedAt.shouldBeNull()
+            access.touch(now)
+            access.isTouchDue(now + Duration.ofMinutes(59)).shouldBeFalse()
+        }
+    }
 }

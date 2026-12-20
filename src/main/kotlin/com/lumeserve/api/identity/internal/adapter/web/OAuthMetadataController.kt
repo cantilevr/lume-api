@@ -18,6 +18,6 @@ class OAuthMetadataController(
     @GetMapping("/.well-known/oauth-authorization-server")
     fun authorizationServer(): AuthorizationServerMetadata = authorizationServer
 
-    @GetMapping("/.well-known/oauth-protected-resource/mcp")
+    @GetMapping(OAuthIssuer.RESOURCE_METADATA_PATH)
     fun protectedResource(): ProtectedResourceMetadata = protectedResource
 }

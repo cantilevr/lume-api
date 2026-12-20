@@ -3,6 +3,7 @@ package com.lumeserve.api.identity.internal.core.domain
 import com.lumeserve.api.platform.security.ConnectionId
 import com.lumeserve.api.shared.UuidV7
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
 import java.util.UUID
@@ -28,14 +29,27 @@ class OAuthToken(
     val tokenHash: TokenHash,
     val createdAt: Instant,
     val expiresAt: Instant,
-    val lastUsedAt: Instant?,
+    lastUsedAt: Instant?,
     rotatedAt: Instant?,
     val version: Long,
 ) {
+    var lastUsedAt = lastUsedAt
+        private set
     var rotatedAt = rotatedAt
         private set
 
     fun isLive(now: Instant): Boolean = rotatedAt == null && expiresAt.isAfter(now)
+
+    fun isTouchDue(now: Instant): Boolean {
+        val last = lastUsedAt
+        return last == null || !now.isBefore(last + TOUCH_INTERVAL)
+    }
+
+    fun touch(now: Instant): Boolean {
+        if (!isTouchDue(now)) return false
+        lastUsedAt = now
+        return true
+    }
 
     fun rotate(now: Instant) {
         check(kind == OAuthTokenKind.REFRESH) { "$id is an access token" }
@@ -44,6 +58,8 @@ class OAuthToken(
     }
 
     companion object {
+        val TOUCH_INTERVAL: Duration = Duration.ofHours(1)
+
         fun pair(
             connection: ConnectionId,
             now: Instant,

@@ -12,11 +12,14 @@ class OAuthIssuer(
     val issuer: String = checkedIssuer(issuer)
     val connectUrl: String = checkedConnectUrl(connectUrl)
     val resource: String = "${this.issuer}/mcp"
+    val resourceMetadata: String = "${this.issuer}$RESOURCE_METADATA_PATH"
 
-    private companion object {
-        val LOOPBACK_HOSTS = setOf("127.0.0.1", "[::1]", "localhost")
+    companion object {
+        const val RESOURCE_METADATA_PATH = "/.well-known/oauth-protected-resource/mcp"
 
-        fun checkedIssuer(setting: String?): String {
+        private val LOOPBACK_HOSTS = setOf("127.0.0.1", "[::1]", "localhost")
+
+        private fun checkedIssuer(setting: String?): String {
             val uri = setting?.let(::uriOf)
             require(setting != null && isAllowed(uri) && uri?.rawPath.isNullOrEmpty()) {
                 "lume.oauth.issuer must be an https origin with no path, query or fragment, " +
@@ -25,7 +28,7 @@ class OAuthIssuer(
             return setting
         }
 
-        fun checkedConnectUrl(setting: String?): String {
+        private fun checkedConnectUrl(setting: String?): String {
             require(setting != null && isAllowed(uriOf(setting))) {
                 "lume.oauth.connect-url must be an absolute https URL with no query or fragment, " +
                     "or http on a loopback host, such as https://console.lumeserve.com/connect"
@@ -33,13 +36,13 @@ class OAuthIssuer(
             return setting
         }
 
-        fun isAllowed(uri: URI?): Boolean {
+        private fun isAllowed(uri: URI?): Boolean {
             if (uri == null || uri.host.isNullOrEmpty()) return false
             if (uri.rawQuery != null || uri.rawFragment != null) return false
             return uri.scheme == "https" || (uri.scheme == "http" && uri.host in LOOPBACK_HOSTS)
         }
 
-        fun uriOf(value: String): URI? =
+        private fun uriOf(value: String): URI? =
             try {
                 URI(value)
             } catch (_: URISyntaxException) {

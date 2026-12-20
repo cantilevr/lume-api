@@ -72,7 +72,9 @@ classDiagram
   holds a language change's, for the test of two changes waiting on each other.
 - `AdminKey` holds the fixed test admin key, `lume-test-admin-key`, its header, and its hash, which
   the test configuration sets as `lume.admin.api-key-hash`. `AdminCallController` answers the call it sees
-  at `/admin/fixture/call`, for the admin chain's tests.
+  at `/admin/fixture/call`, for the admin chain's tests. `AgentCallController` answers it at
+  `POST /mcp`, `/oauth/fixture/call` and `/.well-known/fixture/call`, for the agents' chain's tests
+  (`AgentChainTest`, `AgentCorsTest`, `SecurityHeadersTest`); its `/mcp` stands in for the MCP server, which replaces it.
 
 ## OAuth and agents
 

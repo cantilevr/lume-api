@@ -111,7 +111,8 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   any account, `PermissionCatalogue.heldOutsideAccounts`: their own and anyone's, which an app counts
   as held whatever the account.
 - `AgentCalls`, in `platform/security/` beside it, holds the paths of the agents' chain: `/mcp`,
-  `/oauth/**` and `/.well-known/**`. `identity`'s agents chain and its CORS read them there. The spec
+  `/oauth/**` and `/.well-known/**`, and those its CORS opens to any origin (`OPEN_TO_ANY_ORIGIN`).
+  `identity`'s agents chain and its CORS read them there. The spec
   leaves them out: the OAuth endpoints answer OAuth's own shapes, not problem details, and `/mcp` is
   MCP's, so neither is for the generated clients. `identity`'s Console-facing endpoints for
   connecting agents, under `/identity/...` and `/accounts/{accountId}/identity/...`, are in the

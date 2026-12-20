@@ -185,7 +185,9 @@ classDiagram
 - `OAuthIssuer`, in `application/service/` since the use cases that answer the agent read it too,
   reads `lume.oauth.issuer` (`https://api.lumeserve.com`), the issuer and the base of
   every address the metadata names, and `lume.oauth.connect-url`
-  (`https://console.lumeserve.com/connect`). `resource` is the issuer and `/mcp`. The API doesn't start
+  (`https://console.lumeserve.com/connect`). `resource` is the issuer and `/mcp`; `resourceMetadata` is the issuer and
+  `RESOURCE_METADATA_PATH`, `/.well-known/oauth-protected-resource/mcp`, the protected resource's
+  metadata, where `OAuthMetadataController` serves it and `BearerChallenge` points agents. The API doesn't start
   unless both are absolute `https` URLs with no query or fragment (or `http` on a loopback host, for
   the tests), and the issuer has no path, not even `/`: the metadata is served at the root's
   `/.well-known/...`, where RFC 8414 and RFC 9728 look only for an issuer with no path, and every

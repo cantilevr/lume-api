@@ -29,8 +29,8 @@ classDiagram
     +doFilter(request, response, chain)
   }
   class BearerChallenge {
-    <<configuration>>
-    +header() String
+    <<component>>
+    +header(invalidToken) String
   }
   class SecurityConfig {
     +adminChain(http, hash) SecurityFilterChain
@@ -51,10 +51,12 @@ classDiagram
   SecurityConfig ..> StrayApiKeyFilter
   SecurityConfig ..> SessionFilter
   SecurityConfig ..> OAuthTokenFilter
-  OAuthTokenFilter ..> OAuthTokenReader : the live access token, its connection and client
+  OAuthTokenFilter ..> OAuthTokenReader : the live access token and its connection
   OAuthTokenFilter ..> OAuthTokenStore : touch, at most hourly
   OAuthTokenFilter ..> BearerChallenge : on /mcp, when refused
+  BearerChallenge ..> OAuthIssuer : resourceMetadata
   SecurityConfig ..> AllowedOrigin : CORS
+  SecurityConfig ..> AgentCalls : the agents' chain's paths, its CORS
 ```
 
 | Credentials | Filter | Actor |
@@ -63,17 +65,18 @@ classDiagram
 | `Authorization: Bearer lume_at_...`, on `/mcp` | `OAuthTokenFilter`, finding the live access token by its hash, and its connection | `AgentActor`, with its person, account, connection and client |
 | The `lume_session` cookie, or `Authorization: Bearer` with a session's token | `SessionFilter`, finding the active session by the token's hash | `PersonActor`, with its person and session |
 | `Authorization: Bearer lume_at_...`, on the everything-else chain | `SessionFilter`, refusing it with a 401, `auth.required` | None |
-| `Lume-Api-Key`, anywhere else | `StrayApiKeyFilter`, refusing it with a 401, `auth.required` | None |
+| `Lume-Api-Key`, on the everything-else chain | `StrayApiKeyFilter`, refusing it with a 401, `auth.required` | None |
 | None | | `AnonymousActor` |
 
 - `SecurityConfig` sets three chains: `/admin/...` takes only the key; the agents' chain, `/mcp`,
   `/oauth/...` and `/.well-known/...`, takes only an agent's access token, and only on `/mcp`; and
   everything else takes a session or nothing. On `/admin/...` a missing or wrong key is refused with a 401, `auth.required`, and a
-  session is ignored; anywhere else, a request sending `Lume-Api-Key` is refused the same way, whatever
-  the key. Both chains are stateless, with no CSRF, login or logout. The filters are built by
-  `SecurityConfig`, not declared as components, so they aren't also servlet filters on every
-  request. It also sets CORS, on everything else only, so no browser origin can call `/admin/...`,
-  and the security headers, on both chains:
+  session is ignored; on everything else, a request sending `Lume-Api-Key` is refused the same way,
+  whatever the key, and the agents' chain ignores it. The chains are stateless, with no CSRF, login or
+  logout, and are ordered admin, agents, everything else. The filters are built by `SecurityConfig`,
+  not declared as components, so they aren't also servlet filters on every request. It also sets
+  CORS, Console's on everything else and the agents' own on theirs (below), none on `/admin/...`, so
+  no browser origin can call it, and the security headers, on every chain:
 
   | CORS | Value |
   |---|---|
@@ -134,7 +137,7 @@ sequenceDiagram
   alt missing, another form, or a session's token
     F-->>A: 401, WWW-Authenticate Bearer with resource_metadata
   end
-  F->>Rd: active(value), an access token by its hash, with its connection across accounts and its client
+  F->>Rd: active(value), an access token by its hash, with its connection across accounts
   alt gone, expired, or its connection ended
     F-->>A: 401, WWW-Authenticate Bearer, error invalid_token, with resource_metadata
   end
@@ -145,25 +148,32 @@ sequenceDiagram
   F->>CF: the rest of the chain
 ```
 
-- The chain covers `/mcp`, `/oauth/...` and `/.well-known/...`. It's stateless, with no CSRF, login
+- The chain covers `/mcp`, `/oauth/...` and `/.well-known/...`, `platform`'s `AgentCalls`. It's stateless, with no CSRF, login
   or logout, and the same security headers as the others. It never reads the `lume_session` cookie,
   so a browser's session can't call `/mcp`, and an agent's token opens nothing outside it.
 - On `/mcp`, `OAuthTokenFilter` takes only `Authorization: Bearer` with an access token's form,
-  `lume_at_` and 43 base64url characters (the scheme in any case). No token, a session's token or a
+  `lume_at_` and 43 base64url characters (the scheme in any case), as `SessionFilter` reads it. No
+  token, a session's token or a
   refresh token is refused with a 401 and `WWW-Authenticate: Bearer resource_metadata="<issuer>/.well-known/oauth-protected-resource/mcp"`,
-  written by `BearerChallenge` from `lume.oauth.issuer`; a token that doesn't work adds
-  `error="invalid_token"`. The body is the API's own problem, `auth.required`. That header is how an
+  written by `BearerChallenge` from `OAuthIssuer.resourceMetadata`; a token that doesn't work,
+  one `OAuthTokenReader.active` doesn't answer, adds `error="invalid_token"`
+  (`Bearer error="invalid_token", resource_metadata="..."`). The body is the API's own problem, `auth.required`. That header is how an
   agent finds lume's sign-in (RFC 9728, the MCP specification's authorization).
 - Whether the person may still use their agent, by role and membership, isn't the filter's question:
   the gate answers it on every call (see `application.md`), and the agent's next refresh ends the
   connection when they no longer may.
+- A live token's use is recorded through `OAuthTokenStore.touch` when `isTouchDue`: its first use,
+  then at most once an hour. The touch writes to `oauth_token`, which belongs to no account, so it's
+  not a command, as a session's isn't.
 - `/oauth/...` and `/.well-known/...` take no credentials: the filter lets them through as the
-  `AnonymousActor`, whatever they send. The token and revocation endpoints read their token from the
+  `AnonymousActor`, whatever they send, `Lume-Api-Key` included. The token and revocation endpoints read their token from the
   form, not from the header.
 - CORS, on this chain, lets any origin call `/mcp`, `/oauth/token`, `/oauth/register`,
-  `/oauth/revoke` and `/.well-known/...`, without credentials, so an agent running in a browser, such
+  `/oauth/revoke` and `/.well-known/...` (`AgentCalls.OPEN_TO_ANY_ORIGIN`), without credentials, so an agent running in a browser, such
   as the MCP Inspector, can connect. `/oauth/authorize` is a page the browser opens, not a call, and
-  needs none.
+  needs none: it and any other path under `/oauth/...` answer no CORS headers, so no browser origin
+  can read them. A preflight for a method outside the table, or sending only headers outside it, is
+  refused with Spring's own 403, as on everything else.
 
   | CORS | Value |
   |---|---|

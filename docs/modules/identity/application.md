@@ -286,7 +286,6 @@ classDiagram
   class ActiveOAuthToken {
     +OAuthToken token
     +Connection connection
-    +OAuthClient client
   }
   class IssuedTokens {
     +OAuthTokenValue access
@@ -302,6 +301,7 @@ classDiagram
     <<configuration>>
     +issuer String
     +resource String
+    +resourceMetadata String
     +connectUrl String
   }
   ClientResolver --> OAuthClientReader : a registered client, or a document fetched within a day
@@ -326,7 +326,6 @@ classDiagram
   OAuthTokenStore --> OAuthTokenRepository
   OAuthTokenReader --> OAuthTokenRepository
   OAuthTokenReader --> ConnectionRepository
-  OAuthTokenReader --> OAuthClientRepository
   OAuthTokenReader ..> ActiveOAuthToken
   AuthorizationStore ..> IssuedTokens
   AuthorizationStore ..> Approved
@@ -401,8 +400,9 @@ classDiagram
 - `OAuthTokenStore.touch` locks the access token and decides again under it, as `SessionStore.touch`
   does, recording the use at most once an hour.
 - `OAuthTokenReader.active` answers a live access token with its connection, read across accounts,
-  and its client, or none when the token, its connection or its client is gone, expired, rotated or
-  ended; it reads only access tokens (`findByHash` with the access kind). `connectionOf` answers the
+  or none when the token or its connection is gone, expired or ended; it reads no client, since the
+  connection names it and the agent's actor needs only its id, and the foreign key keeps it while the
+  connection is; it reads only access tokens (`findByHash` with the access kind). `connectionOf` answers the
   connection of one of the client's refresh tokens, live or not, for refreshing, which tells reuse
   from a bad token; `liveConnectionOf` answers it only for a live token of either kind, for revoking.
 

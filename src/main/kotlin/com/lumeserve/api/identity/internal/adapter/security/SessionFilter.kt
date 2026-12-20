@@ -50,13 +50,13 @@ class SessionFilter(
         chain.doFilter(request, response)
     }
 
-    private fun bearerOf(request: HttpServletRequest): String? =
-        request
-            .getHeader(HttpHeaders.AUTHORIZATION)
-            ?.takeIf { it.startsWith(BEARER, ignoreCase = true) }
-            ?.substring(BEARER.length)
+    companion object {
+        private const val BEARER = "Bearer "
 
-    private companion object {
-        const val BEARER = "Bearer "
+        fun bearerOf(request: HttpServletRequest): String? =
+            request
+                .getHeader(HttpHeaders.AUTHORIZATION)
+                ?.takeIf { it.startsWith(BEARER, ignoreCase = true) }
+                ?.substring(BEARER.length)
     }
 }
