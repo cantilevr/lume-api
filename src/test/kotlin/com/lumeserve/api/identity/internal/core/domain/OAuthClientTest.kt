@@ -136,6 +136,15 @@ class OAuthClientTest {
         }
 
         @Test
+        fun `fails loudly on a registered client, which has no document`() {
+            // given
+            val client = OAuthClient.register(name, listOf(callback), now)
+
+            // when, then
+            shouldThrow<IllegalStateException> { client.refresh(name, listOf(callback), now) }
+        }
+
+        @Test
         fun `refuses none or 11 redirect URIs, changing nothing`() {
             // given
             val client = OAuthClient.fromDocument(url, name, listOf(callback), now)

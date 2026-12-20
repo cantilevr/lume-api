@@ -312,8 +312,8 @@ classDiagram
   customer's own. It's one of two kinds:
   - `METADATA_DOCUMENT`: its `clientId` is the https URL of its client ID metadata document, which
     `identity` fetches and keeps, refreshing it once it's a day old (`isStale`, `fetchedAt`,
-    `STALE_AFTER`). A copy under 30 days old still serves when a fetch fails (`isServable`,
-    `SERVES_STALE`). The document's `client_name` and `redirect_uris` are copied onto the client by
+    `STALE_AFTER`). A copy under 30 days old still serves when a new document fails, unfetched or
+    refused (`isServable`, `SERVES_STALE`). The document's `client_name` and `redirect_uris` are copied onto the client by
     `fromDocument` and `refresh`, which checks their count as `fromDocument` does.
   - `REGISTERED`: registered through dynamic client registration; its `clientId` is
     `lume-client-` and a UUIDv7, made by `ClientIdentifier.registered(now)`.
