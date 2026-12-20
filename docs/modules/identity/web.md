@@ -243,8 +243,8 @@ Each mapping comes with the endpoint that needs it. The machinery's own refusals
 At `/oauth/authorize` nothing is answered as JSON: every answer is a redirect (see
 [Start an authorization](use-cases/start-authorization.md)). An answer sent to the
 agent's redirect URI keeps any query the URI already has and adds its parameters with `&`
-(`RedirectUri.withQuery`; an error through `withError`). The controller reads the query as a multi-value map, passing each
-parameter's first value and the names of those sent more than once (`duplicated`), and answers 302
+(`RedirectUri.withQuery`; an error through `withError`). The controller reads the query as a
+multi-value map, passing each parameter's first value and the names of those sent more than once (`duplicated`), and answers 302
 with `Location`: the connect page with `authorization` or `error`, or the redirect URI with `error`,
 `state` when there is one, and `iss`, the issuer.
 
