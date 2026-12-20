@@ -409,7 +409,8 @@ classDiagram
   and its connection ends.
   `touch` records an access token's use, and answers true on its first use, then at most once an hour
   from `lastUsedAt`, as a session's does; `isTouchDue` says whether it would. Counted from
-  `createdAt`, an access token, which lives an hour, would never be recorded;
+  `createdAt`, an access token, which lives an hour, would never be recorded, and from its first use
+  it expires before a second is due, so each is recorded once;
   `lastUse` is `lastUsedAt`, or `rotatedAt` for a refresh token, or else `createdAt`.
 - `OAuthTokenValue` is the token the agent holds: its kind's prefix, `lume_at_` or `lume_rt_`, then a
   `Token`, 43 base64url characters. The prefix tells an agent's token from a session's at a glance,

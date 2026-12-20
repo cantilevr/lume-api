@@ -3,8 +3,10 @@ package com.lumeserve.api.identity.internal.adapter.security
 import com.lumeserve.api.identity.internal.core.domain.Token
 import com.lumeserve.api.identity.testing.AdminCallController
 import com.lumeserve.api.identity.testing.AdminKey
+import com.lumeserve.api.identity.testing.AgentCallController
 import com.lumeserve.api.identity.testing.IdentityFixtures
 import com.lumeserve.api.identity.testing.SessionBuilder
+import com.lumeserve.api.platform.security.AgentCalls
 import com.lumeserve.api.platform.testing.WebTest
 import com.lumeserve.api.platform.testing.fixtures.CallController
 import org.junit.jupiter.api.Test
@@ -21,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController
     IdentityFixtures::class,
     CallController::class,
     AdminCallController::class,
+    AgentCallController::class,
     CachedController::class,
 )
 class SecurityHeadersTest(
@@ -96,6 +99,19 @@ class SecurityHeadersTest(
                 .headers { it.set(AdminKey.HEADER, AdminKey.VALUE) }
                 .exchange()
         val refused = client.get().uri(AdminCallController.PATH).exchange()
+
+        // then
+        answered.expectStatus().isOk
+        answered.carriesTheSecurityHeaders()
+        refused.expectStatus().isEqualTo(HttpStatus.UNAUTHORIZED)
+        refused.carriesTheSecurityHeaders()
+    }
+
+    @Test
+    fun `the agents' answers and refusals carry them`() {
+        // when
+        val answered = client.get().uri(AgentCallController.WELL_KNOWN).exchange()
+        val refused = client.post().uri(AgentCalls.MCP).exchange()
 
         // then
         answered.expectStatus().isOk

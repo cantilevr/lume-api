@@ -52,18 +52,30 @@ class AgentCorsTest(
     @ParameterizedTest
     @ValueSource(strings = ["GET", "POST", "DELETE", "OPTIONS"])
     fun `a preflight is allowed for the design's methods`(method: String) {
-        preflight(AgentCalls.MCP, method).expectStatus().isOk
+        // when
+        val response = preflight(AgentCalls.MCP, method)
+
+        // then
+        response.expectStatus().isOk
     }
 
     @ParameterizedTest
     @ValueSource(strings = ["PUT", "PATCH"])
     fun `a preflight for any other method is refused`(method: String) {
-        preflight(AgentCalls.MCP, method).refusedCors()
+        // when
+        val response = preflight(AgentCalls.MCP, method)
+
+        // then
+        response.refusedCors()
     }
 
     @Test
     fun `a preflight sending only other headers is refused`() {
-        preflight(AgentCalls.MCP, "POST", "lume-api-key").refusedCors()
+        // when
+        val response = preflight(AgentCalls.MCP, "POST", "lume-api-key")
+
+        // then
+        response.refusedCors()
     }
 
     @Test
