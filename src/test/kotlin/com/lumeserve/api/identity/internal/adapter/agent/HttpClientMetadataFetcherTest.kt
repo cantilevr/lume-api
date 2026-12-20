@@ -41,6 +41,7 @@ class HttpClientMetadataFetcherTest {
     private val site =
         WireMockServer(
             wireMockConfig()
+                .bindAddress("127.0.0.1")
                 .httpDisabled(true)
                 .dynamicHttpsPort()
                 .keystorePath(KEYSTORE)

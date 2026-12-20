@@ -15,6 +15,10 @@ What the API's tests are, how they're written, and what holds them.
 
 Use case tests carry the weight. Web tests stay thin.
 
+A WireMock stand-in listens on `127.0.0.1` (`bindAddress`), not on every address: on its own
+random port, another process on the machine can be listening on `127.0.0.1`, and a connection to
+loopback reaches that one instead.
+
 ## Writing a test
 
 - JUnit 6 and Spring's test support, with Kotest's assertions.

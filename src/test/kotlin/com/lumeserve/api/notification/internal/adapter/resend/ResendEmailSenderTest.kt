@@ -31,7 +31,7 @@ import java.util.UUID
 
 @Isolated
 class ResendEmailSenderTest {
-    private val resend = WireMockServer(wireMockConfig().dynamicPort())
+    private val resend = WireMockServer(wireMockConfig().bindAddress("127.0.0.1").dynamicPort())
     private val meters = SimpleMeterRegistry()
     private val logger = LoggerFactory.getLogger(OutsideCalls::class.java) as Logger
     private val lines = ListAppender<ILoggingEvent>().also { it.start() }.also(logger::addAppender)
