@@ -197,6 +197,7 @@ classDiagram
     <<interface>>
     +find(id) OAuthClient?
     +findByClientId(clientId) OAuthClient?
+    +lockByClientId(clientId) OAuthClient?
     +upsertDocument(client) OAuthClient
     +insert(client)
     +update(client) Boolean

@@ -81,7 +81,7 @@ classDiagram
   class AgentBuilder {
     <<test fixture>>
     +aClient(kind, redirectUris, name) OAuthClient @OutsideAccount
-    +aPendingAuthorization(client, redirectUri, verifier, state) PendingAuthorization
+    +aPendingAuthorization(client, redirectUri, verifier, state, fetched) PendingAuthorization
     +aConnection(@InAccount account, person TestPerson, client) TestAgent
     +connected(agent TestAgent) Consumer~HttpHeaders~
     +endConnection(agent TestAgent, reason)
@@ -124,7 +124,9 @@ classDiagram
   `https://agent.example/`.
 - `aPendingAuthorization(client)` starts one the real way, through `AuthorizationStore.start`, for a
   client already saved, such as `aClient()`, with no document, and no `state` unless given: the redirect URI is the
-  client's first unless given, and the verifier a new one, `Pkce.aVerifier()`, unless given. It
+  client's first unless given, and the verifier a new one, `Pkce.aVerifier()`, unless given. With
+  `fetched`, the client is one the resolver just fetched, not yet saved, built with
+  `OAuthClient.fromDocument`, and the authorization carries its document. It
   answers the authorization and its verifier. `Pkce.challengeOf(verifier)` is the verifier's S256
   challenge, as an agent makes it, for tests that send `/oauth/authorize` themselves.
 - `ClientRows` calls `OAuthClientRepository` outside any account, for its own test; `AuthorizationRows`

@@ -22,6 +22,10 @@ class ClientRows(
 
     @Transactional
     @OutsideAccount
+    fun lockByClientId(clientId: ClientIdentifier): OAuthClient? = clients.lockByClientId(clientId)
+
+    @Transactional
+    @OutsideAccount
     fun upsertDocument(client: OAuthClient): OAuthClient = clients.upsertDocument(client)
 
     @Transactional

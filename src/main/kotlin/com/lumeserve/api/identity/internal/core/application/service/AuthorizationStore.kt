@@ -1,15 +1,23 @@
 package com.lumeserve.api.identity.internal.core.application.service
 
 import com.lumeserve.api.identity.internal.core.application.port.AuthorizationRepository
+import com.lumeserve.api.identity.internal.core.application.port.ConnectionRepository
+import com.lumeserve.api.identity.internal.core.application.port.OAuthClientRepository
 import com.lumeserve.api.identity.internal.core.domain.Authorization
 import com.lumeserve.api.identity.internal.core.domain.AuthorizationId
 import com.lumeserve.api.identity.internal.core.domain.AuthorizationRequest
 import com.lumeserve.api.identity.internal.core.domain.ClientDocument
 import com.lumeserve.api.identity.internal.core.domain.CodeChallenge
+import com.lumeserve.api.identity.internal.core.domain.Connection
+import com.lumeserve.api.identity.internal.core.domain.OAuthClient
 import com.lumeserve.api.identity.internal.core.domain.RedirectUri
+import com.lumeserve.api.identity.internal.core.domain.Token
 import com.lumeserve.api.identity.internal.core.domain.error.IdentityErrors
+import com.lumeserve.api.platform.command.InAccount
 import com.lumeserve.api.platform.command.OutsideAccount
 import com.lumeserve.api.platform.error.NotFound
+import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.PersonId
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
@@ -17,6 +25,8 @@ import java.time.Clock
 @Service
 class AuthorizationStore(
     private val authorizations: AuthorizationRepository,
+    private val clients: OAuthClientRepository,
+    private val connections: ConnectionRepository,
     private val clock: Clock,
 ) {
     @Transactional
@@ -49,12 +59,51 @@ class AuthorizationStore(
     }
 
     @Transactional
+    fun approve(
+        @InAccount account: AccountId,
+        id: AuthorizationId,
+        person: PersonId,
+    ): Approved {
+        val now = clock.instant()
+        val authorization = lockPresent(id)
+        authorization.checkPending(now)
+        val code = Token.generate()
+        val client = clientOf(authorization.request)
+        val connection =
+            Connection.open(account, person, client.id, authorization.request.redirectUri, now)
+        authorization.approve(connection.id, code.hash(), now)
+        client.use(now)
+        check(clients.update(client)) { "${client.id} changed while $id was being approved" }
+        connections.insert(connection)
+        check(authorizations.update(authorization)) { "$id changed while it was being approved" }
+        return Approved(connection, code, authorization)
+    }
+
+    private fun clientOf(request: AuthorizationRequest): OAuthClient {
+        val document =
+            request.document
+                ?: return checkNotNull(clients.lockByClientId(request.clientId)) {
+                    "${request.clientId} is registered, but isn't saved"
+                }
+        return clients.upsertDocument(
+            OAuthClient.fromDocument(
+                request.clientId,
+                request.clientName,
+                document.redirectUris,
+                document.fetchedAt,
+            ),
+        )
+    }
+
+    @Transactional
     @OutsideAccount
     fun deny(id: AuthorizationId): Authorization {
-        val authorization =
-            authorizations.lock(id) ?: throw NotFound(IdentityErrors.AUTHORIZATION_NOT_FOUND)
+        val authorization = lockPresent(id)
         authorization.deny(clock.instant())
         check(authorizations.update(authorization)) { "$id changed while it was being denied" }
         return authorization
     }
+
+    private fun lockPresent(id: AuthorizationId): Authorization =
+        authorizations.lock(id) ?: throw NotFound(IdentityErrors.AUTHORIZATION_NOT_FOUND)
 }

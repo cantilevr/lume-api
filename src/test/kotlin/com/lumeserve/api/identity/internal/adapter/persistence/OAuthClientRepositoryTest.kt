@@ -58,6 +58,7 @@ class OAuthClientRepositoryTest(
             byId.lastUsedAt shouldBe client.lastUsedAt
             byId.version shouldBe 0
             rows.findByClientId(client.clientId).shouldNotBeNull().id shouldBe client.id
+            rows.lockByClientId(client.clientId).shouldNotBeNull().id shouldBe client.id
         }
 
         @Test
@@ -79,6 +80,7 @@ class OAuthClientRepositoryTest(
             // then
             rows.find(unsaved.id).shouldBeNull()
             rows.findByClientId(unsaved.clientId).shouldBeNull()
+            rows.lockByClientId(unsaved.clientId).shouldBeNull()
         }
     }
 

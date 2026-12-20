@@ -20,10 +20,10 @@ class JooqOAuthClientRepository(
         db.selectFrom(OAUTH_CLIENT).where(OAUTH_CLIENT.ID.eq(id.value)).fetchOne(::clientOf)
 
     override fun findByClientId(clientId: ClientIdentifier): OAuthClient? =
-        db
-            .selectFrom(OAUTH_CLIENT)
-            .where(OAUTH_CLIENT.CLIENT_ID.eq(clientId.value))
-            .fetchOne(::clientOf)
+        byClientId(clientId).fetchOne(::clientOf)
+
+    override fun lockByClientId(clientId: ClientIdentifier): OAuthClient? =
+        byClientId(clientId).forUpdate().fetchOne(::clientOf)
 
     override fun upsertDocument(client: OAuthClient): OAuthClient =
         insertOf(client)
@@ -51,6 +51,9 @@ class JooqOAuthClientRepository(
             .where(OAUTH_CLIENT.ID.eq(client.id.value))
             .and(OAUTH_CLIENT.VERSION.eq(client.version))
             .execute() == 1
+
+    private fun byClientId(clientId: ClientIdentifier) =
+        db.selectFrom(OAUTH_CLIENT).where(OAUTH_CLIENT.CLIENT_ID.eq(clientId.value))
 
     private fun insertOf(client: OAuthClient) =
         db

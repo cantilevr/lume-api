@@ -9,6 +9,8 @@ interface OAuthClientRepository {
 
     fun findByClientId(clientId: ClientIdentifier): OAuthClient?
 
+    fun lockByClientId(clientId: ClientIdentifier): OAuthClient?
+
     fun upsertDocument(client: OAuthClient): OAuthClient
 
     fun insert(client: OAuthClient)
