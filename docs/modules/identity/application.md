@@ -387,20 +387,39 @@ classDiagram
 `HttpClientMetadataFetcher`, in `adapter/agent/`, implements `ClientMetadataFetcher`. The URL comes
 from whoever calls `/oauth/authorize`, so it's fetched as if hostile:
 
-- `https` only, on port 443, with no user or password in it; no redirect is followed.
+- `https` only, on port 443, with no user or password in it; no redirect is followed. A registered
+  client's id isn't a URL, and is refused the same way, without a call.
 - It resolves the host itself and checks every address it answers, after turning an IPv4-mapped
   or -compatible IPv6 address into its IPv4 form. It refuses the fetch when any address is
   unspecified, loopback, private (RFC 1918), link-local, unique-local, carrier-grade NAT, multicast or
   broadcast, or in `0.0.0.0/8`, `192.0.0.0/24`, `198.18.0.0/15`, `240.0.0.0/4`, `::ffff:0:0/96`,
   `64:ff9b::/96`, `2002::/16` or `2001::/32`; then it connects to an address it checked, so a DNS
   answer can't change between the check and the connection. The TLS check still uses the host's
-  name.
-- 5 seconds in all, and at most 5 KB of `application/json`; a larger or other body is refused.
+  name. An address written in the URL is checked the same way.
+- 5 seconds in all, from resolving the host to the body's last byte, and at most 5 KB (5,120 bytes)
+  of `application/json` in a 2xx answer; a larger or other body, or another status, is refused.
 - It reads `client_id`, `client_name`, `redirect_uris` and `token_endpoint_auth_method`, and ignores
-  the rest.
-- Each fetch is one outside call, logged and timed by `OutsideCalls` as `client-metadata`; a failure
-  is answered as `identity.oauth_client.unreadable`, never `Unavailable`, since it's the client's
-  site, not a service lume needs.
+  the rest. A `client_id` that's missing, or a field of the wrong type, makes the document
+  unreadable; a missing or `null` `redirect_uris` reads as none, which `ClientResolver` refuses.
+- Each fetch is one outside call, logged and timed by `OutsideCalls` as service `client-metadata`,
+  operation `fetch`; a failure is answered as `identity.oauth_client.unreadable`, never `Unavailable`,
+  since it's the client's site, not a service lume needs.
+
+How it's built:
+
+- Spring's `RestClient`, for the outgoing call's span (see `patterns/tracing.md`), on Apache
+  HttpClient 5. Java's own `HttpClient` can't be given the addresses to dial; Apache's can, through
+  its `DnsResolver`.
+- `CheckedDns` is that `DnsResolver`: it resolves the host once and answers its addresses only when
+  `RefusedAddresses` refuses none of them, so the connection dials only addresses it checked.
+- `ClientMetadataConfig.client` builds the client: no redirects, retries, cookies, compression or
+  kept connections, and no system proxy. Connecting and each read time out at 5 seconds, and each
+  request is cancelled at 5 seconds from when it's made, which closes its connection wherever it is,
+  so an answer trickling in can't outlast the limit.
+- The resolver, the address check, the trusted certificates and the https port are the adapter's
+  constructor's, so its own test can reach WireMock on loopback and on its own port (see
+  `testing.md`); the application gives the system's resolver, `RefusedAddresses`, the JDK's trusted
+  certificates and 443.
 
 ## Views
 

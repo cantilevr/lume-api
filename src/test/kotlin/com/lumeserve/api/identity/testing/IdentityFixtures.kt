@@ -11,6 +11,7 @@ import org.springframework.context.annotation.Import
     AuthorizationRows::class,
     ClientRows::class,
     ConnectionRows::class,
+    FakeClientMetadataFetcher::class,
     InCommand::class,
     LinkRows::class,
     OAuthTokenRows::class,

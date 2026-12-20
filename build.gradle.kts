@@ -61,6 +61,7 @@ dependencies {
         exclude(group = "software.amazon.awssdk", module = "netty-nio-client")
     }
     implementation(libs.jmustache)
+    implementation(libs.httpclient5)
     implementation(libs.spring.modulith.starter.jdbc)
     implementation(libs.flyway.core)
     implementation(libs.flyway.database.postgresql)

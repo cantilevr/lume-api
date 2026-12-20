@@ -131,11 +131,16 @@ classDiagram
 - `FakeClientMetadataFetcher` replaces `HttpClientMetadataFetcher` in every test but the adapter's
   own: a test serves a document at a URL, or makes it fail, and counts the fetches, to check a
   document is kept a day.
-- `HttpClientMetadataFetcherTest` checks the adapter against WireMock over https, with the address
-  check given a resolver that answers a public address for WireMock's host, and checks every refused
-  kind of address, a redirect, a slow answer and a body over 5 KB with a resolver of its own. Every
-  refused range is checked in its plain form and, for IPv4, as IPv4-mapped (`::ffff:a.b.c.d`) and
-  IPv4-compatible IPv6, and a host answering one good address and one refused is refused.
+- `HttpClientMetadataFetcherTest` checks the adapter against WireMock over https on its own port,
+  with a certificate for `agent.test` (`tls/agent-test.p12`, which the client trusts). Its resolver
+  answers WireMock's loopback address for any host and records what it was asked; its address check
+  lets that address through, or is `RefusedAddresses`' own for the tests of refused addresses, which
+  serve a real document there so only the check can stop the fetch. It checks a redirect, a slow
+  answer, one trickling in past 5 seconds, a body over 5 KB, that the host is resolved once and the
+  address checked is the one connected to, that TLS is checked against the URL's host, and that a
+  host answering one good address and one refused is refused. `RefusedAddressesTest` checks every
+  refused range at its edges in its plain form and, for IPv4, as IPv4-mapped (`::ffff:a.b.c.d`) and
+  IPv4-compatible IPv6, and public addresses on each side.
 - `SweptRows` also inserts authorizations, tokens, connections and clients with any timestamps, for
   `OAuthSweep`'s tests, which are `@Isolated` like the other sweeps'. One checks no token is left
   without its connection after the sweep, a purged account's included; one that a connection's latest
