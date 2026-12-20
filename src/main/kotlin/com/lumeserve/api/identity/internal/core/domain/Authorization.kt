@@ -22,7 +22,11 @@ data class AuthorizationRequest(
     val redirectUri: RedirectUri,
     val codeChallenge: CodeChallenge,
     val state: String?,
-)
+) {
+    companion object {
+        const val STATE_MAX = 1_000
+    }
+}
 
 class Approval(
     val connection: ConnectionId,

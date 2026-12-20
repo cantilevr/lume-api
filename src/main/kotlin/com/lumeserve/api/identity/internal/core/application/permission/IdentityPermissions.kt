@@ -13,8 +13,10 @@ object IdentityPermissions : DeclaredPermissions {
     val LINKS_DELETE_DEAD = Permission(Module.IDENTITY, "links", "delete-dead")
     val SESSIONS_DELETE_ENDED = Permission(Module.IDENTITY, "sessions", "delete-ended")
     val OAUTH_CLIENTS_REGISTER = Permission(Module.IDENTITY, "oauth-clients", "register")
+    val AUTHORIZATIONS_START = Permission(Module.IDENTITY, "authorizations", "start")
 
-    override val anonymous = setOf(SIGN_IN_LINKS_REQUEST, SESSIONS_OPEN, OAUTH_CLIENTS_REGISTER)
+    override val anonymous =
+        setOf(SIGN_IN_LINKS_REQUEST, SESSIONS_OPEN, OAUTH_CLIENTS_REGISTER, AUTHORIZATIONS_START)
     override val person = setOf(SESSIONS_END, ME_VIEW, ME_CHANGE_LANGUAGE)
     override val system = setOf(LINKS_DELETE_DEAD, SESSIONS_DELETE_ENDED)
 }

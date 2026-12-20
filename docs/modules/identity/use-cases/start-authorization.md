@@ -35,6 +35,12 @@ URIs are `https`, or `http` on a loopback host, only, as decided for now. It alw
 
 A parameter added to the redirect URI keeps any query it already has, joined with `&`.
 
+A parameter sent more than once (RFC 6749, 3.1) is at fault as that parameter, and goes where its own
+refusal goes, as decided: a `client_id` sent twice is unknown, a `resource` sent twice is
+`invalid_target`. A `state` sent twice is `invalid_request`, and no `state` is sent back, since lume
+can't tell which is the agent's. A parameter lume ignores, such as `scope`, may come any number of
+times.
+
 ## The command
 
 Outside any account: neither claimed nor logged.
@@ -54,6 +60,7 @@ classDiagram
     +String? codeChallengeMethod
     +String? state
     +String? resource
+    +Set~String~ duplicated
   }
   class AuthorizationStart {
     <<sealed>>
@@ -76,10 +83,14 @@ classDiagram
   StartAuthorization ..> AuthorizationStart
   StartAuthorization --> ClientResolver
   StartAuthorization --> AuthorizationStore
+  StartAuthorization --> OAuthIssuer
 ```
 
 The command takes the parameters as sent, since which refusal goes where depends on how far they
 check out: the use case builds each value type in turn and answers a redirect, never a refusal.
+`duplicated` names the parameters sent more than once; the controller passes the first value of
+each. The use case reads `<issuer>/mcp` from `OAuthIssuer`, and the controller the connect page and
+`iss`.
 
 ## Refusals
 
@@ -87,12 +98,12 @@ None as errors: each is a redirect.
 
 | Goes to | Code or `error` | When |
 |---|---|---|
-| Console | `identity.oauth_client.unknown` | No `client_id`, or one that's neither a URL nor a registered client's |
+| Console | `identity.oauth_client.unknown` | No `client_id`, one sent twice, or one that's neither a URL nor a registered client's |
 | Console | `identity.oauth_client.unreadable` | Its metadata document can't be fetched or read, and no copy under 30 days old is kept |
-| Console | `identity.oauth_client.redirect_invalid` | No `redirect_uri`, or one the client doesn't list |
-| The agent | `unsupported_response_type` | `response_type` isn't `code` |
-| The agent | `invalid_request` | No `code_challenge`, one that isn't S256's form, a `code_challenge_method` other than `S256`, or a `state` over 1,000 characters |
-| The agent | `invalid_target` | A `resource` other than `<issuer>/mcp` |
+| Console | `identity.oauth_client.redirect_invalid` | No `redirect_uri`, one sent twice, or one the client doesn't list |
+| The agent | `unsupported_response_type` | `response_type` isn't `code`, or is sent twice |
+| The agent | `invalid_request` | No `code_challenge`, one that isn't S256's form, a `code_challenge_method` other than `S256` (none sent is `plain`, RFC 7636, 4.3, as decided), a `state` over 1,000 characters, or any of these sent twice |
+| The agent | `invalid_target` | A `resource` other than `<issuer>/mcp`, or more than one |
 
 ## The flow
 

@@ -348,7 +348,7 @@ classDiagram
   to `/oauth/authorize` until the person answers it and the agent redeems its code. `start` makes it
   pending for 10 minutes, keeping its `AuthorizationRequest`, what the agent asked with: the client's
   `clientId` and name as they were then, its `document` when one was fetched, the redirect URI, the
-  challenge and `state`. `state` is the agent's own value, at most 1,000 characters, sent back with
+  challenge and `state`. `state` is the agent's own value, at most 1,000 characters (`AuthorizationRequest.STATE_MAX`), sent back with
   the answer untouched.
 - `approve` takes a pending authorization only, and refuses otherwise: `Refused`,
   `identity.authorization.expired` after its 10 minutes, `identity.authorization.answered`

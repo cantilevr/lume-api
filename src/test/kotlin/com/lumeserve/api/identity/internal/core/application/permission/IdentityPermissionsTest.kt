@@ -34,6 +34,7 @@ class IdentityPermissionsTest {
                 "identity:sign-in-links:request",
                 "identity:sessions:open",
                 "identity:oauth-clients:register",
+                "identity:authorizations:start",
             )
         ownedByPerson shouldBe
             anonymous +

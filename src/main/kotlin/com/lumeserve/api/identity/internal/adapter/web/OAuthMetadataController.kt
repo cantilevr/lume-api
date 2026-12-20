@@ -1,5 +1,6 @@
 package com.lumeserve.api.identity.internal.adapter.web
 
+import com.lumeserve.api.identity.internal.core.application.service.OAuthIssuer
 import io.swagger.v3.oas.annotations.Hidden
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.web.bind.annotation.GetMapping

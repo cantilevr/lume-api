@@ -1,5 +1,6 @@
 package com.lumeserve.api.identity.internal.adapter.web
 
+import com.lumeserve.api.identity.internal.core.application.service.OAuthIssuer
 import tools.jackson.databind.PropertyNamingStrategies.SnakeCaseStrategy
 import tools.jackson.databind.annotation.JsonNaming
 

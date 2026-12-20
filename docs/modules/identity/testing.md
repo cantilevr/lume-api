@@ -109,13 +109,19 @@ classDiagram
   ConnectionRows ..> ConnectionRepository
   OAuthTokenRows ..> OAuthTokenRepository
   AgentBuilder ..> PendingAuthorization
-  AgentBuilder ..> AuthorizationStore : approve, redeem, the real way
+  AgentBuilder ..> AuthorizationStore : start, approve, redeem, the real way
+  AgentBuilder ..> Pkce
   FakeClientMetadataFetcher ..|> ClientMetadataFetcher
 ```
 
 - `aClient()` takes every argument with a default: a registered client named `Test agent`, redirecting
   to `https://agent.example/callback`. A `METADATA_DOCUMENT` one gets a random URL under
   `https://agent.example/`.
+- `aPendingAuthorization(client)` starts one the real way, through `AuthorizationStore.start`, for a
+  client already saved, such as `aClient()`, with no `state` and no document: the redirect URI is the
+  client's first unless given, and the verifier a new one, `Pkce.aVerifier()`, unless given. It
+  answers the authorization and its verifier. `Pkce.challengeOf(verifier)` is the verifier's S256
+  challenge, as an agent makes it, for tests that send `/oauth/authorize` themselves.
 - `ClientRows` calls `OAuthClientRepository` outside any account, for its own test; `AuthorizationRows`
   calls `AuthorizationRepository` the same way, for its own. `ConnectionRows` calls
   `ConnectionRepository` for its own test: it inserts and updates a connection inside a command in its

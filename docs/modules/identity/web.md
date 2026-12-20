@@ -187,7 +187,8 @@ classDiagram
   set), and OAuth's errors, `{"error": "...", "error_description": "..."}`, instead of problem
   details. They're kept out of the public spec (`@Hidden`), since no generated client calls them.
   Their commands carry no `Idempotency-Key`: none names an account, so none is claimed.
-- `OAuthIssuer` reads `lume.oauth.issuer` (`https://api.lumeserve.com`), the issuer and the base of
+- `OAuthIssuer`, in `application/service/` since the use cases that answer the agent read it too,
+  reads `lume.oauth.issuer` (`https://api.lumeserve.com`), the issuer and the base of
   every address the metadata names, and `lume.oauth.connect-url`
   (`https://console.lumeserve.com/connect`). `resource` is the issuer and `/mcp`. The API doesn't start
   unless both are absolute `https` URLs with no query or fragment (or `http` on a loopback host, for
@@ -248,7 +249,10 @@ Each mapping comes with the endpoint that needs it. The machinery's own refusals
 At `/oauth/authorize` nothing is answered as JSON: every answer is a redirect (see
 [Start an authorization](use-cases/start-authorization.md)). An answer sent to the
 agent's redirect URI keeps any query the URI already has and adds its parameters with `&`
-(`RedirectUri.withQuery`).
+(`RedirectUri.withQuery`). The controller reads the query as a multi-value map, passing each
+parameter's first value and the names of those sent more than once (`duplicated`), and answers 302
+with `Location`: the connect page with `authorization` or `error`, or the redirect URI with `error`,
+`state` when there is one, and `iss`, the issuer.
 
 - For Console's design: the connect page answers whether an agent may act as the person, so Console
   must forbid framing it (`frame-ancestors 'none'`), or a page could frame it and trick the click.
