@@ -407,7 +407,9 @@ classDiagram
   (`OAuthToken.REUSE_GRACE`, `isInReuseGrace(now)`) is refused without consequence, since an agent
   that sent two refreshes at once, or lost the first answer, does that; presented later, it's reuse,
   and its connection ends.
-  `touch` records an access token's use, and answers true at most once an hour, as a session's does;
+  `touch` records an access token's use, and answers true on its first use, then at most once an hour
+  from `lastUsedAt`, as a session's does; `isTouchDue` says whether it would. Counted from
+  `createdAt`, an access token, which lives an hour, would never be recorded;
   `lastUse` is `lastUsedAt`, or `rotatedAt` for a refresh token, or else `createdAt`.
 - `OAuthTokenValue` is the token the agent holds: its kind's prefix, `lume_at_` or `lume_rt_`, then a
   `Token`, 43 base64url characters. The prefix tells an agent's token from a session's at a glance,

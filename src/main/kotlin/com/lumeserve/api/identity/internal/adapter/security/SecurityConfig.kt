@@ -1,9 +1,12 @@
 package com.lumeserve.api.identity.internal.adapter.security
 
+import com.lumeserve.api.identity.internal.core.application.service.OAuthTokenReader
+import com.lumeserve.api.identity.internal.core.application.service.OAuthTokenStore
 import com.lumeserve.api.identity.internal.core.application.service.SessionReader
 import com.lumeserve.api.identity.internal.core.application.service.SessionStore
 import com.lumeserve.api.platform.observability.TraceIdFilter
 import com.lumeserve.api.platform.security.AdminCalls
+import com.lumeserve.api.platform.security.AgentCalls
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -39,6 +42,22 @@ class SecurityConfig(
         stateless(http.securityMatcher(AdminCalls.PATHS))
             .addFilterBefore(ApiKeyFilter(hash, json), AuthorizationFilter::class.java)
             .build()
+
+    @Bean
+    @Order(AGENTS)
+    fun agentChain(
+        http: HttpSecurity,
+        tokenReader: OAuthTokenReader,
+        tokenStore: OAuthTokenStore,
+        challenge: BearerChallenge,
+        clock: Clock,
+    ): SecurityFilterChain =
+        stateless(http.securityMatcher(AgentCalls.MCP, AgentCalls.OAUTH, AgentCalls.WELL_KNOWN))
+            .cors { it.configurationSource(agentCors()) }
+            .addFilterBefore(
+                OAuthTokenFilter(tokenReader, tokenStore, challenge, clock, json),
+                AuthorizationFilter::class.java,
+            ).build()
 
     @Bean
     @Order(EVERYTHING_ELSE)
@@ -97,9 +116,30 @@ class SecurityConfig(
         return UrlBasedCorsConfigurationSource().apply { registerCorsConfiguration("/**", config) }
     }
 
+    private fun agentCors(): CorsConfigurationSource {
+        val config =
+            CorsConfiguration().apply {
+                allowedOrigins = listOf(CorsConfiguration.ALL)
+                allowCredentials = false
+                allowedMethods = AGENT_METHODS.map { it.name() }
+                allowedHeaders = AGENT_HEADERS
+                exposedHeaders =
+                    listOf(
+                        HttpHeaders.WWW_AUTHENTICATE,
+                        HttpHeaders.RETRY_AFTER,
+                        TraceIdFilter.HEADER,
+                    )
+                maxAge = PREFLIGHT_CACHED.seconds
+            }
+        return UrlBasedCorsConfigurationSource().apply {
+            AgentCalls.OPEN_TO_ANY_ORIGIN.forEach { registerCorsConfiguration(it, config) }
+        }
+    }
+
     private companion object {
         const val ADMIN = 1
-        const val EVERYTHING_ELSE = 2
+        const val AGENTS = 2
+        const val EVERYTHING_ELSE = 3
         const val IDEMPOTENCY_KEY = "Idempotency-Key"
         const val CONTENT_SECURITY_POLICY = "default-src 'none'; frame-ancestors 'none'"
         val METHODS =
@@ -109,6 +149,16 @@ class SecurityConfig(
                 HttpMethod.PUT,
                 HttpMethod.PATCH,
                 HttpMethod.DELETE,
+            )
+        val AGENT_METHODS =
+            listOf(HttpMethod.GET, HttpMethod.POST, HttpMethod.DELETE, HttpMethod.OPTIONS)
+        val AGENT_HEADERS =
+            listOf(
+                HttpHeaders.AUTHORIZATION,
+                HttpHeaders.CONTENT_TYPE,
+                "Mcp-Method",
+                "Mcp-Name",
+                "MCP-Protocol-Version",
             )
         val PREFLIGHT_CACHED: Duration = Duration.ofMinutes(10)
     }
