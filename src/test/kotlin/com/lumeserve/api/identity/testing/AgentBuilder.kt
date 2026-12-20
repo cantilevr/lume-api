@@ -47,13 +47,14 @@ class AgentBuilder(
         client: OAuthClient,
         redirectUri: RedirectUri = client.redirectUris.first(),
         verifier: CodeVerifier = Pkce.aVerifier(),
+        state: String? = null,
     ): PendingAuthorization =
         PendingAuthorization(
             authorizations.start(
                 ResolvedClient(client, fetched = false),
                 redirectUri,
                 Pkce.challengeOf(verifier),
-                state = null,
+                state,
             ),
             verifier,
         )

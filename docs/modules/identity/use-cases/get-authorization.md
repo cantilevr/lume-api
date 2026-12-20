@@ -52,15 +52,18 @@ sequenceDiagram
   participant D as Dispatcher
   participant UC as GetAuthorization
   participant Rd as AuthorizationReader
+  participant Repo as AuthorizationRepository
   C->>Ctl: GET /identity/authorizations/{id}, with the cookie
   Ctl->>D: ask(GetAuthorization.Query)
   D->>D: allows PersonActor identity:authorizations:view
   D->>UC: execute(query)
-  UC->>Rd: get(id), outside any account, with its client
+  UC->>Rd: get(id)
+  Rd->>Repo: find(id), outside any account
   alt none
-    UC-->>Ctl: NotFound, identity.authorization.not_found
+    Rd-->>Ctl: NotFound, identity.authorization.not_found
   end
-  UC->>UC: isPending(now), else expired or answered
+  Rd->>Rd: authorization.checkPending(now), refusing one expired or answered
+  Rd-->>UC: AuthorizationView, clientKind from its clientId
   UC-->>D: AuthorizationView
   D-->>Ctl: the view
   Ctl-->>C: 200

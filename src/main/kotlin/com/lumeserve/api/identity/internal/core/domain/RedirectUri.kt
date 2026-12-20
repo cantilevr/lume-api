@@ -28,6 +28,19 @@ value class RedirectUri private constructor(
         return value + joiner + query
     }
 
+    fun withError(
+        error: String,
+        state: String?,
+        issuer: String,
+    ): String =
+        withQuery(
+            buildMap {
+                put("error", error)
+                state?.let { put("state", it) }
+                put("iss", issuer)
+            },
+        )
+
     companion object {
         const val MAX = 2_000
         private val LOOPBACK_HOSTS = setOf("127.0.0.1", "[::1]", "localhost")

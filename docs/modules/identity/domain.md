@@ -185,6 +185,7 @@ classDiagram
     +host String
     +matches(sent) Boolean
     +withQuery(params) String
+    +withError(error, state, issuer) String
   }
   class Authorization {
     +AuthorizationId id
@@ -200,6 +201,7 @@ classDiagram
     +deny(now)
     +redeem(clientId, redirectUri, verifier, now)
     +isPending(now) Boolean
+    +checkPending(now)
     +Instant deadSince
   }
   class AuthorizationRequest {
@@ -339,7 +341,9 @@ classDiagram
   for character, except that a loopback URI matches whatever port is sent (RFC 8252, 7.3), for an
   agent on the person's own machine such as Claude Code. `accepts` asks whether any of the client's
   URIs matches. `withQuery(params)` adds parameters to the URI, keeping a query it already has and
-  joining with `&`, for the answers sent back to it.
+  joining with `&`, for the answers sent back to it. `withError` is OAuth's error answer through it:
+  `error`, `state` when there is one, and `iss`, the issuer, as both `/oauth/authorize`'s errors and
+  a denial send it.
 - `use` records when the client was last connected, which the sweep reads.
 - A client is saved only when a person connects it. Starting an authorization is anonymous, so it
   writes no client: a metadata document fetched at the start travels on the authorization's request as its
@@ -356,7 +360,7 @@ classDiagram
 - `approve` takes a pending authorization only, and refuses otherwise: `Refused`,
   `identity.authorization.expired` after its 10 minutes, `identity.authorization.answered`
   once approved or denied. It records its `Approval`: the connection it opened and the hash of a
-  new one-use code, valid 1 minute (`codeExpiresAt`), all three set together. `deny` takes a pending one the same way, and records `deniedAt`.
+  new one-use code, valid 1 minute (`codeExpiresAt`), all three set together. `deny` takes a pending one the same way, and records `deniedAt`. `checkPending` is the refusal both make, for a caller that only reads one, answered before expired: an approved or denied one is `answered` even after its 10 minutes.
 - `redeem` takes an approved authorization whose code is unused and inside its minute, whose client
   is the one sending it, whose redirect URI matches the one it was started with, and whose challenge
   the verifier meets; it marks the code used. Every other case is refused alike, `Refused`,

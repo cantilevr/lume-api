@@ -165,4 +165,35 @@ class RedirectUriTest {
             sent shouldBe "https://agent.example/callback?client=1&error=access_denied"
         }
     }
+
+    @Nested
+    inner class WithError {
+        @Test
+        fun `adds the error, the state and iss`() {
+            // given
+            val uri = RedirectUri.of("https://agent.example/callback")
+
+            // when
+            val sent = uri.withError("access_denied", "a b", "https://api.lumeserve.test")
+
+            // then
+            sent shouldBe
+                "https://agent.example/callback?error=access_denied&state=a+b" +
+                "&iss=https%3A%2F%2Fapi.lumeserve.test"
+        }
+
+        @Test
+        fun `adds no state when there is none`() {
+            // given
+            val uri = RedirectUri.of("https://agent.example/callback")
+
+            // when
+            val sent = uri.withError("access_denied", null, "https://api.lumeserve.test")
+
+            // then
+            sent shouldBe
+                "https://agent.example/callback?error=access_denied" +
+                "&iss=https%3A%2F%2Fapi.lumeserve.test"
+        }
+    }
 }

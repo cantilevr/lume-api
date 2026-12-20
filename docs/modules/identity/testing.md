@@ -81,7 +81,7 @@ classDiagram
   class AgentBuilder {
     <<test fixture>>
     +aClient(kind, redirectUris, name) OAuthClient @OutsideAccount
-    +aPendingAuthorization(client, redirectUri, verifier) PendingAuthorization
+    +aPendingAuthorization(client, redirectUri, verifier, state) PendingAuthorization
     +aConnection(@InAccount account, person TestPerson, client) TestAgent
     +connected(agent TestAgent) Consumer~HttpHeaders~
     +endConnection(agent TestAgent, reason)
@@ -123,7 +123,7 @@ classDiagram
   to `https://agent.example/callback`. A `METADATA_DOCUMENT` one gets a random URL under
   `https://agent.example/`.
 - `aPendingAuthorization(client)` starts one the real way, through `AuthorizationStore.start`, for a
-  client already saved, such as `aClient()`, with no `state` and no document: the redirect URI is the
+  client already saved, such as `aClient()`, with no document, and no `state` unless given: the redirect URI is the
   client's first unless given, and the verifier a new one, `Pkce.aVerifier()`, unless given. It
   answers the authorization and its verifier. `Pkce.challengeOf(verifier)` is the verifier's S256
   challenge, as an agent makes it, for tests that send `/oauth/authorize` themselves.
