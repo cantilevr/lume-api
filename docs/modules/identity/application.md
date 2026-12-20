@@ -297,6 +297,12 @@ classDiagram
     +Token code
     +Authorization authorization
   }
+  class OAuthIssuer {
+    <<configuration>>
+    +issuer String
+    +resource String
+    +connectUrl String
+  }
   ClientResolver --> OAuthClientReader : a registered client, or a document fetched within a day
   ClientResolver --> ClientMetadataFetcher : a document missing or stale
   ClientResolver ..> ResolvedClient
@@ -334,7 +340,11 @@ classDiagram
   refreshed, `fetched`.
 - `AuthorizationStore.start` inserts the authorization and nothing else: it saves no client, since
   anyone may call `/oauth/authorize`. When the resolver fetched the document, the authorization keeps
-  it (`ClientDocument`) with the client's identifier and name.
+  it (`ClientDocument`, the client's redirect URIs and `fetchedAt`) with the client's identifier and
+  name; otherwise it keeps only those two.
+- `OAuthIssuer`, the `lume.oauth` settings (see `web.md`), is in `application/service/`, so the use
+  cases that answer the agent read the issuer, the resource and the connect page, as the controllers
+  do.
 - A document is refused with `identity.oauth_client.unreadable` when it can't be fetched or read, when
   its `client_id` isn't exactly its own URL, when it has no `redirect_uris`, or when its
   `token_endpoint_auth_method` is anything but `none` or missing. A name or redirect URIs the

@@ -31,6 +31,9 @@ class OAuthClient(
 
     fun isServable(now: Instant): Boolean = !isOlderThan(SERVES_STALE, now)
 
+    fun accepts(redirectUri: RedirectUri): Boolean =
+        redirectUris.any { it.matches(redirectUri.value) }
+
     fun refresh(
         name: ClientName,
         redirectUris: List<RedirectUri>,

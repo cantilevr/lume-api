@@ -1,8 +1,11 @@
 package com.lumeserve.api.identity.testing
 
 import com.lumeserve.api.identity.internal.core.application.port.OAuthClientRepository
+import com.lumeserve.api.identity.internal.core.application.service.AuthorizationStore
+import com.lumeserve.api.identity.internal.core.application.service.ResolvedClient
 import com.lumeserve.api.identity.internal.core.domain.ClientIdentifier
 import com.lumeserve.api.identity.internal.core.domain.ClientName
+import com.lumeserve.api.identity.internal.core.domain.CodeVerifier
 import com.lumeserve.api.identity.internal.core.domain.OAuthClient
 import com.lumeserve.api.identity.internal.core.domain.OAuthClientKind
 import com.lumeserve.api.identity.internal.core.domain.RedirectUri
@@ -15,6 +18,7 @@ import java.util.UUID
 @TestComponent
 class AgentBuilder(
     private val clients: OAuthClientRepository,
+    private val authorizations: AuthorizationStore,
     private val clock: Clock,
 ) {
     @Transactional
@@ -38,4 +42,19 @@ class AgentBuilder(
                 )
             }
         }.also(clients::insert)
+
+    fun aPendingAuthorization(
+        client: OAuthClient,
+        redirectUri: RedirectUri = client.redirectUris.first(),
+        verifier: CodeVerifier = Pkce.aVerifier(),
+    ): PendingAuthorization =
+        PendingAuthorization(
+            authorizations.start(
+                ResolvedClient(client, fetched = false),
+                redirectUri,
+                Pkce.challengeOf(verifier),
+                state = null,
+            ),
+            verifier,
+        )
 }

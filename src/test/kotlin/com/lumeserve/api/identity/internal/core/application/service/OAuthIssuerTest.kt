@@ -1,4 +1,4 @@
-package com.lumeserve.api.identity.internal.adapter.web
+package com.lumeserve.api.identity.internal.core.application.service
 
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe

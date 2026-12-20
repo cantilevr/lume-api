@@ -1,6 +1,11 @@
 package com.lumeserve.api.identity.internal.adapter.web
 
 import com.lumeserve.api.identity.internal.core.application.command.RegisterClient
+import com.lumeserve.api.identity.internal.core.application.command.StartAuthorization
+import com.lumeserve.api.identity.internal.core.application.command.StartAuthorization.BackToClient
+import com.lumeserve.api.identity.internal.core.application.command.StartAuthorization.Started
+import com.lumeserve.api.identity.internal.core.application.command.StartAuthorization.ToConsole
+import com.lumeserve.api.identity.internal.core.application.service.OAuthIssuer
 import com.lumeserve.api.identity.internal.core.domain.ClientName
 import com.lumeserve.api.identity.internal.core.domain.OAuthClient
 import com.lumeserve.api.identity.internal.core.domain.RedirectUri
@@ -13,16 +18,53 @@ import io.swagger.v3.oas.annotations.Hidden
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
+import org.springframework.http.ResponseEntity
+import org.springframework.util.MultiValueMap
+import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import java.net.URI
 
 @Hidden
 @RestController
 class OAuthController(
     private val dispatcher: Dispatcher,
+    private val issuer: OAuthIssuer,
 ) {
+    @GetMapping("/oauth/authorize")
+    fun authorize(
+        @RequestParam params: MultiValueMap<String, String>,
+    ): ResponseEntity<Unit> {
+        val command =
+            StartAuthorization.Command(
+                clientId = params.getFirst(StartAuthorization.CLIENT_ID),
+                redirectUri = params.getFirst(StartAuthorization.REDIRECT_URI),
+                responseType = params.getFirst(StartAuthorization.RESPONSE_TYPE),
+                codeChallenge = params.getFirst(StartAuthorization.CODE_CHALLENGE),
+                codeChallengeMethod = params.getFirst(StartAuthorization.CODE_CHALLENGE_METHOD),
+                state = params.getFirst(StartAuthorization.STATE),
+                resource = params.getFirst(StartAuthorization.RESOURCE),
+                duplicated = params.filterValues { it.size > 1 }.keys,
+            )
+        val to =
+            when (val start = dispatcher.send(command)) {
+                is Started -> "${issuer.connectUrl}?authorization=${start.authorization.value}"
+                is ToConsole -> "${issuer.connectUrl}?error=${start.code}"
+                is BackToClient -> start.redirectUri.withQuery(errorOf(start))
+            }
+        return ResponseEntity.status(HttpStatus.FOUND).location(URI(to)).build()
+    }
+
+    private fun errorOf(back: BackToClient): Map<String, String> =
+        buildMap {
+            put("error", back.error)
+            back.state?.let { put("state", it) }
+            put("iss", issuer.issuer)
+        }
+
     @PostMapping("/oauth/register", produces = [MediaType.APPLICATION_JSON_VALUE])
     @ResponseStatus(HttpStatus.CREATED)
     fun register(
