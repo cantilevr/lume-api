@@ -7,6 +7,7 @@ object IdentityErrors {
     const val NAME_REQUIRED = "identity.person.name.required"
     const val NAME_TOO_LONG = "identity.person.name.too_long"
     const val OAUTH_CLIENT_UNKNOWN = "identity.oauth_client.unknown"
+    const val OAUTH_CLIENT_UNREADABLE = "identity.oauth_client.unreadable"
     const val OAUTH_REDIRECT_INVALID = "identity.oauth_client.redirect_invalid"
     const val OAUTH_CLIENT_NAME_INVALID = "identity.oauth_client.name_invalid"
     const val OAUTH_REDIRECTS_TOO_MANY = "identity.oauth_client.redirects_too_many"
