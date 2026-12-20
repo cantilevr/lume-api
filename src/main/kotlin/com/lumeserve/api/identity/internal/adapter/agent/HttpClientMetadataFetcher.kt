@@ -24,11 +24,7 @@ class HttpClientMetadataFetcher(
 ) : ClientMetadataFetcher {
     override fun fetch(url: ClientIdentifier): ClientMetadata {
         val uri = URI(url.value)
-        if (!url.isDocument || uri.rawUserInfo != null ||
-            portOf(uri) != httpsPort
-        ) {
-            throw unreadable()
-        }
+        if (!isFetchable(url, uri)) throw unreadable()
         val started = System.nanoTime()
         var status: Int? = null
         val result =
@@ -45,6 +41,11 @@ class HttpClientMetadataFetcher(
         if (!isRefusedAddress(result.exceptionOrNull())) record(result.isSuccess, status, started)
         return result.getOrElse { throw unreadable() }
     }
+
+    private fun isFetchable(
+        url: ClientIdentifier,
+        uri: URI,
+    ): Boolean = url.isDocument && uri.rawUserInfo == null && portOf(uri) == httpsPort
 
     private fun portOf(uri: URI): Int = if (uri.port == -1) HTTPS_PORT else uri.port
 

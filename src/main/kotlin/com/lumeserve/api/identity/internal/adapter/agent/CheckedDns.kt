@@ -1,20 +1,18 @@
 package com.lumeserve.api.identity.internal.adapter.agent
 
+import com.lumeserve.api.identity.internal.adapter.agent.ClientMetadataConfig.Companion.DEADLINE
 import org.apache.hc.client5.http.DnsResolver
 import java.net.InetAddress
 import java.net.UnknownHostException
-import java.time.Duration
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
-/** Resolves once and checks every answer, so a second DNS answer can't change what's dialled. */
 class CheckedDns(
     private val resolve: (String) -> List<InetAddress> = { InetAddress.getAllByName(it).toList() },
     private val refuses: (InetAddress) -> Boolean = RefusedAddresses::refuses,
-    private val timeout: Duration = ClientMetadataConfig.DEADLINE,
 ) : DnsResolver {
     override fun resolve(host: String): Array<InetAddress> {
         val addresses = lookUp(host)
@@ -29,10 +27,10 @@ class CheckedDns(
         try {
             CompletableFuture
                 .supplyAsync({ resolve.invoke(host) }, virtualThread)
-                .get(timeout.toMillis(), TimeUnit.MILLISECONDS)
+                .get(DEADLINE.toMillis(), TimeUnit.MILLISECONDS)
         } catch (slow: TimeoutException) {
             throw UnknownHostException(
-                "$host isn't resolved within $timeout",
+                "$host isn't resolved within $DEADLINE",
             ).apply { initCause(slow) }
         } catch (failed: ExecutionException) {
             throw UnknownHostException(host).apply { initCause(failed) }

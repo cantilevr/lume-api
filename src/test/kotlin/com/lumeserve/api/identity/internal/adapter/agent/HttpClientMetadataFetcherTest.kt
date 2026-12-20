@@ -25,6 +25,7 @@ import io.kotest.matchers.longs.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import org.apache.hc.core5.ssl.SSLContexts
+import org.awaitility.Awaitility.await
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -34,7 +35,6 @@ import org.springframework.web.client.RestClient
 import tools.jackson.databind.json.JsonMapper
 import java.net.InetAddress
 import java.time.Duration
-import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CopyOnWriteArrayList
 
 class HttpClientMetadataFetcherTest {
@@ -231,15 +231,16 @@ class HttpClientMetadataFetcherTest {
         )
         site.stubFor(get("/client.json").willReturn(okJson("""{"client_id": "${url.value}"}""")))
         val fetcher = fetcher()
-        val slow = (1..10).map { CompletableFuture.runAsync { fetcher.fetch(url("/slow.json")) } }
-        Thread.sleep(500)
+        val slow = (1..10).map { Thread.ofVirtual().start { fetcher.fetch(url("/slow.json")) } }
+        val slowRequests = getRequestedFor(urlEqualTo("/slow.json"))
+        await().atMost(Duration.ofSeconds(2)).until { site.findAll(slowRequests).size == 10 }
 
         // when
         val document = fetcher.fetch(url)
 
         // then
         document.clientId shouldBe url.value
-        CompletableFuture.allOf(*slow.toTypedArray()).join()
+        slow.forEach(Thread::join)
     }
 
     @Test

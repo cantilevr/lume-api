@@ -392,7 +392,7 @@ from whoever calls `/oauth/authorize`, so it's fetched as if hostile:
 - It resolves the host itself and checks every address it answers, after turning an IPv4-mapped
   or -compatible IPv6 address into its IPv4 form. It refuses the fetch when any address is
   unspecified, loopback, private (RFC 1918), link-local, unique-local, carrier-grade NAT, multicast or
-  broadcast, or in `0.0.0.0/8`, `192.0.0.0/24`, `198.18.0.0/15`, `240.0.0.0/4`, `::ffff:0:0/96`,
+  broadcast, or in `0.0.0.0/8`, `192.0.0.0/24`, `198.18.0.0/15`, `240.0.0.0/4`,
   `64:ff9b::/96`, `2002::/16` or `2001::/32`; then it connects to an address it checked, so a DNS
   answer can't change between the check and the connection. The TLS check still uses the host's
   name. An address written in the URL is checked the same way.
@@ -418,9 +418,8 @@ How it's built:
 - `ClientMetadataConfig.client` builds the client: no redirects, retries, cookies, compression or
   kept connections, and no system proxy. Its pool allows 1,000 fetches at once, so fetches stalled
   on slow sites don't make others wait for a connection. Connecting and each read time out at 5
-  seconds, and each
-  request is cancelled at 5 seconds from when it's made, which closes its connection wherever it is,
-  so an answer trickling in can't outlast the limit.
+  seconds, and each request is cancelled at 5 seconds from when it's made, which closes its
+  connection wherever it is, so an answer trickling in can't outlast the limit.
 - The resolver, the address check, the trusted certificates and the https port are the adapter's
   constructor's, so its own test can reach WireMock on loopback and on its own port (see
   `testing.md`); the application gives the system's resolver, `RefusedAddresses`, the JDK's trusted
