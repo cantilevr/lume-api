@@ -337,8 +337,10 @@ classDiagram
   it (`ClientDocument`) with the client's identifier and name.
 - A document is refused with `identity.oauth_client.unreadable` when it can't be fetched or read, when
   its `client_id` isn't exactly its own URL, when it has no `redirect_uris`, or when its
-  `token_endpoint_auth_method` is anything but `none` or missing. A document that fails while a copy
-  under 30 days old is kept uses the copy, so a client's site being down doesn't stop its users.
+  `token_endpoint_auth_method` is anything but `none` or missing. A name or redirect URIs the
+  domain refuses (`ClientName`, `RedirectUri`, over 10) make it unreadable too, never their own
+  codes. A document that fails, for any of these, while a copy under 30 days old is kept uses the
+  copy (`fetched` false), so a client's site being down doesn't stop its users.
 - `AuthorizationStore.approve` runs in the account, as the command's writing transaction: it locks the
   authorization (`lock`) and lets the domain approve it; it saves the client, with `upsertDocument`
   when the authorization carries a document, or reads the registered one by its identifier, and
