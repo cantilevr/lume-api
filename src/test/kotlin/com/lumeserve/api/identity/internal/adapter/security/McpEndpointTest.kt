@@ -242,7 +242,61 @@ class McpEndpointTest(
         }
 
         @Test
-        fun `answers a call as the new protocol does`() {
+        fun `gives each tool its title, description, hints and a bare object as its input`() {
+            // when
+            val listed = resultOf(legacy("tools/list", emptyMap()))
+
+            // then
+            toolsOf(listed).first { it["name"] == TestTools.BREAK_WIDGET } shouldBe
+                mapOf(
+                    "name" to TestTools.BREAK_WIDGET,
+                    "title" to "Break a widget",
+                    "description" to "Always fails.",
+                    "inputSchema" to mapOf("type" to "object"),
+                    "annotations" to
+                        mapOf(
+                            "readOnlyHint" to false,
+                            "destructiveHint" to true,
+                            "idempotentHint" to false,
+                            "openWorldHint" to false,
+                        ),
+                )
+        }
+
+        @Test
+        fun `answers a call as structured content, and again as JSON text`() {
+            // when
+            val result =
+                resultOf(legacy(CALL, mapOf("name" to TestTools.ADD_WIDGET, "arguments" to WIDGET)))
+
+            // then
+            result["isError"] shouldBe false
+            val structured = result["structuredContent"].shouldNotBeNull() as Map<*, *>
+            structured["commandId"].shouldNotBeNull()
+            textOf(result) shouldBe structured
+        }
+
+        @Test
+        fun `answers an unknown tool as a JSON-RPC error`() {
+            // when
+            val answer =
+                rpcOf(
+                    legacy(
+                        CALL,
+                        mapOf(
+                            "name" to "account_nothing",
+                            "arguments" to emptyMap<String, Any>(),
+                        ),
+                    ),
+                )
+
+            // then
+            answer.keys shouldNotContain "result"
+            (answer["error"] as Map<*, *>)["code"] shouldBe -32602
+        }
+
+        @Test
+        fun `answers a refusal as the new protocol does`() {
             // when
             val result =
                 toolResultOf(
@@ -262,6 +316,20 @@ class McpEndpointTest(
 
     @Nested
     inner class `On the HTTP layer` {
+        @Test
+        fun `takes a call from any origin`() {
+            // when
+            val response =
+                send(
+                    LIST,
+                    emptyMap(),
+                    bearer(token).andThen { it.origin = "https://agent.example" },
+                )
+
+            // then
+            namesOf(resultOf(response)) shouldContain TestTools.ADD_WIDGET
+        }
+
         @ParameterizedTest
         @ValueSource(strings = ["GET", "DELETE"])
         fun `answers anything but a POST 405`(method: String) {

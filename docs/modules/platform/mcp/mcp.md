@@ -23,9 +23,7 @@ classDiagram
   class McpConfig {
     <<configuration>>
     +mcpServer(registry, calls, json) the 2026-07-28 server
-    +legacyMcpTransport(json) the earlier revisions' transport
-    +legacyMcpServer(transport, registry, calls, json) the earlier revisions' server
-    +mcpRoutes(server, legacy, legacyServer, json) the routes at /mcp
+    +mcpRoutes(server, registry, calls, json) the routes at /mcp, and the earlier revisions' server
   }
   class ToolDeclarations {
     <<interface>>
@@ -93,6 +91,9 @@ classDiagram
 - The SDK's own checks that would answer before `ToolCalls` are off: its check of the arguments and
   the output against the tools' schemas, since `ToolCalls` reads the arguments as an endpoint reads a
   body, with the API's codes; and its `Origin` check, since the agents' chain owns CORS.
+- Both servers run a call on the request's own thread: the 2026-07-28 transport does by itself, and
+  the earlier revisions' server is built with `immediateExecution`. Run elsewhere, `CurrentCall` and
+  the request's log context wouldn't be bound, and every list and call would fail.
 - `/mcp` is on `identity`'s agents chain (see `modules/identity/security.md`): only an `AgentActor`
   reaches it. A request without a working access token is refused there, with a 401 and
   `WWW-Authenticate: Bearer resource_metadata="<issuer>/.well-known/oauth-protected-resource/mcp"`,
@@ -128,7 +129,8 @@ classDiagram
   is turned on or off. On the 2026-07-28 revision it carries the specification's caching hints for
   that: `cacheScope` private, since it's the caller's own, and a `ttlMs` of 5 minutes, so a client
   that keeps it sees a product's change within that; the earlier revisions have no such hints. The
-  earlier revisions' server holds every tool and hides, per request, those `listFor` leaves out. A call to a tool of a product that's off, from a list kept from before, still
+  earlier revisions' server holds every tool and hides those `listFor` leaves out, asking `listFor`
+  once per request. `listFor` asks `ProductGate` once per product, whatever its number of tools. A call to a tool of a product that's off, from a list kept from before, still
   reaches the dispatcher, whose product check refuses it with `product.off`, as a tool error. The list
   isn't narrowed by the agent's permissions: a tool the person's role doesn't grant is listed, and
   calling it is refused with `access.denied`. Each entry has the tool's name, title,
@@ -176,10 +178,10 @@ sequenceDiagram
     LF-->>A: 429, request.too_many, with Retry-After
   end
   LF->>T: the request
-  T->>TC: call(name, arguments)
   alt no such tool
     T-->>A: a JSON-RPC error, as the SDK answers an unknown tool
   end
+  T->>TC: call(name, arguments)
   TC->>TC: read the arguments as the tool's input type
   alt they don't read
     TC-->>A: a tool error, request.malformed, each field at fault
@@ -228,7 +230,8 @@ sequenceDiagram
 - `ToolRegistryTest` checks each reason the registry refuses to start, and `listFor`, with a
   `ProductGate` of its own.
 - The server's own tests, `McpEndpointTest`, sit beside `AgentChainTest` in `identity`, since they
-  need a real agent's token: on both revisions, the list, an answer, a refusal, arguments that don't
-  read, a failure, an unknown tool, and the request's line. They call `TestTools`, fixture tools in
+  need a real agent's token: on both revisions, the list, an answer, a refusal and an unknown tool;
+  on 2026-07-28, since the two share `ToolCalls`, also a fresh command id, arguments that don't read,
+  a failure, a `TryLater`, and the request's line; and that any origin may call. They call `TestTools`, fixture tools in
   the test module that send `TestUseCases`' commands, so they import `identity`'s
   `DeclaredTestPermissions`, which opens those commands' permissions to agents.

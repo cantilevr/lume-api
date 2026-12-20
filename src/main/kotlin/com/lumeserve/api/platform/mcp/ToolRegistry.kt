@@ -16,7 +16,7 @@ class ToolRegistry(
     declarations: ObjectProvider<ToolDeclarations>,
     routes: UseCaseRoutes,
     catalogue: PermissionCatalogue,
-    private val products: ProductGate,
+    private val gate: ProductGate,
 ) {
     val tools: List<ToolDefinition<*>> =
         declarations
@@ -41,6 +41,8 @@ class ToolRegistry(
     private val modules: Map<String, Module> =
         tools.associate { it.name to permissionOf(it, routes, catalogue).module }
 
+    private val products: Set<Module> = modules.values.filter { it.isProduct }.toSet()
+
     init {
         tools.forEach { tool -> checkName(tool, modules.getValue(tool.name)) }
         tools.forEach(::checkHints)
@@ -48,11 +50,13 @@ class ToolRegistry(
 
     fun find(name: String): ToolDefinition<*>? = byName[name]
 
-    fun listFor(account: AccountId): List<ToolDefinition<*>> =
-        tools.filter { tool ->
+    fun listFor(account: AccountId): List<ToolDefinition<*>> {
+        val productsOn = products.filter { gate.hasProduct(account, it) }.toSet()
+        return tools.filter { tool ->
             val module = modules.getValue(tool.name)
-            !module.isProduct || products.hasProduct(account, module)
+            !module.isProduct || module in productsOn
         }
+    }
 
     private companion object {
         val WORDS = Regex("[a-z]+(_[a-z]+)*")

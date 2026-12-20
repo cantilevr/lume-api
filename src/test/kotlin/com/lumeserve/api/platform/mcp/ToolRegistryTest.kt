@@ -37,12 +37,16 @@ import kotlin.reflect.KClass
 class ToolRegistryTest {
     private val account = AccountId(UUID.randomUUID())
     private val productsOn = mutableSetOf<Module>()
+    private val asked = mutableListOf<Module>()
     private val gate =
         object : ProductGate {
             override fun hasProduct(
                 account: AccountId,
                 product: Module,
-            ) = product in productsOn
+            ): Boolean {
+                asked += product
+                return product in productsOn
+            }
         }
 
     @Nested
@@ -189,6 +193,15 @@ class ToolRegistryTest {
             // then
             listed.map { it.name } shouldContainExactly
                 listOf("account_add_widget", "cellar_add_wine", "cellar_read_wine")
+        }
+
+        @Test
+        fun `asks once for each product, whatever its number of tools`() {
+            // when
+            registry.listFor(account)
+
+            // then
+            asked shouldContainExactly listOf(Module.CELLAR)
         }
     }
 

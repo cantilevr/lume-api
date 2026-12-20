@@ -5,13 +5,13 @@ import com.lumeserve.api.platform.security.AgentCalls
 import com.lumeserve.api.platform.security.CurrentCall
 import com.lumeserve.api.platform.web.OpenApiConfig
 import com.lumeserve.api.shared.AccountId
+import io.modelcontextprotocol.common.McpTransportContext
 import io.modelcontextprotocol.json.McpJsonMapper
 import io.modelcontextprotocol.json.jackson3.JacksonMcpJsonMapper
 import io.modelcontextprotocol.json.schema.JsonSchemaValidator
 import io.modelcontextprotocol.json.schema.JsonSchemaValidator.ValidationResponse
 import io.modelcontextprotocol.modern.McpHttp
 import io.modelcontextprotocol.modern.McpSchema.CacheScope
-import io.modelcontextprotocol.modern.McpSchema.CallToolRequest
 import io.modelcontextprotocol.modern.server.McpRequestContext
 import io.modelcontextprotocol.modern.server.McpServer
 import io.modelcontextprotocol.modern.server.McpSyncResponse
@@ -20,7 +20,6 @@ import io.modelcontextprotocol.modern.server.feature.McpSyncToolRepository
 import io.modelcontextprotocol.modern.server.feature.ToolsFeature
 import io.modelcontextprotocol.modern.server.feature.ToolsPage
 import io.modelcontextprotocol.server.McpStatelessServerFeatures.SyncToolSpecification
-import io.modelcontextprotocol.server.McpStatelessSyncServer
 import io.modelcontextprotocol.server.transport.ServerHttpHeaderValidator
 import org.springframework.ai.mcp.server.webmvc.transport.WebMvcModernServerTransport
 import org.springframework.ai.mcp.server.webmvc.transport.WebMvcStatelessServerTransport
@@ -56,16 +55,10 @@ class McpConfig {
                 override fun list(
                     ctx: McpRequestContext,
                     cursor: String?,
-                ): ToolsPage =
-                    ToolsPage(
-                        registry
-                            .listFor(
-                                agentAccount(),
-                            ).map { tools.getValue(it.name).definition() },
-                        null,
-                        LIST_TTL.toMillis(),
-                        CacheScope.PRIVATE,
-                    )
+                ): ToolsPage {
+                    val listed = registry.listFor(agentAccount())
+                    return ToolsPage.of(listed.map { tools.getValue(it.name).definition() })
+                }
 
                 override fun find(
                     ctx: McpRequestContext,
@@ -76,25 +69,56 @@ class McpConfig {
             .builder()
             .serverInfo(Modern.Implementation.builder(NAME, OpenApiConfig.VERSION).build())
             .jsonMapper(mapper)
-            .feature(ToolsFeature.ofSync(repository, mapper, AcceptAll, 0L, CacheScope.PRIVATE))
-            .build()
+            .feature(
+                ToolsFeature.ofSync(
+                    repository,
+                    mapper,
+                    AcceptAll,
+                    LIST_TTL.toMillis(),
+                    CacheScope.PRIVATE,
+                ),
+            ).build()
     }
 
     @Bean
-    fun legacyMcpTransport(json: JsonMapper): WebMvcStatelessServerTransport =
-        WebMvcStatelessServerTransport
-            .builder()
-            .jsonMapper(JacksonMcpJsonMapper(json))
-            .messageEndpoint(AgentCalls.MCP)
-            .build()
-
-    @Bean
-    fun legacyMcpServer(
-        transport: WebMvcStatelessServerTransport,
+    fun mcpRoutes(
+        server: McpServer,
         registry: ToolRegistry,
         calls: ToolCalls,
         json: JsonMapper,
-    ): McpStatelessSyncServer =
+    ): RouterFunction<ServerResponse> {
+        val mapper = JacksonMcpJsonMapper(json)
+        val modern =
+            WebMvcModernServerTransport
+                .builder(server)
+                .jsonMapper(mapper)
+                .messageEndpoint(AgentCalls.MCP)
+                .httpHeaderValidator(ServerHttpHeaderValidator.NOOP)
+                .build()
+                .routerFunction
+        val speaksModern =
+            RequestPredicates.headers { it.firstHeader(McpHttp.Headers.MCP_METHOD) != null }
+        val legacy = legacyRoutes(registry, calls, mapper)
+        return RouterFunctions
+            .nest(speaksModern, modern)
+            .and(RouterFunctions.nest(RequestPredicates.method(HttpMethod.POST), legacy))
+            .and(modern)
+    }
+
+    private fun legacyRoutes(
+        registry: ToolRegistry,
+        calls: ToolCalls,
+        mapper: McpJsonMapper,
+    ): RouterFunction<ServerResponse> {
+        val transport =
+            WebMvcStatelessServerTransport
+                .builder()
+                .jsonMapper(mapper)
+                .messageEndpoint(AgentCalls.MCP)
+                .contextExtractor {
+                    val listed = lazy { registry.listFor(agentAccount()).map { it.name }.toSet() }
+                    McpTransportContext.create(mapOf(LISTED to listed))
+                }.build()
         LegacyServer
             .sync(transport)
             .serverInfo(NAME, OpenApiConfig.VERSION)
@@ -103,44 +127,16 @@ class McpConfig {
                     .builder()
                     .tools(false)
                     .build(),
-            ).jsonMapper(JacksonMcpJsonMapper(json))
+            ).jsonMapper(mapper)
             .jsonSchemaValidator(AcceptAll)
             .validateToolInputs(false)
             .immediateExecution(true)
-            .tools(
-                registry.tools.map { legacySpecification(it, calls, JacksonMcpJsonMapper(json)) },
-            ).addToolFilter { _, tool ->
-                registry.listFor(agentAccount()).any { it.name == tool.name() }
+            .tools(registry.tools.map { legacySpecification(it, calls, mapper) })
+            .addToolFilter { context, tool ->
+                val listed = (context.get(LISTED) as Lazy<*>).value as Set<*>
+                tool.name() in listed
             }.build()
-
-    @Bean
-    fun mcpRoutes(
-        server: McpServer,
-        legacy: WebMvcStatelessServerTransport,
-        @Suppress("UNUSED_PARAMETER") legacyServer: McpStatelessSyncServer,
-        json: JsonMapper,
-    ): RouterFunction<ServerResponse> {
-        val modern =
-            WebMvcModernServerTransport
-                .builder(server)
-                .jsonMapper(JacksonMcpJsonMapper(json))
-                .messageEndpoint(AgentCalls.MCP)
-                .httpHeaderValidator(ServerHttpHeaderValidator.NOOP)
-                .build()
-                .routerFunction
-        val speaksModern =
-            RequestPredicates.headers {
-                it.firstHeader(McpHttp.Headers.MCP_METHOD) !=
-                    null
-            }
-        return RouterFunctions
-            .nest(speaksModern, modern)
-            .and(
-                RouterFunctions.nest(
-                    RequestPredicates.method(HttpMethod.POST),
-                    legacy.routerFunction,
-                ),
-            ).and(modern)
+        return transport.routerFunction
     }
 
     private fun modernTool(tool: ToolDefinition<*>): Modern.Tool =
@@ -161,35 +157,18 @@ class McpConfig {
     private fun modernCall(
         calls: ToolCalls,
         mapper: McpJsonMapper,
-    ) = McpSyncTool.Handler { _, request: CallToolRequest ->
+    ) = McpSyncTool.Handler { _, request ->
+        val result = calls.call(request.name(), request.arguments().orEmpty())
+        val text = mapper.writeValueAsString(contentOf(result))
         McpSyncResponse.result(
-            when (val result = calls.call(request.name(), request.arguments().orEmpty())) {
-                is ToolResult.Answered -> {
-                    modernResult(
-                        result.structured,
-                        isError = false,
-                        mapper,
-                    )
-                }
-
-                is ToolResult.Refused -> {
-                    modernResult(result.problem, isError = true, mapper)
-                }
-            },
+            Modern.CallToolResult
+                .builder()
+                .addContent(Modern.TextContent.builder(text).build())
+                .structuredContent(contentOf(result))
+                .isError(result is ToolResult.Refused)
+                .build(),
         )
     }
-
-    private fun modernResult(
-        structured: Map<String, Any?>,
-        isError: Boolean,
-        mapper: McpJsonMapper,
-    ): Modern.CallToolResult =
-        Modern.CallToolResult
-            .builder()
-            .addContent(Modern.TextContent.builder(mapper.writeValueAsString(structured)).build())
-            .structuredContent(structured)
-            .isError(isError)
-            .build()
 
     private fun legacySpecification(
         tool: ToolDefinition<*>,
@@ -205,7 +184,7 @@ class McpConfig {
                     .description(tool.description)
                     .annotations(
                         Legacy.ToolAnnotations(
-                            tool.title,
+                            null,
                             tool.hints.readOnly,
                             tool.hints.destructive,
                             tool.hints.idempotent,
@@ -214,32 +193,20 @@ class McpConfig {
                         ),
                     ).build(),
             ).callHandler { _, request ->
-                when (val result = calls.call(request.name(), request.arguments().orEmpty())) {
-                    is ToolResult.Answered -> {
-                        legacyResult(
-                            result.structured,
-                            isError = false,
-                            mapper,
-                        )
-                    }
-
-                    is ToolResult.Refused -> {
-                        legacyResult(result.problem, isError = true, mapper)
-                    }
-                }
+                val result = calls.call(request.name(), request.arguments().orEmpty())
+                Legacy.CallToolResult
+                    .builder()
+                    .addTextContent(mapper.writeValueAsString(contentOf(result)))
+                    .structuredContent(contentOf(result))
+                    .isError(result is ToolResult.Refused)
+                    .build()
             }.build()
 
-    private fun legacyResult(
-        structured: Map<String, Any?>,
-        isError: Boolean,
-        mapper: McpJsonMapper,
-    ): Legacy.CallToolResult =
-        Legacy.CallToolResult
-            .builder()
-            .addTextContent(mapper.writeValueAsString(structured))
-            .structuredContent(structured)
-            .isError(isError)
-            .build()
+    private fun contentOf(result: ToolResult): Map<String, Any?> =
+        when (result) {
+            is ToolResult.Answered -> result.structured
+            is ToolResult.Refused -> result.problem
+        }
 
     private fun agentAccount(): AccountId {
         val actor = CurrentCall.get().actor
@@ -256,6 +223,7 @@ class McpConfig {
 
     private companion object {
         const val NAME = "lume"
+        const val LISTED = "lume.listed"
         val LIST_TTL: Duration = Duration.ofMinutes(5)
         val BARE_OBJECT: Map<String, Any> = mapOf("type" to "object")
     }
