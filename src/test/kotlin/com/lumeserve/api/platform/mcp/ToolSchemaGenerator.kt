@@ -9,7 +9,9 @@ import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 import tools.jackson.databind.node.ObjectNode
 import tools.jackson.databind.node.StringNode
-import kotlin.reflect.KClass
+import kotlin.reflect.KType
+import kotlin.reflect.full.starProjectedType
+import kotlin.reflect.jvm.javaType
 
 class ToolSchemaGenerator(
     spec: JsonNode,
@@ -21,18 +23,18 @@ class ToolSchemaGenerator(
         val file = json.createObjectNode()
         tools.sortedBy { it.name }.forEach { tool ->
             file.putObject(tool.name).apply {
-                set("input", schemaOf(tool.input))
+                set("input", schemaOf(tool.input.starProjectedType))
                 set("output", schemaOf(tool.output))
             }
         }
         return file
     }
 
-    fun schemaOf(type: KClass<*>): ObjectNode {
+    fun schemaOf(type: KType): ObjectNode {
         val resolved =
             ModelConverters
                 .getInstance(true)
-                .resolveAsResolvedSchema(AnnotatedType(type.java).resolveAsRef(true))
+                .resolveAsResolvedSchema(AnnotatedType(type.javaType).resolveAsRef(true))
         ValueSchemas.writeListsAsRefs(resolved.referencedSchemas.values)
         val models =
             resolved.referencedSchemas.mapValues {
@@ -41,7 +43,7 @@ class ToolSchemaGenerator(
         val root =
             checkNotNull(
                 models[nameOf(resolved.schema.`$ref`)],
-            ) { "${type.simpleName} has no model" }
+            ) { "$type has no model" }
         val defs = linkedMapOf<String, JsonNode>()
         val schema = rewritten(root, models, defs) as ObjectNode
         if (defs.isNotEmpty()) schema.putObject(DEFS).setAll(defs.toSortedMap())

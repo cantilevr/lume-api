@@ -34,7 +34,7 @@ classDiagram
     +String title
     +String description
     +KClass input
-    +KClass output
+    +KType output
     +KClass sends
     +ToolHints hints
     +call(input) Any
@@ -115,7 +115,9 @@ classDiagram
 - A `ToolDefinition` names the tool, says what it does in a title and a description written for the
   agent, gives the types of its input and output, the command or query type it `sends`, its hints,
   and the function that builds the command or query and sends it through the `Dispatcher`, as a
-  controller's method does. Each tool sends exactly one command or query.
+  controller's method does. Each tool sends exactly one command or query. Its input is a class, which
+  `ToolCalls` reads the arguments into; its output a full type, `typeOf<PageResponse<WineResponse>>()`,
+  since a response may be generic, and a page's schema is written from its items' type.
 - `ToolRegistry` refuses to start when:
   - two tools share a name, or a name isn't lowercase words joined by `_` starting with its module's
     key (a hyphen in the key becomes `_`): `cellar_add_wine`;

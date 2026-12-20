@@ -1,9 +1,11 @@
 package com.lumeserve.api.platform.mcp
 
 import com.lumeserve.api.platform.command.Dispatcher
+import com.lumeserve.api.platform.testing.fixtures.CallSeen
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import com.lumeserve.api.platform.testing.fixtures.module.TestTools
 import com.lumeserve.api.platform.web.Http
+import com.lumeserve.api.platform.web.PageResponse
 import com.lumeserve.api.platform.web.SpecGroups
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContainAll
@@ -21,6 +23,7 @@ import tools.jackson.databind.cfg.JsonNodeFeature
 import tools.jackson.databind.json.JsonMapper
 import tools.jackson.databind.node.ObjectNode
 import java.io.File
+import kotlin.reflect.typeOf
 
 @SpringBootTest(webEnvironment = RANDOM_PORT, properties = ["springdoc.api-docs.enabled=true"])
 @Import(TestDatabase::class)
@@ -90,6 +93,23 @@ class ToolSchemasTest(
             .map { it.asString() } shouldBe
             listOf("cents", "currency")
         defs.get("languages").get("maxItems").asInt() shouldBe 2
+    }
+
+    @Test
+    fun `a generic output is described whole, as a page of its items`() {
+        // when
+        val output = generator.schemaOf(typeOf<PageResponse<CallSeen>>())
+
+        // then
+        output
+            .get(
+                "properties",
+            ).get("items")
+            .get("items")
+            .get(ToolSchemaGenerator.REF)
+            .asString() shouldBe
+            "#/${ToolSchemaGenerator.DEFS}/CallSeen"
+        output.get(ToolSchemaGenerator.DEFS).propertyNames().toList() shouldBe listOf("CallSeen")
     }
 
     @Test
