@@ -31,6 +31,8 @@ classDiagram
   class McpTest {
     <<open>>
     +callTool(name, arguments, token) ToolResult
+    +listTools(token) Map
+    +send(method, params, credentials, name) ResponseSpec
   }
   class TextValueType {
     +schema ValueSchema.Text
@@ -80,6 +82,10 @@ classDiagram
     TestProductQuery, TestPublicProductQuery
     CountedCommand, CountedOutsideCommand, ContextSeenCommand, FailingQuery
     their use cases, under TestPermissions
+  }
+  class TestTools {
+    <<test sources>>
+    account_add_widget, account_break_widget, account_wait_widget, cellar_add_wine
   }
   class TestEvents {
     <<test sources>>
@@ -195,13 +201,19 @@ classDiagram
 - `TestUseCases` are the use cases the dispatcher's tests send: one in an account, a query, one
   outside any account, and one of a product (`cellar`). They're kept out of `TestModule`, so they
   aren't in the generated `openapi.json`.
+- `TestTools` are fixture MCP tools, for the server's own tests: one that sends `TestCommand` and
+  answers the call it saw, one of a product (`cellar`), one that fails, and one refused with
+  `TryLater`. Their permissions are open to agents only with `identity`'s `DeclaredTestPermissions`,
+  which a test imports beside them.
 - `TestGates` replaces both gates where a test imports it, as a `@Primary` bean over `identity`'s gate.
   It allows what a test grants, per actor and account, and has on what a test turns on, so parallel
   tests don't meet.
 - `CallController` answers with the current call, for the tests of `CallFilter`.
-- `McpTest` starts the context with its HTTP layer as `WebTest` does, and calls `/mcp` as an agent:
-  `callTool(name, arguments, token)` sends one `tools/call` with the token, a `String`, as
-  `Authorization: Bearer`, and answers the tool's result, structured, or its problem. It takes the
+- `McpTest` starts the context with its HTTP layer as `WebTest` does, and calls `/mcp` as an agent,
+  on the 2026-07-28 revision: `callTool(name, arguments, token)` sends one `tools/call` with the
+  token, a `String`, as `Authorization: Bearer`, and answers the tool's result, structured, or its
+  problem; `listTools(token)` answers `tools/list`'s result; `send` sends any request, for a test
+  that reads the answer itself. It takes the
   token from the caller, so `platform.testing` imports nothing of `identity`: a module's test gets it
   from `identity`'s `aConnection(...)`, as `TestAgent.access`. Each module's tools are tested through it (see
   `mcp/mcp.md`).
