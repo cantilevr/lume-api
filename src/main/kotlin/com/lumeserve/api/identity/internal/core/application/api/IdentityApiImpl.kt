@@ -4,16 +4,21 @@ import com.lumeserve.api.identity.IdentityApi
 import com.lumeserve.api.identity.IssuedLink
 import com.lumeserve.api.identity.PersonName
 import com.lumeserve.api.identity.PersonSummary
+import com.lumeserve.api.identity.internal.core.application.permission.IdentityPermissions
 import com.lumeserve.api.identity.internal.core.application.service.LinkStore
 import com.lumeserve.api.identity.internal.core.application.service.PersonReader
 import com.lumeserve.api.identity.internal.core.application.service.PersonStore
 import com.lumeserve.api.identity.internal.core.domain.LinkPurpose
 import com.lumeserve.api.identity.internal.core.domain.Role
 import com.lumeserve.api.platform.security.Actor
+import com.lumeserve.api.platform.security.AdminActor
+import com.lumeserve.api.platform.security.AgentActor
+import com.lumeserve.api.platform.security.AnonymousActor
 import com.lumeserve.api.platform.security.Permission
 import com.lumeserve.api.platform.security.PermissionCatalogue
 import com.lumeserve.api.platform.security.PermissionGate
 import com.lumeserve.api.platform.security.PersonActor
+import com.lumeserve.api.platform.security.SystemActor
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Email
 import com.lumeserve.api.shared.Language
@@ -67,21 +72,43 @@ class IdentityApiImpl(
         permission: Permission,
     ): Boolean =
         permission in catalogue.own(actor) ||
-            (permission in catalogue.roles && roleOf(actor, account)?.grants(permission) == true)
+            (permission in grantable(actor) && roleOf(actor, account)?.grants(permission) == true)
 
     override fun granted(
         actor: Actor,
         account: AccountId,
     ): Set<Permission> =
         roleOf(actor, account)
-            ?.let { role -> catalogue.roles.filter(role::grants).toSet() }
+            ?.let { role -> grantable(actor).filter(role::grants).toSet() }
             .orEmpty()
+
+    private fun grantable(actor: Actor): Set<Permission> =
+        if (actor is AgentActor) catalogue.openToAgents else catalogue.roles
 
     private fun roleOf(
         actor: Actor,
         account: AccountId?,
-    ): Role? =
-        if (actor is PersonActor && account != null) reader.roleIn(actor.person, account) else null
+    ): Role? {
+        if (account == null) return null
+        return when (actor) {
+            is PersonActor -> {
+                reader.roleIn(actor.person, account)
+            }
+
+            is AgentActor -> {
+                reader
+                    .roleIn(actor.person, account)
+                    ?.takeIf {
+                        actor.account == account &&
+                            it.grants(IdentityPermissions.AGENTS_CONNECT)
+                    }
+            }
+
+            AnonymousActor, AdminActor, SystemActor -> {
+                null
+            }
+        }
+    }
 
     private fun frontPurpose(purpose: LinkPurpose): FrontPurpose =
         when (purpose) {

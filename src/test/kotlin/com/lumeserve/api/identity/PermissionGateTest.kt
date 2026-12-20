@@ -1,8 +1,10 @@
 package com.lumeserve.api.identity
 
+import com.lumeserve.api.identity.internal.core.application.permission.IdentityPermissions
 import com.lumeserve.api.identity.testing.DeclaredTestPermissions
 import com.lumeserve.api.identity.testing.IdentityFixtures
 import com.lumeserve.api.identity.testing.PersonBuilder
+import com.lumeserve.api.identity.testing.TestPerson
 import com.lumeserve.api.platform.command.Dispatcher
 import com.lumeserve.api.platform.security.Actor
 import com.lumeserve.api.platform.security.AdminActor
@@ -186,28 +188,6 @@ class PermissionGateTest(
         }
 
         @Test
-        fun `refuses an agent everything, even its owner's role permissions in its account`() {
-            // given
-            val account = anAccount()
-            val owner = builder.anOwner(account)
-            val agent =
-                AgentActor(
-                    owner.actor.person,
-                    account,
-                    ConnectionId(UUID.randomUUID()),
-                    OAuthClientId(UUID.randomUUID()),
-                )
-
-            // when
-            val allowed = catalogue.declared.filter { gate.allows(agent, account, it) }
-            val granted = gate.granted(agent, account)
-
-            // then
-            allowed.shouldBeEmpty()
-            granted.shouldBeEmpty()
-        }
-
-        @Test
         fun `refuses the other actors the role permissions`() {
             // given
             val account = anAccount()
@@ -303,6 +283,151 @@ class PermissionGateTest(
             // then
             granted.shouldBeEmpty()
         }
+    }
+
+    @Nested
+    inner class Agents {
+        private val open = setOf(TestPermissions.WIDGETS_ADD, TestPermissions.WINES_ADD)
+
+        @Test
+        fun `allows an agent the open permissions its person's role grants in its account`() {
+            // given
+            val account = anAccount()
+            val agent = anAgentOf(builder.anOwner(account), account)
+
+            // when
+            val allowed = catalogue.declared.filter { gate.allows(agent, account, it) }
+
+            // then
+            allowed shouldContainExactlyInAnyOrder catalogue.openToAgents
+            allowed shouldContainAll open
+        }
+
+        @Test
+        fun `refuses an agent a role permission that isn't open to agents`() {
+            // given
+            val account = anAccount()
+            val owner = builder.anOwner(account)
+            val agent = anAgentOf(owner, account)
+
+            // when
+            val closed = TestPermissions.WIDGETS_READ
+            val asAgent = gate.allows(agent, account, closed)
+            val asPerson = gate.allows(owner.actor, account, closed)
+            val connect = gate.allows(agent, account, IdentityPermissions.AGENTS_CONNECT)
+
+            // then
+            asAgent shouldBe false
+            asPerson shouldBe true
+            connect shouldBe false
+        }
+
+        @Test
+        fun `refuses an agent the anonymous and person permissions`() {
+            // given
+            val account = anAccount()
+            val agent = anAgentOf(builder.anOwner(account), account)
+
+            // when
+            val anonymous = gate.allows(agent, account, TestPermissions.WIDGETS_LOOK)
+            val person = gate.allows(agent, account, TestPermissions.WIDGETS_COUNT_OUTSIDE)
+
+            // then
+            anonymous shouldBe false
+            person shouldBe false
+        }
+
+        @Test
+        fun `refuses an agent in another account its person owns, and outside any`() {
+            // given
+            val account = anAccount()
+            val other = anAccount()
+            val owner = builder.anOwner(account)
+            builder.makeOwner(other, owner)
+            val agent = anAgentOf(owner, account)
+
+            // when
+            val elsewhere = open.filter { gate.allows(agent, other, it) }
+            val outside = open.filter { gate.allows(agent, null, it) }
+
+            // then
+            elsewhere.shouldBeEmpty()
+            outside.shouldBeEmpty()
+        }
+
+        @Test
+        fun `refuses an agent everything once its person may no longer connect agents`() {
+            // given
+            val account = anAccount()
+            val owner = builder.anOwner(account)
+            val agent = anAgentOf(owner, account)
+            val before = open.filter { gate.allows(agent, account, it) }
+
+            // when
+            builder.removeMembership(account, owner)
+            val after = open.filter { gate.allows(agent, account, it) }
+
+            // then
+            before shouldContainExactlyInAnyOrder open
+            after.shouldBeEmpty()
+        }
+
+        @Test
+        fun `grants an agent its person's role permissions limited to those open to agents`() {
+            // given
+            val account = anAccount()
+            val agent = anAgentOf(builder.anOwner(account), account)
+
+            // when
+            val granted = gate.granted(agent, account)
+
+            // then
+            granted shouldBe catalogue.openToAgents
+            granted shouldContainAll open
+            granted shouldNotContainAnyOf
+                setOf(TestPermissions.WIDGETS_READ, IdentityPermissions.AGENTS_CONNECT)
+        }
+
+        @Test
+        fun `grants an agent nothing in another account its person owns`() {
+            // given
+            val account = anAccount()
+            val other = anAccount()
+            val owner = builder.anOwner(account)
+            builder.makeOwner(other, owner)
+            val agent = anAgentOf(owner, account)
+
+            // when
+            val granted = gate.granted(agent, other)
+
+            // then
+            granted.shouldBeEmpty()
+        }
+
+        @Test
+        fun `grants an agent nothing once its person may no longer connect agents`() {
+            // given
+            val account = anAccount()
+            val owner = builder.anOwner(account)
+            val agent = anAgentOf(owner, account)
+
+            // when
+            builder.removeMembership(account, owner)
+            val granted = gate.granted(agent, account)
+
+            // then
+            granted.shouldBeEmpty()
+        }
+
+        private fun anAgentOf(
+            person: TestPerson,
+            account: AccountId,
+        ) = AgentActor(
+            person.actor.person,
+            account,
+            ConnectionId(UUID.randomUUID()),
+            OAuthClientId(UUID.randomUUID()),
+        )
     }
 
     private fun anAccount() = AccountId(UUID.randomUUID())

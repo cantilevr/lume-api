@@ -12,4 +12,5 @@ class DeclaredTestPermissions : DeclaredPermissions {
     override val person = setOf(TestPermissions.WIDGETS_COUNT_OUTSIDE)
     override val admin = setOf(TestPermissions.WIDGETS_COUNT_ALL)
     override val system = setOf(TestPermissions.WIDGETS_BREAK)
+    override val agents = setOf(TestPermissions.WIDGETS_ADD, TestPermissions.WINES_ADD)
 }
