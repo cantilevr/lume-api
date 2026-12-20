@@ -183,7 +183,8 @@ classDiagram
   every check, and grants a role permission (`PermissionCatalogue.roles`) that the role grants. A
   permission no module declares is never granted.
 - `granted` reads the same role and answers the role permissions it grants: every one, for `OWNER`.
-  It's empty for an actor that isn't a person, and for a person with no membership in the account.
+  It's empty for an actor that isn't a person or an agent, and for a person with no membership in the
+  account.
 - `ownersOf(accounts)` answers each account's owners' emails, sorted, in one query; an account with no
   owner is left out. `account` calls it in a transaction outside any account of its own.
 - `roleIn` answers the person's role in the account, or none when they have no membership there.
