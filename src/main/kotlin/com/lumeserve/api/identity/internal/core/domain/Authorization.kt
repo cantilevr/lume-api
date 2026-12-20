@@ -52,15 +52,16 @@ class Authorization(
     var deniedAt = deniedAt
         private set
 
-    fun isPending(now: Instant): Boolean =
-        approval == null && deniedAt == null && now.isBefore(expiresAt)
+    private val isAnswered: Boolean get() = approval != null || deniedAt != null
+
+    fun isPending(now: Instant): Boolean = !isAnswered && !isExpired(now)
 
     fun checkPending(now: Instant) {
-        if (approval != null || deniedAt != null) {
-            throw Refused(IdentityErrors.AUTHORIZATION_ANSWERED)
-        }
-        if (!now.isBefore(expiresAt)) throw Refused(IdentityErrors.AUTHORIZATION_EXPIRED)
+        if (isAnswered) throw Refused(IdentityErrors.AUTHORIZATION_ANSWERED)
+        if (isExpired(now)) throw Refused(IdentityErrors.AUTHORIZATION_EXPIRED)
     }
+
+    private fun isExpired(now: Instant): Boolean = !now.isBefore(expiresAt)
 
     fun deny(now: Instant) {
         checkPending(now)

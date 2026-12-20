@@ -51,19 +51,24 @@ class OAuthController(
             )
         val to =
             when (val start = dispatcher.send(command)) {
-                is Started -> "${issuer.connectUrl}?authorization=${start.authorization.value}"
-                is ToConsole -> "${issuer.connectUrl}?error=${start.code}"
-                is BackToClient -> start.redirectUri.withQuery(errorOf(start))
+                is Started -> {
+                    "${issuer.connectUrl}?authorization=${start.authorization.value}"
+                }
+
+                is ToConsole -> {
+                    "${issuer.connectUrl}?error=${start.code}"
+                }
+
+                is BackToClient -> {
+                    start.redirectUri.withError(
+                        start.error,
+                        start.state,
+                        issuer.issuer,
+                    )
+                }
             }
         return ResponseEntity.status(HttpStatus.FOUND).location(URI(to)).build()
     }
-
-    private fun errorOf(back: BackToClient): Map<String, String> =
-        buildMap {
-            put("error", back.error)
-            back.state?.let { put("state", it) }
-            put("iss", issuer.issuer)
-        }
 
     @PostMapping("/oauth/register", produces = [MediaType.APPLICATION_JSON_VALUE])
     @ResponseStatus(HttpStatus.CREATED)

@@ -17,13 +17,7 @@ class DenyAuthorization(
 
     override fun execute(input: Command): String {
         val request = store.deny(input.authorization).request
-        val params =
-            buildMap {
-                put("error", ACCESS_DENIED)
-                request.state?.let { put("state", it) }
-                put("iss", issuer.issuer)
-            }
-        return request.redirectUri.withQuery(params)
+        return request.redirectUri.withError(ACCESS_DENIED, request.state, issuer.issuer)
     }
 
     data class Command(

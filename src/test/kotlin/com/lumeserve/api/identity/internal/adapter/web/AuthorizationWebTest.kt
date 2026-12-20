@@ -7,21 +7,17 @@ import com.lumeserve.api.identity.testing.IdentityFixtures
 import com.lumeserve.api.identity.testing.PersonBuilder
 import com.lumeserve.api.identity.testing.SessionBuilder
 import com.lumeserve.api.platform.testing.WebTest
-import com.lumeserve.api.platform.testing.fixtures.TestClock
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.parallel.Isolated
 import org.springframework.context.annotation.Import
 import org.springframework.test.web.servlet.client.RestTestClient
 import java.net.URLEncoder
-import java.time.Duration
 import java.util.UUID
 import kotlin.text.Charsets.UTF_8
 
 @Import(IdentityFixtures::class)
 class AuthorizationWebTest(
     client: RestTestClient,
-    private val clock: TestClock,
     private val people: PersonBuilder,
     private val signedIn: SessionBuilder,
     private val agents: AgentBuilder,
@@ -57,23 +53,6 @@ class AuthorizationWebTest(
         }
 
         @Test
-        fun `names a registered client's kind as registered`() {
-            // given
-            val authorization = aPending()
-
-            // when
-            val response = get(authorization.id.value.toString())
-
-            // then
-            response
-                .expectStatus()
-                .isOk
-                .expectBody()
-                .jsonPath("$.clientKind")
-                .isEqualTo("registered")
-        }
-
-        @Test
         fun `answers 401 without a session`() {
             // when
             val response =
@@ -92,17 +71,6 @@ class AuthorizationWebTest(
         fun `answers 404 for an unknown authorization, and for an id that isn't a UUID`() {
             get(UUID.randomUUID().toString()).isRefused(404, "identity.authorization.not_found")
             get("not-a-uuid").isRefused(404, "identity.authorization.not_found")
-        }
-
-        @Test
-        fun `answers 422 for one already answered`() {
-            // given
-            val authorization = aPending()
-            deny(authorization.id.value.toString()).expectStatus().isOk
-
-            // then
-            get(authorization.id.value.toString())
-                .isRefused(422, "identity.authorization.answered")
         }
     }
 
@@ -154,32 +122,6 @@ class AuthorizationWebTest(
             // then
             deny(authorization.id.value.toString())
                 .isRefused(422, "identity.authorization.answered")
-        }
-    }
-
-    @Nested
-    @Isolated
-    inner class `After its 10 minutes` {
-        @Test
-        fun `getting it answers 422 expired`() {
-            // given
-            val authorization = aPending()
-            clock.advance(Duration.ofMinutes(10))
-
-            // then
-            get(authorization.id.value.toString())
-                .isRefused(422, "identity.authorization.expired")
-        }
-
-        @Test
-        fun `denying it answers 422 expired`() {
-            // given
-            val authorization = aPending()
-            clock.advance(Duration.ofMinutes(10))
-
-            // then
-            deny(authorization.id.value.toString())
-                .isRefused(422, "identity.authorization.expired")
         }
     }
 

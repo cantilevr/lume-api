@@ -185,6 +185,7 @@ classDiagram
     +host String
     +matches(sent) Boolean
     +withQuery(params) String
+    +withError(error, state, issuer) String
   }
   class Authorization {
     +AuthorizationId id
@@ -340,7 +341,9 @@ classDiagram
   for character, except that a loopback URI matches whatever port is sent (RFC 8252, 7.3), for an
   agent on the person's own machine such as Claude Code. `accepts` asks whether any of the client's
   URIs matches. `withQuery(params)` adds parameters to the URI, keeping a query it already has and
-  joining with `&`, for the answers sent back to it.
+  joining with `&`, for the answers sent back to it. `withError` is OAuth's error answer through it:
+  `error`, `state` when there is one, and `iss`, the issuer, as both `/oauth/authorize`'s errors and
+  a denial send it.
 - `use` records when the client was last connected, which the sweep reads.
 - A client is saved only when a person connects it. Starting an authorization is anonymous, so it
   writes no client: a metadata document fetched at the start travels on the authorization's request as its
