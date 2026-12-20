@@ -13,7 +13,11 @@ class ToolSchemas(
         PathMatchingResourcePatternResolver()
             .getResources("classpath*:$FILE")
             .map { resource -> resource.inputStream.use { json.readValue(it, FILE_TYPE) } }
-            .fold(emptyMap()) { all, file -> all + file }
+            .fold(emptyMap()) { all, file ->
+                val shared = all.keys.intersect(file.keys).sorted()
+                check(shared.isEmpty()) { "More than one $FILE holds the schemas of $shared" }
+                all + file
+            }
 
     fun inputOf(definition: ToolDefinition<*>): Map<String, Any> =
         schemas[definition.name]?.input ?: UNWRITTEN

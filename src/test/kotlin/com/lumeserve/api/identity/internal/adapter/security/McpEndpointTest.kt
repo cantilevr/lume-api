@@ -32,12 +32,12 @@ import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.context.annotation.Import
+import org.springframework.core.io.ClassPathResource
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
 import tools.jackson.databind.json.JsonMapper
-import java.io.File
 import java.util.UUID
 
 @Import(
@@ -80,7 +80,7 @@ class McpEndpointTest(
                     "name" to TestTools.BREAK_WIDGET,
                     "title" to "Break a widget",
                     "description" to "Always fails.",
-                    "inputSchema" to mapOf("type" to "object"),
+                    "inputSchema" to committed(TestTools.BREAK_WIDGET, "input"),
                     "outputSchema" to committed(TestTools.BREAK_WIDGET, "output"),
                     "annotations" to
                         mapOf(
@@ -265,7 +265,7 @@ class McpEndpointTest(
                     "name" to TestTools.BREAK_WIDGET,
                     "title" to "Break a widget",
                     "description" to "Always fails.",
-                    "inputSchema" to mapOf("type" to "object"),
+                    "inputSchema" to committed(TestTools.BREAK_WIDGET, "input"),
                     "outputSchema" to committed(TestTools.BREAK_WIDGET, "output"),
                     "annotations" to
                         mapOf(
@@ -425,13 +425,13 @@ class McpEndpointTest(
     private fun committed(
         tool: String,
         part: String,
-    ): Any? =
-        (
-            json.readValue(
-                File("src/test/resources/${ToolSchemas.FILE}"),
-                Map::class.java,
-            )[tool] as Map<*, *>
-        )[part]
+    ): Any? {
+        val file =
+            ClassPathResource(ToolSchemas.FILE).inputStream.use {
+                json.readValue(it, Map::class.java)
+            }
+        return (file[tool] as Map<*, *>)[part]
+    }
 
     private fun namesOf(listed: Map<String, Any?>) = toolsOf(listed).map { it["name"] }
 
