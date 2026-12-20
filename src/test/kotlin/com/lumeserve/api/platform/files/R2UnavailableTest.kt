@@ -21,7 +21,7 @@ import java.net.URI
 import java.util.UUID
 
 class R2UnavailableTest {
-    private val r2 = WireMockServer(wireMockConfig().dynamicPort())
+    private val r2 = WireMockServer(wireMockConfig().bindAddress("127.0.0.1").dynamicPort())
     private val meters = SimpleMeterRegistry()
     private val key =
         FileKey("pending/accounts/${UUID.randomUUID()}/${UUID.randomUUID()}")
