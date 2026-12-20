@@ -74,7 +74,7 @@ classDiagram
   the test configuration sets as `lume.admin.api-key-hash`. `AdminCallController` answers the call it sees
   at `/admin/fixture/call`, for the admin chain's tests. `AgentCallController` answers it at
   `POST /mcp`, `/oauth/fixture/call` and `/.well-known/fixture/call`, for the agents' chain's tests
-  (`AgentChainTest`, `AgentCorsTest`); its `/mcp` stands in for the MCP server, which replaces it.
+  (`AgentChainTest`, `AgentCorsTest`, `SecurityHeadersTest`); its `/mcp` stands in for the MCP server, which replaces it.
 
 ## OAuth and agents
 
