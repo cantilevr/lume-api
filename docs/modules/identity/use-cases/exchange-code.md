@@ -17,9 +17,10 @@ the use case.
 
 `POST /oauth/token`, form-encoded, with `grant_type=authorization_code`, `code`, `redirect_uri`,
 `client_id`, `code_verifier` and, if sent, `resource`, which is optional, as decided, and must be
-`<issuer>/mcp` when sent. Every parameter is in the body: one in the URL's query is `invalid_request`,
-naming it, so the code and verifier never sit in a URL. A parameter sent empty is as one not sent (RFC 6749, 3.2). It answers 200
-with `access_token`, `token_type`, `expires_in` and `refresh_token`.
+`<issuer>/mcp` when sent. Every parameter is in the body: one in the URL's query is
+`invalid_request`, naming it, so the code and verifier never sit in a URL. A parameter sent empty is
+as one not sent (RFC 6749, 3.2). It answers 200 with `access_token`, `token_type`, `expires_in` and
+`refresh_token`.
 
 ## The command
 
