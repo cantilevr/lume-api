@@ -42,7 +42,7 @@ class LimitFilter(
         if (counted == null || wait == null) {
             chain.doFilter(request, response)
         } else {
-            meters.counter(REFUSED, "rule", counted.rule.tag).increment()
+            meters.counter(LimitRule.REFUSED, LimitRule.RULE_TAG, counted.rule.tag).increment()
             refuse(request, response, wait)
         }
     }
@@ -92,7 +92,6 @@ class LimitFilter(
     }
 
     private companion object {
-        const val REFUSED = "lume.limit.refused"
         const val OAUTH = "/oauth/"
         val UNCOUNTED_BY_ADDRESS = setOf("/oauth/token", "/oauth/revoke")
         val OAUTH_TOO_MANY = mapOf("error" to "temporarily_unavailable")

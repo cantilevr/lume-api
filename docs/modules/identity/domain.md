@@ -150,6 +150,7 @@ classDiagram
     +Instant createdAt
     +Instant lastUsedAt
     +Long version
+    +checkRedirectCount(count)$
     +register(name, redirectUris, now)$ OAuthClient
     +fromDocument(clientId, name, redirectUris, now)$ OAuthClient
     +refresh(name, redirectUris, now)
@@ -325,7 +326,8 @@ classDiagram
 - `RedirectUri` is an `https` URI, or an `http` one on a loopback host (`127.0.0.1`, `[::1]` or
   `localhost`; `localhost` is taken, as decided, since some clients use it), with no fragment and at most 2,000 characters; anything else is refused with
   `identity.oauth_client.redirect_invalid`. A client has 1 to 10; `register` and `fromDocument`
-  refuse none, or more than 10, with `identity.oauth_client.redirects_too_many`. Private-use schemes, such as
+  refuse none, or more than 10, with `identity.oauth_client.redirects_too_many`, through
+  `checkRedirectCount`, which registration's controller also calls before anything is counted. Private-use schemes, such as
   `vscode://` (RFC 8252, 7.1), aren't taken, as decided for now: a desktop agent connects through a
   loopback redirect. `matches` compares exactly, character
   for character, except that a loopback URI matches whatever port is sent (RFC 8252, 7.3), for an

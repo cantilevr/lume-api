@@ -28,6 +28,7 @@ classDiagram
   OutsideCalls ..> MeterRegistry : lume.outside.call
   UseCaseObservations ..> ObservationRegistry : lume.use_case
   LimitFilter ..> MeterRegistry : lume.limit.refused
+  RegisterClient ..> MeterRegistry : lume.limit.refused
   MetricTagGuard ..> MeterRegistry : filters every meter
   ObservabilityConfig ..> MeterRegistry : drops error from lume.use_case
 ```
@@ -67,4 +68,6 @@ classDiagram
   job that is off (`"-"`), or a lock with no schedule, has no interval, so no alert reads it as stopped.
   Every daily job sets `zone = "UTC"`, so a clock change never shows as a 23 or 25-hour gap.
 - `LimitFilter` counts `lume.limit.refused` on each call it refuses, tagged with its rule's `rule`:
-  `people` or `anonymous` (see `limits/limits.md`).
+  `people`, `agents` or `anonymous`; `identity`'s Register a client counts its own,
+  `client-registrations` (see `limits/limits.md`). A rule's tag is its name in lower kebab case
+  (`LimitRule.tag`).

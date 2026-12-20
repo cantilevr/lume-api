@@ -8,9 +8,15 @@ enum class LimitRule(
     PEOPLE(Duration.ofMinutes(1)),
     AGENTS(Duration.ofMinutes(1)),
     ANONYMOUS(Duration.ofMinutes(1)),
+    CLIENT_REGISTRATIONS(Duration.ofHours(1)),
     ;
 
-    val tag: String = name.lowercase()
+    val tag: String = name.lowercase().replace('_', '-')
+
+    companion object {
+        const val REFUSED = "lume.limit.refused"
+        const val RULE_TAG = "rule"
+    }
 }
 
 data class LimitKey(
