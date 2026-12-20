@@ -2,6 +2,9 @@ package com.lumeserve.api.identity.internal.core.domain
 
 import com.lumeserve.api.platform.error.Refused
 import com.lumeserve.api.platform.security.ConnectionId
+import com.lumeserve.api.platform.security.OAuthClientId
+import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.PersonId
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -239,6 +242,122 @@ class AuthorizationTest {
 
             // then
             refused.code.key shouldBe "identity.authorization.answered"
+        }
+    }
+
+    @Nested
+    inner class Redeem {
+        private val verifier = CodeVerifier.of("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
+        private val connection =
+            Connection.open(
+                AccountId(UUID.randomUUID()),
+                PersonId(UUID.randomUUID()),
+                OAuthClientId(UUID.randomUUID()),
+                callback,
+                now,
+            )
+        private val approved = approvedFor(request)
+
+        @Test
+        fun `marks the code used, inside its minute, for its client, redirect URI and verifier`() {
+            // given
+            val later = now + Duration.ofSeconds(59)
+
+            // when
+            approved.redeem(connection, client.clientId, callback.value, verifier, later)
+
+            // then
+            approved.usedAt shouldBe later
+        }
+
+        @Test
+        fun `throws OAuthCodeReused, with the connection and its account, for a code used`() {
+            // given
+            approved.redeem(connection, client.clientId, callback.value, verifier, now)
+
+            // when
+            val reused =
+                shouldThrow<OAuthCodeReused> {
+                    approved.redeem(connection, client.clientId, callback.value, verifier, now)
+                }
+
+            // then
+            reused.account shouldBe connection.account
+            reused.connection shouldBe connection.id
+        }
+
+        @Test
+        fun `refuses it once its minute is up`() {
+            // given
+            val aMinuteLater = now + Duration.ofMinutes(1)
+
+            // then
+            approved.refuses(client.clientId, callback.value, verifier, aMinuteLater)
+        }
+
+        @Test
+        fun `refuses another client`() {
+            // given
+            val other = ClientIdentifier.parse("https://other.example/client.json")
+
+            // then
+            approved.refuses(other, callback.value, verifier)
+        }
+
+        @Test
+        fun `refuses another redirect URI`() {
+            approved.refuses(client.clientId, "$callback/", verifier)
+        }
+
+        @Test
+        fun `refuses a loopback redirect URI on another port`() {
+            // given
+            val loopback = RedirectUri.of("http://127.0.0.1:3000/callback")
+            val onLoopback =
+                approvedFor(
+                    AuthorizationRequest(
+                        client.clientId,
+                        client.name,
+                        null,
+                        loopback,
+                        challenge,
+                        null,
+                    ),
+                )
+
+            // then
+            onLoopback.refuses(client.clientId, "http://127.0.0.1:3001/callback", verifier)
+        }
+
+        @Test
+        fun `refuses a verifier that doesn't meet the challenge`() {
+            approved.refuses(client.clientId, callback.value, CodeVerifier.of("a".repeat(43)))
+        }
+
+        @Test
+        fun `refuses it when its connection has ended`() {
+            // given
+            connection.end(ConnectionEndReason.DISCONNECTED, now)
+
+            // then
+            approved.refuses(client.clientId, callback.value, verifier)
+        }
+
+        private fun approvedFor(request: AuthorizationRequest) =
+            Authorization.start(request, now).also {
+                it.approve(connection.id, Token.generate().hash(), now)
+            }
+
+        private fun Authorization.refuses(
+            clientId: ClientIdentifier,
+            redirectUri: String,
+            verifier: CodeVerifier,
+            at: Instant = now,
+        ) {
+            val refused =
+                shouldThrow<Refused> { redeem(connection, clientId, redirectUri, verifier, at) }
+            refused.code.key shouldBe "identity.oauth_code.invalid"
+            usedAt.shouldBeNull()
         }
     }
 

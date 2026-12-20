@@ -2,8 +2,11 @@ package com.lumeserve.api.identity.internal.adapter.web
 
 import com.lumeserve.api.platform.error.Invalid
 import com.lumeserve.api.platform.error.PlatformErrors
+import com.lumeserve.api.platform.error.ProblemHandler
+import com.lumeserve.api.platform.error.Refused
 import com.lumeserve.api.platform.error.TryLater
 import com.lumeserve.api.platform.observability.CallAttributes
+import com.lumeserve.api.shared.InvalidValue
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.core.Ordered
 import org.springframework.core.annotation.Order
@@ -16,7 +19,24 @@ import org.springframework.web.bind.annotation.RestControllerAdvice
 
 @RestControllerAdvice(assignableTypes = [OAuthController::class])
 @Order(Ordered.HIGHEST_PRECEDENCE)
-class OAuthErrorHandler {
+class OAuthErrorHandler(
+    private val problems: ProblemHandler,
+) {
+    @ExceptionHandler(Refused::class)
+    fun refused(
+        refused: Refused,
+        request: HttpServletRequest,
+    ): ResponseEntity<*> {
+        val error = OAuthErrors.ofRefused(refused) ?: return problems.refusal(refused)
+        return answer(request, refused.code.key, error)
+    }
+
+    @ExceptionHandler(InvalidValue::class)
+    fun invalidValue(
+        value: InvalidValue,
+        request: HttpServletRequest,
+    ): ResponseEntity<*> = refused(Refused(value.code, value.params), request)
+
     @ExceptionHandler(Invalid::class)
     fun invalid(
         invalid: Invalid,

@@ -45,11 +45,13 @@ class Authorization(
     val createdAt: Instant,
     val expiresAt: Instant,
     approval: Approval?,
-    val usedAt: Instant?,
+    usedAt: Instant?,
     deniedAt: Instant?,
     val version: Long,
 ) {
     var approval = approval
+        private set
+    var usedAt = usedAt
         private set
     var deniedAt = deniedAt
         private set
@@ -77,6 +79,25 @@ class Authorization(
     fun deny(now: Instant) {
         checkPending(now)
         deniedAt = now
+    }
+
+    fun redeem(
+        connection: Connection,
+        clientId: ClientIdentifier,
+        redirectUri: String,
+        verifier: CodeVerifier,
+        now: Instant,
+    ) {
+        val approval = checkNotNull(approval) { "$id has no code" }
+        if (usedAt != null) throw OAuthCodeReused(connection.account, connection.id)
+        val redeemable =
+            clientId == request.clientId &&
+                redirectUri == request.redirectUri.value &&
+                now.isBefore(approval.codeExpiresAt) &&
+                request.codeChallenge.verifies(verifier) &&
+                !connection.isEnded
+        if (!redeemable) throw Refused(IdentityErrors.OAUTH_CODE_INVALID)
+        usedAt = now
     }
 
     companion object {

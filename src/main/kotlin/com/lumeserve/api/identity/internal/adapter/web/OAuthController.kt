@@ -1,5 +1,6 @@
 package com.lumeserve.api.identity.internal.adapter.web
 
+import com.lumeserve.api.identity.internal.core.application.command.ExchangeCode
 import com.lumeserve.api.identity.internal.core.application.command.RegisterClient
 import com.lumeserve.api.identity.internal.core.application.command.StartAuthorization
 import com.lumeserve.api.identity.internal.core.application.command.StartAuthorization.BackToClient
@@ -7,11 +8,14 @@ import com.lumeserve.api.identity.internal.core.application.command.StartAuthori
 import com.lumeserve.api.identity.internal.core.application.command.StartAuthorization.ToConsole
 import com.lumeserve.api.identity.internal.core.application.service.OAuthIssuer
 import com.lumeserve.api.identity.internal.core.domain.ClientName
+import com.lumeserve.api.identity.internal.core.domain.CodeVerifier
 import com.lumeserve.api.identity.internal.core.domain.OAuthClient
 import com.lumeserve.api.identity.internal.core.domain.RedirectUri
+import com.lumeserve.api.identity.internal.core.domain.Token
 import com.lumeserve.api.identity.internal.core.domain.error.IdentityErrors
 import com.lumeserve.api.platform.command.Dispatcher
 import com.lumeserve.api.platform.error.Fields
+import com.lumeserve.api.platform.error.Refused
 import com.lumeserve.api.platform.limits.ClientAddress
 import com.lumeserve.api.shared.InvalidValue
 import io.swagger.v3.oas.annotations.Hidden
@@ -26,6 +30,7 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder
 import java.net.URI
 
 @Hidden
@@ -110,6 +115,58 @@ class OAuthController(
         return ClientRegistrationResponse.of(client)
     }
 
+    @PostMapping("/oauth/token", produces = [MediaType.APPLICATION_JSON_VALUE])
+    fun token(
+        @RequestParam params: MultiValueMap<String, String>,
+        request: HttpServletRequest,
+    ): TokenResponse {
+        val sent = sentOnce(params, request)
+        checkGrantType(sent.required(GRANT_TYPE))
+        val code = sent.required(CODE)
+        val clientId = sent.required(CLIENT_ID)
+        val redirectUri = sent.required(REDIRECT_URI)
+        val verifier = sent.required(CODE_VERIFIER)
+        val command =
+            ExchangeCode.Command(
+                code = codeOf(code),
+                clientId = clientId,
+                redirectUri = redirectUri,
+                verifier = CodeVerifier.of(verifier),
+                resource = sent[RESOURCE],
+            )
+        return TokenResponse.of(dispatcher.send(command))
+    }
+
+    private fun sentOnce(
+        params: MultiValueMap<String, String>,
+        request: HttpServletRequest,
+    ): Map<String, String> {
+        ServletUriComponentsBuilder
+            .fromRequest(request)
+            .build()
+            .queryParams
+            .keys
+            .firstOrNull()
+            ?.let { throw requestInvalid(it) }
+        params.entries.firstOrNull { it.value.size > 1 }?.let { throw requestInvalid(it.key) }
+        return params.toSingleValueMap().filterValues { it.isNotEmpty() }
+    }
+
+    private fun Map<String, String>.required(name: String): String =
+        this[name] ?: throw requestInvalid(name)
+
+    private fun checkGrantType(grantType: String) {
+        if (grantType != AUTHORIZATION_CODE) {
+            throw Refused(IdentityErrors.OAUTH_GRANT_TYPE_UNSUPPORTED)
+        }
+    }
+
+    private fun codeOf(raw: String): Token =
+        Token.parse(raw) ?: throw Refused(IdentityErrors.OAUTH_CODE_INVALID)
+
+    private fun requestInvalid(parameter: String) =
+        Refused(IdentityErrors.OAUTH_REQUEST_INVALID, mapOf(PARAMETER to parameter))
+
     private fun supported(
         sent: List<String>?,
         offered: List<String>,
@@ -117,5 +174,16 @@ class OAuthController(
         if (!offered.containsAll(sent.orEmpty())) {
             throw InvalidValue(IdentityErrors.OAUTH_AUTH_METHOD_UNSUPPORTED)
         }
+    }
+
+    private companion object {
+        const val GRANT_TYPE = "grant_type"
+        const val AUTHORIZATION_CODE = "authorization_code"
+        const val CODE = "code"
+        const val CLIENT_ID = "client_id"
+        const val REDIRECT_URI = "redirect_uri"
+        const val CODE_VERIFIER = "code_verifier"
+        const val RESOURCE = "resource"
+        const val PARAMETER = "parameter"
     }
 }
