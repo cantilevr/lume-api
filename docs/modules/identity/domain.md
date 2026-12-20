@@ -209,6 +209,8 @@ classDiagram
     +RedirectUri redirectUri
     +CodeChallenge codeChallenge
     +String? state
+    +STATE_MAX$
+    +isState(value)$ Boolean
   }
   class Approval {
     +ConnectionId connection
@@ -348,8 +350,9 @@ classDiagram
   to `/oauth/authorize` until the person answers it and the agent redeems its code. `start` makes it
   pending for 10 minutes, keeping its `AuthorizationRequest`, what the agent asked with: the client's
   `clientId` and name as they were then, its `document` when one was fetched, the redirect URI, the
-  challenge and `state`. `state` is the agent's own value, at most 1,000 characters (`AuthorizationRequest.STATE_MAX`), sent back with
-  the answer untouched.
+  challenge and `state`. `state` is the agent's own value, sent back with the answer untouched: at
+  most 1,000 characters (`STATE_MAX`), each printable ASCII, `%x20-7E` (RFC 6749, Appendix A.5, as
+  decided), which `AuthorizationRequest.isState` checks.
 - `approve` takes a pending authorization only, and refuses otherwise: `Refused`,
   `identity.authorization.expired` after its 10 minutes, `identity.authorization.answered`
   once approved or denied. It records its `Approval`: the connection it opened and the hash of a

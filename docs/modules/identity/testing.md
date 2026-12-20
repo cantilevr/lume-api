@@ -81,7 +81,7 @@ classDiagram
   class AgentBuilder {
     <<test fixture>>
     +aClient(kind, redirectUris, name) OAuthClient @OutsideAccount
-    +aPendingAuthorization(client, redirectUri, verifier) PendingAuthorization @OutsideAccount
+    +aPendingAuthorization(client, redirectUri, verifier) PendingAuthorization
     +aConnection(@InAccount account, person TestPerson, client) TestAgent
     +connected(agent TestAgent) Consumer~HttpHeaders~
     +endConnection(agent TestAgent, reason)
@@ -95,6 +95,11 @@ classDiagram
   class PendingAuthorization {
     +Authorization authorization
     +CodeVerifier verifier
+  }
+  class Pkce {
+    <<object>>
+    +aVerifier() CodeVerifier
+    +challengeOf(verifier) CodeChallenge
   }
   class FakeClientMetadataFetcher {
     <<test fake>>

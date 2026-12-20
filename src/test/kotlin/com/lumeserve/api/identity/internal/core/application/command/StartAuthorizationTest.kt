@@ -135,6 +135,17 @@ class StartAuthorizationTest(
         }
     }
 
+    @Test
+    fun `aPendingAuthorization starts one pending, whose challenge its verifier meets`() {
+        // when
+        val pending = agents.aPendingAuthorization(agents.aClient())
+
+        // then
+        val saved = authorizations.find(pending.authorization.id).shouldNotBeNull()
+        saved.isPending(clock.instant()) shouldBe true
+        saved.request.codeChallenge.verifies(pending.verifier) shouldBe true
+    }
+
     @Nested
     inner class GoesToConsole {
         @Test
@@ -266,6 +277,16 @@ class StartAuthorizationTest(
 
             // then
             back shouldBe BackToClient(RedirectUri.of(CALLBACK), "invalid_request", state)
+        }
+
+        @Test
+        fun `a state with a character outside printable ASCII is invalid_request`() {
+            backToClient(state = "a\u0000b").error shouldBe "invalid_request"
+        }
+
+        @Test
+        fun `no response_type is unsupported_response_type`() {
+            backToClient(responseType = null).error shouldBe "unsupported_response_type"
         }
 
         @Test

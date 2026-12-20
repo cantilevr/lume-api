@@ -114,4 +114,23 @@ class AuthorizationTest {
             version = started.version,
         )
     }
+
+    @Nested
+    inner class State {
+        @Test
+        fun `is up to 1,000 printable ASCII characters`() {
+            AuthorizationRequest.isState("").shouldBeTrue()
+            AuthorizationRequest.isState(" ~aZ09-._").shouldBeTrue()
+            AuthorizationRequest.isState("s".repeat(1_000)).shouldBeTrue()
+        }
+
+        @Test
+        fun `isn't over 1,000 characters, or with a control or non-ASCII character`() {
+            AuthorizationRequest.isState("s".repeat(1_001)).shouldBeFalse()
+            AuthorizationRequest.isState("a\u0000b").shouldBeFalse()
+            AuthorizationRequest.isState("a\nb").shouldBeFalse()
+            AuthorizationRequest.isState("a\u007Fb").shouldBeFalse()
+            AuthorizationRequest.isState("é").shouldBeFalse()
+        }
+    }
 }

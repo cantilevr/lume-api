@@ -102,7 +102,7 @@ None as errors: each is a redirect.
 | Console | `identity.oauth_client.unreadable` | Its metadata document can't be fetched or read, and no copy under 30 days old is kept |
 | Console | `identity.oauth_client.redirect_invalid` | No `redirect_uri`, one sent twice, or one the client doesn't list |
 | The agent | `unsupported_response_type` | `response_type` isn't `code`, or is sent twice |
-| The agent | `invalid_request` | No `code_challenge`, one that isn't S256's form, a `code_challenge_method` other than `S256` (none sent is `plain`, RFC 7636, 4.3, as decided), a `state` over 1,000 characters, or any of these sent twice |
+| The agent | `invalid_request` | No `code_challenge`, one that isn't S256's form, a `code_challenge_method` other than `S256` (none sent is `plain`, RFC 7636, 4.3, as decided), a `state` over 1,000 characters or with a character outside printable ASCII (`%x20-7E`), or any of these sent twice |
 | The agent | `invalid_target` | A `resource` other than `<issuer>/mcp`, or more than one |
 
 ## The flow

@@ -297,6 +297,12 @@ classDiagram
     +Token code
     +Authorization authorization
   }
+  class OAuthIssuer {
+    <<configuration>>
+    +issuer String
+    +resource String
+    +connectUrl String
+  }
   ClientResolver --> OAuthClientReader : a registered client, or a document fetched within a day
   ClientResolver --> ClientMetadataFetcher : a document missing or stale
   ClientResolver ..> ResolvedClient

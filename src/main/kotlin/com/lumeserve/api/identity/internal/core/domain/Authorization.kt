@@ -25,6 +25,9 @@ data class AuthorizationRequest(
 ) {
     companion object {
         const val STATE_MAX = 1_000
+        private val STATE = Regex("[\\x20-\\x7E]{0,$STATE_MAX}")
+
+        fun isState(value: String): Boolean = STATE.matches(value)
     }
 }
 

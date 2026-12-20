@@ -38,11 +38,12 @@ class StartAuthorization(
             redirectUriOf(input, resolved)
                 ?: return ToConsole(IdentityErrors.OAUTH_REDIRECT_INVALID)
         val state = input.sent(STATE, input.state)
-        val challenge = challengeOf(input)
-        val error = errorOf(input, challenge, state)
-        if (error != null || challenge == null) {
-            return BackToClient(redirectUri, error ?: INVALID_REQUEST, state)
+        val back = { error: String -> BackToClient(redirectUri, error, state) }
+        if (input.sent(RESPONSE_TYPE, input.responseType) != CODE) {
+            return back(UNSUPPORTED_RESPONSE_TYPE)
         }
+        val challenge = challengeOf(input) ?: return back(INVALID_REQUEST)
+        errorOf(input, state)?.let { return back(it) }
         return Started(store.start(resolved, redirectUri, challenge, state).id)
     }
 
@@ -55,15 +56,12 @@ class StartAuthorization(
 
     private fun errorOf(
         input: Command,
-        challenge: CodeChallenge?,
         state: String?,
     ): String? =
         when {
-            input.sent(RESPONSE_TYPE, input.responseType) != CODE -> UNSUPPORTED_RESPONSE_TYPE
-            challenge == null -> INVALID_REQUEST
             input.sent(CODE_CHALLENGE_METHOD, input.codeChallengeMethod) != S256 -> INVALID_REQUEST
             STATE in input.duplicated -> INVALID_REQUEST
-            (state?.length ?: 0) > AuthorizationRequest.STATE_MAX -> INVALID_REQUEST
+            state != null && !AuthorizationRequest.isState(state) -> INVALID_REQUEST
             RESOURCE in input.duplicated -> INVALID_TARGET
             input.resource != null && input.resource != issuer.resource -> INVALID_TARGET
             else -> null
@@ -90,7 +88,7 @@ class StartAuthorization(
         val codeChallengeMethod: String?,
         val state: String?,
         val resource: String?,
-        val duplicated: Set<String> = emptySet(),
+        val duplicated: Set<String>,
     ) : PlatformCommand<AuthorizationStart> {
         fun sent(
             name: String,
@@ -123,9 +121,9 @@ class StartAuthorization(
         const val STATE = "state"
         const val RESOURCE = "resource"
 
-        const val UNSUPPORTED_RESPONSE_TYPE = "unsupported_response_type"
-        const val INVALID_REQUEST = "invalid_request"
-        const val INVALID_TARGET = "invalid_target"
+        private const val UNSUPPORTED_RESPONSE_TYPE = "unsupported_response_type"
+        private const val INVALID_REQUEST = "invalid_request"
+        private const val INVALID_TARGET = "invalid_target"
 
         private const val CODE = "code"
         private const val S256 = "S256"

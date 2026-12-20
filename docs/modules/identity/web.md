@@ -155,12 +155,6 @@ classDiagram
     +List~String~ bearer_methods_supported
     +String resource_name
   }
-  class OAuthIssuer {
-    <<configuration>>
-    +issuer String
-    +resource String
-    +connectUrl String
-  }
   AgentController --> Dispatcher
   OAuthController --> Dispatcher
   OAuthErrorHandler ..> OAuthErrors
