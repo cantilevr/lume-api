@@ -325,7 +325,7 @@ class JooqWineRepository(
         const val GRAPE_KEY = "wine_grape_grape_key"
         private const val SORT = "producer-region-vintage"
         private const val SUGGESTIONS = 10
-        private val PT_PRIMARY = DSL.collation(DSL.name("cellar", "pt_primary"))
+        val PT_PRIMARY = DSL.collation(DSL.name("cellar", "pt_primary"))
         private val BY_LIST_ORDER =
             Keyset(
                 listOf(

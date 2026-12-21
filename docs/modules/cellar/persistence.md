@@ -113,7 +113,7 @@ classDiagram
 ```
 
 `find`, `lock`, `page`, `count`, `countPublished`, `insert`, `update`, `delete`, `suggest`,
-`filters` and `sheetKeys` exist; the others come with the use cases that need them.
+`filters`, `sheetKeys` and `findSame` exist; the others come with the use cases that need them.
 
 - **Every read and delete takes the account** and filters by it, as well as being held to it by the
   policies (see `patterns/tenancy.md`, whose Konsist rule checks it); `insert` and `update` take it
