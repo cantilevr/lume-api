@@ -3,6 +3,8 @@ package com.lumeserve.api.cellar.internal.adapter.web
 import com.lumeserve.api.account.testing.AccountBuilder
 import com.lumeserve.api.account.testing.AccountFixtures
 import com.lumeserve.api.cellar.internal.core.application.service.WineRecord
+import com.lumeserve.api.cellar.internal.core.domain.Producer
+import com.lumeserve.api.cellar.internal.core.domain.WineFacts
 import com.lumeserve.api.cellar.testing.CellarFixtures
 import com.lumeserve.api.cellar.testing.WineBuilder
 import com.lumeserve.api.identity.testing.IdentityFixtures
@@ -12,6 +14,7 @@ import com.lumeserve.api.identity.testing.TestPerson
 import com.lumeserve.api.platform.command.CommandId
 import com.lumeserve.api.platform.testing.WebTest
 import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.Language.PT
 import com.lumeserve.api.shared.ListingId
 import com.lumeserve.api.shared.Module
 import io.kotest.matchers.shouldBe
@@ -249,6 +252,39 @@ class ChangeWineWebTest(
                 .jsonPath("$.params.missing")
                 .isEqualTo(listOf("name", "offers"))
             wines.load(account, record.listing.id)?.version shouldBe 0
+        }
+
+        @Test
+        fun `a change making the wine another's twin, as 422 with its id`() {
+            // given
+            val (account, owner) = aSeller()
+            val luisPato = WineFacts(producer = Producer.of("Luis Pato"))
+            val other = wines.aWine(account, luisPato, wines.aText(PT to "Vinhas Velhas"))
+            val record = wines.aWine(account, luisPato, wines.aText(PT to "Baga Natural"))
+
+            // when
+            val response =
+                change(
+                    owner,
+                    account,
+                    record,
+                    """{"version": 0, "producer": "Luis Pato", "name": {"pt": "Vinhas Velhas"},
+                    |"grapes": [], "offers": []}
+                    """.trimMargin(),
+                )
+
+            // then
+            response
+                .expectStatus()
+                .isEqualTo(422)
+                .expectBody()
+                .jsonPath("$.code")
+                .isEqualTo("cellar.wine.duplicate")
+                .jsonPath("$.params.wine")
+                .isEqualTo(
+                    other.listing.id.value
+                        .toString(),
+                )
         }
 
         @Test

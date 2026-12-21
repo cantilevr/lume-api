@@ -305,10 +305,63 @@ class ChangeWineTest(
             retried shouldBe first
             wines.load(account, record.listing.id)?.version shouldBe 1
         }
+
+        @Test
+        fun `changes a wine that stays the same wine, never its own twin`() {
+            // given
+            val (account, owner) = aSeller()
+            val record =
+                wines.aWine(
+                    account,
+                    WineFacts(producer = Producer.of("Luis Pato")),
+                    name = wines.aText(PT to "Vinhas Velhas"),
+                )
+
+            // when
+            val view =
+                change(
+                    account,
+                    owner,
+                    record,
+                    record.wine.facts.copy(region = Region.of("Bairrada")),
+                    sameListing(record),
+                )
+
+            // then
+            view.version shouldBe 1
+            view.region shouldBe "Bairrada"
+        }
     }
 
     @Nested
     inner class Refused {
+        @Test
+        fun `a change making the wine another's twin, with its id, saving nothing`() {
+            // given
+            val (account, owner) = aSeller()
+            val luisPato = WineFacts(producer = Producer.of("Luis Pato"))
+            val other = wines.aWine(account, luisPato, wines.aText(PT to "Vinhas Velhas"))
+            val record = wines.aWine(account, luisPato, wines.aText(PT to "Baga Natural"))
+
+            // when
+            val refused =
+                shouldThrow<PlatformRefused> {
+                    change(
+                        account,
+                        owner,
+                        record,
+                        luisPato,
+                        ListingInput(wines.aText(PT to "VINHAS VELHAS"), null, emptyList()),
+                    )
+                }
+
+            // then
+            refused.code.key shouldBe "cellar.wine.duplicate"
+            refused.params shouldBe mapOf("wine" to other.listing.id.value)
+            wines.load(account, record.listing.id)?.version shouldBe 0
+            listings.get(account, record.listing.id) shouldBe record.listing
+        }
+
         @Test
         fun `a version that isn't the wine's, as stale, saving nothing`() {
             // given

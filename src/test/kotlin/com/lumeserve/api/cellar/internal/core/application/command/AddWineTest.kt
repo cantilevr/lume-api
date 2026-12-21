@@ -24,14 +24,17 @@ import com.lumeserve.api.platform.command.Dispatcher
 import com.lumeserve.api.platform.error.ErrorCode
 import com.lumeserve.api.platform.error.FieldError
 import com.lumeserve.api.platform.error.Invalid
+import com.lumeserve.api.platform.event.eventually
 import com.lumeserve.api.platform.testing.UseCaseTest
 import com.lumeserve.api.platform.testing.fixtures.CommandRows
 import com.lumeserve.api.platform.testing.fixtures.attempt
 import com.lumeserve.api.platform.testing.fixtures.refusalCode
+import com.lumeserve.api.platform.testing.fixtures.refusalParams
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Language.EN
 import com.lumeserve.api.shared.Language.PT
 import com.lumeserve.api.shared.Languages
+import com.lumeserve.api.shared.ListingId
 import com.lumeserve.api.shared.Module
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -39,14 +42,20 @@ import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.parallel.Isolated
 import org.springframework.context.annotation.Import
 import org.springframework.test.context.event.ApplicationEvents
 import org.springframework.test.context.event.RecordApplicationEvents
 import java.time.Clock
 import java.time.Year
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 @RecordApplicationEvents
 @Import(AccountFixtures::class, IdentityFixtures::class, CellarFixtures::class, CommandRows::class)
@@ -190,10 +199,80 @@ class AddWineTest(
                 .single()
                 .header.accountId shouldBe account
         }
+
+        @Test
+        fun `adds a wine with no producer, or no name, beside one just like it`() {
+            // given
+            val (account, owner) = aSeller()
+            wines.aWine(account, name = wines.aText(PT to "Vinhas Velhas"))
+            wines.aWine(account, LUIS_PATO_2019)
+
+            // when
+            val unnamed = add(account, owner, facts = LUIS_PATO_2019)
+            val noProducer =
+                add(
+                    account,
+                    owner,
+                    NewListing(wines.aText(PT to "Vinhas Velhas"), null, emptyList()),
+                )
+
+            // then
+            rows.idsIn(account, "wine") shouldContainAll
+                listOf(unnamed.id.value, noProducer.id.value)
+        }
+
+        @Test
+        fun `adds a wine of the same producer and vintage under another name`() {
+            // given
+            val (account, owner) = aSeller()
+            wines.aWine(account, LUIS_PATO_2019, wines.aText(PT to "Vinhas Velhas"))
+
+            // when
+            val view = add(account, owner, named("Baga Natural"), LUIS_PATO_2019)
+
+            // then
+            wines.load(account, view.id).shouldNotBeNull()
+        }
     }
 
     @Nested
     inner class Refused {
+        @Test
+        fun `a wine the account has, case and accents ignored, with its id, saving nothing`() {
+            // given
+            val (account, owner) = aSeller(Languages.of(listOf(PT, EN)))
+            val existing =
+                wines.aWine(account, LUIS_PATO_2019, wines.aText(PT to "Vinhas Velhas"))
+            val id = CommandId.new(clock)
+
+            // when
+            val result =
+                attempt {
+                    send(
+                        AddWine.Command(
+                            account,
+                            WineFacts(
+                                producer = Producer.of("LUÍS PATO"),
+                                vintage = Vintage.of(2019, Year.of(2026)),
+                            ),
+                            NewListing(
+                                wines.aText(EN to "Old Vines", PT to "vinhas velhas"),
+                                null,
+                                emptyList(),
+                            ),
+                        ),
+                        by = owner.actor,
+                        commandId = id,
+                    )
+                }
+
+            // then
+            refusalCode(result) shouldBe "cellar.wine.duplicate"
+            refusalParams(result) shouldBe mapOf("wine" to existing.listing.id.value)
+            rows.idsIn(account, "wine") shouldContainExactly listOf(existing.listing.id.value)
+            commands.changes(account).filter { it.command == id }.shouldBeEmpty()
+        }
+
         @Test
         fun `a text in a language the account doesn't have, on the request's own field`() {
             // given
@@ -353,6 +432,51 @@ class AddWineTest(
         }
     }
 
+    @Nested
+    @Isolated
+    inner class `Racing another add` {
+        @Test
+        fun `two adds of the same wine at once save one and refuse the other`() {
+            // given
+            val (account, owner) = aSeller()
+            val (other, otherOwner) = aSeller()
+            val held = CountDownLatch(1)
+            val release = CountDownLatch(1)
+            val holder = AtomicInteger()
+
+            // when
+            val (first, second, elsewhere) =
+                Executors.newFixedThreadPool(2).use { pool ->
+                    val first =
+                        pool.submit<ListingId> {
+                            rows.addingHeld(
+                                account,
+                                LUIS_PATO_2019,
+                                wines.aText(PT to "Vinhas Velhas"),
+                                held,
+                                release,
+                                holder,
+                            )
+                        }
+                    held.await(WAIT_SECONDS, TimeUnit.SECONDS) shouldBe true
+                    val second =
+                        pool.submit<Result<WineView>> {
+                            attempt { add(account, owner, named("Vinhas Velhas"), LUIS_PATO_2019) }
+                        }
+                    eventually { rows.waitingBehind(holder.get()) shouldBe 1 }
+                    val elsewhere = add(other, otherOwner, named("Vinhas Velhas"), LUIS_PATO_2019)
+                    release.countDown()
+                    Triple(first.get(), second.get(WAIT_SECONDS, TimeUnit.SECONDS), elsewhere)
+                }
+
+            // then
+            refusalCode(second) shouldBe "cellar.wine.duplicate"
+            refusalParams(second) shouldBe mapOf("wine" to first.value)
+            rows.idsIn(account, "wine") shouldContainExactly listOf(first.value)
+            rows.idsIn(other, "wine") shouldContainExactly listOf(elsewhere.id.value)
+        }
+    }
+
     private fun aSeller(languages: Languages = Languages.DEFAULT): Pair<AccountId, TestPerson> {
         val account = accounts.anAccount(products = setOf(Module.CELLAR), languages = languages).id
         return account to people.anOwner(account)
@@ -364,4 +488,17 @@ class AddWineTest(
         listing: NewListing = NewListing(null, null, emptyList()),
         facts: WineFacts = WineFacts(),
     ): WineView = send(AddWine.Command(account, facts, listing), by = by.actor)
+
+    private fun named(name: String): NewListing =
+        NewListing(wines.aText(PT to name), null, emptyList())
+
+    private companion object {
+        const val WAIT_SECONDS = 10L
+
+        val LUIS_PATO_2019 =
+            WineFacts(
+                producer = Producer.of("Luis Pato"),
+                vintage = Vintage.of(2019, Year.of(2026)),
+            )
+    }
 }

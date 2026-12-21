@@ -3,6 +3,9 @@ package com.lumeserve.api.cellar.testing
 import com.lumeserve.api.cellar.internal.adapter.persistence.jooq.Cellar.Companion.CELLAR
 import com.lumeserve.api.cellar.internal.adapter.persistence.jooq.tables.references.WINE
 import com.lumeserve.api.cellar.internal.adapter.persistence.jooq.tables.references.WINE_GRAPE
+import com.lumeserve.api.cellar.internal.core.application.service.SameWines
+import com.lumeserve.api.cellar.internal.core.domain.WineFacts
+import com.lumeserve.api.listing.TranslatedText
 import com.lumeserve.api.platform.command.EveryAccount
 import com.lumeserve.api.platform.command.InAccount
 import com.lumeserve.api.platform.command.OutsideAccount
@@ -26,6 +29,8 @@ import java.util.concurrent.atomic.AtomicInteger
 class WineRows(
     private val db: DSLContext,
     private val command: FixtureCommand,
+    private val same: SameWines,
+    private val wines: WineBuilder,
 ) {
     @Transactional(readOnly = true)
     fun idsIn(
@@ -220,6 +225,25 @@ class WineRows(
         check(
             release.await(WAIT_SECONDS, TimeUnit.SECONDS),
         ) { "The test never released the change" }
+    }
+
+    @Transactional
+    @Suppress("LongParameterList")
+    fun addingHeld(
+        @InAccount account: AccountId,
+        facts: WineFacts,
+        name: TranslatedText,
+        held: CountDownLatch,
+        release: CountDownLatch,
+        holder: AtomicInteger,
+    ): ListingId {
+        command.logUnlessRunning(account)
+        same.lock(account)
+        val record = wines.aWine(account, facts, name)
+        holder.set(db.fetchSingle("select pg_backend_pid()").get(0, Int::class.java))
+        held.countDown()
+        check(release.await(WAIT_SECONDS, TimeUnit.SECONDS)) { "The test never released the add" }
+        return record.listing.id
     }
 
     @Transactional(readOnly = true)

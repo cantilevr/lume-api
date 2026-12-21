@@ -10,3 +10,6 @@ fun <R> attempt(block: () -> R): Result<R> =
     }
 
 fun refusalCode(result: Result<*>): String? = (result.exceptionOrNull() as? Refusal)?.code?.key
+
+fun refusalParams(result: Result<*>): Map<String, Any?>? =
+    (result.exceptionOrNull() as? Refusal)?.params

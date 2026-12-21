@@ -1,0 +1,43 @@
+package com.lumeserve.api.cellar.internal.core.application.service
+
+import com.lumeserve.api.cellar.internal.core.application.port.WineRepository
+import com.lumeserve.api.cellar.internal.core.domain.WineFacts
+import com.lumeserve.api.cellar.internal.core.domain.WineIdentity
+import com.lumeserve.api.cellar.internal.core.domain.error.CellarErrors
+import com.lumeserve.api.listing.ListingApi
+import com.lumeserve.api.listing.TranslatedText
+import com.lumeserve.api.platform.command.LockSpace
+import com.lumeserve.api.platform.command.TransactionLocks
+import com.lumeserve.api.platform.error.Refused
+import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.ListingId
+import org.springframework.stereotype.Component
+
+@Component
+class SameWines(
+    private val wines: WineRepository,
+    private val listings: ListingApi,
+    private val locks: TransactionLocks,
+) {
+    fun lock(account: AccountId) = locks.lock(LockSpace.WINE_IDENTITY, account.value.toString())
+
+    fun check(
+        account: AccountId,
+        facts: WineFacts,
+        name: TranslatedText?,
+        except: ListingId?,
+    ) {
+        val producer = facts.producer ?: return
+        val identity = identityOf(facts, name) ?: return
+        val candidates = wines.findSame(account, producer, facts.vintage, except)
+        if (candidates.isEmpty()) return
+        val names = listings.getAll(account, candidates).associate { it.id to it.name }
+        val same = candidates.firstOrNull { identityOf(facts, names[it])?.sameAs(identity) == true }
+        if (same != null) throw Refused(CellarErrors.WINE_DUPLICATE, mapOf("wine" to same.value))
+    }
+
+    private fun identityOf(
+        facts: WineFacts,
+        name: TranslatedText?,
+    ): WineIdentity? = WineIdentity.of(facts, name?.values?.values.orEmpty())
+}

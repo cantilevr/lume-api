@@ -119,7 +119,7 @@ sequenceDiagram
     St->>St: WineOffers.check(offers)
     St->>LA: check(account, listing, languages), refusing as create would
     St->>SW: grapesAlike(account, grapes), in cellar.pt_primary
-    St->>SW: check(account, identity), the account's wines
+    St->>SW: check(account, facts, name), the account's wines
     SW->>DB: findSame, the wines with its producer and vintage
     SW->>LA: getAll(account, those ids), for their names
     St->>St: WineIdentity.sameAs, against the wines before it that passed

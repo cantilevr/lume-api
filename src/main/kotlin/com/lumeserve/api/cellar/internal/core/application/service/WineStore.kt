@@ -35,6 +35,7 @@ class WineStore(
     private val listings: ListingApi,
     private val accounts: AccountApi,
     private val events: EventPublisher,
+    private val same: SameWines,
     private val clock: Clock,
 ) {
     @Transactional
@@ -45,6 +46,8 @@ class WineStore(
     ): WineRecord {
         val languages = accounts.get(account).languages
         WineOffers.check(WineListings.of(listing, languages).offers)
+        same.lock(account)
+        same.check(account, facts, listing.name, except = null)
         val created = listings.create(account, listing, languages)
         val wine = Wine.add(created.id, account, facts, clock.instant())
         wines.insert(wine)
@@ -65,6 +68,8 @@ class WineStore(
         val incoming = WineListings.of(listing, languages)
         WineOffers.check(incoming.offers)
         val factsChanged = wine.changeFacts(facts, incoming)
+        same.lock(account)
+        same.check(account, facts, listing.name, except = id)
         val (details, listingChanged) = listings.change(account, id, listing, languages)
         if (!factsChanged && !listingChanged) return WineRecord(wine, details, languages)
         val updated = checkNotNull(wines.update(wine)) { "$id moved on while it was locked" }
