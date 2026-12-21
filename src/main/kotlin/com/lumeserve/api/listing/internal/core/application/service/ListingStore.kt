@@ -33,6 +33,15 @@ class ListingStore(
     }
 
     @Transactional
+    fun check(
+        @InAccount account: AccountId,
+        content: ListingContent,
+        languages: Languages,
+    ) {
+        Listing.create(ListingId.new(clock), account, content, languages, clock.instant())
+    }
+
+    @Transactional
     fun change(
         @InAccount account: AccountId,
         id: ListingId,

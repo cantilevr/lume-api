@@ -13,6 +13,12 @@ interface ListingApi {
         languages: Languages,
     ): ListingDetails
 
+    fun check(
+        account: AccountId,
+        listing: NewListing,
+        languages: Languages,
+    )
+
     fun change(
         account: AccountId,
         listing: ListingId,
