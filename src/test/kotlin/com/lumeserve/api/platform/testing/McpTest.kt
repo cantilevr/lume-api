@@ -1,12 +1,15 @@
 package com.lumeserve.api.platform.testing
 
 import com.lumeserve.api.platform.mcp.ToolResult
+import com.lumeserve.api.platform.mcp.ToolSchemas
 import com.lumeserve.api.platform.security.AgentCalls
 import io.kotest.matchers.nulls.shouldNotBeNull
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.expectBody
+import tools.jackson.databind.json.JsonMapper
 import java.util.function.Consumer
 
 open class McpTest(
@@ -49,6 +52,19 @@ open class McpTest(
                 ),
             ).exchange()
 
+    fun committed(
+        tool: String,
+        part: String,
+    ): Any? {
+        val files =
+            PathMatchingResourcePatternResolver()
+                .getResources("classpath*:${ToolSchemas.FILE}")
+                .map { resource ->
+                    resource.inputStream.use { schemas.readValue(it, Map::class.java) }
+                }
+        return (files.firstNotNullOf { it[tool] } as Map<*, *>)[part]
+    }
+
     fun bearer(token: String): Consumer<HttpHeaders> = Consumer { it.setBearerAuth(token) }
 
     fun toolResultOf(response: RestTestClient.ResponseSpec): ToolResult {
@@ -75,6 +91,7 @@ open class McpTest(
             .shouldNotBeNull()
 
     companion object {
+        private val schemas = JsonMapper.builder().build()
         const val CALL = "tools/call"
         const val LIST = "tools/list"
         const val VERSION = "2026-07-28"

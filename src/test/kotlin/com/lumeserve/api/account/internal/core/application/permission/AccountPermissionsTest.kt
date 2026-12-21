@@ -27,6 +27,7 @@ class AccountPermissionsTest {
         val system = catalogue.own(SystemActor).keys()
         val roles = catalogue.roles.keys()
         val anonymous = catalogue.own(AnonymousActor)
+        val agents = catalogue.openToAgents.keys()
 
         // then
         admin shouldBe
@@ -49,6 +50,7 @@ class AccountPermissionsTest {
                 "account:languages:change",
             )
         anonymous.shouldBeEmpty()
+        agents shouldBe setOf("account:accounts:view")
     }
 
     private fun Set<Permission>.keys() = map { it.key }.toSet()

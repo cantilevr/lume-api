@@ -32,4 +32,5 @@ object AccountPermissions : DeclaredPermissions {
     override val person = setOf(ACCOUNTS_LIST_MINE)
     override val admin = setOf(OWNERS_INVITE, PRODUCTS_TURN_ON, PRODUCTS_TURN_OFF, ACCOUNTS_LIST)
     override val system = setOf(LOGOS_SWEEP)
+    override val agents = setOf(ACCOUNTS_VIEW)
 }

@@ -33,6 +33,7 @@ classDiagram
     +callTool(name, arguments, token) ToolResult
     +listTools(token) Map
     +send(method, params, credentials, name) ResponseSpec
+    +committed(tool, part) Any?
   }
   class TextValueType {
     +schema ValueSchema.Text
@@ -213,7 +214,8 @@ classDiagram
   on the 2026-07-28 revision: `callTool(name, arguments, token)` sends one `tools/call` with the
   token, a `String`, as `Authorization: Bearer`, and answers the tool's result, structured, or its
   problem; `listTools(token)` answers `tools/list`'s result; `send` sends any request, for a test
-  that reads the answer itself. It takes the
+  that reads the answer itself; `committed(tool, part)` answers a tool's committed `input` or
+  `output` schema, for a test of what `tools/list` gives it. It takes the
   token from the caller, so `platform.testing` imports nothing of `identity`: a module's test gets it
   from `identity`'s `aConnection(...)`, as `TestAgent.access`. Each module's tools are tested through it (see
   `mcp/mcp.md`).

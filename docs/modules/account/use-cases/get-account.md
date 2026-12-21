@@ -7,13 +7,20 @@ it, as `permissions`.
 
 ## Who
 
-`account:accounts:view`, held by `OWNER`. Other roles come with the release that adds team members.
+`account:accounts:view`, held by `OWNER`; open to agents. Other roles come with the release that
+adds team members.
 
 ## The endpoint
 
 `GET /accounts/{accountId}`. It answers 200 with `id`, `name`, `logoUrl`, `whatsapp`, `address` (none until one is claimed), `products`,
 `languages`, `permissions` and `version`. `permissions` are the caller's in this account, spelled out and limited to
 the products that are on (see `AccountAccess` in `application.md`).
+
+## The tool
+
+`account_get_account`, in `AccountTools` (see `../mcp.md`). It takes nothing: the account is the
+agent's own. It answers as the endpoint does, with `permissions` the agent's: those open to agents
+that its person's role grants.
 
 ## The query
 

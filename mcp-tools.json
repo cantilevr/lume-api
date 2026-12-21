@@ -1,1 +1,79 @@
-{ }
+{
+  "account_get_account" : {
+    "input" : {
+      "type" : "object"
+    },
+    "output" : {
+      "$defs" : {
+        "Permission" : {
+          "enum" : [ "account:accounts:list-mine", "account:accounts:view", "account:address:claim", "account:details:change", "account:languages:change", "account:logo:change", "account:logo:remove", "account:logo:upload", "account:logos:sweep", "cellar:catalogue:list", "cellar:catalogue:view", "cellar:files:sweep", "cellar:photos:change", "cellar:photos:remove", "cellar:photos:upload", "cellar:sellers:list", "cellar:sellers:view", "cellar:sheets:change", "cellar:sheets:remove", "cellar:sheets:upload", "cellar:wines:add", "cellar:wines:change", "cellar:wines:list", "cellar:wines:publish", "cellar:wines:remove", "cellar:wines:unpublish", "cellar:wines:unpublish-unnamed", "cellar:wines:view", "identity:agents:connect", "identity:authorizations:deny", "identity:authorizations:start", "identity:authorizations:view", "identity:links:delete-dead", "identity:me:change-language", "identity:me:view", "identity:oauth-clients:register", "identity:oauth-tokens:issue", "identity:sessions:delete-ended", "identity:sessions:end", "identity:sessions:open", "identity:sign-in-links:request", "listing:photos:sweep", "notification:sign-in-emails:send" ],
+          "type" : "string",
+          "x-held-outside-accounts" : [ "account:accounts:list-mine", "cellar:catalogue:list", "cellar:catalogue:view", "cellar:sellers:list", "cellar:sellers:view", "identity:authorizations:deny", "identity:authorizations:start", "identity:authorizations:view", "identity:me:change-language", "identity:me:view", "identity:oauth-clients:register", "identity:oauth-tokens:issue", "identity:sessions:end", "identity:sessions:open", "identity:sign-in-links:request" ]
+        },
+        "account.name" : {
+          "maxLength" : 80,
+          "minLength" : 1,
+          "type" : "string"
+        },
+        "account.product" : {
+          "enum" : [ "team", "menu", "cellar", "floor", "reservations", "orders", "kitchen", "payments", "invoicing", "stock", "crm", "delivery", "analytics", "restaurant-apps" ],
+          "type" : "string"
+        },
+        "language" : {
+          "enum" : [ "pt", "en" ],
+          "type" : "string"
+        },
+        "languages" : {
+          "items" : {
+            "$ref" : "#/$defs/language"
+          },
+          "maxItems" : 2,
+          "minItems" : 1,
+          "type" : "array",
+          "uniqueItems" : true
+        }
+      },
+      "properties" : {
+        "address" : {
+          "type" : [ "string", "null" ]
+        },
+        "id" : {
+          "type" : "string"
+        },
+        "languages" : {
+          "$ref" : "#/$defs/languages"
+        },
+        "logoUrl" : {
+          "type" : [ "string", "null" ]
+        },
+        "name" : {
+          "$ref" : "#/$defs/account.name",
+          "type" : "string"
+        },
+        "permissions" : {
+          "items" : {
+            "$ref" : "#/$defs/Permission",
+            "type" : "string"
+          },
+          "type" : "array"
+        },
+        "products" : {
+          "items" : {
+            "$ref" : "#/$defs/account.product",
+            "type" : "string"
+          },
+          "type" : "array"
+        },
+        "version" : {
+          "format" : "int64",
+          "type" : "integer"
+        },
+        "whatsapp" : {
+          "type" : [ "string", "null" ]
+        }
+      },
+      "required" : [ "address", "id", "languages", "logoUrl", "name", "permissions", "products", "version", "whatsapp" ],
+      "type" : "object"
+    }
+  }
+}

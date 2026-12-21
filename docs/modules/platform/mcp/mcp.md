@@ -165,8 +165,9 @@ classDiagram
 - `ToolSchemasTest` fails when the committed file differs from what the code generates;
   `./gradlew test -PwriteMcpTools` writes it over. It also checks every tool's input and output: an
   `object` at the root, every `$ref` resolved inside it, and, for a tool whose input is a
-  controller's request type, the same properties and rules as that request in the spec springdoc
-  generates (which `OpenApiTest` holds equal to `openapi.json`).
+  controller's request type, or whose output a controller's response type, the same properties and
+  rules as that request or response in the spec springdoc generates (which `OpenApiTest` holds equal
+  to `openapi.json`).
 - The fixtures' tools (`TestTools`) have their own file, `src/test/resources/mcp-tools.json`,
   written by the same test, so the endpoint's tests list them with their schemas.
 - Tools aren't in the OpenAPI spec, and the clients know nothing of them.
@@ -236,7 +237,8 @@ sequenceDiagram
   call with the token, a `String`, as `Authorization: Bearer`, and answers the tool's result,
   structured, or its problem, as a `ToolResult`; `listTools(token)` answers `tools/list`'s result;
   `send(method, params, credentials, name)` sends any request with the headers and `_meta` the
-  revision asks for, for a test that reads the answer itself.
+  revision asks for, for a test that reads the answer itself; `committed(tool, part)` answers a
+  tool's `input` or `output` schema as the `mcp-tools.json` files on the classpath hold it.
   `platform.testing` imports nothing of `identity`: a module's test gets the token from `identity`'s
   `aConnection(...)`, as its `TestAgent.access` (see `modules/identity/testing.md`).
 - Each module's tools are tested through `McpTest`: one test per tool that it answers what its

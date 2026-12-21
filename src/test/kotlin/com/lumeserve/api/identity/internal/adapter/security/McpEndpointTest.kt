@@ -6,7 +6,6 @@ import com.lumeserve.api.identity.testing.IdentityFixtures
 import com.lumeserve.api.identity.testing.PersonBuilder
 import com.lumeserve.api.platform.mcp.ToolCalls
 import com.lumeserve.api.platform.mcp.ToolResult
-import com.lumeserve.api.platform.mcp.ToolSchemas
 import com.lumeserve.api.platform.observability.RequestBoundary
 import com.lumeserve.api.platform.security.AgentCalls
 import com.lumeserve.api.platform.testing.McpTest
@@ -32,7 +31,6 @@ import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.context.annotation.Import
-import org.springframework.core.io.support.PathMatchingResourcePatternResolver
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
@@ -64,7 +62,12 @@ class McpEndpointTest(
 
             // then
             namesOf(listed) shouldContainExactly
-                listOf(TestTools.ADD_WIDGET, TestTools.BREAK_WIDGET, TestTools.WAIT_WIDGET)
+                listOf(
+                    TestTools.ADD_WIDGET,
+                    TestTools.BREAK_WIDGET,
+                    "account_get_account",
+                    TestTools.WAIT_WIDGET,
+                )
             listed["cacheScope"] shouldBe "private"
             listed["ttlMs"] shouldBe 300_000
         }
@@ -250,7 +253,12 @@ class McpEndpointTest(
             response.expectHeader().doesNotExist("Mcp-Session-Id")
             val listed = resultOf(response)
             namesOf(listed) shouldContainExactly
-                listOf(TestTools.ADD_WIDGET, TestTools.BREAK_WIDGET, TestTools.WAIT_WIDGET)
+                listOf(
+                    TestTools.ADD_WIDGET,
+                    TestTools.BREAK_WIDGET,
+                    "account_get_account",
+                    TestTools.WAIT_WIDGET,
+                )
             listed.keys shouldNotContain "ttlMs"
         }
 
@@ -421,20 +429,6 @@ class McpEndpointTest(
 
     private fun toolsOf(listed: Map<String, Any?>): List<Map<*, *>> =
         (listed["tools"] as List<*>).map { it as Map<*, *> }
-
-    private fun committed(
-        tool: String,
-        part: String,
-    ): Any? {
-        val files =
-            PathMatchingResourcePatternResolver()
-                .getResources(
-                    "classpath*:${ToolSchemas.FILE}",
-                ).map { resource ->
-                    resource.inputStream.use { json.readValue(it, Map::class.java) }
-                }
-        return (files.firstNotNullOf { it[tool] } as Map<*, *>)[part]
-    }
 
     private fun namesOf(listed: Map<String, Any?>) = toolsOf(listed).map { it["name"] }
 

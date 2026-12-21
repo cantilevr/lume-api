@@ -23,6 +23,7 @@ import tools.jackson.databind.cfg.JsonNodeFeature
 import tools.jackson.databind.json.JsonMapper
 import tools.jackson.databind.node.ObjectNode
 import java.io.File
+import kotlin.reflect.KClass
 import kotlin.reflect.typeOf
 
 @SpringBootTest(webEnvironment = RANDOM_PORT, properties = ["springdoc.api-docs.enabled=true"])
@@ -132,6 +133,22 @@ class ToolSchemasTest(
             withClue("${tool.name}'s input, against $name") {
                 asComponent(input) shouldBe request
                 input.path(ToolSchemaGenerator.DEFS).properties().forEach { (def, schema) ->
+                    asComponent(schema) shouldBe components.get(def)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `a tool whose output is a response has that response's properties and rules`() {
+        val components = spec.get("components").get("schemas")
+        apiTools.forEach { tool ->
+            val name = (tool.output.classifier as KClass<*>).simpleName
+            val response = components.get(name) ?: return@forEach
+            val output = generated.get(tool.name).get("output")
+            withClue("${tool.name}'s output, against $name") {
+                asComponent(output) shouldBe response
+                output.path(ToolSchemaGenerator.DEFS).properties().forEach { (def, schema) ->
                     asComponent(schema) shouldBe components.get(def)
                 }
             }
