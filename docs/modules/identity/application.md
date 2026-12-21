@@ -396,8 +396,9 @@ classDiagram
 - `AuthorizationStore.deleteDead` is the sweep's one transaction outside any account: dead
   authorizations, expired access tokens and rotated refresh tokens, tokens whose connection is gone,
   and unused clients, answering the rows deleted in all.
-- `ConnectionStore.end` locks the connection, ends it unless it has ended or is gone (answering
-  whether it did), and deletes its tokens, in the account. `deleteInactive` deletes the account's inactive connections
+- `ConnectionStore.end` locks the connection, ends it unless it has ended, and deletes its tokens, in
+  the account. It answers false only when there's no such connection there, so `DisconnectAgent`
+  refuses one that's gone and accepts one that has ended. `deleteInactive` deletes the account's inactive connections
   and their tokens, and erases the deleted connections' change rows right after, with `platform`'s
   `ChangeHistory.erase(account, ConnectionRepository.TABLE, ids)`, which joins the same transaction
   in the same account, as `patterns/retention.md` has every retention delete do.

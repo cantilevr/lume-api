@@ -57,7 +57,11 @@ class ListMyAccountsTest(
         page.items.forEach {
             it.permissions.map(Permission::key) shouldContainExactlyInAnyOrder
                 AccountPermissions.roles.map(Permission::key) +
-                listOf("identity:agents:connect", "identity:agents:list")
+                listOf(
+                    "identity:agents:connect",
+                    "identity:agents:list",
+                    "identity:agents:disconnect",
+                )
         }
         page.next.shouldBeNull()
         page.total.shouldBeNull()
