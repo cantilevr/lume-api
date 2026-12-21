@@ -4,11 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema
 import kotlin.reflect.KClass
 import kotlin.reflect.KType
 
-interface ToolDeclarations {
-    val tools: List<ToolDefinition<*>>
-}
-
-class ToolDefinition<I : Any>(
+abstract class ToolDefinition<I : Any>(
     val name: String,
     val title: String,
     val description: String,
@@ -16,8 +12,9 @@ class ToolDefinition<I : Any>(
     val output: KType,
     val sends: KClass<*>,
     val hints: ToolHints,
-    private val run: (I) -> Any,
 ) {
+    protected abstract fun run(input: I): Any
+
     fun call(input: Any): Any = run(this.input.java.cast(input))
 }
 

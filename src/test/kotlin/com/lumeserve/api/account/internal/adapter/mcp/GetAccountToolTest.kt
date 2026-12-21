@@ -33,7 +33,7 @@ import org.springframework.test.web.servlet.client.RestTestClient
 import org.springframework.test.web.servlet.client.expectBody
 
 @Import(AccountFixtures::class, IdentityFixtures::class)
-class AccountToolsTest(
+class GetAccountToolTest(
     client: RestTestClient,
     private val accounts: AccountBuilder,
     private val people: PersonBuilder,
@@ -60,13 +60,13 @@ class AccountToolsTest(
         val listed = resultOf(response)
         listed["cacheScope"] shouldBe "private"
         listed["ttlMs"] shouldBe 300_000
-        toolsOf(listed).single { it["name"] == AccountTools.GET_ACCOUNT } shouldBe
+        toolsOf(listed).single { it["name"] == GetAccountTool.NAME } shouldBe
             mapOf(
-                "name" to AccountTools.GET_ACCOUNT,
+                "name" to GetAccountTool.NAME,
                 "title" to "Read the account",
                 "description" to DESCRIPTION,
-                "inputSchema" to committed(AccountTools.GET_ACCOUNT, "input"),
-                "outputSchema" to committed(AccountTools.GET_ACCOUNT, "output"),
+                "inputSchema" to committed(GetAccountTool.NAME, "input"),
+                "outputSchema" to committed(GetAccountTool.NAME, "output"),
                 "annotations" to
                     mapOf(
                         "readOnlyHint" to true,
@@ -83,7 +83,7 @@ class AccountToolsTest(
         val endpoint = endpointsAnswer(account, owner)
 
         // when
-        val result = callTool(AccountTools.GET_ACCOUNT, emptyMap(), agent.access.value)
+        val result = callTool(GetAccountTool.NAME, emptyMap(), agent.access.value)
 
         // then
         val answer = result.shouldBeInstanceOf<ToolResult.Answered>().structured
@@ -99,7 +99,7 @@ class AccountToolsTest(
         people.removeMembership(account.id, owner)
 
         // when
-        val result = callTool(AccountTools.GET_ACCOUNT, emptyMap(), agent.access.value)
+        val result = callTool(GetAccountTool.NAME, emptyMap(), agent.access.value)
 
         // then
         val problem = result.shouldBeInstanceOf<ToolResult.Refused>().problem
@@ -116,7 +116,7 @@ class AccountToolsTest(
         toolsOf(listed)
             .map { it["name"] as String }
             .filter { it.startsWith("account_") } shouldContainExactly
-            listOf(AccountTools.GET_ACCOUNT)
+            listOf(GetAccountTool.NAME)
     }
 
     @Nested
@@ -129,12 +129,12 @@ class AccountToolsTest(
             val agent = agent
 
             // when
-            callTool(AccountTools.GET_ACCOUNT, emptyMap(), agent.access.value)
+            callTool(GetAccountTool.NAME, emptyMap(), agent.access.value)
 
             // then
             val line = LogLines.from(output, RequestBoundary::class.java.name).single()
             line.text("actor") shouldBe actorOf(agent)
-            line.text("tool") shouldBe AccountTools.GET_ACCOUNT
+            line.text("tool") shouldBe GetAccountTool.NAME
         }
     }
 

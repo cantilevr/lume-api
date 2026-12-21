@@ -14,7 +14,7 @@ naming it, so an agent that retries after a timeout learns the wines are there a
 
 ## The tool
 
-`cellar_add_wines`, in `CellarTools` (see `../mcp.md`). There's no endpoint: Console adds one wine at a
+`cellar_add_wines`, `AddWinesTool` (see `../mcp.md`). There's no endpoint: Console adds one wine at a
 time.
 
 | Argument | Type | Rule |
@@ -58,7 +58,7 @@ classDiagram
   AddWineResult <|-- RefusedWine
 ```
 
-- `CellarTools` builds each wine with `WineForm`, as `WineController` does, each through its own
+- `AddWinesTool` builds each wine with `WineForm`, as `WineController` does, each through its own
   `Fields`. A wine whose own values don't pass is put in the command's `refused`, as `RefusedWine(index,
   Invalid)`, and never reaches the store; the others are `NewWine`s, each keeping the index it was
   sent at.
@@ -69,7 +69,7 @@ classDiagram
 - `AddWineResult` is the command's result, stored with it, so a retry with the same command id answers
   the same results (see `patterns/commands.md`). An agent's calls each get their own id, so the store's
   duplicate check is what makes its retries safe.
-- `CellarTools` maps each `RefusedWine` to its problem with `Problems.of`, as `ProblemHandler` would
+- `AddWinesTool` maps each `RefusedWine` to its problem with `Problems.of`, as `ProblemHandler` would
   for the refusal alone.
 
 ## Refusals
@@ -96,7 +96,7 @@ Every other refusal is one wine's, in its result, and the others are still added
 sequenceDiagram
   autonumber
   participant Ag as The seller's agent
-  participant T as CellarTools
+  participant T as AddWinesTool
   participant D as Dispatcher
   participant UC as AddWines
   participant St as WineStore

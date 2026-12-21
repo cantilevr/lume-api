@@ -1,13 +1,14 @@
 # account: tools
 
-Its tool for agents, in `adapter/mcp/`, collected by `platform`'s MCP server (see
+Its tool for agents, `GetAccountTool` in `adapter/mcp/`, collected by `platform`'s MCP server (see
 `platform/mcp/mcp.md` and `patterns/agents.md`).
 
 ```mermaid
 classDiagram
-  class AccountTools {
-    <<ToolDeclarations>>
-    +account_get_account
+  class GetAccountTool {
+    <<ToolDefinition>>
+    account_get_account
+    +run(NoInput) AccountResponse
   }
   class NoInput {
     <<platform>>
@@ -15,9 +16,9 @@ classDiagram
   class AccountResponse {
     <<web>>
   }
-  AccountTools --> Dispatcher
-  AccountTools ..> NoInput
-  AccountTools ..> AccountResponse
+  GetAccountTool --> Dispatcher
+  GetAccountTool ..> NoInput
+  GetAccountTool ..> AccountResponse
 ```
 
 | Tool | Sends | Input | Output | Hints |
@@ -42,7 +43,7 @@ connect agents, and every other tool is refused the same way.
 
 ## Tests
 
-`AccountToolsTest`, through `McpTest`, with an agent from `identity`'s `aConnection(...)`:
+`GetAccountToolTest`, through `McpTest`, with an agent from `identity`'s `aConnection(...)`:
 
 - `tools/list` lists it read-only, with its committed schemas, with no session, `cacheScope`
   private and a `ttlMs` of 5 minutes; and lists no other `account` tool.

@@ -32,16 +32,16 @@ flowchart BT
   notification -- "IdentityApi: issueLink, person" --> identity
   identity -. "SignInLinkRequested" .-> notification
   identity -. "implements PermissionGate" .-> platform
-  account -. "implements ProductGate, AccountDirectory, ToolDeclarations" .-> platform
+  account -. "implements ProductGate, AccountDirectory; extends ToolDefinition" .-> platform
   account -- "PermissionGate: granted" --> platform
   listing --> platform
   cellar -- "ListingApi: create, check, change, changePhoto, removePhoto, remove, get, getAll, photoRules" --> listing
   cellar -- "AccountApi: byAddress, get, addressesWith" --> account
-  cellar -. "implements ToolDeclarations" .-> platform
+  cellar -. "extends ToolDefinition" .-> platform
 ```
 
-A solid arrow is a call through the module's `Api`, or a use of `platform`. `ToolDeclarations` is a
-module's tools for agents, which `platform`'s MCP server collects (see `platform/mcp/mcp.md`); the
+A solid arrow is a call through the module's `Api`, or a use of `platform`. `ToolDefinition` is what each of
+a module's tools for agents extends, which `platform`'s MCP server collects (see `platform/mcp/mcp.md`); the
 agents' credentials are `identity`'s, through its security chains. A dotted arrow from a
 module to `notification` is an event it publishes; to `platform`, an interface it implements.
 Dependencies go one way: `notification` on `account` and `identity`, `account` on `identity`,

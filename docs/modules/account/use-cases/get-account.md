@@ -18,7 +18,7 @@ the products that are on (see `AccountAccess` in `application.md`).
 
 ## The tool
 
-`account_get_account`, in `AccountTools` (see `../mcp.md`). It takes nothing: the account is the
+`account_get_account`, `GetAccountTool` (see `../mcp.md`). It takes nothing: the account is the
 agent's own. It answers as the endpoint does, with `permissions` the agent's: those open to agents
 that its person's role grants.
 

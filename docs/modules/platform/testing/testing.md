@@ -86,7 +86,7 @@ classDiagram
   }
   class TestTools {
     <<test sources>>
-    account_add_widget, account_break_widget, account_wait_widget, cellar_add_wine
+    AddWidgetTool, BreakWidgetTool, WaitWidgetTool, AddWineTool
   }
   class TestEvents {
     <<test sources>>
@@ -202,9 +202,11 @@ classDiagram
 - `TestUseCases` are the use cases the dispatcher's tests send: one in an account, a query, one
   outside any account, and one of a product (`cellar`). They're kept out of `TestModule`, so they
   aren't in the generated `openapi.json`.
-- `TestTools` are fixture MCP tools, for the server's own tests: one that sends `TestCommand` and
-  answers the call it saw, one of a product (`cellar`), one that fails, and one refused with
-  `TryLater`. Their permissions are open to agents only with `identity`'s `DeclaredTestPermissions`,
+- `TestTools` imports the fixture MCP tools, for the server's own tests, one class each as a
+  module's are: `AddWidgetTool` (`account_add_widget`), which sends `TestCommand` and answers the call
+  it saw; `AddWineTool` (`cellar_add_wine`), of a product; `BreakWidgetTool`, which fails; and
+  `WaitWidgetTool`, refused with `TryLater`. Each holds its name as `NAME`.
+  `ToolSchemasTest` builds them itself, outside a context. Their permissions are open to agents only with `identity`'s `DeclaredTestPermissions`,
   which a test imports beside them.
 - `TestGates` replaces both gates where a test imports it, as a `@Primary` bean over `identity`'s gate.
   It allows what a test grants, per actor and account, and has on what a test turns on, so parallel

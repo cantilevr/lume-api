@@ -25,11 +25,8 @@ classDiagram
     +mcpServer(registry, schemas, calls, json) the 2026-07-28 server
     +mcpRoutes(server, registry, schemas, calls, json) the routes at /mcp, and the earlier revisions' server
   }
-  class ToolDeclarations {
-    <<interface>>
-    +List~ToolDefinition~ tools
-  }
   class ToolDefinition {
+    <<abstract>>
     +String name
     +String title
     +String description
@@ -37,6 +34,7 @@ classDiagram
     +KType output
     +KClass sends
     +ToolHints hints
+    #run(input I)* Any
     +call(input) Any
   }
   class ToolHints {
@@ -68,7 +66,7 @@ classDiagram
     Refused(problem)
   }
   ToolDefinition --> ToolHints
-  ToolRegistry --> "*" ToolDeclarations : every module's
+  ToolRegistry --> "*" ToolDefinition : every module's
   ToolRegistry ..> UseCaseRoutes : each tool's permission
   ToolRegistry ..> PermissionCatalogue : open to agents
   ToolRegistry ..> ProductGate : the account's products, for the list
@@ -110,12 +108,13 @@ classDiagram
 
 ## The tools
 
-- Each module declares its tools in one bean, `<Module>Tools` in its `adapter/mcp/`, implementing
-  `ToolDeclarations`. `ToolRegistry` collects every module's at startup.
+- Each tool is its own bean, `<UseCase>Tool` in its module's `adapter/mcp/`, extending
+  `ToolDefinition`. `ToolRegistry` collects every one at startup.
 - A `ToolDefinition` names the tool, says what it does in a title and a description written for the
-  agent, gives the types of its input and output, the command or query type it `sends`, its hints,
-  and the function that builds the command or query and sends it through the `Dispatcher`, as a
-  controller's method does. Each tool sends exactly one command or query. Its input is a class, which
+  agent, gives the types of its input and output, the command or query type it `sends`, and its
+  hints, all to its constructor; the tool overrides `run`, which builds the command or query and
+  sends it through the `Dispatcher`, as a controller's method does. `call` casts the input read by
+  `ToolCalls` to the tool's type and runs it. Each tool sends exactly one command or query. Its input is a class, which
   `ToolCalls` reads the arguments into; its output a full type, `typeOf<PageResponse<WineResponse>>()`,
   since a response may be generic, and a page's schema is written from its items' type.
 - `ToolRegistry` refuses to start when:
@@ -251,6 +250,6 @@ sequenceDiagram
   need a real agent's token: on both revisions, the list, each tool's committed schemas, an answer,
   a refusal and an unknown tool; on 2026-07-28, since the two share `ToolCalls`, also a fresh command
   id, arguments that don't read, a failure, a `TryLater`, and the request's line; and that any origin
-  may call. They call `TestTools`, fixture tools in the test module that send `TestUseCases`'
+  may call. They call the fixture tools `TestTools` imports, in the test module, that send `TestUseCases`'
   commands, so they import `identity`'s `DeclaredTestPermissions`, which opens those commands'
   permissions to agents.

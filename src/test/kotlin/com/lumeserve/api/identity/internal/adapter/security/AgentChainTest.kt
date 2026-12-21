@@ -18,6 +18,7 @@ import com.lumeserve.api.platform.testing.McpTest
 import com.lumeserve.api.platform.testing.fixtures.CallController
 import com.lumeserve.api.platform.testing.fixtures.CallSeen
 import com.lumeserve.api.platform.testing.fixtures.TestClock
+import com.lumeserve.api.platform.testing.fixtures.module.AddWidgetTool
 import com.lumeserve.api.platform.testing.fixtures.module.TestTools
 import com.lumeserve.api.platform.testing.fixtures.module.TestUseCases
 import com.lumeserve.api.shared.AccountId
@@ -243,9 +244,9 @@ class AgentChainTest(
         toolResultOf(
             send(
                 CALL,
-                mapOf("name" to TestTools.ADD_WIDGET, "arguments" to WIDGET),
+                mapOf("name" to AddWidgetTool.NAME, "arguments" to WIDGET),
                 headers,
-                TestTools.ADD_WIDGET,
+                AddWidgetTool.NAME,
             ),
         )
 

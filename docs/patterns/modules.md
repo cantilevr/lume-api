@@ -68,7 +68,7 @@ The API is one Spring Modulith application, made of modules:
         port/              the interfaces the services need: repositories and outside services
     adapter/
       web/                 controllers
-      mcp/                 the module's tools for agents, <Module>Tools (see agents.md)
+      mcp/                 the module's tools for agents, one <UseCase>Tool each (see agents.md)
       event/               listeners for other modules' events
       job/                 jobs that run on a schedule
       persistence/         jOOQ, implementing the repositories

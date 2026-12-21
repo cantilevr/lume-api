@@ -61,7 +61,7 @@ classDiagram
 - `update()` and `delete()` call `WineRepository.update` and `delete` in a fixture command, for the
   repository's own tests. `update()` also puts an unpublished wine back to published, for the test
   that `LanguagesChanged` delivered twice unpublishes once.
-- `CellarTools`' tests call each tool through `platform`'s MCP test client, as an agent connected to
+- Each tool's test, `<UseCase>ToolTest`, calls it through `platform`'s MCP test client, as an agent connected to
   the account (see `platform/testing/testing.md`), and check it answers what its endpoint does, its
   refusals as tool errors. Add wines' tests hold one call with a wine refused by its form, one by
   `listing`, one with grapes `cellar.pt_primary` holds equal, one a duplicate of the account's and one
