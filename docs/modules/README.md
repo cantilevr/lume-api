@@ -40,11 +40,11 @@ flowchart BT
   cellar -. "extends ToolDefinition" .-> platform
 ```
 
-A solid arrow is a call through the module's `Api`, or a use of `platform`. `ToolDefinition` is what each of
-a module's tools for agents extends, which `platform`'s MCP server collects (see `platform/mcp/mcp.md`); the
-agents' credentials are `identity`'s, through its security chains. A dotted arrow from a
-module to `notification` is an event it publishes; to `platform`, an interface it implements.
-Dependencies go one way: `notification` on `account` and `identity`, `account` on `identity`,
-everything on `platform`, and `platform` and every module on `shared`. Only `platform`'s arrow to
-`shared` is drawn, so the modules' arrows to it don't hide the rest.
-`identity` and `notification` are drawn as far as `account`'s design already needs them.
+A solid arrow is a call through the module's `Api`, or a use of `platform`. `ToolDefinition` is what
+each of a module's tools for agents extends, which `platform`'s MCP server collects (see
+`platform/mcp/mcp.md`); the agents' credentials are `identity`'s, through its security chains. A
+dotted arrow from a module to `notification` is an event it publishes; to `platform`, an interface
+it implements, or a class it extends. Dependencies go one way: `notification` on `account` and
+`identity`, `account` on `identity`, everything on `platform`, and `platform` and every module on
+`shared`. Only `platform`'s arrow to `shared` is drawn, so the modules' arrows to it don't hide the
+rest. `identity` and `notification` are drawn as far as `account`'s design already needs them.

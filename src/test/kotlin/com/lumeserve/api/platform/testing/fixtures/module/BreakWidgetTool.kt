@@ -10,7 +10,7 @@ import kotlin.reflect.typeOf
 @TestComponent
 class BreakWidgetTool :
     ToolDefinition<NoInput>(
-        name = NAME,
+        name = "account_break_widget",
         title = "Break a widget",
         description = "Always fails.",
         input = NoInput::class,
@@ -19,8 +19,4 @@ class BreakWidgetTool :
         hints = ToolHints(readOnly = false, destructive = true),
     ) {
     override fun run(input: NoInput): CallSeen = error("the tool broke")
-
-    companion object {
-        const val NAME = "account_break_widget"
-    }
 }

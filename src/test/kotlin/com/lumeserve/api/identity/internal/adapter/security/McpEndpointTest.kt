@@ -10,12 +10,8 @@ import com.lumeserve.api.platform.observability.RequestBoundary
 import com.lumeserve.api.platform.security.AgentCalls
 import com.lumeserve.api.platform.testing.McpTest
 import com.lumeserve.api.platform.testing.fixtures.LogLines
-import com.lumeserve.api.platform.testing.fixtures.module.AddWidgetTool
-import com.lumeserve.api.platform.testing.fixtures.module.AddWineTool
-import com.lumeserve.api.platform.testing.fixtures.module.BreakWidgetTool
 import com.lumeserve.api.platform.testing.fixtures.module.TestTools
 import com.lumeserve.api.platform.testing.fixtures.module.TestUseCases
-import com.lumeserve.api.platform.testing.fixtures.module.WaitWidgetTool
 import com.lumeserve.api.platform.testing.fixtures.text
 import com.lumeserve.api.shared.AccountId
 import io.kotest.matchers.collections.shouldContain
@@ -67,10 +63,10 @@ class McpEndpointTest(
             // then
             namesOf(listed) shouldContainExactly
                 listOf(
-                    AddWidgetTool.NAME,
-                    BreakWidgetTool.NAME,
+                    "account_add_widget",
+                    "account_break_widget",
                     "account_get_account",
-                    WaitWidgetTool.NAME,
+                    "account_wait_widget",
                 )
             listed["cacheScope"] shouldBe "private"
             listed["ttlMs"] shouldBe 300_000
@@ -82,13 +78,13 @@ class McpEndpointTest(
             val listed = listTools(token)
 
             // then
-            toolsOf(listed).first { it["name"] == BreakWidgetTool.NAME } shouldBe
+            toolsOf(listed).first { it["name"] == "account_break_widget" } shouldBe
                 mapOf(
-                    "name" to BreakWidgetTool.NAME,
+                    "name" to "account_break_widget",
                     "title" to "Break a widget",
                     "description" to "Always fails.",
-                    "inputSchema" to committed(BreakWidgetTool.NAME, "input"),
-                    "outputSchema" to committed(BreakWidgetTool.NAME, "output"),
+                    "inputSchema" to committed("account_break_widget", "input"),
+                    "outputSchema" to committed("account_break_widget", "output"),
                     "annotations" to
                         mapOf(
                             "readOnlyHint" to false,
@@ -105,14 +101,14 @@ class McpEndpointTest(
             val listed = listTools(token)
 
             // then
-            toolsOf(listed).first { it["name"] == AddWidgetTool.NAME }["inputSchema"] shouldBe
-                committed(AddWidgetTool.NAME, "input")
+            toolsOf(listed).first { it["name"] == "account_add_widget" }["inputSchema"] shouldBe
+                committed("account_add_widget", "input")
         }
 
         @Test
         fun `answers a call as structured content, and again as JSON text`() {
             // when
-            val result = resultOf(sendCall(AddWidgetTool.NAME, WIDGET))
+            val result = resultOf(sendCall("account_add_widget", WIDGET))
 
             // then
             result["isError"] shouldBe false
@@ -123,8 +119,8 @@ class McpEndpointTest(
         @Test
         fun `runs each call under a fresh UUIDv7 command id`() {
             // when
-            val first = callTool(AddWidgetTool.NAME, WIDGET, token)
-            val second = callTool(AddWidgetTool.NAME, WIDGET, token)
+            val first = callTool("account_add_widget", WIDGET, token)
+            val second = callTool("account_add_widget", WIDGET, token)
 
             // then
             val ids =
@@ -139,7 +135,7 @@ class McpEndpointTest(
         @Test
         fun `answers a refusal as a tool error with the endpoint's problem, also as text`() {
             // when
-            val result = resultOf(sendCall(AddWineTool.NAME, emptyMap()))
+            val result = resultOf(sendCall("cellar_add_wine", emptyMap()))
 
             // then
             result["isError"] shouldBe true
@@ -152,7 +148,7 @@ class McpEndpointTest(
         @Test
         fun `answers arguments that don't read with the field at fault`() {
             // when
-            val result = callTool(AddWidgetTool.NAME, mapOf("count" to 2), token)
+            val result = callTool("account_add_widget", mapOf("count" to 2), token)
 
             // then
             refused(result) shouldBe
@@ -172,7 +168,7 @@ class McpEndpointTest(
         @Test
         fun `answers an argument the tool doesn't know as unknown`() {
             // when
-            val result = callTool(AddWidgetTool.NAME, WIDGET + ("colour" to "red"), token)
+            val result = callTool("account_add_widget", WIDGET + ("colour" to "red"), token)
 
             // then
             refused(result)["code"] shouldBe "request.invalid"
@@ -189,7 +185,7 @@ class McpEndpointTest(
         @Test
         fun `answers a failure as server error with the trace id, and nothing more`() {
             // when
-            val result = callTool(BreakWidgetTool.NAME, emptyMap(), token)
+            val result = callTool("account_break_widget", emptyMap(), token)
 
             // then
             val problem = refused(result)
@@ -201,7 +197,7 @@ class McpEndpointTest(
         @Test
         fun `keeps a refusal's retry after in its params`() {
             // when
-            val result = callTool(WaitWidgetTool.NAME, emptyMap(), token)
+            val result = callTool("account_wait_widget", emptyMap(), token)
 
             // then
             refused(result)["code"] shouldBe "request.too_many"
@@ -258,10 +254,10 @@ class McpEndpointTest(
             val listed = resultOf(response)
             namesOf(listed) shouldContainExactly
                 listOf(
-                    AddWidgetTool.NAME,
-                    BreakWidgetTool.NAME,
+                    "account_add_widget",
+                    "account_break_widget",
                     "account_get_account",
-                    WaitWidgetTool.NAME,
+                    "account_wait_widget",
                 )
             listed.keys shouldNotContain "ttlMs"
         }
@@ -272,13 +268,13 @@ class McpEndpointTest(
             val listed = resultOf(legacy("tools/list", emptyMap()))
 
             // then
-            toolsOf(listed).first { it["name"] == BreakWidgetTool.NAME } shouldBe
+            toolsOf(listed).first { it["name"] == "account_break_widget" } shouldBe
                 mapOf(
-                    "name" to BreakWidgetTool.NAME,
+                    "name" to "account_break_widget",
                     "title" to "Break a widget",
                     "description" to "Always fails.",
-                    "inputSchema" to committed(BreakWidgetTool.NAME, "input"),
-                    "outputSchema" to committed(BreakWidgetTool.NAME, "output"),
+                    "inputSchema" to committed("account_break_widget", "input"),
+                    "outputSchema" to committed("account_break_widget", "output"),
                     "annotations" to
                         mapOf(
                             "readOnlyHint" to false,
@@ -295,15 +291,15 @@ class McpEndpointTest(
             val listed = resultOf(legacy("tools/list", emptyMap()))
 
             // then
-            toolsOf(listed).first { it["name"] == AddWidgetTool.NAME }["inputSchema"] shouldBe
-                committed(AddWidgetTool.NAME, "input")
+            toolsOf(listed).first { it["name"] == "account_add_widget" }["inputSchema"] shouldBe
+                committed("account_add_widget", "input")
         }
 
         @Test
         fun `answers a call as structured content, and again as JSON text`() {
             // when
             val result =
-                resultOf(legacy(CALL, mapOf("name" to AddWidgetTool.NAME, "arguments" to WIDGET)))
+                resultOf(legacy(CALL, mapOf("name" to "account_add_widget", "arguments" to WIDGET)))
 
             // then
             result["isError"] shouldBe false
@@ -339,7 +335,7 @@ class McpEndpointTest(
                     legacy(
                         "tools/call",
                         mapOf(
-                            "name" to AddWineTool.NAME,
+                            "name" to "cellar_add_wine",
                             "arguments" to emptyMap<String, Any>(),
                         ),
                     ),
@@ -363,7 +359,7 @@ class McpEndpointTest(
                 )
 
             // then
-            namesOf(resultOf(response)) shouldContain AddWidgetTool.NAME
+            namesOf(resultOf(response)) shouldContain "account_add_widget"
         }
 
         @ParameterizedTest
@@ -392,19 +388,19 @@ class McpEndpointTest(
             output: CapturedOutput,
         ) {
             // when
-            callTool(AddWineTool.NAME, emptyMap(), token)
+            callTool("cellar_add_wine", emptyMap(), token)
 
             // then
             val line = LogLines.from(output, RequestBoundary::class.java.name).single()
             line.text("route") shouldBe AgentCalls.MCP
-            line.text("tool") shouldBe AddWineTool.NAME
+            line.text("tool") shouldBe "cellar_add_wine"
             line.text("code") shouldBe "product.off"
         }
 
         @Test
         fun `a failure is logged once`(output: CapturedOutput) {
             // when
-            callTool(BreakWidgetTool.NAME, emptyMap(), token)
+            callTool("account_break_widget", emptyMap(), token)
 
             // then
             LogLines.from(output, ToolCalls::class.java.name).shouldHaveSize(1)

@@ -24,12 +24,12 @@ the server itself in `modules/platform/mcp/mcp.md`.
 
 ## A module's tools
 
-- Each tool is its own bean, in its own file in the module's `adapter/mcp/`, named after the use case
-  it sends: `<UseCase>Tool`, such as `GetAccountTool` or `AddWinesTool`. It extends
+- Each tool is its own bean, in its own file in the module's `adapter/mcp/`, named after the use
+  case it sends: `<UseCase>Tool`, such as `GetAccountTool` or `AddWinesTool`. It extends
   `ToolDefinition`, passing its name, title, description, types and hints to the constructor, and
   overrides `run`. It sits beside the controllers and works as they do: it builds a command or query
-  with `Fields` and sends it through the `Dispatcher`. It calls no service and no use case. Its name
-  is a `NAME` constant in its companion, for its tests.
+  with `Fields` and sends it through the `Dispatcher`. It calls no service and no use case. Its
+  tests spell its name out, as an endpoint's spell out its path.
 - One tool per use case an agent needs, named `<module>_<verb>_<thing>`, the verb and thing as the use
   case says them: `cellar_add_wine`, `cellar_list_wines`, `account_get_account`. A tool sends exactly
   one command or query, named in its definition's `sends`, and its use case's permission must be open

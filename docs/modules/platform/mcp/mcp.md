@@ -114,9 +114,10 @@ classDiagram
   agent, gives the types of its input and output, the command or query type it `sends`, and its
   hints, all to its constructor; the tool overrides `run`, which builds the command or query and
   sends it through the `Dispatcher`, as a controller's method does. `call` casts the input read by
-  `ToolCalls` to the tool's type and runs it. Each tool sends exactly one command or query. Its input is a class, which
-  `ToolCalls` reads the arguments into; its output a full type, `typeOf<PageResponse<WineResponse>>()`,
-  since a response may be generic, and a page's schema is written from its items' type.
+  `ToolCalls` to the tool's type and runs it. Each tool sends exactly one command or query. Its
+  input is a class, which `ToolCalls` reads the arguments into; its output a full type,
+  `typeOf<PageResponse<WineResponse>>()`, since a response may be generic, and a page's schema is
+  written from its items' type.
 - `ToolRegistry` refuses to start when:
   - two tools share a name, or a name isn't lowercase words joined by `_` starting with its module's
     key (a hyphen in the key becomes `_`): `cellar_add_wine`;
@@ -248,8 +249,8 @@ sequenceDiagram
   `ProductGate` of its own.
 - The server's own tests, `McpEndpointTest`, sit beside `AgentChainTest` in `identity`, since they
   need a real agent's token: on both revisions, the list, each tool's committed schemas, an answer,
-  a refusal and an unknown tool; on 2026-07-28, since the two share `ToolCalls`, also a fresh command
-  id, arguments that don't read, a failure, a `TryLater`, and the request's line; and that any origin
-  may call. They call the fixture tools `TestTools` imports, in the test module, that send `TestUseCases`'
-  commands, so they import `identity`'s `DeclaredTestPermissions`, which opens those commands'
-  permissions to agents.
+  a refusal and an unknown tool; on 2026-07-28, since the two share `ToolCalls`, also a fresh
+  command id, arguments that don't read, a failure, a `TryLater`, and the request's line; and that
+  any origin may call. They call the fixture tools `TestTools` imports, in the test module, that
+  send `TestUseCases`' commands, so they import `identity`'s `DeclaredTestPermissions`, which opens
+  those commands' permissions to agents.

@@ -15,7 +15,7 @@ import kotlin.reflect.typeOf
 class GetAccountTool(
     private val dispatcher: Dispatcher,
 ) : ToolDefinition<NoInput>(
-        name = NAME,
+        name = "account_get_account",
         title = "Read the account",
         description =
             "Read the lume account you're connected to: its name, its languages (the first is " +
@@ -29,9 +29,5 @@ class GetAccountTool(
     override fun run(input: NoInput): AccountResponse {
         val account = (CurrentCall.get().actor as AgentActor).account
         return AccountResponse.of(dispatcher.ask(GetAccount.Query(account)))
-    }
-
-    companion object {
-        const val NAME = "account_get_account"
     }
 }

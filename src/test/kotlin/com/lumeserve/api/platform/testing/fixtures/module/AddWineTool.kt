@@ -12,7 +12,7 @@ import kotlin.reflect.typeOf
 class AddWineTool(
     private val dispatcher: Dispatcher,
 ) : ToolDefinition<NoInput>(
-        name = NAME,
+        name = "cellar_add_wine",
         title = "Add a wine",
         description = "Adds a wine.",
         input = NoInput::class,
@@ -22,8 +22,4 @@ class AddWineTool(
     ) {
     override fun run(input: NoInput): CallSeen =
         CallSeen.of(dispatcher.send(TestProductCommand(agentsAccount())))
-
-    companion object {
-        const val NAME = "cellar_add_wine"
-    }
 }

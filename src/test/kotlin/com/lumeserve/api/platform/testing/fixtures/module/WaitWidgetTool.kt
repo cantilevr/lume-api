@@ -13,7 +13,7 @@ import kotlin.reflect.typeOf
 @TestComponent
 class WaitWidgetTool :
     ToolDefinition<NoInput>(
-        name = NAME,
+        name = "account_wait_widget",
         title = "Wait for a widget",
         description = "Always asks to try later.",
         input = NoInput::class,
@@ -23,8 +23,4 @@ class WaitWidgetTool :
     ) {
     override fun run(input: NoInput): CallSeen =
         throw TryLater(PlatformErrors.REQUEST_TOO_MANY, Duration.ofMillis(1_500))
-
-    companion object {
-        const val NAME = "account_wait_widget"
-    }
 }

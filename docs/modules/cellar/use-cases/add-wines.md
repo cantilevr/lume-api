@@ -14,8 +14,8 @@ naming it, so an agent that retries after a timeout learns the wines are there a
 
 ## The tool
 
-`cellar_add_wines`, `AddWinesTool` (see `../mcp.md`). There's no endpoint: Console adds one wine at a
-time.
+`cellar_add_wines`, `AddWinesTool` (see `../mcp.md`). There's no endpoint: Console adds one wine at
+a time.
 
 | Argument | Type | Rule |
 |---|---|---|
@@ -69,8 +69,8 @@ classDiagram
 - `AddWineResult` is the command's result, stored with it, so a retry with the same command id answers
   the same results (see `patterns/commands.md`). An agent's calls each get their own id, so the store's
   duplicate check is what makes its retries safe.
-- `AddWinesTool` maps each `RefusedWine` to its problem with `Problems.of`, as `ProblemHandler` would
-  for the refusal alone.
+- `AddWinesTool` maps each `RefusedWine` to its problem with `Problems.of`, as `ProblemHandler`
+  would for the refusal alone.
 
 ## Refusals
 

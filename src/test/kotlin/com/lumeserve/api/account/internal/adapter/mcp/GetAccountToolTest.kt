@@ -60,13 +60,13 @@ class GetAccountToolTest(
         val listed = resultOf(response)
         listed["cacheScope"] shouldBe "private"
         listed["ttlMs"] shouldBe 300_000
-        toolsOf(listed).single { it["name"] == GetAccountTool.NAME } shouldBe
+        toolsOf(listed).single { it["name"] == "account_get_account" } shouldBe
             mapOf(
-                "name" to GetAccountTool.NAME,
+                "name" to "account_get_account",
                 "title" to "Read the account",
                 "description" to DESCRIPTION,
-                "inputSchema" to committed(GetAccountTool.NAME, "input"),
-                "outputSchema" to committed(GetAccountTool.NAME, "output"),
+                "inputSchema" to committed("account_get_account", "input"),
+                "outputSchema" to committed("account_get_account", "output"),
                 "annotations" to
                     mapOf(
                         "readOnlyHint" to true,
@@ -83,7 +83,7 @@ class GetAccountToolTest(
         val endpoint = endpointsAnswer(account, owner)
 
         // when
-        val result = callTool(GetAccountTool.NAME, emptyMap(), agent.access.value)
+        val result = callTool("account_get_account", emptyMap(), agent.access.value)
 
         // then
         val answer = result.shouldBeInstanceOf<ToolResult.Answered>().structured
@@ -99,7 +99,7 @@ class GetAccountToolTest(
         people.removeMembership(account.id, owner)
 
         // when
-        val result = callTool(GetAccountTool.NAME, emptyMap(), agent.access.value)
+        val result = callTool("account_get_account", emptyMap(), agent.access.value)
 
         // then
         val problem = result.shouldBeInstanceOf<ToolResult.Refused>().problem
@@ -116,7 +116,7 @@ class GetAccountToolTest(
         toolsOf(listed)
             .map { it["name"] as String }
             .filter { it.startsWith("account_") } shouldContainExactly
-            listOf(GetAccountTool.NAME)
+            listOf("account_get_account")
     }
 
     @Nested
@@ -129,12 +129,12 @@ class GetAccountToolTest(
             val agent = agent
 
             // when
-            callTool(GetAccountTool.NAME, emptyMap(), agent.access.value)
+            callTool("account_get_account", emptyMap(), agent.access.value)
 
             // then
             val line = LogLines.from(output, RequestBoundary::class.java.name).single()
             line.text("actor") shouldBe actorOf(agent)
-            line.text("tool") shouldBe GetAccountTool.NAME
+            line.text("tool") shouldBe "account_get_account"
         }
     }
 

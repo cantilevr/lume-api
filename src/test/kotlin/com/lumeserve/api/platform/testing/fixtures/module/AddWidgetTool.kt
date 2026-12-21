@@ -14,7 +14,7 @@ import kotlin.reflect.typeOf
 class AddWidgetTool(
     private val dispatcher: Dispatcher,
 ) : ToolDefinition<WidgetInput>(
-        name = NAME,
+        name = "account_add_widget",
         title = "Add a widget",
         description = "Adds a widget, labelled.",
         input = WidgetInput::class,
@@ -24,10 +24,6 @@ class AddWidgetTool(
     ) {
     override fun run(input: WidgetInput): CallSeen =
         CallSeen.of(dispatcher.send(TestCommand(agentsAccount())))
-
-    companion object {
-        const val NAME = "account_add_widget"
-    }
 }
 
 data class WidgetInput(

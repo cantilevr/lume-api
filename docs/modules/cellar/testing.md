@@ -61,12 +61,12 @@ classDiagram
 - `update()` and `delete()` call `WineRepository.update` and `delete` in a fixture command, for the
   repository's own tests. `update()` also puts an unpublished wine back to published, for the test
   that `LanguagesChanged` delivered twice unpublishes once.
-- Each tool's test, `<UseCase>ToolTest`, calls it through `platform`'s MCP test client, as an agent connected to
-  the account (see `platform/testing/testing.md`), and check it answers what its endpoint does, its
-  refusals as tool errors. Add wines' tests hold one call with a wine refused by its form, one by
-  `listing`, one with grapes `cellar.pt_primary` holds equal, one a duplicate of the account's and one
-  of an earlier wine in the call, and check the others are saved, with a `WineAdded` each, that no
-  refused wine's event reaches the stream, and that a refusal while writing, forced in the test, fails
-  the whole command with nothing saved.
+- Each tool's test, `<UseCase>ToolTest`, calls it through `platform`'s MCP test client, as an agent
+  connected to the account (see `platform/testing/testing.md`), and check it answers what its
+  endpoint does, its refusals as tool errors. Add wines' tests hold one call with a wine refused by
+  its form, one by `listing`, one with grapes `cellar.pt_primary` holds equal, one a duplicate of
+  the account's and one of an earlier wine in the call, and check the others are saved, with a
+  `WineAdded` each, that no refused wine's event reaches the stream, and that a refusal while
+  writing, forced in the test, fails the whole command with nothing saved.
 - `removeListing()` removes a wine's listing alone through `ListingApi.remove`, leaving the wine, so
   removing the wine then fails at its listing: the test that the removal is one transaction.
