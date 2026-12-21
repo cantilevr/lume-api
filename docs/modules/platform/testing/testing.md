@@ -193,13 +193,13 @@ classDiagram
   `FixtureCommand.logUnlessRunning`: when no command is running, it logs a fresh command that wasn't
   claimed, through `CommandLog.written`, so the write runs inside a command, as every write to a
   customer table must. `Widgets.addOutsideCommand` skips it, for the test that such a write fails.
-  `ErasingWidgets` calls `ChangeHistory.erase` on `test_module.widget`, the same way, after deleting a
-  widget in the same transaction or on its own; `eraseOutsideCommand` skips the command, and
+  `ErasingWidgets` calls `ChangeHistory.erase` on `test_module.widget`, the same way, after deleting
+  a widget in the same transaction or on its own; `eraseOutsideCommand` skips the command, and
   `eraseOutsideAccount` calls `platform.erase_changes` in a transaction outside any account, and
   `eraseShadowingCatalog` first creates temporary tables named after the catalog's, claiming the
   table carries the history trigger. `eraseThroughOwnTable` names a temporary table carrying the
-  trigger and a row with the id being erased, whose policy calls a temporary function that raises, so
-  the test sees it if it ran.
+  trigger and a row with the id being erased, whose policy calls a temporary function that raises,
+  so the test sees it if it ran.
   `widget_part` belongs to a widget, deleted with it by a cascading foreign key, for the trigger's
   test of cascades; `Widgets.addParts` adds them. A widget's `colour` (text) and `size` (a number)
   can be empty, for `KeysetTest`: `Widgets.addSorted` adds a widget with them, and `Widgets.sorted`
