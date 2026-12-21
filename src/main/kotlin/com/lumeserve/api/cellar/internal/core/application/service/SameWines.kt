@@ -1,6 +1,7 @@
 package com.lumeserve.api.cellar.internal.core.application.service
 
 import com.lumeserve.api.cellar.internal.core.application.port.WineRepository
+import com.lumeserve.api.cellar.internal.core.domain.Grapes
 import com.lumeserve.api.cellar.internal.core.domain.WineFacts
 import com.lumeserve.api.cellar.internal.core.domain.WineIdentity
 import com.lumeserve.api.cellar.internal.core.domain.error.CellarErrors
@@ -35,6 +36,11 @@ class SameWines(
         val same = candidates.firstOrNull { identityOf(facts, names[it])?.sameAs(identity) == true }
         if (same != null) throw Refused(CellarErrors.WINE_DUPLICATE, mapOf("wine" to same.value))
     }
+
+    fun grapesAlike(
+        account: AccountId,
+        grapes: Grapes,
+    ): Boolean = wines.grapesAlike(account, grapes)
 
     private fun identityOf(
         facts: WineFacts,

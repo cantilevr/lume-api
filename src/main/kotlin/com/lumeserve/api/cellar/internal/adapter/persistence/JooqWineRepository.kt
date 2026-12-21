@@ -197,6 +197,24 @@ class JooqWineRepository(
                 WINE.ID,
             ).fetch { (id) -> ListingId(checkNotNull(id)) }
 
+    override fun grapesAlike(
+        account: AccountId,
+        grapes: Grapes,
+    ): Boolean {
+        val grape = DSL.field(DSL.name("grapes", "grape"), String::class.java)
+        val distinct =
+            db
+                .select(DSL.countDistinct(grape.collate(PT_PRIMARY)))
+                .from(
+                    DSL
+                        .unnest(
+                            grapes.values.map { it.value }.toTypedArray(),
+                        ).`as`("grapes", "grape"),
+                ).fetchSingle()
+                .value1()
+        return distinct < grapes.values.size
+    }
+
     override fun suggest(
         account: AccountId,
         field: SuggestionField,

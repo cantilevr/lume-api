@@ -4,6 +4,8 @@ object CellarErrors {
     const val WINE_NOT_FOUND = "cellar.wine.not_found"
     const val WINE_INCOMPLETE = "cellar.wine.incomplete"
     const val WINE_DUPLICATE = "cellar.wine.duplicate"
+    const val WINES_REQUIRED = "cellar.wines.required"
+    const val WINES_TOO_MANY = "cellar.wines.too_many"
     const val PRODUCER_TOO_LONG = "cellar.producer.too_long"
     const val REGION_TOO_LONG = "cellar.region.too_long"
     const val GRAPE_REQUIRED = "cellar.grape.required"

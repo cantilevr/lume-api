@@ -52,6 +52,7 @@ classDiagram
     +unpublishUnnamed(@InAccount account, removed) Int
   }
   class NewWine {
+    +Int index
     +WineFacts facts
     +NewListing listing
   }
@@ -269,13 +270,14 @@ classDiagram
      the account's wines with `SameWines.check`, and against the wines before it in the call that
      passed, with `WineIdentity.sameAs`, refused as `cellar.wine.duplicate` with `index`, the
      earlier wine's place in the call, since it has no id yet. A wine refused answers
-     `NotAdded(index, refusal)`.
+     `NotAdded(index, refusal)`, `index` the `NewWine`'s, its place in the call.
   2. **Then it writes the wines that passed,** in one go, in the order sent, as `add` does: each
      listing through `ListingApi.create`, each wine through `insert`, a `WineAdded` each, and answers
      `Added(index, record)` for each. Every rule was checked in step 1 under the lock, so a refusal
-     here is a bug: it fails the whole command, nothing saved.
+     here is a bug: it's rethrown as an `IllegalStateException`, the refusal its cause, so the whole
+     command fails, nothing saved, and the command log doesn't store it as the call's answer.
 
-  So the wines added are saved together, each refusal is the same as adding that wine alone would
+  The outcomes come back in `index` order. So the wines added are saved together, each refusal is the same as adding that wine alone would
   give, and no refused wine's event reaches the account's streams, which are told after the commit
   (see `patterns/live-updates.md`). A failure that isn't a `Refusal` rolls the whole call back.
 - **`change`** applies the facts with `wine.changeFacts(facts, listing)`, the `WineListing` built from the

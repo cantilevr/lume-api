@@ -9,6 +9,7 @@ import com.lumeserve.api.listing.TranslatedText
 import com.lumeserve.api.platform.command.EveryAccount
 import com.lumeserve.api.platform.command.InAccount
 import com.lumeserve.api.platform.command.OutsideAccount
+import com.lumeserve.api.platform.testing.fixtures.TestPostgres
 import com.lumeserve.api.platform.testing.fixtures.module.FixtureCommand
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.ListingId
@@ -18,6 +19,7 @@ import org.jooq.Table
 import org.jooq.impl.DSL
 import org.springframework.boot.test.context.TestComponent
 import org.springframework.transaction.annotation.Transactional
+import java.sql.DriverManager
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
@@ -254,6 +256,32 @@ class WineRows(
                 "select count(*) from pg_stat_activity where ? = any(pg_blocking_pids(pid))",
                 holder,
             ).get(0, Int::class.java)
+
+    fun refusingGrape(grape: String): AutoCloseable {
+        asOwner(
+            "create function cellar.refuse_grape() returns trigger language plpgsql as $$ begin " +
+                "if new.grape = '$grape' then " +
+                "raise unique_violation using constraint = 'wine_grape_grape_key'; " +
+                "end if; return new; end $$",
+            "create trigger refuse_grape before insert on cellar.wine_grape" +
+                " for each row execute function cellar.refuse_grape()",
+        )
+        return AutoCloseable {
+            asOwner(
+                "drop trigger refuse_grape on cellar.wine_grape",
+                "drop function cellar.refuse_grape()",
+            )
+        }
+    }
+
+    private fun asOwner(vararg statements: String) =
+        DriverManager
+            .getConnection(TestPostgres.container.jdbcUrl, TestPostgres.OWNER, TestPostgres.OWNER)
+            .use { connection ->
+                connection.createStatement().use { statement ->
+                    statements.forEach(statement::execute)
+                }
+            }
 
     private fun tableNamed(name: String): Table<*> =
         checkNotNull(CELLAR.getTable(name)) {

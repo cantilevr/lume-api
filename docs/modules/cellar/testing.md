@@ -9,6 +9,7 @@ classDiagram
     +update(@InAccount account, wine) Wine?
     +delete(@InAccount account, id, version) Boolean
     +removeListing(@InAccount account, id)
+    +grapesAlike(@InAccount account, grapes) Boolean
     +grapes(names) Grapes
     +grapesUnchecked(names) Grapes
     +aText(values) TranslatedText
@@ -61,15 +62,20 @@ classDiagram
   `addingHeld` takes `SameWines.lock` for the account and adds a wine through `aWine()`, as
   `WineStore.add` does, then holds its transaction open until the test releases it, for the test of
   two adds of the same wine at once.
+  `refusingGrape(grape)` puts a trigger on `cellar.wine_grape`, as the database's owner, raising
+  `wine_grape_grape_key`'s violation for that one grape until it's closed, so a write refuses after
+  every check passed: the test of a refusal while writing.
 - `update()` and `delete()` call `WineRepository.update` and `delete` in a fixture command, for the
   repository's own tests. `update()` also puts an unpublished wine back to published, for the test
   that `LanguagesChanged` delivered twice unpublishes once.
 - Each tool's test, `<UseCase>ToolTest`, calls it through `platform`'s MCP test client, as an agent
   connected to the account (see `platform/testing/testing.md`), and check it answers what its
-  endpoint does, its refusals as tool errors. Add wines' tests hold one call with a wine refused by
-  its form, one by `listing`, one with grapes `cellar.pt_primary` holds equal, one a duplicate of
-  the account's and one of an earlier wine in the call, and check the others are saved, with a
-  `WineAdded` each, that no refused wine's event reaches the stream, and that a refusal while
-  writing, forced in the test, fails the whole command with nothing saved.
+  endpoint does, its refusals as tool errors.
+- Add wines' use case test, `AddWinesTest`, sends its command as an `AgentActor` of a real
+  connection. It holds one call with a wine refused by its form, one by `listing`, one with grapes
+  `cellar.pt_primary` holds equal, one a duplicate of the account's and one of an earlier wine in
+  the call, and checks the others are saved, with a `WineAdded` each, and that no refused wine's
+  event is published (the streams come later). A refusal while writing is forced with
+  `WineRows.refusingGrape`, and fails the whole command with nothing saved.
 - `removeListing()` removes a wine's listing alone through `ListingApi.remove`, leaving the wine, so
   removing the wine then fails at its listing: the test that the removal is one transaction.

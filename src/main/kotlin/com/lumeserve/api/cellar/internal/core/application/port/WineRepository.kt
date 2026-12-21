@@ -1,5 +1,6 @@
 package com.lumeserve.api.cellar.internal.core.application.port
 
+import com.lumeserve.api.cellar.internal.core.domain.Grapes
 import com.lumeserve.api.cellar.internal.core.domain.Producer
 import com.lumeserve.api.cellar.internal.core.domain.Vintage
 import com.lumeserve.api.cellar.internal.core.domain.Wine
@@ -62,4 +63,9 @@ interface WineRepository {
         vintage: Vintage?,
         except: ListingId?,
     ): List<ListingId>
+
+    fun grapesAlike(
+        account: AccountId,
+        grapes: Grapes,
+    ): Boolean
 }

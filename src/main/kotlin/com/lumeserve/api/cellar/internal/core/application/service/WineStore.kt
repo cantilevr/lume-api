@@ -9,6 +9,7 @@ import com.lumeserve.api.cellar.events.WineUnpublished
 import com.lumeserve.api.cellar.internal.core.application.port.WineRepository
 import com.lumeserve.api.cellar.internal.core.domain.Wine
 import com.lumeserve.api.cellar.internal.core.domain.WineFacts
+import com.lumeserve.api.cellar.internal.core.domain.WineIdentity
 import com.lumeserve.api.cellar.internal.core.domain.WineOffers
 import com.lumeserve.api.cellar.internal.core.domain.error.CellarErrors
 import com.lumeserve.api.listing.ListingApi
@@ -19,6 +20,8 @@ import com.lumeserve.api.platform.command.InAccount
 import com.lumeserve.api.platform.error.Conflict
 import com.lumeserve.api.platform.error.NotFound
 import com.lumeserve.api.platform.error.PlatformErrors
+import com.lumeserve.api.platform.error.Refusal
+import com.lumeserve.api.platform.error.Refused
 import com.lumeserve.api.platform.event.EventPublisher
 import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.shared.AccountId
@@ -48,11 +51,36 @@ class WineStore(
         WineOffers.check(WineListings.of(listing, languages).offers)
         same.lock(account)
         same.check(account, facts, listing.name, except = null)
-        val created = listings.create(account, listing, languages)
-        val wine = Wine.add(created.id, account, facts, clock.instant())
-        wines.insert(wine)
-        events.publish(WineAdded(events.header(), wine.listing))
-        return WineRecord(wine, created, languages)
+        return insert(account, facts, listing, languages)
+    }
+
+    @Transactional
+    fun addAll(
+        @InAccount account: AccountId,
+        wines: List<NewWine>,
+    ): List<AddOutcome> {
+        val languages = accounts.get(account).languages
+        same.lock(account)
+        val passed = mutableListOf<NewWine>()
+        val refused =
+            wines.mapNotNull { wine ->
+                try {
+                    checkNew(account, wine, passed, languages)
+                    passed += wine
+                    null
+                } catch (refusal: Refusal) {
+                    NotAdded(wine.index, refusal)
+                }
+            }
+        val added =
+            passed.map { wine ->
+                try {
+                    Added(wine.index, insert(account, wine.facts, wine.listing, languages))
+                } catch (refusal: Refusal) {
+                    throw IllegalStateException("wine ${wine.index} passed its checks", refusal)
+                }
+            }
+        return (added + refused).sortedBy { it.index }
     }
 
     @Transactional
@@ -174,6 +202,47 @@ class WineStore(
         check(wines.delete(account, id, version)) { "$id moved on while it was locked" }
         listings.remove(account, id)
         events.publish(WineRemoved(events.header(), id))
+    }
+
+    private fun checkNew(
+        account: AccountId,
+        wine: NewWine,
+        before: List<NewWine>,
+        languages: Languages,
+    ) {
+        WineOffers.check(WineListings.of(wine.listing, languages).offers)
+        listings.check(account, wine.listing, languages)
+        if (same.grapesAlike(account, wine.facts.grapes)) {
+            throw Refused(CellarErrors.GRAPES_DUPLICATE)
+        }
+        same.check(account, wine.facts, wine.listing.name, except = null)
+        val identity = identityOf(wine) ?: return
+        val twin = before.firstOrNull { identityOf(it)?.sameAs(identity) == true }
+        if (twin != null) {
+            throw Refused(CellarErrors.WINE_DUPLICATE, mapOf("index" to twin.index))
+        }
+    }
+
+    private fun identityOf(wine: NewWine): WineIdentity? =
+        WineIdentity.of(
+            wine.facts,
+            wine.listing.name
+                ?.values
+                ?.values
+                .orEmpty(),
+        )
+
+    private fun insert(
+        account: AccountId,
+        facts: WineFacts,
+        listing: NewListing,
+        languages: Languages,
+    ): WineRecord {
+        val created = listings.create(account, listing, languages)
+        val wine = Wine.add(created.id, account, facts, clock.instant())
+        wines.insert(wine)
+        events.publish(WineAdded(events.header(), wine.listing))
+        return WineRecord(wine, created, languages)
     }
 
     private fun changedListing(

@@ -159,6 +159,12 @@ class WineBuilder(
         except: ListingId? = null,
     ): List<ListingId> = wines.findSame(given, producer, vintage, except)
 
+    @Transactional(readOnly = true)
+    fun grapesAlike(
+        @InAccount account: AccountId,
+        grapes: Grapes,
+    ): Boolean = wines.grapesAlike(account, grapes)
+
     fun grapes(vararg names: String): Grapes = Grapes.of(names.map(Grape::of))
 
     fun grapesUnchecked(vararg names: String): Grapes =
