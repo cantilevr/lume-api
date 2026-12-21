@@ -41,8 +41,11 @@ class ChangeWineTool(
         try {
             change(input)
         } catch (invalid: Invalid) {
-            throw Invalid(invalid.errors.map { it.copy(field = "wine.${it.field}") })
+            throw underWine(invalid)
         }
+
+    private fun underWine(invalid: Invalid): Invalid =
+        Invalid(invalid.errors.map { it.copy(field = "wine.${it.field}") })
 
     private fun change(input: ChangeWineInput): WineResponse {
         val account = (CurrentCall.get().actor as AgentActor).account
