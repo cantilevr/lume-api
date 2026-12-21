@@ -54,7 +54,7 @@ object OAuthErrors {
                 OAuthError(HttpStatus.UNAUTHORIZED.value(), INVALID_CLIENT)
             }
 
-            IdentityErrors.OAUTH_CODE_INVALID -> {
+            IdentityErrors.OAUTH_CODE_INVALID, IdentityErrors.OAUTH_TOKEN_INVALID -> {
                 OAuthError(badRequest, INVALID_GRANT)
             }
 

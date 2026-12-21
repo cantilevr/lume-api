@@ -147,6 +147,33 @@ class OAuthTokenTest {
     }
 
     @Nested
+    inner class ReuseGrace {
+        @Test
+        fun `a rotated refresh token is in its grace for 10 seconds from its rotation`() {
+            // given
+            val refresh = OAuthToken.pair(connection, now).refresh
+            refresh.rotate(now)
+
+            // then
+            refresh.isInReuseGrace(now).shouldBeTrue()
+            refresh
+                .isInReuseGrace(
+                    now + Duration.ofSeconds(10) - Duration.ofMillis(1),
+                ).shouldBeTrue()
+            refresh.isInReuseGrace(now + Duration.ofSeconds(10)).shouldBeFalse()
+        }
+
+        @Test
+        fun `a refresh token not rotated isn't in a grace`() {
+            // given
+            val refresh = OAuthToken.pair(connection, now).refresh
+
+            // then
+            refresh.isInReuseGrace(now).shouldBeFalse()
+        }
+    }
+
+    @Nested
     inner class Touch {
         @Test
         fun `records the first use at once`() {

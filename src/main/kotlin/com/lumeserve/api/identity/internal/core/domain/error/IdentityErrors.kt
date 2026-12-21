@@ -19,4 +19,5 @@ object IdentityErrors {
     const val OAUTH_RESOURCE_INVALID = "identity.oauth_request.resource_invalid"
     const val OAUTH_GRANT_TYPE_UNSUPPORTED = "identity.oauth_request.grant_type_unsupported"
     const val OAUTH_CODE_INVALID = "identity.oauth_code.invalid"
+    const val OAUTH_TOKEN_INVALID = "identity.oauth_token.invalid"
 }

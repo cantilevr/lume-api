@@ -6,7 +6,6 @@ import com.lumeserve.api.identity.testing.IdentityFixtures
 import com.lumeserve.api.identity.testing.PersonBuilder
 import com.lumeserve.api.platform.mcp.ToolCalls
 import com.lumeserve.api.platform.mcp.ToolResult
-import com.lumeserve.api.platform.observability.RequestBoundary
 import com.lumeserve.api.platform.security.AgentCalls
 import com.lumeserve.api.platform.testing.McpTest
 import com.lumeserve.api.platform.testing.fixtures.LogLines
@@ -391,7 +390,7 @@ class McpEndpointTest(
             callTool("cellar_add_wine", emptyMap(), token)
 
             // then
-            val line = LogLines.from(output, RequestBoundary::class.java.name).single()
+            val line = LogLines.requestLine(output)
             line.text("route") shouldBe AgentCalls.MCP
             line.text("tool") shouldBe "cellar_add_wine"
             line.text("code") shouldBe "product.off"
@@ -403,8 +402,9 @@ class McpEndpointTest(
             callTool("account_break_widget", emptyMap(), token)
 
             // then
-            LogLines.from(output, ToolCalls::class.java.name).shouldHaveSize(1)
-            LogLines.of(output).filter { it.text("level") == "ERROR" }.shouldHaveSize(1)
+            val lines = LogLines.afterRequest(output)
+            lines.filter { it.text("logger_name") == ToolCalls::class.java.name }.shouldHaveSize(1)
+            lines.filter { it.text("level") == "ERROR" }.shouldHaveSize(1)
         }
     }
 

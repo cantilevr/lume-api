@@ -9,6 +9,7 @@ enum class LimitRule(
     AGENTS(Duration.ofMinutes(1)),
     ANONYMOUS(Duration.ofMinutes(1)),
     CLIENT_REGISTRATIONS(Duration.ofHours(1)),
+    AGENT_REFRESHES(Duration.ofHours(1)),
     ;
 
     val tag: String = name.lowercase().replace('_', '-')

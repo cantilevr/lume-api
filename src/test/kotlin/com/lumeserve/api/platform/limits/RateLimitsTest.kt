@@ -17,6 +17,7 @@ class RateLimitsTest {
                 peoplePerMinute = 3,
                 anonymousPerMinute = 2,
                 clientRegistrationsPerHour = 2,
+                agentRefreshesPerHour = 2,
             ),
             clock,
         )
@@ -52,6 +53,18 @@ class RateLimitsTest {
 
         // when
         val wait = limits.take(LimitRule.CLIENT_REGISTRATIONS, ADDRESS)
+
+        // then
+        wait shouldBe Duration.ofMinutes(90)
+    }
+
+    @Test
+    fun `agent refreshes count over an hour`() {
+        // given
+        repeat(2) { limits.take(LimitRule.AGENT_REFRESHES, CONNECTION).shouldBeNull() }
+
+        // when
+        val wait = limits.take(LimitRule.AGENT_REFRESHES, CONNECTION)
 
         // then
         wait shouldBe Duration.ofMinutes(90)
@@ -129,5 +142,6 @@ class RateLimitsTest {
     private companion object {
         const val PERSON = "person:1"
         const val ADDRESS = "192.0.2.1"
+        const val CONNECTION = "connection:1"
     }
 }

@@ -11,7 +11,6 @@ import com.lumeserve.api.identity.testing.SessionBuilder
 import com.lumeserve.api.identity.testing.TestAgent
 import com.lumeserve.api.identity.testing.TestPerson
 import com.lumeserve.api.platform.mcp.ToolResult
-import com.lumeserve.api.platform.observability.RequestBoundary
 import com.lumeserve.api.platform.testing.McpTest
 import com.lumeserve.api.platform.testing.fixtures.LogLines
 import com.lumeserve.api.platform.testing.fixtures.text
@@ -132,7 +131,7 @@ class GetAccountToolTest(
             callTool("account_get_account", emptyMap(), agent.access.value)
 
             // then
-            val line = LogLines.from(output, RequestBoundary::class.java.name).single()
+            val line = LogLines.requestLine(output)
             line.text("actor") shouldBe actorOf(agent)
             line.text("tool") shouldBe "account_get_account"
         }

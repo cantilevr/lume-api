@@ -8,6 +8,7 @@ data class LimitSettings(
     val agentsPerMinute: Int = 300,
     val anonymousPerMinute: Int = 120,
     val clientRegistrationsPerHour: Int = 100,
+    val agentRefreshesPerHour: Int = 60,
 ) {
     init {
         require(peoplePerMinute >= 1) { "lume.limits.people-per-minute must be at least 1" }
@@ -15,6 +16,9 @@ data class LimitSettings(
         require(anonymousPerMinute >= 1) { "lume.limits.anonymous-per-minute must be at least 1" }
         require(clientRegistrationsPerHour >= 1) {
             "lume.limits.client-registrations-per-hour must be at least 1"
+        }
+        require(agentRefreshesPerHour >= 1) {
+            "lume.limits.agent-refreshes-per-hour must be at least 1"
         }
     }
 
@@ -24,5 +28,6 @@ data class LimitSettings(
             LimitRule.AGENTS -> agentsPerMinute
             LimitRule.ANONYMOUS -> anonymousPerMinute
             LimitRule.CLIENT_REGISTRATIONS -> clientRegistrationsPerHour
+            LimitRule.AGENT_REFRESHES -> agentRefreshesPerHour
         }
 }

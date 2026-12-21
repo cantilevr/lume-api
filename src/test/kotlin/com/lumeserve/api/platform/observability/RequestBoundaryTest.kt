@@ -164,10 +164,7 @@ class RequestBoundaryTest(
     private fun linesOf(
         output: CapturedOutput,
         response: HttpResponse<String>,
-    ): List<JsonNode> {
-        val traceId = traceIdOf(response)
-        return LogLines.of(output).filter { it.text("trace_id") == traceId }
-    }
+    ): List<JsonNode> = LogLines.afterRequest(output, traceIdOf(response))
 
     private fun requestLines(
         output: CapturedOutput,
