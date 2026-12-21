@@ -338,9 +338,8 @@ classDiagram
 - **`WineReader.withPublished(accounts)`** answers which of the given accounts have at least one
   published wine, in one query over `cellar.wine` `@EveryAccount`, through
   `SellerRepository.withPublished`, the one read in `cellar` that doesn't take the account, in a
-  port of its own so that exception stands apart. `cellar.wine`'s
-  policy lets such a transaction see published wines only (see `persistence.md`). Only List the
-  sellers reads across accounts this way.
+  port of its own so that exception stands apart. `cellar.wine`'s policy lets such a transaction see
+  published wines only (see `persistence.md`). Only List the sellers reads across accounts this way.
 - **`WineAgent`** is the port to the AI model that reads a seller's files; see below.
 - `CellarPermissions` is an `object`, made a bean beside it. The anonymous actor holds
   `SELLERS_LIST`, `SELLERS_VIEW`, `CATALOGUE_LIST` and `CATALOGUE_VIEW`; the system `FILES_SWEEP`, `IMPORTS_RUN`,
