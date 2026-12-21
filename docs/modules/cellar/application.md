@@ -327,7 +327,9 @@ classDiagram
   same way every time. `SuggestionField` names which one; its `key` is how the query string writes
   it, `producer`, `region` or `grape`, as `Language`'s `key` is.
 - **`page`** sorts by producer, region, vintage and id, case and accents ignored, empty values last
-  (see `persistence.md`). `WineQuery` holds the list's filters, and the ids a cart asks for, 50 at most.
+  (see `persistence.md`). `WineQuery` holds the list's filters, and the ids a cart asks for, 50 at
+  most, which combine with the filters like any other. With ids, the page ignores the cursor and
+  the limit and answers every one of those wines, in the list's order, with no next page.
 - **`WineStore` passes the account's languages to `ListingApi`,** read with `AccountApi.get` in the
   same transaction, so a wine's texts are only in the account's languages (see `listing`'s
   `domain.md`). It builds `WineListing` with them too: a wine is `named` when its name has a text in

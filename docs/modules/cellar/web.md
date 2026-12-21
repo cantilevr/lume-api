@@ -111,6 +111,7 @@ classDiagram
     +String? producer
     +String? region
     +String? grape
+    +List~UUID~? ids
     +trimmed() PublicWineFiltersRequest
   }
   AddWineRequest --> NewOfferRequest
@@ -244,7 +245,7 @@ classDiagram
 | Start an import | 202, `ImportResponse` |
 | Get an import | `ImportResponse` |
 | Get a seller | `SellerResponse` |
-| List a seller's wines | `PageResponse<PublicWineResponse>`, from `?after=` and `?limit=`; filters `?producer=`, `?region=`, `?grape=`, and `?ids=`, up to 50, for the cart |
+| List a seller's wines | `PageResponse<PublicWineResponse>`, from `?after=` and `?limit=`; filters `?producer=`, `?region=`, `?grape=`, and `?ids=`, up to 50, for the cart, which combine with the others; with `?ids=`, `?after=` and `?limit=` are ignored, `next` is `null`, and the answer is in the list's order, not the order asked |
 | Get a seller's wine | `PublicWineResponse` |
 
 - **The list answers whole wines,** the same response as getting one: Console's list shows the offers
