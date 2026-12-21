@@ -254,3 +254,5 @@ sequenceDiagram
   any origin may call. They call the fixture tools `TestTools` imports, in the test module, that
   send `TestUseCases`' commands, so they import `identity`'s `DeclaredTestPermissions`, which opens
   those commands' permissions to agents.
+- `AgentConnectsTest`, in `identity` too, connects the SDK's own clients, on both revisions, from
+  the 401 to a call of `account_get_account` (see `modules/identity/testing.md`).

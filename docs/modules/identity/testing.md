@@ -105,6 +105,12 @@ classDiagram
     +aVerifier() CodeVerifier
     +challengeOf(verifier) CodeChallenge
   }
+  class OAuthAgent {
+    <<test fixture>>
+    +connect(challenge)
+    +String? clientId
+    +String? accessToken
+  }
   class FakeClientMetadataFetcher {
     <<test fake>>
     +serve(url, document)
@@ -121,6 +127,7 @@ classDiagram
   AgentBuilder ..> AuthorizationStore : start, approve, redeem, the real way
   AgentBuilder ..> Pkce
   FakeClientMetadataFetcher ..|> ClientMetadataFetcher
+  OAuthAgent ..> Pkce
 ```
 
 - `aClient()` takes every argument with a default: a registered client named `Test agent`, redirecting
@@ -175,5 +182,18 @@ classDiagram
   redirect URI that doesn't match, another client's code, an expired code, a `plain` challenge
   method, and a `resource` naming another server are each refused; a rotated refresh token sent again
   within 10 seconds is refused and its connection stays, and after 10 seconds it ends the connection; a loopback redirect matches on any
-  port and an `https` one only exactly. A test also connects with the MCP Java SDK's own client,
-  through every step from the 401 to a tool call, as an agent would.
+  port and an `https` one only exactly.
+- `AgentConnectsTest` connects with the MCP Java SDK's own clients, through every step from the 401 to
+  a tool call, as an agent would: on the 2026-07-28 revision (`HttpClientMcpTransport`) and the
+  earlier ones (`HttpClientStreamableHttpTransport`), each given only `<issuer>/mcp`, once as a
+  registered client and once as one named by its metadata document, which `FakeClientMetadataFetcher`
+  serves; each then lists the tools and calls `account_get_account`, which answers the account
+  (`account`'s `AccountBuilder`). The SDK has no OAuth client, so `OAuthAgent` plays the agent's
+  OAuth part, from the RFCs, inside the client's 401 hook (`authorizationErrorHandler`): it reads
+  `resource_metadata` from `WWW-Authenticate`, fetches both metadata documents, registers, or names
+  its document when the server supports it, sends `/oauth/authorize` with a PKCE challenge, a `state`
+  and the `resource`, and exchanges the code; the client's request customizer then sends its access
+  token. The test plays Console between the two: from the connect page's address it reads the
+  authorization, signs the owner in, reads it and allows it, and hands `OAuthAgent` the redirect,
+  whose `state` and `iss` it checks. A real client needs the issuer to be the server's address, so
+  the test starts its own context on a free loopback port, with `lume.oauth.issuer` set to it.
