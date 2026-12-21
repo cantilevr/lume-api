@@ -425,5 +425,6 @@ classDiagram
 - Access tokens and rotated refresh tokens are kept a day after they expire
   (`OAuthToken.KEPT_EXPIRED`); a connection's latest refresh token stays with it. A connection is
   kept 30 days after it stopped being active, as above, then deleted with its tokens
-  (`Connection.KEPT_INACTIVE`): an ended one 30 days from `endedAt`. Clients no connection names,
-  last used 90 days ago, go too (`OAuthClient.KEPT_UNUSED`). The daily sweeps do it.
+  (`Connection.KEPT_INACTIVE`): an ended one 30 days from `endedAt`. Clients no connection nor
+  kept authorization names, last used 90 days ago, go too (`OAuthClient.KEPT_UNUSED`). The daily
+  sweeps do it.

@@ -2,6 +2,7 @@ package com.lumeserve.api.identity.internal.adapter.persistence
 
 import com.lumeserve.api.identity.internal.adapter.persistence.jooq.tables.records.OauthClientRecord
 import com.lumeserve.api.identity.internal.adapter.persistence.jooq.tables.references.CONNECTION
+import com.lumeserve.api.identity.internal.adapter.persistence.jooq.tables.references.OAUTH_AUTHORIZATION
 import com.lumeserve.api.identity.internal.adapter.persistence.jooq.tables.references.OAUTH_CLIENT
 import com.lumeserve.api.identity.internal.core.application.port.OAuthClientRepository
 import com.lumeserve.api.identity.internal.core.domain.ClientIdentifier
@@ -62,6 +63,11 @@ class JooqOAuthClientRepository(
             .where(OAUTH_CLIENT.LAST_USED_AT.le(now - OAuthClient.KEPT_UNUSED))
             .andNotExists(
                 db.selectOne().from(CONNECTION).where(CONNECTION.CLIENT_ID.eq(OAUTH_CLIENT.ID)),
+            ).andNotExists(
+                db
+                    .selectOne()
+                    .from(OAUTH_AUTHORIZATION)
+                    .where(OAUTH_AUTHORIZATION.CLIENT_ID.eq(OAUTH_CLIENT.CLIENT_ID)),
             ).execute()
 
     private fun byClientId(clientId: ClientIdentifier) =

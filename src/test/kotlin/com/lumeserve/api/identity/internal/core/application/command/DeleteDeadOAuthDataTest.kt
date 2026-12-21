@@ -126,22 +126,24 @@ class DeleteDeadOAuthDataTest(
     }
 
     @Test
-    fun `deletes clients unused for 90 days that no connection names`() {
+    fun `deletes clients unused for 90 days that no connection or kept authorization names`() {
         // given
         val cutoff = clock.now() - OAuthClient.KEPT_UNUSED
         val gone = listOf(aRegisteredClient(lastUsed = cutoff), aDocumentClient(lastUsed = cutoff))
         val recent = aRegisteredClient(lastUsed = cutoff + TICK)
         val named = aRegisteredClient(lastUsed = cutoff - Duration.ofDays(30))
         val namedByEnded = aDocumentClient(lastUsed = cutoff - Duration.ofDays(30))
-        rows.insert(*(gone + listOf(recent, named, namedByEnded)).toTypedArray())
+        val authorizing = aRegisteredClient(lastUsed = cutoff - Duration.ofDays(30))
+        val kept = listOf(recent, named, namedByEnded, authorizing)
+        rows.insert(*(gone + kept).toTypedArray())
         aConnectionTo(named)
         aConnectionTo(namedByEnded, ended = true)
+        rows.insert(anAuthorization(created = clock.now(), client = authorizing.clientId))
 
         // when
         val count = send(DeleteDeadOAuthData.Command, by = SystemActor)
 
         // then
-        val kept = listOf(recent, named, namedByEnded)
         rows.clientsLeftOf((gone + kept).map { it.id }) shouldContainExactlyInAnyOrder
             kept.map { it.id }
         count shouldBeGreaterThanOrEqual gone.size
@@ -171,10 +173,11 @@ class DeleteDeadOAuthDataTest(
         approved: Instant? = null,
         used: Instant? = null,
         denied: Instant? = null,
+        client: ClientIdentifier = ClientIdentifier.parse("https://agent.example/client.json"),
     ) = Authorization(
         AuthorizationId(UuidV7.next(clock)),
         AuthorizationRequest(
-            ClientIdentifier.parse("https://agent.example/client.json"),
+            client,
             ClientName.of("Test agent"),
             null,
             CALLBACK,

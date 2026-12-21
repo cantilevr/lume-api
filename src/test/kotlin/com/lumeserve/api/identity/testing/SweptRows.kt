@@ -102,13 +102,13 @@ class SweptRows(
     @Transactional(readOnly = true)
     @OutsideAccount
     fun tokensWithoutConnection(): Int {
-        val connection =
+        val itsConnection =
             db
                 .selectOne()
                 .from(
                     CONNECTION,
                 ).where(CONNECTION.ID.eq(OAUTH_TOKEN.CONNECTION_ID))
-        return db.fetchCount(db.selectFrom(OAUTH_TOKEN).whereNotExists(connection))
+        return db.fetchCount(db.selectFrom(OAUTH_TOKEN).whereNotExists(itsConnection))
     }
 
     private fun leftOf(
