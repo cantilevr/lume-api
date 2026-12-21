@@ -39,7 +39,11 @@ class LinkRows(
         release: CountDownLatch,
         holder: AtomicInteger,
     ) {
-        CurrentCall(AnonymousActor, null, clock.instant()).around { store.requestSignInLink(email) }
+        CurrentCall(
+            AnonymousActor,
+            null,
+            clock.instant(),
+        ).around { store.requestSignInLink(email, null) }
         holder.set(db.fetchSingle("select pg_backend_pid()").get(0, Int::class.java))
         held.countDown()
         check(

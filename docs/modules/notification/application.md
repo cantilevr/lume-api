@@ -16,7 +16,7 @@ classDiagram
     +accountName(@InAccount account) String
   }
   class EmailComposer {
-    +compose(kind, language, values, to, issuedLink) OutgoingEmail
+    +compose(kind, to, values, issuedLink, authorization?) OutgoingEmail
   }
   class EmailTemplates {
     <<interface>>
@@ -35,7 +35,7 @@ classDiagram
 - `LinkIssuer.issue` is a short writing transaction outside any account; `IdentityApi.issueLink` joins
   it. It answers none when the link was cancelled meanwhile.
 - `Recipients.accountName` reads in the account's own transaction, as `AccountApi.get` needs.
-- `EmailComposer` fills the kind's template for the person's language, adding the `link` value:
+- `EmailComposer` fills the kind's template for the recipient's language, to their email, adding the `link` value:
   `lume.web.sign-in-url`, then `?authorization=` and its id when the event carries one, then
   `#token=` and the token (`SignInPage`). Sending happens outside any
   transaction.

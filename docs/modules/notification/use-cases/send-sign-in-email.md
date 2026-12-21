@@ -77,7 +77,7 @@ sequenceDiagram
     UC->>Rc: accountName(account)
     Rc->>Acc: get(account), in that account's transaction
   end
-  UC->>Cm: compose(the kind, the language, name, link, account name, the authorization to return to)
+  UC->>Cm: compose(the kind, the person, name, link, account name, the authorization to return to)
   Cm-->>UC: OutgoingEmail, holding the link and when it was issued, its key derived from them
   UC->>S: send(email), outside any transaction
   alt Resend fails

@@ -6,6 +6,7 @@ import com.lumeserve.api.platform.event.EventHeader
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.MagicLinkId
 import com.lumeserve.api.shared.PersonId
+import java.util.UUID
 
 data class SignInLinkRequested(
     override val header: EventHeader,
@@ -13,4 +14,5 @@ data class SignInLinkRequested(
     val link: MagicLinkId,
     val purpose: LinkPurpose,
     val account: AccountId?,
+    val authorization: UUID?,
 ) : Event

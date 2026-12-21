@@ -15,6 +15,7 @@ import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.MagicLinkId
 import com.lumeserve.api.shared.PersonId
 import org.springframework.stereotype.Component
+import java.util.UUID
 import com.lumeserve.api.platform.command.Command as PlatformCommand
 
 @Component
@@ -39,10 +40,10 @@ class SendSignInEmail(
     ): OutgoingEmail =
         composer.compose(
             kindOf(input.purpose),
-            person.language,
+            person,
             valuesFor(input, person),
-            person.email,
             issued,
+            input.authorization,
         )
 
     private fun valuesFor(
@@ -70,5 +71,6 @@ class SendSignInEmail(
         val link: MagicLinkId,
         val purpose: LinkPurpose,
         val account: AccountId?,
+        val authorization: UUID?,
     ) : PlatformCommand<Unit>
 }

@@ -14,6 +14,7 @@ classDiagram
   }
   class RequestSignInLinkRequest {
     +String email
+    +UUID? authorization
   }
   class SignInRequest {
     +String token
@@ -41,6 +42,9 @@ classDiagram
   refresh on the same request, so the answer sets the cookie once. The controller
   reads the request's `User-Agent` for `SignIn`, empty when it has none, and keeps it out of the spec. A `token` that isn't a token's
   form is refused as `identity.link.invalid`, the same as one no link has.
+- Asking for a sign-in link takes an optional `authorization`, the pending authorization Console's
+  connect page was answering, which the controller passes on as an `AuthorizationId`. One that isn't a
+  UUID is malformed, refused before the command is sent.
 - Signing in while signed in passes the `PersonActor`'s session as `replacing`, so it ends.
 - Signing out takes the session from the `PersonActor`; with no credentials the request is refused
   with a 401, `auth.required`.

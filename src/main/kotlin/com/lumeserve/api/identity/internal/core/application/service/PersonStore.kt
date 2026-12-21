@@ -4,6 +4,7 @@ import com.lumeserve.api.identity.events.SignInLinkRequested
 import com.lumeserve.api.identity.internal.core.application.port.MagicLinkRepository
 import com.lumeserve.api.identity.internal.core.application.port.MembershipRepository
 import com.lumeserve.api.identity.internal.core.application.port.PersonRepository
+import com.lumeserve.api.identity.internal.core.domain.AuthorizationId
 import com.lumeserve.api.identity.internal.core.domain.LinkPurpose
 import com.lumeserve.api.identity.internal.core.domain.MagicLink
 import com.lumeserve.api.identity.internal.core.domain.Membership
@@ -29,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
+import java.util.UUID
 import com.lumeserve.api.identity.LinkPurpose as RequestedPurpose
 
 @Service
@@ -41,14 +43,23 @@ class PersonStore(
 ) {
     @Transactional
     @OutsideAccount
-    fun requestSignInLink(email: Email) {
+    fun requestSignInLink(
+        email: Email,
+        authorization: AuthorizationId?,
+    ) {
         val person = people.lockByEmail(email) ?: refuseUnknown()
         val held = links.lockLinksOf(person.id)
         val now = clock.instant()
         refuseTooSoon(held, now)
         cancelOpen(held, now)
         val link = requestLink(person, LinkPurpose.SIGN_IN, now)
-        publishRequested(person, link, RequestedPurpose.SIGN_IN, account = null)
+        publishRequested(
+            person,
+            link,
+            RequestedPurpose.SIGN_IN,
+            account = null,
+            authorization = authorization?.value,
+        )
     }
 
     private fun refuseUnknown(): Nothing =
@@ -97,7 +108,7 @@ class PersonStore(
         ensureOwner(account, person, now)
         cancelOpen(held, now)
         val link = requestLink(person, LinkPurpose.INVITE, now)
-        publishRequested(person, link, RequestedPurpose.INVITE, account)
+        publishRequested(person, link, RequestedPurpose.INVITE, account, authorization = null)
     }
 
     private fun newPerson(
@@ -141,8 +152,11 @@ class PersonStore(
         link: MagicLinkId,
         purpose: RequestedPurpose,
         account: AccountId?,
+        authorization: UUID?,
     ) {
-        events.publish(SignInLinkRequested(events.header(), person.id, link, purpose, account))
+        events.publish(
+            SignInLinkRequested(events.header(), person.id, link, purpose, account, authorization),
+        )
     }
 
     private companion object {

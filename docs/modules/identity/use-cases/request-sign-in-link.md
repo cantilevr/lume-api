@@ -68,7 +68,7 @@ sequenceDiagram
   D->>G: allows(AnonymousActor, no account, identity:sign-in-links:request)
   G-->>D: yes, one of its own
   D->>UC: execute(command), not claimed
-  UC->>St: requestSignInLink(email)
+  UC->>St: requestSignInLink(email, authorization)
   St->>TM: open the transaction, outside any account
   St->>Repo: lockByEmail(email), select ... for update, held until commit
   alt no such person

@@ -624,6 +624,10 @@
       },
       "RequestSignInLinkRequest" : {
         "properties" : {
+          "authorization" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
           "email" : {
             "$ref" : "#/components/schemas/email",
             "type" : "string"

@@ -1,12 +1,12 @@
 package com.lumeserve.api.notification.internal.core.application.service
 
 import com.lumeserve.api.identity.IssuedLink
+import com.lumeserve.api.identity.PersonSummary
 import com.lumeserve.api.notification.internal.core.application.port.EmailTemplates
 import com.lumeserve.api.notification.internal.core.domain.EmailKind
 import com.lumeserve.api.notification.internal.core.domain.OutgoingEmail
-import com.lumeserve.api.shared.Email
-import com.lumeserve.api.shared.Language
 import org.springframework.stereotype.Service
+import java.util.UUID
 
 @Service
 class EmailComposer(
@@ -15,14 +15,15 @@ class EmailComposer(
 ) {
     fun compose(
         kind: EmailKind,
-        language: Language,
+        to: PersonSummary,
         values: Map<String, String>,
-        to: Email,
         issuedLink: IssuedLink,
+        authorization: UUID?,
     ): OutgoingEmail {
-        val rendered = templates.render(kind, language, values + ("link" to linkTo(issuedLink)))
+        val link = linkTo(issuedLink, authorization)
+        val rendered = templates.render(kind, to.language, values + ("link" to link))
         return OutgoingEmail(
-            to,
+            to.email,
             rendered.subject,
             rendered.html,
             rendered.text,
@@ -31,6 +32,11 @@ class EmailComposer(
         )
     }
 
-    private fun linkTo(issuedLink: IssuedLink): String =
-        "${signInPage.signInUrl}#token=${issuedLink.token}"
+    private fun linkTo(
+        issuedLink: IssuedLink,
+        authorization: UUID?,
+    ): String {
+        val returnTo = authorization?.let { "?authorization=$it" }.orEmpty()
+        return "${signInPage.signInUrl}$returnTo#token=${issuedLink.token}"
+    }
 }
