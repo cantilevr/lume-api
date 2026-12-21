@@ -13,16 +13,15 @@ import org.springframework.stereotype.Component
 
 @Component
 class ToolRegistry(
-    declarations: ObjectProvider<ToolDeclarations>,
+    definitions: ObjectProvider<ToolDefinition<*>>,
     routes: UseCaseRoutes,
     catalogue: PermissionCatalogue,
     private val gate: ProductGate,
 ) {
     val tools: List<ToolDefinition<*>> =
-        declarations
+        definitions
             .orderedStream()
             .toList()
-            .flatMap { it.tools }
             .sortedBy { it.name }
 
     init {

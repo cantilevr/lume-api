@@ -219,10 +219,10 @@ class ToolRegistryTest {
         open: Set<Permission> = OPEN,
     ): ToolRegistry {
         val factory = StaticListableBeanFactory()
-        factory.addBean("tools", Declared(tools.toList()))
+        tools.forEachIndexed { index, tool -> factory.addBean("tool$index", tool) }
         val catalogue = PermissionCatalogue(listOf(Permissions(open)))
         return ToolRegistry(
-            factory.getBeanProvider(ToolDeclarations::class.java),
+            factory.getBeanProvider(ToolDefinition::class.java),
             routes,
             catalogue,
             gate,
@@ -240,15 +240,18 @@ class ToolRegistryTest {
         name: String,
         sends: KClass<*> = TestCommand::class,
         readOnly: Boolean = false,
-    ) = ToolDefinition(
-        name = name,
-        title = name,
-        description = name,
-        input = NoInput::class,
-        output = typeOf<Any>(),
-        sends = sends,
-        hints = ToolHints(readOnly = readOnly),
-    ) { _ -> error("never called") }
+    ): ToolDefinition<NoInput> =
+        object : ToolDefinition<NoInput>(
+            name = name,
+            title = name,
+            description = name,
+            input = NoInput::class,
+            output = typeOf<Any>(),
+            sends = sends,
+            hints = ToolHints(readOnly = readOnly),
+        ) {
+            override fun run(input: NoInput): Any = error("never called")
+        }
 
     private fun useCaseOf(permission: Permission): UseCase<*, *> =
         object : CommandUseCase<TestCommand, CurrentCall> {
@@ -256,10 +259,6 @@ class ToolRegistryTest {
 
             override fun execute(input: TestCommand): CurrentCall = error("never run")
         }
-
-    private class Declared(
-        override val tools: List<ToolDefinition<*>>,
-    ) : ToolDeclarations
 
     private class Permissions(
         override val agents: Set<Permission>,

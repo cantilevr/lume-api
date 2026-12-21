@@ -7,13 +7,20 @@ it, as `permissions`.
 
 ## Who
 
-`account:accounts:view`, held by `OWNER`. Other roles come with the release that adds team members.
+`account:accounts:view`, held by `OWNER`; open to agents. Other roles come with the release that
+adds team members.
 
 ## The endpoint
 
 `GET /accounts/{accountId}`. It answers 200 with `id`, `name`, `logoUrl`, `whatsapp`, `address` (none until one is claimed), `products`,
 `languages`, `permissions` and `version`. `permissions` are the caller's in this account, spelled out and limited to
 the products that are on (see `AccountAccess` in `application.md`).
+
+## The tool
+
+`account_get_account`, `GetAccountTool` (see `../mcp.md`). It takes nothing: the account is the
+agent's own. It answers as the endpoint does, with `permissions` the agent's: those open to agents
+that its person's role grants.
 
 ## The query
 
@@ -43,6 +50,7 @@ classDiagram
 |---|---|---|
 | 403 | From the machinery | The person isn't a member of the account |
 | 403 | From the machinery | The person's role doesn't allow viewing it |
+| 403 | From the machinery | An agent's person no longer holds `identity:agents:connect` in the account |
 | 404 | `account.account.not_found` | No account with that id. Only reachable by an actor who passes the check without a membership, so a person always gets the 403 first and can't tell a missing account from one that isn't theirs |
 
 ## The flow

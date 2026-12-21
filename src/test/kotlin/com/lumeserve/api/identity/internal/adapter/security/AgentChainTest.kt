@@ -243,9 +243,9 @@ class AgentChainTest(
         toolResultOf(
             send(
                 CALL,
-                mapOf("name" to TestTools.ADD_WIDGET, "arguments" to WIDGET),
+                mapOf("name" to "account_add_widget", "arguments" to WIDGET),
                 headers,
-                TestTools.ADD_WIDGET,
+                "account_add_widget",
             ),
         )
 

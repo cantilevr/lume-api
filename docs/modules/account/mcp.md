@@ -1,13 +1,14 @@
 # account: tools
 
-Its tool for agents, in `adapter/mcp/`, collected by `platform`'s MCP server (see
+Its tool for agents, `GetAccountTool` in `adapter/mcp/`, collected by `platform`'s MCP server (see
 `platform/mcp/mcp.md` and `patterns/agents.md`).
 
 ```mermaid
 classDiagram
-  class AccountTools {
-    <<ToolDeclarations>>
-    +account_get_account
+  class GetAccountTool {
+    <<ToolDefinition>>
+    account_get_account
+    +run(NoInput) AccountResponse
   }
   class NoInput {
     <<platform>>
@@ -15,9 +16,9 @@ classDiagram
   class AccountResponse {
     <<web>>
   }
-  AccountTools --> Dispatcher
-  AccountTools ..> NoInput
-  AccountTools ..> AccountResponse
+  GetAccountTool --> Dispatcher
+  GetAccountTool ..> NoInput
+  GetAccountTool ..> AccountResponse
 ```
 
 | Tool | Sends | Input | Output | Hints |
@@ -29,9 +30,10 @@ classDiagram
   `version`, and `permissions`, which for an agent are only those open to agents that its person's
   role grants, limited to the products that are on (see `AccountAccess` in `application.md`). So an
   agent learns from it which languages a wine's texts may be in, and which tools it may call.
-- Its description, for the agent: "Read the lume account you're connected to: its name, its
-  languages (the first is its main one, and any text you write, such as a wine's name, may be in
-  these only), the products it has on, and the permissions you hold in it. Call it first."
+- Its title is "Read the account". Its description, for the agent: "Read the lume account you're
+  connected to: its name, its languages (the first is its main one, and any text you write, such as
+  a wine's name, may be in these only), the products it has on, and the permissions you hold in it.
+  Call it first."
 
 ## Refusals
 
@@ -41,6 +43,14 @@ connect agents, and every other tool is refused the same way.
 
 ## Tests
 
-`AccountToolsTest`, through `McpTest`: it answers what `GET /accounts/{accountId}` answers, with
-the agent's permissions; and an agent whose person's role no longer grants
-`identity:agents:connect` is refused with `access.denied`.
+`GetAccountToolTest`, through `McpTest`, with an agent from `identity`'s `aConnection(...)`:
+
+- `tools/list` lists it read-only, with its committed schemas, with no session, `cacheScope`
+  private and a `ttlMs` of 5 minutes; and lists no other `account` tool.
+- It answers what `GET /accounts/{accountId}` answers the agent's person, but for `permissions`,
+  which are the agent's: `account:accounts:view` alone.
+- The call's request line has the agent as its actor, and the tool.
+- An agent whose person's role no longer grants `identity:agents:connect` (their membership
+  removed) is refused with `access.denied`, as a tool error.
+
+`ToolSchemasTest` holds its output to `AccountResponse`'s in the spec.

@@ -25,11 +25,8 @@ classDiagram
     +mcpServer(registry, schemas, calls, json) the 2026-07-28 server
     +mcpRoutes(server, registry, schemas, calls, json) the routes at /mcp, and the earlier revisions' server
   }
-  class ToolDeclarations {
-    <<interface>>
-    +List~ToolDefinition~ tools
-  }
   class ToolDefinition {
+    <<abstract>>
     +String name
     +String title
     +String description
@@ -37,6 +34,7 @@ classDiagram
     +KType output
     +KClass sends
     +ToolHints hints
+    #run(input I)* Any
     +call(input) Any
   }
   class ToolHints {
@@ -68,7 +66,7 @@ classDiagram
     Refused(problem)
   }
   ToolDefinition --> ToolHints
-  ToolRegistry --> "*" ToolDeclarations : every module's
+  ToolRegistry --> "*" ToolDefinition : every module's
   ToolRegistry ..> UseCaseRoutes : each tool's permission
   ToolRegistry ..> PermissionCatalogue : open to agents
   ToolRegistry ..> ProductGate : the account's products, for the list
@@ -110,14 +108,16 @@ classDiagram
 
 ## The tools
 
-- Each module declares its tools in one bean, `<Module>Tools` in its `adapter/mcp/`, implementing
-  `ToolDeclarations`. `ToolRegistry` collects every module's at startup.
+- Each tool is its own bean, `<UseCase>Tool` in its module's `adapter/mcp/`, extending
+  `ToolDefinition`. `ToolRegistry` collects every one at startup.
 - A `ToolDefinition` names the tool, says what it does in a title and a description written for the
-  agent, gives the types of its input and output, the command or query type it `sends`, its hints,
-  and the function that builds the command or query and sends it through the `Dispatcher`, as a
-  controller's method does. Each tool sends exactly one command or query. Its input is a class, which
-  `ToolCalls` reads the arguments into; its output a full type, `typeOf<PageResponse<WineResponse>>()`,
-  since a response may be generic, and a page's schema is written from its items' type.
+  agent, gives the types of its input and output, the command or query type it `sends`, and its
+  hints, all to its constructor; the tool overrides `run`, which builds the command or query and
+  sends it through the `Dispatcher`, as a controller's method does. `call` casts the input read by
+  `ToolCalls` to the tool's type and runs it. Each tool sends exactly one command or query. Its
+  input is a class, which `ToolCalls` reads the arguments into; its output a full type,
+  `typeOf<PageResponse<WineResponse>>()`, since a response may be generic, and a page's schema is
+  written from its items' type.
 - `ToolRegistry` refuses to start when:
   - two tools share a name, or a name isn't lowercase words joined by `_` starting with its module's
     key (a hyphen in the key becomes `_`): `cellar_add_wine`;
@@ -165,8 +165,10 @@ classDiagram
 - `ToolSchemasTest` fails when the committed file differs from what the code generates;
   `./gradlew test -PwriteMcpTools` writes it over. It also checks every tool's input and output: an
   `object` at the root, every `$ref` resolved inside it, and, for a tool whose input is a
-  controller's request type, the same properties and rules as that request in the spec springdoc
-  generates (which `OpenApiTest` holds equal to `openapi.json`).
+  controller's request type, or whose output a response type named as a component in the spec (a
+  page's isn't, since the spec names it after its items), the same properties and rules as that
+  request or response in the spec springdoc generates (which `OpenApiTest` holds equal to
+  `openapi.json`).
 - The fixtures' tools (`TestTools`) have their own file, `src/test/resources/mcp-tools.json`,
   written by the same test, so the endpoint's tests list them with their schemas.
 - Tools aren't in the OpenAPI spec, and the clients know nothing of them.
@@ -236,7 +238,8 @@ sequenceDiagram
   call with the token, a `String`, as `Authorization: Bearer`, and answers the tool's result,
   structured, or its problem, as a `ToolResult`; `listTools(token)` answers `tools/list`'s result;
   `send(method, params, credentials, name)` sends any request with the headers and `_meta` the
-  revision asks for, for a test that reads the answer itself.
+  revision asks for, for a test that reads the answer itself; `committed(tool, part)` answers a
+  tool's `input` or `output` schema as the `mcp-tools.json` files on the classpath hold it.
   `platform.testing` imports nothing of `identity`: a module's test gets the token from `identity`'s
   `aConnection(...)`, as its `TestAgent.access` (see `modules/identity/testing.md`).
 - Each module's tools are tested through `McpTest`: one test per tool that it answers what its
@@ -246,8 +249,8 @@ sequenceDiagram
   `ProductGate` of its own.
 - The server's own tests, `McpEndpointTest`, sit beside `AgentChainTest` in `identity`, since they
   need a real agent's token: on both revisions, the list, each tool's committed schemas, an answer,
-  a refusal and an unknown tool; on 2026-07-28, since the two share `ToolCalls`, also a fresh command
-  id, arguments that don't read, a failure, a `TryLater`, and the request's line; and that any origin
-  may call. They call `TestTools`, fixture tools in the test module that send `TestUseCases`'
-  commands, so they import `identity`'s `DeclaredTestPermissions`, which opens those commands'
-  permissions to agents.
+  a refusal and an unknown tool; on 2026-07-28, since the two share `ToolCalls`, also a fresh
+  command id, arguments that don't read, a failure, a `TryLater`, and the request's line; and that
+  any origin may call. They call the fixture tools `TestTools` imports, in the test module, that
+  send `TestUseCases`' commands, so they import `identity`'s `DeclaredTestPermissions`, which opens
+  those commands' permissions to agents.

@@ -1,16 +1,20 @@
 # cellar: tools
 
-The tools a seller's agent calls through the MCP server, in `adapter/mcp/`. Each sends the same command
-or query as the endpoint it mirrors, through the dispatcher, with the same request and response types,
-so it's held by the same permission, refused the same way, and seen in Console when its page next loads. How the server
-runs a tool, the schemas and the refusals as tool errors are `platform`'s (see
-`platform/mcp/mcp.md`).
+The tools a seller's agent calls through the MCP server, in `adapter/mcp/`, one class each, named
+after its use case: `ListWinesTool`, `GetWineTool`, `SuggestTool`, `AddWineTool`, `AddWinesTool`,
+`ChangeWineTool`, `PublishWineTool`, `UnpublishWineTool`, `RemoveWineTool`. Each sends the same
+command or query as the endpoint it mirrors, through the dispatcher, with the same request and
+response types, so it's held by the same permission, refused the same way, and seen in Console when
+its page next loads. How the server runs a tool, the schemas and the refusals as tool errors are
+`platform`'s (see `platform/mcp/mcp.md`).
 
 ```mermaid
 classDiagram
-  class CellarTools {
-    <<ToolDeclarations>>
-    +tools List~ToolDefinition~
+  class AddWineTool {
+    <<ToolDefinition>>
+  }
+  class AddWinesTool {
+    <<ToolDefinition>>
   }
   class AddWinesInput {
     +List~AddWineRequest~ wines
@@ -44,10 +48,10 @@ classDiagram
     +String field
     +String prefix
   }
-  CellarTools ..> Dispatcher
-  CellarTools ..> WineForm : the wines' facts and listings, as WineController
-  CellarTools ..> AddWinesInput
-  CellarTools ..> AddWinesResponse
+  AddWineTool ..> WineForm : the wine's facts and listings, as WineController
+  AddWinesTool ..> WineForm : each wine's
+  AddWinesTool ..> AddWinesInput
+  AddWinesTool ..> AddWinesResponse
   AddWinesResponse --> AddWinesItemResponse
 ```
 
