@@ -18,6 +18,11 @@ interface ConnectionRepository {
 
     fun findAcrossAccounts(id: ConnectionId): Connection?
 
+    fun listActive(
+        account: AccountId,
+        now: Instant,
+    ): List<ConnectionRow>
+
     fun insert(connection: Connection)
 
     fun update(connection: Connection): Boolean

@@ -3,6 +3,7 @@ package com.lumeserve.api.identity.internal.adapter.web
 import com.lumeserve.api.identity.internal.core.application.command.AllowAuthorization
 import com.lumeserve.api.identity.internal.core.application.command.DenyAuthorization
 import com.lumeserve.api.identity.internal.core.application.query.GetAuthorization
+import com.lumeserve.api.identity.internal.core.application.query.ListAgents
 import com.lumeserve.api.identity.internal.core.domain.AuthorizationId
 import com.lumeserve.api.identity.internal.core.domain.error.IdentityErrors
 import com.lumeserve.api.platform.command.Dispatcher
@@ -79,6 +80,16 @@ class AgentController(
             )
         return RedirectResponse(dispatcher.send(command).redirectTo)
     }
+
+    @GetMapping(
+        "/accounts/{accountId}/identity/agents",
+        produces = [MediaType.APPLICATION_JSON_VALUE],
+    )
+    @Sends(ListAgents.Query::class)
+    fun listAgents(
+        @PathVariable accountId: UUID,
+    ): List<AgentResponse> =
+        dispatcher.ask(ListAgents.Query(AccountId(accountId))).map(AgentResponse::of)
 
     private fun signedInPerson(): PersonId =
         (CurrentCall.get().actor as? PersonActor)?.person

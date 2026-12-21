@@ -56,7 +56,8 @@ class ListMyAccountsTest(
         page.items.first { it.id == tasca.id }.products shouldBe setOf(Module.MENU)
         page.items.forEach {
             it.permissions.map(Permission::key) shouldContainExactlyInAnyOrder
-                AccountPermissions.roles.map(Permission::key) + "identity:agents:connect"
+                AccountPermissions.roles.map(Permission::key) +
+                listOf("identity:agents:connect", "identity:agents:list")
         }
         page.next.shouldBeNull()
         page.total.shouldBeNull()

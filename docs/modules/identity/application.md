@@ -270,6 +270,7 @@ classDiagram
   }
   class ConnectionReader {
     <<ReadOnly>>
+    -Clock clock
     +list(@InAccount account) List~ConnectionView~
   }
   class OAuthTokenStore {
