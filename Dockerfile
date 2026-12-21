@@ -3,6 +3,7 @@ WORKDIR /src
 COPY gradlew settings.gradle.kts build.gradle.kts ./
 COPY gradle gradle
 RUN ./gradlew --no-daemon --quiet dependencies > /dev/null
+COPY mcp-tools.json ./
 COPY src/main src/main
 RUN ./gradlew --no-daemon --quiet bootJar
 
