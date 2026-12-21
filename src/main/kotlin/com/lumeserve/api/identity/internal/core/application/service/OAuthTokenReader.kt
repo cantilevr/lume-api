@@ -2,9 +2,11 @@ package com.lumeserve.api.identity.internal.core.application.service
 
 import com.lumeserve.api.identity.internal.core.application.port.ConnectionRepository
 import com.lumeserve.api.identity.internal.core.application.port.OAuthTokenRepository
+import com.lumeserve.api.identity.internal.core.domain.Connection
 import com.lumeserve.api.identity.internal.core.domain.OAuthTokenKind
 import com.lumeserve.api.identity.internal.core.domain.OAuthTokenValue
 import com.lumeserve.api.platform.command.OutsideAccount
+import com.lumeserve.api.platform.security.OAuthClientId
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
@@ -25,5 +27,15 @@ class OAuthTokenReader(
         val connection =
             connections.findAcrossAccounts(token.connection)?.takeIf { !it.isEnded } ?: return null
         return ActiveOAuthToken(token, connection)
+    }
+
+    @Transactional(readOnly = true)
+    @OutsideAccount
+    fun connectionOf(
+        value: OAuthTokenValue,
+        client: OAuthClientId,
+    ): Connection? {
+        val token = tokens.findByHash(value.hash(), OAuthTokenKind.REFRESH) ?: return null
+        return connections.findAcrossAccounts(token.connection)?.takeIf { it.client == client }
     }
 }

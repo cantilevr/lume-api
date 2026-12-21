@@ -130,8 +130,8 @@ class ExchangeCodeWebTest(
     }
 
     @Test
-    fun `any grant type but authorization_code is unsupported_grant_type, refresh_token too`() {
-        for (grantType in listOf("refresh_token", "password", "client_credentials")) {
+    fun `any grant type but authorization_code and refresh_token is unsupported_grant_type`() {
+        for (grantType in listOf("password", "client_credentials", "implicit")) {
             token(paramsOf(allow()) + ("grant_type" to grantType))
                 .isOAuthError(400, "unsupported_grant_type")
         }

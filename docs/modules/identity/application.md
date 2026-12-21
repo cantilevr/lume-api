@@ -325,6 +325,7 @@ classDiagram
   ConnectionStore --> ChangeHistory : erase, after deleteInactive
   ConnectionReader --> ConnectionRepository
   OAuthTokenStore --> OAuthTokenRepository
+  OAuthTokenStore --> ConnectionRepository
   OAuthTokenReader --> OAuthTokenRepository
   OAuthTokenReader --> ConnectionRepository
   OAuthTokenReader ..> ActiveOAuthToken

@@ -54,7 +54,7 @@ classDiagram
 | Status | `error` | Code | When |
 |---|---|---|---|
 | 400 | `invalid_request` | `identity.oauth_request.invalid` | A parameter missing, any parameter sent twice, or any in the URL's query; checked before the code's form |
-| 400 | `unsupported_grant_type` | `identity.oauth_request.grant_type_unsupported` | A `grant_type` other than `authorization_code`; `refresh_token` too, until [Refresh tokens](refresh-tokens.md) is built |
+| 400 | `unsupported_grant_type` | `identity.oauth_request.grant_type_unsupported` | A `grant_type` other than `authorization_code` and `refresh_token`, which is [Refresh tokens](refresh-tokens.md) |
 | 400 | `invalid_request` | `identity.oauth_request.invalid` | A `code_verifier` that isn't 43 to 128 of RFC 7636's characters |
 | 400 | `invalid_target` | `identity.oauth_request.resource_invalid` | A `resource` other than `<issuer>/mcp` |
 | 401 | `invalid_client` | `identity.oauth_client.unknown` | A `client_id` no client has |

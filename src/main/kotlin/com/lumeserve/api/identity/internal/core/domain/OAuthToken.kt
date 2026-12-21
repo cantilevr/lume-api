@@ -40,6 +40,11 @@ class OAuthToken(
 
     fun isLive(now: Instant): Boolean = rotatedAt == null && expiresAt.isAfter(now)
 
+    fun isInReuseGrace(now: Instant): Boolean {
+        val rotated = rotatedAt ?: return false
+        return now.isBefore(rotated + REUSE_GRACE)
+    }
+
     fun isTouchDue(now: Instant): Boolean {
         val last = lastUsedAt
         return last == null || !now.isBefore(last + TOUCH_INTERVAL)
@@ -59,6 +64,7 @@ class OAuthToken(
 
     companion object {
         val TOUCH_INTERVAL: Duration = Duration.ofHours(1)
+        val REUSE_GRACE: Duration = Duration.ofSeconds(10)
 
         fun pair(
             connection: ConnectionId,

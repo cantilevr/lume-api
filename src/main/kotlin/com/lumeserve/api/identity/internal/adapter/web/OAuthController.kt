@@ -1,15 +1,19 @@
 package com.lumeserve.api.identity.internal.adapter.web
 
 import com.lumeserve.api.identity.internal.core.application.command.ExchangeCode
+import com.lumeserve.api.identity.internal.core.application.command.RefreshTokens
 import com.lumeserve.api.identity.internal.core.application.command.RegisterClient
 import com.lumeserve.api.identity.internal.core.application.command.StartAuthorization
 import com.lumeserve.api.identity.internal.core.application.command.StartAuthorization.BackToClient
 import com.lumeserve.api.identity.internal.core.application.command.StartAuthorization.Started
 import com.lumeserve.api.identity.internal.core.application.command.StartAuthorization.ToConsole
+import com.lumeserve.api.identity.internal.core.application.service.IssuedTokens
 import com.lumeserve.api.identity.internal.core.application.service.OAuthIssuer
 import com.lumeserve.api.identity.internal.core.domain.ClientName
 import com.lumeserve.api.identity.internal.core.domain.CodeVerifier
 import com.lumeserve.api.identity.internal.core.domain.OAuthClient
+import com.lumeserve.api.identity.internal.core.domain.OAuthTokenKind
+import com.lumeserve.api.identity.internal.core.domain.OAuthTokenValue
 import com.lumeserve.api.identity.internal.core.domain.RedirectUri
 import com.lumeserve.api.identity.internal.core.domain.Token
 import com.lumeserve.api.identity.internal.core.domain.error.IdentityErrors
@@ -121,7 +125,16 @@ class OAuthController(
         request: HttpServletRequest,
     ): TokenResponse {
         val sent = sentOnce(params, request)
-        checkGrantType(sent.required(GRANT_TYPE))
+        val issued =
+            when (sent.required(GRANT_TYPE)) {
+                AUTHORIZATION_CODE -> exchange(sent)
+                REFRESH_TOKEN -> refresh(sent)
+                else -> throw Refused(IdentityErrors.OAUTH_GRANT_TYPE_UNSUPPORTED)
+            }
+        return TokenResponse.of(issued)
+    }
+
+    private fun exchange(sent: Map<String, String>): IssuedTokens {
         val code = sent.required(CODE)
         val clientId = sent.required(CLIENT_ID)
         val redirectUri = sent.required(REDIRECT_URI)
@@ -134,7 +147,19 @@ class OAuthController(
                 verifier = CodeVerifier.of(verifier),
                 resource = sent[RESOURCE],
             )
-        return TokenResponse.of(dispatcher.send(command))
+        return dispatcher.send(command)
+    }
+
+    private fun refresh(sent: Map<String, String>): IssuedTokens {
+        val refresh = sent.required(REFRESH_TOKEN)
+        val clientId = sent.required(CLIENT_ID)
+        val command =
+            RefreshTokens.Command(
+                refresh = refreshOf(refresh),
+                clientId = clientId,
+                resource = sent[RESOURCE],
+            )
+        return dispatcher.send(command)
     }
 
     private fun sentOnce(
@@ -155,14 +180,12 @@ class OAuthController(
     private fun Map<String, String>.required(name: String): String =
         this[name] ?: throw requestInvalid(name)
 
-    private fun checkGrantType(grantType: String) {
-        if (grantType != AUTHORIZATION_CODE) {
-            throw Refused(IdentityErrors.OAUTH_GRANT_TYPE_UNSUPPORTED)
-        }
-    }
-
     private fun codeOf(raw: String): Token =
         Token.parse(raw) ?: throw Refused(IdentityErrors.OAUTH_CODE_INVALID)
+
+    private fun refreshOf(raw: String): OAuthTokenValue =
+        OAuthTokenValue.parse(raw)?.takeIf { it.kind == OAuthTokenKind.REFRESH }
+            ?: throw Refused(IdentityErrors.OAUTH_TOKEN_INVALID)
 
     private fun requestInvalid(parameter: String) =
         Refused(IdentityErrors.OAUTH_REQUEST_INVALID, mapOf(PARAMETER to parameter))
@@ -179,6 +202,7 @@ class OAuthController(
     private companion object {
         const val GRANT_TYPE = "grant_type"
         const val AUTHORIZATION_CODE = "authorization_code"
+        const val REFRESH_TOKEN = "refresh_token"
         const val CODE = "code"
         const val CLIENT_ID = "client_id"
         const val REDIRECT_URI = "redirect_uri"
