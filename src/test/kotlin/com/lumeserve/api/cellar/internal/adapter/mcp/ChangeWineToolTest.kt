@@ -330,8 +330,9 @@ class ChangeWineToolTest(
 
         const val DESCRIPTION =
             "Change a wine of the account's catalogue, by its `wineId`. Send the whole wine " +
-                "under `wine`, with the `version` cellar_get_wine answered: a field left out or " +
-                "empty is cleared, an offer sent with its `id` is kept with the values sent, " +
+                "under `wine`, with the `version` cellar_get_wine answered: an optional field " +
+                "left out or empty is cleared, an offer sent with its `id` is kept with the " +
+                "values sent, " +
                 "one without is new, and one left out is removed. A stale version is refused as " +
                 "`conflict.stale`: the wine changed since you read it, perhaps by this very " +
                 "change, so read it again before changing it again. A change that makes it the " +
