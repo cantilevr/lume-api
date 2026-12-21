@@ -300,7 +300,8 @@ classDiagram
   `connection` through `across_accounts`.
 - `deleteUnused(now)` deletes clients last used 90 days ago that no connection, nor any authorization
   still kept, names: an authorization started with an old registered client keeps it until Allow
-  saves its use. `deleteDead(now)`
-  authorizations dead a day ago (`Authorization.deadSince`: `coalesce(least(used_at, denied_at,
-  code_expires_at), expires_at)`), and a test checks it deletes exactly what the domain would. It
-  also filters on the index's `least` of all four, which is never later, so the index serves.
+  saves its use.
+- `deleteDead(now)` deletes authorizations dead a day ago (`Authorization.deadSince`:
+  `coalesce(least(used_at, denied_at, code_expires_at), expires_at)`), and a test checks it deletes
+  exactly what the domain would. It also filters on the index's `least` of all four, which is never
+  later, so the index serves.
