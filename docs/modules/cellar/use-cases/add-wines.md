@@ -66,9 +66,14 @@ classDiagram
   order sent: the form's refusals and the store's `NotAdded` together, each a `RefusedWine`, and
   `AddedWine` with its `WineView` for each added. A new wine has no sheet, so its `sheetUrl` is
   `null`, without asking `FileIntake`.
+- `AddWines` refuses the whole call before calling the store when the wines sent, the `NewWine`s and
+  the form's `refused` together, are none or over 50 (`AddWines.MAX`).
 - `AddWineResult` is the command's result, stored with it, so a retry with the same command id answers
-  the same results (see `patterns/commands.md`). An agent's calls each get their own id, so the store's
-  duplicate check is what makes its retries safe.
+  the same results (see `patterns/commands.md`). It's stored without a type id, each result told apart
+  by its fields (`wine` or `refusal`), and `RefusedWine`'s refusal is written and read as `platform`'s
+  `CommandJson.StoredRefusal`, as a stored refusal is; the command's own `refused` is hashed that way
+  too. An agent's calls each get their own id, so the store's duplicate check is what makes its
+  retries safe.
 - `AddWinesTool` maps each `RefusedWine` to its problem with `Problems.of`, as `ProblemHandler`
   would for the refusal alone.
 
@@ -117,12 +122,12 @@ sequenceDiagram
   St->>SW: lock(account), TransactionLocks WINE_IDENTITY, once
   loop each wine, checked, nothing written
     St->>St: WineOffers.check(offers)
-    St->>LA: check(account, listing, languages), refusing as create would
-    St->>SW: grapesAlike(account, grapes), in cellar.pt_primary
     St->>SW: check(account, facts, name), the account's wines
     SW->>DB: findSame, the wines with its producer and vintage
     SW->>LA: getAll(account, those ids), for their names
     St->>St: WineIdentity.sameAs, against the wines before it that passed
+    St->>LA: check(account, listing, languages), refusing as create would
+    St->>SW: grapesAlike(account, grapes), in cellar.pt_primary, with two grapes or more
     alt any of these refuses
       St->>St: NotAdded(index, the refusal)
     end
@@ -134,7 +139,7 @@ sequenceDiagram
     St->>St: Added(index, record)
   end
   alt a refusal while writing, a bug
-    St-->>D: the command fails, nothing saved
+    St-->>D: IllegalStateException, the refusal its cause: the command fails, nothing saved, no answer stored
   end
   St->>DB: commit
   St-->>UC: the outcomes
@@ -151,7 +156,9 @@ sequenceDiagram
   rows or event: the account's streams are told after the commit, of the wines added only. Each check
   is the one adding that wine alone would run, in the same order, so its refusal is the same.
 - **A refusal while writing is a bug:** every rule was checked under the lock, which nothing else in the
-  account can get past, so the command fails whole rather than saving part of the wines.
+  account can get past, so the command fails whole rather than saving part of the wines. It's rethrown
+  as an `IllegalStateException`, so the command log leaves the call running rather than storing the
+  refusal as its answer.
 - **The lock is taken once,** before the first wine, and held to the end, so two calls adding the same
   wines at once wait for each other, and the second is told each is a duplicate.
 - **Duplicates within the call** are found among the wines before it that passed, with

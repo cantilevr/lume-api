@@ -518,6 +518,43 @@ class WineRepositoryTest(
     }
 
     @Nested
+    inner class GrapesAlike {
+        @Test
+        fun `holds two grapes alike when the collation holds them equal`() {
+            // given
+            val account = accounts.anAccount().id
+
+            // when
+            val alike =
+                builder.grapesAlike(
+                    account,
+                    builder.grapes("Baga", "Weißburgunder", "Weissburgunder"),
+                )
+
+            // then
+            alike shouldBe true
+        }
+
+        @Test
+        fun `holds none alike among different grapes, or one`() {
+            // given
+            val account = accounts.anAccount().id
+
+            // when
+            val different =
+                builder.grapesAlike(
+                    account,
+                    builder.grapes("Baga", "Bical", "Touriga Nacional"),
+                )
+            val one = builder.grapesAlike(account, builder.grapes("Baga"))
+
+            // then
+            different shouldBe false
+            one shouldBe false
+        }
+    }
+
+    @Nested
     inner class FindSame {
         private fun aWine(
             account: AccountId,
