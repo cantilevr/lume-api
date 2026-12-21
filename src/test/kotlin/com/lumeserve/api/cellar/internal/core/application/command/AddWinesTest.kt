@@ -229,9 +229,9 @@ class AddWinesTest(
         fun `is refused when the collation holds their producers equal, as two calls would be`() {
             // given
             val (account, agent) = aSeller()
-            val weiss =
+            val sharpS =
                 WineFacts(producer = Producer.of("Weißwein"), vintage = LUIS_PATO_2019.vintage)
-            val weisss =
+            val doubleS =
                 WineFacts(producer = Producer.of("Weisswein"), vintage = LUIS_PATO_2019.vintage)
 
             // when
@@ -240,9 +240,9 @@ class AddWinesTest(
                     AddWines.Command(
                         account,
                         listOf(
-                            aNewWine(0, "Riesling", weiss),
+                            aNewWine(0, "Riesling", sharpS),
                             aNewWine(1, "Riesling", LUIS_PATO_2019),
-                            aNewWine(2, "riesling", weisss),
+                            aNewWine(2, "riesling", doubleS),
                         ),
                         emptyList(),
                     ),
