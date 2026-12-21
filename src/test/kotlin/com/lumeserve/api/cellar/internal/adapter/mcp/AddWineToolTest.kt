@@ -227,8 +227,7 @@ class AddWineToolTest(
             )
 
         const val DESCRIPTION =
-            "Add a wine to the account's catalogue, as a draft; anything left out is listed in " +
-                "`missing` until it's filled in. A wine the catalogue already has, the same " +
+            "Add a wine to the account's catalogue. A wine the catalogue already has, the same " +
                 "producer, vintage and a name alike, is refused as `cellar.wine.duplicate`, " +
                 "naming it in `wine`: it's already there, so don't add it again. After a call " +
                 "that failed or timed out, look for the wine with cellar_list_wines before " +

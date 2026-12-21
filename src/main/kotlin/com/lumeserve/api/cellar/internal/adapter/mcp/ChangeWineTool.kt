@@ -23,15 +23,16 @@ class ChangeWineTool(
         title = "Change a wine",
         description =
             "Change a wine of the account's catalogue, by its `wineId`. Send the whole wine " +
-                "under `wine`, with the `version` cellar_get_wine answered: a field left empty " +
-                "is cleared, an offer sent with its `id` is kept, one without is new, and one " +
-                "left out is removed. A stale version is refused as " +
+                "under `wine`, with the `version` cellar_get_wine answered: a field left out or " +
+                "empty is cleared, an offer sent with its `id` is kept with the values sent, " +
+                "one without is new, and one left out is removed. A stale version is refused as " +
                 "`conflict.stale`: the wine changed since you read it, perhaps by this very " +
                 "change, so read it again before changing it again. A change that makes it the " +
                 "same as another of the catalogue's wines is refused as " +
-                "`cellar.wine.duplicate`, naming that wine in `wine`. A published wine stays " +
-                "published only if the change leaves it complete. Photos and technical sheets " +
-                "are changed in Console. " + WINE_TERMS,
+                "`cellar.wine.duplicate`, naming that wine in `wine`. A change that would leave " +
+                "a published wine incomplete is refused as `cellar.wine.incomplete`, naming " +
+                "what's `missing`. Photos and technical sheets are changed in Console. " +
+                WINE_TERMS,
         input = ChangeWineInput::class,
         output = typeOf<WineResponse>(),
         sends = ChangeWine.Command::class,

@@ -41,7 +41,9 @@ the server itself in `modules/platform/mcp/mcp.md`.
   - When the endpoint also takes an id in its path, or values in its query, the tool's input is a
     class of its own in `adapter/mcp/`, `<Tool>Input` (or, when several tools take the same values, one shared `<Thing>Input`, such as `WineVersionInput`), holding those values by name and the
     request type under one field, so the request's schema still comes whole from the same type:
-    `{"wineId": "...", "wine": {...}}`.
+    `{"wineId": "...", "wine": {...}}`. A refusal then names the request's fields under that
+    field, `wine.producer`, as Jackson already names a malformed one: the tool rewrites the
+    `Invalid` its form and its use case throw, whose fields are the request's own.
   - A tool with no input at all takes `NoInput`.
 - Its output is the endpoint's response type, so an agent reads what Console reads. A use case that
   only tools call, such as adding many wines at once, has a response type of its own, in

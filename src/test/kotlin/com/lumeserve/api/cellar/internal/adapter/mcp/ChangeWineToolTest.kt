@@ -123,13 +123,20 @@ class ChangeWineToolTest(
                 .shouldBeInstanceOf<ToolResult.Answered>()
 
             // when
-            val repeat = callTool("cellar_change_wine", change(id), agent.access.value)
+            val repeat =
+                callTool(
+                    "cellar_change_wine",
+                    change(id, "producer" to "Quinta das Bágeiras"),
+                    agent.access.value,
+                )
 
             // then
             val problem = repeat.shouldBeInstanceOf<ToolResult.Refused>().problem
             problem["status"] shouldBe 409
             problem["code"] shouldBe "conflict.stale"
-            wines.load(account, record.listing.id)?.version shouldBe 1
+            val kept = wines.load(account, record.listing.id).shouldNotBeNull()
+            kept.version shouldBe 1
+            kept.facts.producer shouldBe Producer.of("Luis Pato")
         }
 
         @Test
@@ -323,21 +330,22 @@ class ChangeWineToolTest(
 
         const val DESCRIPTION =
             "Change a wine of the account's catalogue, by its `wineId`. Send the whole wine " +
-                "under `wine`, with the `version` cellar_get_wine answered: a field left empty " +
-                "is cleared, an offer sent with its `id` is kept, one without is new, and one " +
-                "left out is removed. A stale version is refused as `conflict.stale`: the wine " +
-                "changed since you read it, perhaps by this very change, so read it again " +
-                "before changing it again. A change that makes it the same as another of the " +
-                "catalogue's wines is refused as `cellar.wine.duplicate`, naming that wine in " +
-                "`wine`. A published wine stays published only if the change leaves it " +
-                "complete. Photos and technical sheets are changed in Console. A wine is added " +
-                "as a draft, which only the seller sees, and is published apart; `missing` " +
-                "names what a draft still needs before it can be published. `name`, `notes` " +
-                "and each offer's `label` hold one text per language. Only the account's " +
-                "languages, which account_get_account answers, are shown and may be written; a " +
-                "text in a language the account has since removed is still answered, but " +
-                "hidden from buyers and in Console. `alcohol` is in tenths of a percent (135 " +
-                "is 13.5%), and an offer's price is in whole cents with its currency, VAT " +
+                "under `wine`, with the `version` cellar_get_wine answered: a field left out or " +
+                "empty is cleared, an offer sent with its `id` is kept with the values sent, " +
+                "one without is new, and one left out is removed. A stale version is refused as " +
+                "`conflict.stale`: the wine changed since you read it, perhaps by this very " +
+                "change, so read it again before changing it again. A change that makes it the " +
+                "same as another of the catalogue's wines is refused as " +
+                "`cellar.wine.duplicate`, naming that wine in `wine`. A change that would leave " +
+                "a published wine incomplete is refused as `cellar.wine.incomplete`, naming " +
+                "what's `missing`. Photos and technical sheets are changed in Console. A wine " +
+                "is added as a draft, which only the seller sees, and is published apart; " +
+                "`missing` names what a draft still needs before it can be published. `name`, " +
+                "`notes` and each offer's `label` hold one text per language. Only the " +
+                "account's languages, which account_get_account answers, are shown and may be " +
+                "written; a text in a language the account has since removed is still answered, " +
+                "but hidden from buyers and in Console. `alcohol` is in tenths of a percent " +
+                "(135 is 13.5%), and an offer's price is in whole cents with its currency, VAT " +
                 "included."
     }
 }
