@@ -44,7 +44,7 @@ class RefreshTokens(
         val client = clientOf(input.clientId)
         val connection = reader.connectionOf(input.refresh, client.id) ?: throw tokenInvalid()
         take(connection)
-        checkConnected(connection)
+        checkMember(connection)
         try {
             return tokens.refresh(input.refresh, client.id)
         } catch (reused: OAuthTokenReused) {
@@ -53,8 +53,7 @@ class RefreshTokens(
         }
     }
 
-    private fun checkConnected(connection: Connection) {
-        if (connection.isEnded) throw tokenInvalid()
+    private fun checkMember(connection: Connection) {
         val role = people.roleIn(connection.person, connection.account)
         if (role?.grants(IdentityPermissions.AGENTS_CONNECT) != true) {
             connections.end(connection.account, connection.id, ConnectionEndReason.MEMBERSHIP_GONE)

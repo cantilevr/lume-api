@@ -45,13 +45,14 @@ classDiagram
   RefreshTokens --> OAuthTokenStore
   RefreshTokens --> ConnectionStore
   RefreshTokens --> RateLimits
+  RefreshTokens --> OAuthIssuer
 ```
 
 ## Refusals
 
 | Status | `error` | Code | When |
 |---|---|---|---|
-| 400 | `invalid_request` | `identity.oauth_request.invalid` | A parameter missing, or sent twice |
+| 400 | `invalid_request` | `identity.oauth_request.invalid` | A parameter missing or empty, any parameter sent twice, or any in the URL's query |
 | 400 | `invalid_target` | `identity.oauth_request.resource_invalid` | A `resource` other than `<issuer>/mcp` |
 | 401 | `invalid_client` | `identity.oauth_client.unknown` | A `client_id` no client has |
 | 400 | `invalid_grant` | `identity.oauth_token.invalid` | Not a refresh token's form, or no refresh token has it, an access token's secret sent as one included |
@@ -84,6 +85,9 @@ sequenceDiagram
   Ctl->>D: send(RefreshTokens.Command)
   D->>D: allows the actor identity:oauth-tokens:issue
   D->>UC: execute(command), not claimed
+  alt a resource other than <issuer>/mcp
+    UC-->>Ctl: Refused, identity.oauth_request.resource_invalid
+  end
   UC->>UC: OAuthClientReader.byClientId(clientId), outside any account
   alt no such client
     UC-->>Ctl: Refused, identity.oauth_client.unknown

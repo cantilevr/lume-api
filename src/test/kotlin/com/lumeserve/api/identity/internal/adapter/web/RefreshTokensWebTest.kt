@@ -195,14 +195,14 @@ class RefreshTokensWebTest(
         val another = agents.aConnection(account, owner)
         var refresh = agent.refresh.value
         repeat(60) {
-            val response = token(paramsOf(agent) + ("refresh_token" to refresh))
+            val response = token(paramsOf(agent) + ("refresh_token" to refresh), LIMITED)
             response.statusCode() shouldBe 200
             refresh = json.readTree(response.body())["refresh_token"].asString()
         }
 
         // when
-        val over = token(paramsOf(agent) + ("refresh_token" to refresh))
-        val passed = token(paramsOf(another))
+        val over = token(paramsOf(agent) + ("refresh_token" to refresh), LIMITED)
+        val passed = token(paramsOf(another), LIMITED)
 
         // then
         over.statusCode() shouldBe 429
@@ -225,14 +225,17 @@ class RefreshTokensWebTest(
         )
 
     // Through plain HTTP: RestTestClient's client would wait out Retry-After and send it again.
-    private fun token(params: Map<String, String>): HttpResponse<String> =
+    private fun token(
+        params: Map<String, String>,
+        address: String = ADDRESS,
+    ): HttpResponse<String> =
         http.post(
             TOKEN,
             params.entries.joinToString(
                 "&",
             ) { (name, value) -> "$name=${URLEncoder.encode(value, UTF_8)}" },
             type = "application/x-www-form-urlencoded",
-            headers = mapOf(CF_CONNECTING_IP to ADDRESS),
+            headers = mapOf(CF_CONNECTING_IP to address),
         )
 
     private fun HttpResponse<String>.isOAuthError(
@@ -252,5 +255,6 @@ class RefreshTokensWebTest(
         const val ISSUER = "https://api.lumeserve.test"
         const val CF_CONNECTING_IP = "CF-Connecting-IP"
         const val ADDRESS = "203.0.113.7"
+        const val LIMITED = "203.0.113.8"
     }
 }
