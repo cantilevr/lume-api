@@ -22,8 +22,8 @@ tools from one `ToolRegistry` and run them through one `ToolCalls`, so a module 
 classDiagram
   class McpConfig {
     <<configuration>>
-    +mcpServer(registry, calls, json) the 2026-07-28 server
-    +mcpRoutes(server, registry, calls, json) the routes at /mcp, and the earlier revisions' server
+    +mcpServer(registry, schemas, calls, json) the 2026-07-28 server
+    +mcpRoutes(server, registry, schemas, calls, json) the routes at /mcp, and the earlier revisions' server
   }
   class ToolDeclarations {
     <<interface>>
@@ -34,7 +34,7 @@ classDiagram
     +String title
     +String description
     +KClass input
-    +KClass output
+    +KType output
     +KClass sends
     +ToolHints hints
     +call(input) Any
@@ -56,7 +56,7 @@ classDiagram
   class ToolSchemas {
     <<component>>
     +inputOf(definition) JSON Schema
-    +outputOf(definition) JSON Schema
+    +outputOf(definition) JSON Schema?
   }
   class ToolCalls {
     <<component>>
@@ -115,7 +115,9 @@ classDiagram
 - A `ToolDefinition` names the tool, says what it does in a title and a description written for the
   agent, gives the types of its input and output, the command or query type it `sends`, its hints,
   and the function that builds the command or query and sends it through the `Dispatcher`, as a
-  controller's method does. Each tool sends exactly one command or query.
+  controller's method does. Each tool sends exactly one command or query. Its input is a class, which
+  `ToolCalls` reads the arguments into; its output a full type, `typeOf<PageResponse<WineResponse>>()`,
+  since a response may be generic, and a page's schema is written from its items' type.
 - `ToolRegistry` refuses to start when:
   - two tools share a name, or a name isn't lowercase words joined by `_` starting with its module's
     key (a hyphen in the key becomes `_`): `cellar_add_wine`;
@@ -141,19 +143,32 @@ classDiagram
 
 ## Schemas
 
-- `ToolSchemas` writes each tool's input and output as JSON Schema from the same types and the same
-  converters as the OpenAPI spec: springdoc's `ModelConverters` with the API's own (`ChangeSchemas`,
-  `MoneySchemas`, `TranslatedTextSchemas`) and every `ValueSchema` bean (see `web/openapi.md`). So a
-  tool's limits and codes are the endpoint's: a name over its length is refused with the same code
-  either way, and an agent reads the same `maxLength` a Console form does.
-- Until `ToolSchemas` is built (LUME-307), `McpConfig` gives every tool a bare object,
-  `{"type": "object"}`, as its input schema, and no output schema.
-- MCP wants each schema whole, an `object` at its root, so `ToolSchemas` copies every component a
-  schema refers to into its own `$defs`, and points its `$ref`s there. A tool with no input takes
-  `NoInput`, an object with no properties.
-- `ToolSchemasTest` checks every tool's input schema: an `object` at the root, every `$ref` resolved
-  inside it, and, for a tool whose input is a controller's request type, the same properties and
-  rules as that request in `openapi.json`.
+- Each tool's input and output are JSON Schema, generated the way the OpenAPI spec is: by springdoc,
+  in a test, and committed. Production only reads them, since springdoc's configuration is off there
+  (see `web/openapi.md`).
+- `mcp-tools.json`, at the repository's root beside `openapi.json`, holds every tool's, by name,
+  sorted: its `input` and its `output`. The build copies it into the jar. `ToolSchemas` reads every
+  `mcp-tools.json` on the classpath at startup, refusing to start when two hold the same tool, and
+  `McpConfig` gives each tool its schemas from them, on both revisions. A tool the files don't hold
+  yet is given a bare object, `{"type": "object"}`, and no output schema, so the app still starts
+  and `-PwriteMcpTools` can write it; `ToolSchemasTest` fails until it does.
+- `ToolSchemasTest` generates them with springdoc on: each type through springdoc's `ModelConverters`,
+  with the API's own (`ChangeSchemas`, `MoneySchemas`, `TranslatedTextSchemas`, `PageSchemas`),
+  springdoc's Kotlin handling, and `ValueSchemas.writeListsAsRefs`, as for the spec; the components
+  they refer to, such as each `ValueSchema`, from the spec springdoc generates. So a tool's limits
+  and codes are the endpoint's: a name over its length is refused with the same code either way, and
+  an agent reads the same `maxLength` a Console form does.
+- MCP wants each schema whole, an `object` at its root, so every component a schema refers to is
+  copied into its own `$defs`, and its `$ref`s point there. A tool with no input takes `NoInput`, an
+  object with no properties (`@Schema(types = ["object"])`, since a `data object` has none for swagger
+  to read).
+- `ToolSchemasTest` fails when the committed file differs from what the code generates;
+  `./gradlew test -PwriteMcpTools` writes it over. It also checks every tool's input and output: an
+  `object` at the root, every `$ref` resolved inside it, and, for a tool whose input is a
+  controller's request type, the same properties and rules as that request in the spec springdoc
+  generates (which `OpenApiTest` holds equal to `openapi.json`).
+- The fixtures' tools (`TestTools`) have their own file, `src/test/resources/mcp-tools.json`,
+  written by the same test, so the endpoint's tests list them with their schemas.
 - Tools aren't in the OpenAPI spec, and the clients know nothing of them.
 
 ## A call
@@ -230,8 +245,9 @@ sequenceDiagram
 - `ToolRegistryTest` checks each reason the registry refuses to start, and `listFor`, with a
   `ProductGate` of its own.
 - The server's own tests, `McpEndpointTest`, sit beside `AgentChainTest` in `identity`, since they
-  need a real agent's token: on both revisions, the list, an answer, a refusal and an unknown tool;
-  on 2026-07-28, since the two share `ToolCalls`, also a fresh command id, arguments that don't read,
-  a failure, a `TryLater`, and the request's line; and that any origin may call. They call `TestTools`, fixture tools in
-  the test module that send `TestUseCases`' commands, so they import `identity`'s
-  `DeclaredTestPermissions`, which opens those commands' permissions to agents.
+  need a real agent's token: on both revisions, the list, each tool's committed schemas, an answer,
+  a refusal and an unknown tool; on 2026-07-28, since the two share `ToolCalls`, also a fresh command
+  id, arguments that don't read, a failure, a `TryLater`, and the request's line; and that any origin
+  may call. They call `TestTools`, fixture tools in the test module that send `TestUseCases`'
+  commands, so they import `identity`'s `DeclaredTestPermissions`, which opens those commands'
+  permissions to agents.

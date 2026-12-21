@@ -117,8 +117,9 @@ springdoc generates the spec from the controllers, and the typed clients are gen
   MCP's, so neither is for the generated clients. `identity`'s Console-facing endpoints for
   connecting agents, under `/identity/...` and `/accounts/{accountId}/identity/...`, are in the
   spec as any other.
-- The MCP tools' schemas are built from the same types and the same converters as the spec, so a
-  tool's rules and codes are the endpoint's (see `mcp/mcp.md`, Schemas). No tool is in the spec.
+- The MCP tools' schemas are generated from the same types and the same converters as the spec, by
+  springdoc in a test, and committed as `mcp-tools.json`, so a tool's rules and codes are the
+  endpoint's (see `mcp/mcp.md`, Schemas). No tool is in the spec.
 - `AdminCalls`, in `platform/security/`, holds the admin path (`/admin/**`) and header (`Lume-Api-Key`):
   the spec's groups and scheme, and `identity`'s admin chain and key filter, all read them there. A
   path is an admin one when the controller's mapping and the method's, joined, start with `/admin`.

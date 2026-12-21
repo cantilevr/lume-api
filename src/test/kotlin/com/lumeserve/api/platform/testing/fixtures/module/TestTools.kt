@@ -11,8 +11,12 @@ import com.lumeserve.api.platform.security.AgentActor
 import com.lumeserve.api.platform.security.CurrentCall
 import com.lumeserve.api.platform.testing.fixtures.CallSeen
 import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.Language
+import com.lumeserve.api.shared.Money
+import io.swagger.v3.oas.annotations.media.Schema
 import org.springframework.boot.test.context.TestComponent
 import java.time.Duration
+import kotlin.reflect.typeOf
 
 @TestComponent
 class TestTools(
@@ -25,7 +29,7 @@ class TestTools(
                 title = "Add a widget",
                 description = "Adds a widget, labelled.",
                 input = WidgetInput::class,
-                output = CallSeen::class,
+                output = typeOf<CallSeen>(),
                 sends = TestCommand::class,
                 hints = ToolHints(readOnly = false),
             ) { _ -> CallSeen.of(dispatcher.send(TestCommand(account()))) },
@@ -34,7 +38,7 @@ class TestTools(
                 title = "Add a wine",
                 description = "Adds a wine.",
                 input = NoInput::class,
-                output = CallSeen::class,
+                output = typeOf<CallSeen>(),
                 sends = TestProductCommand::class,
                 hints = ToolHints(readOnly = false),
             ) { _ -> CallSeen.of(dispatcher.send(TestProductCommand(account()))) },
@@ -43,7 +47,7 @@ class TestTools(
                 title = "Break a widget",
                 description = "Always fails.",
                 input = NoInput::class,
-                output = CallSeen::class,
+                output = typeOf<CallSeen>(),
                 sends = TestCommand::class,
                 hints = ToolHints(readOnly = false, destructive = true),
             ) { _ -> error("the tool broke") },
@@ -52,7 +56,7 @@ class TestTools(
                 title = "Wait for a widget",
                 description = "Always asks to try later.",
                 input = NoInput::class,
-                output = CallSeen::class,
+                output = typeOf<CallSeen>(),
                 sends = TestCommand::class,
                 hints = ToolHints(readOnly = false),
             ) { _ -> throw TryLater(PlatformErrors.REQUEST_TOO_MANY, Duration.ofMillis(1_500)) },
@@ -71,4 +75,7 @@ class TestTools(
 data class WidgetInput(
     val label: String,
     val count: Int = 1,
+    val price: Money? = null,
+    @field:Schema(ref = "#/components/schemas/languages")
+    val languages: List<Language>? = null,
 )

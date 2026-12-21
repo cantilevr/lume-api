@@ -1,0 +1,148 @@
+{
+  "account_add_widget" : {
+    "input" : {
+      "$defs" : {
+        "language" : {
+          "enum" : [ "pt", "en" ],
+          "type" : "string"
+        },
+        "languages" : {
+          "items" : {
+            "$ref" : "#/$defs/language"
+          },
+          "maxItems" : 2,
+          "minItems" : 1,
+          "type" : "array",
+          "uniqueItems" : true
+        },
+        "money" : {
+          "properties" : {
+            "cents" : {
+              "$ref" : "#/$defs/money.cents"
+            },
+            "currency" : {
+              "$ref" : "#/$defs/money.currency"
+            }
+          },
+          "required" : [ "cents", "currency" ],
+          "type" : "object"
+        },
+        "money.cents" : {
+          "format" : "int64",
+          "type" : "integer",
+          "x-codes" : {
+            "required" : "request.field.malformed"
+          }
+        },
+        "money.currency" : {
+          "enum" : [ "EUR" ],
+          "type" : "string",
+          "x-codes" : {
+            "invalid" : "request.field.malformed",
+            "required" : "request.field.malformed"
+          }
+        }
+      },
+      "properties" : {
+        "count" : {
+          "format" : "int32",
+          "type" : "integer"
+        },
+        "label" : {
+          "type" : "string"
+        },
+        "languages" : {
+          "oneOf" : [ {
+            "$ref" : "#/$defs/languages"
+          }, {
+            "type" : "null"
+          } ]
+        },
+        "price" : {
+          "oneOf" : [ {
+            "$ref" : "#/$defs/money"
+          }, {
+            "type" : "null"
+          } ]
+        }
+      },
+      "required" : [ "count", "label" ],
+      "type" : "object"
+    },
+    "output" : {
+      "properties" : {
+        "actor" : {
+          "type" : "string"
+        },
+        "commandId" : {
+          "type" : [ "string", "null" ]
+        },
+        "occurredAt" : {
+          "type" : "string"
+        }
+      },
+      "required" : [ "actor", "occurredAt" ],
+      "type" : "object"
+    }
+  },
+  "account_break_widget" : {
+    "input" : {
+      "type" : "object"
+    },
+    "output" : {
+      "properties" : {
+        "actor" : {
+          "type" : "string"
+        },
+        "commandId" : {
+          "type" : [ "string", "null" ]
+        },
+        "occurredAt" : {
+          "type" : "string"
+        }
+      },
+      "required" : [ "actor", "occurredAt" ],
+      "type" : "object"
+    }
+  },
+  "account_wait_widget" : {
+    "input" : {
+      "type" : "object"
+    },
+    "output" : {
+      "properties" : {
+        "actor" : {
+          "type" : "string"
+        },
+        "commandId" : {
+          "type" : [ "string", "null" ]
+        },
+        "occurredAt" : {
+          "type" : "string"
+        }
+      },
+      "required" : [ "actor", "occurredAt" ],
+      "type" : "object"
+    }
+  },
+  "cellar_add_wine" : {
+    "input" : {
+      "type" : "object"
+    },
+    "output" : {
+      "properties" : {
+        "actor" : {
+          "type" : "string"
+        },
+        "commandId" : {
+          "type" : [ "string", "null" ]
+        },
+        "occurredAt" : {
+          "type" : "string"
+        }
+      },
+      "required" : [ "actor", "occurredAt" ],
+      "type" : "object"
+    }
+  }
+}

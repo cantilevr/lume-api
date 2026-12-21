@@ -33,6 +33,7 @@ import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.support.StaticListableBeanFactory
 import java.util.UUID
 import kotlin.reflect.KClass
+import kotlin.reflect.typeOf
 
 class ToolRegistryTest {
     private val account = AccountId(UUID.randomUUID())
@@ -244,7 +245,7 @@ class ToolRegistryTest {
         title = name,
         description = name,
         input = NoInput::class,
-        output = Any::class,
+        output = typeOf<Any>(),
         sends = sends,
         hints = ToolHints(readOnly = readOnly),
     ) { _ -> error("never called") }

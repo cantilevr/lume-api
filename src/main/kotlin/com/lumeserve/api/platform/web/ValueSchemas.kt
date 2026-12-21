@@ -49,16 +49,7 @@ class ValueSchemas {
 
     @Bean
     fun writeListsAsRefs(): GlobalOpenApiCustomizer =
-        GlobalOpenApiCustomizer { openApi ->
-            openApi.components.schemas.values
-                .flatMap { it.properties?.values.orEmpty() }
-                .filter { it.`$ref` != null && it.items != null }
-                .forEach {
-                    it.items = null
-                    it.types = null
-                    it.type = null
-                }
-        }
+        GlobalOpenApiCustomizer { openApi -> writeListsAsRefs(openApi.components.schemas.values) }
 
     private fun specOf(schema: ValueSchema): Schema<*> {
         val spec =
@@ -118,6 +109,17 @@ class ValueSchemas {
         private const val CODES = "x-codes"
         private const val LANGUAGE = "language"
         private const val MALFORMED = PlatformErrors.REQUEST_FIELD_MALFORMED
+
+        fun writeListsAsRefs(models: Collection<Schema<*>>) {
+            models
+                .flatMap { it.properties?.values.orEmpty() }
+                .filter { it.`$ref` != null && it.items != null }
+                .forEach {
+                    it.items = null
+                    it.types = null
+                    it.type = null
+                }
+        }
 
         fun moneyOf(
             name: String,

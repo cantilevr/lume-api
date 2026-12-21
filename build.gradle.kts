@@ -82,6 +82,10 @@ dependencies {
     testImplementation(libs.jooq.meta)
 }
 
+tasks.processResources {
+    from("mcp-tools.json")
+}
+
 testing {
     suites {
         named<JvmTestSuite>("test") {
@@ -90,8 +94,10 @@ testing {
                 testTask.configure {
                     val write = providers.gradleProperty("writeOpenApi").isPresent
                     val writeJooq = providers.gradleProperty("writeJooq").isPresent
+                    val writeTools = providers.gradleProperty("writeMcpTools").isPresent
                     systemProperty("lume.openapi.write", write)
                     systemProperty("lume.jooq.write", writeJooq)
+                    systemProperty("lume.tools.write", writeTools)
                     maxHeapSize = "1g"
                     jvmArgs("-Duser.timezone=Europe/Lisbon")
                     systemProperty("logging.structured.format.console", "logstash")
@@ -103,7 +109,7 @@ testing {
                     systemProperty("lume.files.public-base-url", "https://files.test")
                     inputs.files("openapi.json", "openapi-admin.json")
                     inputs.files(fileTree("src") { include("**/jooq/**") }).withPropertyName("jooq")
-                    if (write || writeJooq) outputs.upToDateWhen { false }
+                    if (write || writeJooq || writeTools) outputs.upToDateWhen { false }
                 }
             }
         }
