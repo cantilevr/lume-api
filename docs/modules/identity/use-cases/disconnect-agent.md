@@ -59,10 +59,12 @@ sequenceDiagram
   UC->>St: end(account, connection, DISCONNECTED)
   St->>Repo: lock(account, connection)
   alt none
-    St-->>Ctl: NotFound, identity.agent.not_found
+    St-->>UC: false
+    UC-->>Ctl: NotFound, identity.agent.not_found
   end
   St->>St: connection.end(DISCONNECTED, now), unless it has ended
   St->>Repo: update(connection), deleteOf(the connection), in the account
+  St-->>UC: true
   UC-->>D: done
   D-->>Ctl: done
   Ctl-->>C: 204
