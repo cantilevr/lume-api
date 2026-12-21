@@ -290,9 +290,8 @@ classDiagram
   answers their ids, whose tokens `ConnectionStore` deletes next with `deleteOf`, and whose change
   rows it then erases with `ChangeHistory.erase(account, ConnectionRepository.TABLE, ids)`, in the
   same transaction. `TABLE` is `"identity.connection"`, on the port since the core imports no jOOQ;
-  a test checks it is `CONNECTION`'s qualified name. It repeats the
-  domain's rule (`Connection.KEPT_INACTIVE`), so a test checks it deletes exactly what the domain
-  would.
+  a test checks it is `CONNECTION`'s qualified name. It repeats the domain's rule
+  (`Connection.KEPT_INACTIVE`), so a test checks it deletes exactly what the domain would.
 - `deleteExpired(now)` deletes access tokens and rotated refresh tokens expired a day ago. A rotated
   refresh token stays until its own expiry, so a reuse within its 30 days is still caught; a
   connection's latest refresh token is never taken here, and goes with its connection. It and

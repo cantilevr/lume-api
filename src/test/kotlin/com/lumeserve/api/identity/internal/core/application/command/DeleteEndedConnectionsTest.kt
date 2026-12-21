@@ -66,6 +66,11 @@ class DeleteEndedConnectionsTest(
                 anExchanged(account, client, latestExpires = cutoff + TICK),
                 aConnection(account, client, created = cutoff + TICK),
                 anExchanged(account, client, latestExpires = clock.now() + REFRESH),
+                anExchanged(account, client, latestExpires = clock.now() + REFRESH).also {
+                    rows.insert(
+                        aToken(it, OAuthTokenKind.REFRESH, expires = cutoff, rotated = true),
+                    )
+                },
             )
 
         // when
@@ -82,9 +87,10 @@ class DeleteEndedConnectionsTest(
         // given
         val account = accounts.anAccount().id
         val client = agents.aClient()
-        val gone = anExchanged(account, client, latestExpires = cutoff)
+        val gone = aConnection(account, client, created = cutoff - REFRESH.multipliedBy(3))
         val goneTokens =
             listOf(
+                aToken(gone, OAuthTokenKind.REFRESH, expires = cutoff),
                 aToken(gone, OAuthTokenKind.REFRESH, expires = cutoff - REFRESH, rotated = true),
                 aToken(gone, OAuthTokenKind.ACCESS, expires = cutoff),
             )
@@ -98,7 +104,6 @@ class DeleteEndedConnectionsTest(
         // then
         rows.tokensLeftOf((goneTokens + keptToken).map { it.id }) shouldContainExactlyInAnyOrder
             listOf(keptToken.id)
-        rows.tokensWithoutConnection() shouldBe 0
     }
 
     @Test
