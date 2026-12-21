@@ -8,7 +8,6 @@ import com.lumeserve.api.identity.internal.core.application.service.OAuthIssuer
 import com.lumeserve.api.identity.internal.core.application.service.OAuthTokenReader
 import com.lumeserve.api.identity.internal.core.application.service.OAuthTokenStore
 import com.lumeserve.api.identity.internal.core.application.service.PersonReader
-import com.lumeserve.api.identity.internal.core.domain.ClientIdentifier
 import com.lumeserve.api.identity.internal.core.domain.Connection
 import com.lumeserve.api.identity.internal.core.domain.ConnectionEndReason
 import com.lumeserve.api.identity.internal.core.domain.OAuthClient
@@ -21,7 +20,6 @@ import com.lumeserve.api.platform.error.Refused
 import com.lumeserve.api.platform.error.TryLater
 import com.lumeserve.api.platform.limits.LimitRule
 import com.lumeserve.api.platform.limits.RateLimits
-import com.lumeserve.api.shared.InvalidValue
 import io.micrometer.core.instrument.MeterRegistry
 import org.springframework.stereotype.Component
 import com.lumeserve.api.platform.command.Command as PlatformCommand
@@ -67,16 +65,8 @@ class RefreshTokens(
         }
     }
 
-    private fun clientOf(raw: String): OAuthClient {
-        val clientId =
-            try {
-                ClientIdentifier.parse(raw)
-            } catch (_: InvalidValue) {
-                null
-            }
-        return clientId?.let(clients::byClientId)
-            ?: throw Refused(IdentityErrors.OAUTH_CLIENT_UNKNOWN)
-    }
+    private fun clientOf(raw: String): OAuthClient =
+        clients.byClientId(raw) ?: throw Refused(IdentityErrors.OAUTH_CLIENT_UNKNOWN)
 
     private fun take(connection: Connection) {
         val wait = limits.take(LimitRule.AGENT_REFRESHES, connection.id.toString()) ?: return

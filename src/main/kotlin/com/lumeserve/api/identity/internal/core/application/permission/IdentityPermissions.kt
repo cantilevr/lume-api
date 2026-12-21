@@ -18,6 +18,7 @@ object IdentityPermissions : DeclaredPermissions {
     val AUTHORIZATIONS_DENY = Permission(Module.IDENTITY, "authorizations", "deny")
     val AGENTS_CONNECT = Permission(Module.IDENTITY, "agents", "connect")
     val OAUTH_TOKENS_ISSUE = Permission(Module.IDENTITY, "oauth-tokens", "issue")
+    val OAUTH_TOKENS_REVOKE = Permission(Module.IDENTITY, "oauth-tokens", "revoke")
 
     override val roles = setOf(AGENTS_CONNECT)
 
@@ -28,6 +29,7 @@ object IdentityPermissions : DeclaredPermissions {
             OAUTH_CLIENTS_REGISTER,
             AUTHORIZATIONS_START,
             OAUTH_TOKENS_ISSUE,
+            OAUTH_TOKENS_REVOKE,
         )
     override val person =
         setOf(SESSIONS_END, ME_VIEW, ME_CHANGE_LANGUAGE, AUTHORIZATIONS_VIEW, AUTHORIZATIONS_DENY)

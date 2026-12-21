@@ -38,4 +38,19 @@ class OAuthTokenReader(
         val token = tokens.findByHash(value.hash(), OAuthTokenKind.REFRESH) ?: return null
         return connections.findAcrossAccounts(token.connection)?.takeIf { it.client == client }
     }
+
+    @Transactional(readOnly = true)
+    @OutsideAccount
+    fun liveConnectionOf(
+        value: OAuthTokenValue,
+        client: OAuthClientId,
+    ): Connection? {
+        val token =
+            tokens
+                .findByHash(value.hash(), value.kind)
+                ?.takeIf { it.isLive(clock.instant()) } ?: return null
+        return connections
+            .findAcrossAccounts(token.connection)
+            ?.takeIf { it.client == client && !it.isEnded }
+    }
 }

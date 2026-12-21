@@ -3,6 +3,7 @@ package com.lumeserve.api.identity.internal.adapter.web
 import com.lumeserve.api.identity.internal.core.application.command.ExchangeCode
 import com.lumeserve.api.identity.internal.core.application.command.RefreshTokens
 import com.lumeserve.api.identity.internal.core.application.command.RegisterClient
+import com.lumeserve.api.identity.internal.core.application.command.RevokeToken
 import com.lumeserve.api.identity.internal.core.application.command.StartAuthorization
 import com.lumeserve.api.identity.internal.core.application.command.StartAuthorization.BackToClient
 import com.lumeserve.api.identity.internal.core.application.command.StartAuthorization.Started
@@ -134,6 +135,18 @@ class OAuthController(
         return TokenResponse.of(issued)
     }
 
+    @PostMapping("/oauth/revoke")
+    fun revoke(
+        @RequestParam params: MultiValueMap<String, String>,
+        request: HttpServletRequest,
+    ): ResponseEntity<Unit> {
+        refuseQuery(request)
+        val token = params.single(TOKEN)
+        val clientId = params.single(CLIENT_ID)
+        dispatcher.send(RevokeToken.Command(OAuthTokenValue.parse(token), clientId))
+        return ResponseEntity.ok().build()
+    }
+
     private fun exchange(sent: Map<String, String>): IssuedTokens {
         val code = sent.required(CODE)
         val clientId = sent.required(CLIENT_ID)
@@ -166,6 +179,12 @@ class OAuthController(
         params: MultiValueMap<String, String>,
         request: HttpServletRequest,
     ): Map<String, String> {
+        refuseQuery(request)
+        params.entries.firstOrNull { it.value.size > 1 }?.let { throw requestInvalid(it.key) }
+        return params.toSingleValueMap().filterValues { it.isNotEmpty() }
+    }
+
+    private fun refuseQuery(request: HttpServletRequest) {
         ServletUriComponentsBuilder
             .fromRequest(request)
             .build()
@@ -173,9 +192,10 @@ class OAuthController(
             .keys
             .firstOrNull()
             ?.let { throw requestInvalid(it) }
-        params.entries.firstOrNull { it.value.size > 1 }?.let { throw requestInvalid(it.key) }
-        return params.toSingleValueMap().filterValues { it.isNotEmpty() }
     }
+
+    private fun MultiValueMap<String, String>.single(name: String): String =
+        this[name]?.singleOrNull()?.takeIf { it.isNotEmpty() } ?: throw requestInvalid(name)
 
     private fun Map<String, String>.required(name: String): String =
         this[name] ?: throw requestInvalid(name)
@@ -203,6 +223,7 @@ class OAuthController(
         const val GRANT_TYPE = "grant_type"
         const val AUTHORIZATION_CODE = "authorization_code"
         const val REFRESH_TOKEN = "refresh_token"
+        const val TOKEN = "token"
         const val CODE = "code"
         const val CLIENT_ID = "client_id"
         const val REDIRECT_URI = "redirect_uri"
