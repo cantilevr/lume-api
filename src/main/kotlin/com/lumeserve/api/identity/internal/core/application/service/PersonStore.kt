@@ -58,7 +58,7 @@ class PersonStore(
             link,
             RequestedPurpose.SIGN_IN,
             account = null,
-            authorization?.value,
+            authorization = authorization?.value,
         )
     }
 
