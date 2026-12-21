@@ -33,6 +33,7 @@ classDiagram
     +String clientId
   }
   RevokeToken ..> RevokeToken_Command
+  RevokeToken --> OAuthClientReader
   RevokeToken --> OAuthTokenReader
   RevokeToken --> ConnectionStore
 ```
@@ -54,6 +55,7 @@ sequenceDiagram
   participant Ctl as OAuthController
   participant D as Dispatcher
   participant UC as RevokeToken
+  participant Cl as OAuthClientReader
   participant Rd as OAuthTokenReader
   participant CS as ConnectionStore
   A->>Ctl: POST /oauth/revoke, token and client_id
@@ -61,8 +63,9 @@ sequenceDiagram
   Ctl->>D: send(RevokeToken.Command)
   D->>D: allows the actor identity:oauth-tokens:revoke
   D->>UC: execute(command), not claimed
-  UC->>Rd: liveConnectionOf(token, clientId), outside any account
-  alt no token, another client's, expired, rotated, or its connection ended
+  UC->>Cl: byClientId(clientId), outside any account
+  UC->>Rd: liveConnectionOf(token, client), outside any account
+  alt no token, no such client, another client's, expired, rotated, or its connection ended
     UC-->>Ctl: done, nothing to do
   end
   UC->>CS: end(account, connection, REVOKED)
