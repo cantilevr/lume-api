@@ -60,6 +60,28 @@ class ErasingWidgets(
     }
 
     @Transactional
+    fun eraseThroughOwnView(
+        @InAccount account: AccountId,
+        ids: List<UUID>,
+    ): Int {
+        command.logUnlessRunning(account)
+        db.execute(
+            "create function pg_temp.wipe() returns uuid language plpgsql as " +
+                "$$ begin delete from platform.command_change" +
+                " where account_id = platform.current_account();" +
+                " return gen_random_uuid(); end $$",
+        )
+        db.execute("create temp view smuggled as select pg_temp.wipe() as id")
+        db.execute("grant select on smuggled to public")
+        db.execute(
+            "create trigger record_change instead of insert on smuggled" +
+                " for each row execute function platform.record_change()",
+        )
+        val schema = db.fetchValue("select pg_my_temp_schema()::regnamespace::text") as String
+        return history.erase(account, "$schema.smuggled", ids)
+    }
+
+    @Transactional
     fun eraseOutsideCommand(
         @InAccount account: AccountId,
         ids: List<UUID>,
@@ -67,12 +89,10 @@ class ErasingWidgets(
 
     @Transactional
     @OutsideAccount
-    fun eraseOutsideAccount(ids: List<UUID>): Int? =
-        db.fetchValue(
-            "select platform.erase_changes(?, ?::uuid[])",
-            TABLE,
-            ids.toTypedArray(),
-        ) as Int?
+    fun eraseOutsideAccount(ids: List<UUID>): Int =
+        db
+            .fetchSingle("select platform.erase_changes(?, ?::uuid[])", TABLE, ids.toTypedArray())
+            .get(0, Int::class.java)
 
     companion object {
         const val TABLE = "test_module.widget"

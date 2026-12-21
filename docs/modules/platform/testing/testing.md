@@ -197,7 +197,8 @@ classDiagram
   widget in the same transaction or on its own; `eraseOutsideCommand` skips the command, and
   `eraseOutsideAccount` calls `platform.erase_changes` in a transaction outside any account, and
   `eraseShadowingCatalog` first creates temporary tables named after the catalog's, claiming the
-  table carries the history trigger.
+  table carries the history trigger, and `eraseThroughOwnView` names a temporary view carrying the
+  trigger, which calls a temporary function deleting the account's change rows.
   `widget_part` belongs to a widget, deleted with it by a cascading foreign key, for the trigger's
   test of cascades; `Widgets.addParts` adds them. A widget's `colour` (text) and `size` (a number)
   can be empty, for `KeysetTest`: `Widgets.addSorted` adds a widget with them, and `Widgets.sorted`
@@ -285,5 +286,6 @@ classDiagram
   function refuses, deleting nothing, outside an account, outside a command, for a table the trigger
   isn't attached to or a name without its schema, for `platform.command` and
   `platform.command_change`, and for an id whose row still exists, in any account; temporary tables
-  named `pg_trigger`, `pg_class` and `pg_namespace` don't fool its check; and `erase` refuses without
+  named `pg_trigger`, `pg_class` and `pg_namespace` don't fool its check; it refuses a temporary view
+  `lume_app` attached the trigger to, without running the function the view calls; and `erase` refuses without
   a transaction to join.

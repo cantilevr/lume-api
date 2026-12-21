@@ -117,12 +117,15 @@ classDiagram
   `lume_owner` and runs as it (`SECURITY DEFINER`), so it can delete what `lume_app` can't: the one
   function allowed to (see `patterns/tenancy.md`). Its `search_path` is fixed to
   `pg_catalog, platform, pg_temp`, temporary tables last, and it names every catalog table with its
-  schema, so a temporary table named after one can't stand in for it. `afterMigrate.sql` grants `lume_app` `EXECUTE` on it, as on
-  every function. It refuses, raising, and deletes nothing, unless:
+  schema, so a temporary table named after one can't stand in for it. `afterMigrate.sql` grants
+  `lume_app` `EXECUTE` on it, as on every function. It refuses, raising, and deletes nothing, unless:
   - the transaction is in an account: it reads `current_account()`, which raises outside one;
   - a command is running: `app.command_id` is set, as for every write to a customer table;
   - `table_name` is schema-qualified and names a table `platform.record_change()` is attached to, read
-    from the catalog, never `platform.command` or `platform.command_change`;
+    from the catalog, and owned by `lume_owner`, so never `platform.command` or
+    `platform.command_change`, which don't carry the trigger. `lume_app` may attach the trigger to a
+    temporary table or view of its own, whose reads can run its own functions; checking such a
+    relation as the owner would run them with the owner's rights, so only the owner's tables pass;
   - none of `row_ids` is still a row of that table, in any account: it runs as the owner, so no
     policy narrows the check, and some of those tables have no `account_id`. It erases only the
     history of rows already deleted, never a live row's.

@@ -18,11 +18,7 @@ class JooqChangeHistory(
         table: String,
         ids: Collection<UUID>,
     ): Int =
-        checkNotNull(
-            db.fetchValue(
-                "select platform.erase_changes(?, ?::uuid[])",
-                table,
-                ids.toTypedArray(),
-            ),
-        ).let { (it as Number).toInt() }
+        db
+            .fetchSingle("select platform.erase_changes(?, ?::uuid[])", table, ids.toTypedArray())
+            .get(0, Int::class.java)
 }
