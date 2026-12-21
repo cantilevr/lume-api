@@ -80,6 +80,7 @@ classDiagram
   ToolCalls ..> CurrentCall : binds a fresh command id
   ToolCalls ..> Problems : a refusal's problem
   ToolCalls ..> ToolResult
+  ToolSchemas ..> ToolDefinition : refuses to start without one's schemas
 ```
 
 ## The endpoint
@@ -152,9 +153,12 @@ classDiagram
 - `mcp-tools.json`, at the repository's root beside `openapi.json`, holds every tool's, by name,
   sorted: its `input` and its `output`. The build copies it into the jar. `ToolSchemas` reads every
   `mcp-tools.json` on the classpath at startup, refusing to start when two hold the same tool, and
-  `McpConfig` gives each tool its schemas from them, on both revisions. A tool the files don't hold
-  yet is given a bare object, `{"type": "object"}`, and no output schema, so the app still starts
-  and `-PwriteMcpTools` can write it; `ToolSchemasTest` fails until it does.
+  `McpConfig` gives each tool its schemas from them, on both revisions. `ToolSchemas` also refuses to
+  start when a tool the files don't hold is registered, naming the tools and saying to run
+  `./gradlew test -PwriteMcpTools`; so an image built without the file never starts, and CI's
+  `image` job, which starts it, fails. Only while `-PwriteMcpTools` writes them (`lume.tools.write`)
+  is such a tool given a bare object, `{"type": "object"}`, and no output schema, so
+  `ToolSchemasTest` can start the app and write it.
 - `ToolSchemasTest` generates them with springdoc on: each type through springdoc's `ModelConverters`,
   with the API's own (`ChangeSchemas`, `MoneySchemas`, `TranslatedTextSchemas`, `PageSchemas`),
   springdoc's Kotlin handling, and `ValueSchemas.writeListsAsRefs`, as for the spec; the components
@@ -250,7 +254,8 @@ sequenceDiagram
   endpoint answers, and one that a refusal arrives as a tool error with the endpoint's code. The use
   case's own tests stay where they are.
 - `ToolRegistryTest` checks each reason the registry refuses to start, and `listFor`, with a
-  `ProductGate` of its own.
+  `ProductGate` of its own. `ToolSchemasStartupTest` checks that `ToolSchemas` refuses a tool no file
+  holds, and takes it while the files are written.
 - The server's own tests, `McpEndpointTest`, sit beside `AgentChainTest` in `identity`, since they
   need a real agent's token: on both revisions, the list, each tool's committed schemas, an answer,
   a refusal and an unknown tool; on 2026-07-28, since the two share `ToolCalls`, also a fresh

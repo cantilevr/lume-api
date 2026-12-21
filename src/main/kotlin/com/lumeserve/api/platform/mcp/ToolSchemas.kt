@@ -1,5 +1,7 @@
 package com.lumeserve.api.platform.mcp
 
+import org.springframework.beans.factory.ObjectProvider
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver
 import org.springframework.stereotype.Component
 import tools.jackson.core.type.TypeReference
@@ -8,6 +10,8 @@ import tools.jackson.databind.json.JsonMapper
 @Component
 class ToolSchemas(
     json: JsonMapper,
+    definitions: ObjectProvider<ToolDefinition<*>>,
+    @Value("\${lume.tools.write:false}") writing: Boolean,
 ) {
     private val schemas: Map<String, Schemas> =
         PathMatchingResourcePatternResolver()
@@ -18,6 +22,13 @@ class ToolSchemas(
                 check(shared.isEmpty()) { "More than one $FILE holds the schemas of $shared" }
                 all + file
             }
+
+    init {
+        val unwritten = definitions.map { it.name }.filterNot { it in schemas }.sorted()
+        check(writing || unwritten.isEmpty()) {
+            "No $FILE holds the schemas of $unwritten: run ./gradlew test -PwriteMcpTools"
+        }
+    }
 
     fun inputOf(definition: ToolDefinition<*>): Map<String, Any> =
         schemas[definition.name]?.input ?: UNWRITTEN
