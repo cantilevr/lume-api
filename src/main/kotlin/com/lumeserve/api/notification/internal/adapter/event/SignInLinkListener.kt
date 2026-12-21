@@ -13,7 +13,13 @@ class SignInLinkListener(
     @Listener(NAME)
     fun on(event: SignInLinkRequested) {
         dispatcher.send(
-            SendSignInEmail.Command(event.person, event.link, event.purpose, event.account),
+            SendSignInEmail.Command(
+                event.person,
+                event.link,
+                event.purpose,
+                event.account,
+                event.authorization,
+            ),
         )
     }
 

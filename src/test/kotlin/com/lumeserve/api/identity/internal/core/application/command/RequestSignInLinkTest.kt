@@ -2,6 +2,7 @@ package com.lumeserve.api.identity.internal.core.application.command
 
 import com.lumeserve.api.identity.IdentityApi
 import com.lumeserve.api.identity.LinkPurpose
+import com.lumeserve.api.identity.internal.core.domain.AuthorizationId
 import com.lumeserve.api.identity.testing.IdentityFixtures
 import com.lumeserve.api.identity.testing.LinkRows
 import com.lumeserve.api.identity.testing.PersonBuilder
@@ -26,11 +27,13 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.parallel.Isolated
 import org.springframework.context.annotation.Import
 import java.time.Duration
+import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
@@ -61,7 +64,26 @@ class RequestSignInLinkTest(
             val event = requested.latestFor(person.person.id).shouldNotBeNull()
             event.purpose shouldBe LinkPurpose.SIGN_IN
             event.account.shouldBeNull()
+            event.authorization.shouldBeNull()
             eventually { emails.sentTo(person.person.email) shouldHaveSize 1 }
+        }
+
+        @Test
+        fun `carries the authorization it was asked from into its email's link`() {
+            // given
+            val person = people.aPerson()
+            val authorization = UUID.randomUUID()
+
+            // when
+            request(person, AuthorizationId(authorization))
+
+            // then
+            requested.latestFor(person.person.id).shouldNotBeNull().authorization shouldBe
+                authorization
+            eventually {
+                emails.sentTo(person.person.email).single().text shouldContain
+                    "/sign-in?authorization=$authorization#token="
+            }
         }
 
         @Test
@@ -101,7 +123,12 @@ class RequestSignInLinkTest(
 
             // when
             val refusal =
-                shouldThrow<Invalid> { send(RequestSignInLink.Command(email), by = AnonymousActor) }
+                shouldThrow<Invalid> {
+                    send(
+                        RequestSignInLink.Command(email, null),
+                        by = AnonymousActor,
+                    )
+                }
 
             // then
             refusal.errors shouldContainExactly
@@ -187,8 +214,10 @@ class RequestSignInLinkTest(
         }
     }
 
-    private fun request(person: TestPerson) =
-        send(RequestSignInLink.Command(person.person.email), by = AnonymousActor)
+    private fun request(
+        person: TestPerson,
+        authorization: AuthorizationId? = null,
+    ) = send(RequestSignInLink.Command(person.person.email, authorization), by = AnonymousActor)
 
     private fun requestedLink(person: TestPerson): MagicLinkId =
         requested.latestFor(person.person.id).shouldNotBeNull().link

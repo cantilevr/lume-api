@@ -6,6 +6,7 @@ import com.lumeserve.api.identity.internal.core.application.command.RequestSignI
 import com.lumeserve.api.identity.internal.core.application.command.SignIn
 import com.lumeserve.api.identity.internal.core.application.command.SignOut
 import com.lumeserve.api.identity.internal.core.application.query.GetMe
+import com.lumeserve.api.identity.internal.core.domain.AuthorizationId
 import com.lumeserve.api.identity.internal.core.domain.Token
 import com.lumeserve.api.identity.internal.core.domain.error.IdentityErrors
 import com.lumeserve.api.platform.command.Dispatcher
@@ -55,7 +56,12 @@ class IdentityController(
         val fields = Fields()
         val email = fields.field("email") { Email.of(request.email) }
         fields.orThrow()
-        dispatcher.send(RequestSignInLink.Command(checkNotNull(email)))
+        dispatcher.send(
+            RequestSignInLink.Command(
+                checkNotNull(email),
+                request.authorization?.let(::AuthorizationId),
+            ),
+        )
     }
 
     @PostMapping("/identity/sessions")

@@ -54,7 +54,10 @@ class SendSignInEmailTest(
         val link = people.aRequestedLink(person)
 
         // when
-        send(SendSignInEmail.Command(person.id, link, LinkPurpose.SIGN_IN, null), by = SystemActor)
+        send(
+            SendSignInEmail.Command(person.id, link, LinkPurpose.SIGN_IN, null, null),
+            by = SystemActor,
+        )
 
         // then
         val email = emails.sentTo(person.person.email).single()
@@ -71,13 +74,35 @@ class SendSignInEmailTest(
         val link = people.aRequestedLink(person)
 
         // when
-        send(SendSignInEmail.Command(person.id, link, LinkPurpose.SIGN_IN, null), by = SystemActor)
+        send(
+            SendSignInEmail.Command(person.id, link, LinkPurpose.SIGN_IN, null, null),
+            by = SystemActor,
+        )
 
         // then
         val email = emails.sentTo(person.person.email).single()
         email.subject shouldBe "Your link to sign in to lume"
         email.text shouldContain "Hi ${person.person.name.value}"
         tokenIn(email).hashMatches(link)
+    }
+
+    @Test
+    fun `a sign-in link asked from the connect page returns to its authorization`() {
+        // given
+        val person = aPerson(Language.EN)
+        val link = people.aRequestedLink(person)
+        val authorization = UUID.randomUUID()
+
+        // when
+        send(
+            SendSignInEmail.Command(person.id, link, LinkPurpose.SIGN_IN, null, authorization),
+            by = SystemActor,
+        )
+
+        // then
+        val email = emails.sentTo(person.person.email).single()
+        tokenIn(email, "?authorization=$authorization").hashMatches(link)
+        email.html shouldContain "$SIGN_IN?authorization&#x3D;$authorization#token&#x3D;"
     }
 
     @Test
@@ -89,7 +114,7 @@ class SendSignInEmailTest(
 
         // when
         send(
-            SendSignInEmail.Command(person.id, link, LinkPurpose.INVITE, account),
+            SendSignInEmail.Command(person.id, link, LinkPurpose.INVITE, account, null),
             by = SystemActor,
         )
 
@@ -108,7 +133,10 @@ class SendSignInEmailTest(
         people.cancelLink(link)
 
         // when
-        send(SendSignInEmail.Command(person.id, link, LinkPurpose.SIGN_IN, null), by = SystemActor)
+        send(
+            SendSignInEmail.Command(person.id, link, LinkPurpose.SIGN_IN, null, null),
+            by = SystemActor,
+        )
 
         // then
         emails.sentTo(person.person.email).shouldBeEmpty()
@@ -120,7 +148,7 @@ class SendSignInEmailTest(
         // given
         val person = aPerson(Language.PT)
         val link = people.aRequestedLink(person)
-        val command = SendSignInEmail.Command(person.id, link, LinkPurpose.SIGN_IN, null)
+        val command = SendSignInEmail.Command(person.id, link, LinkPurpose.SIGN_IN, null, null)
         emails.failNextTo(person.person.email)
 
         // when
@@ -147,7 +175,9 @@ class SendSignInEmailTest(
 
         // then
         eventually { emails.sentTo(email) shouldHaveSize 1 }
-        emails.sentTo(email).single().subject shouldContain "Tem um convite para"
+        val sent = emails.sentTo(email).single()
+        sent.subject shouldContain "Tem um convite para"
+        sent.text shouldContain "$SIGN_IN#token="
     }
 
     private fun aPerson(language: Language): TestPerson =
@@ -155,14 +185,17 @@ class SendSignInEmailTest(
 
     private val TestPerson.id get() = person.id
 
-    private fun tokenIn(email: OutgoingEmail): String {
-        val prefix = "https://console.lumeserve.test/sign-in#token="
+    private fun tokenIn(
+        email: OutgoingEmail,
+        query: String = "",
+    ): String {
+        val prefix = "$SIGN_IN$query#token="
         email.text shouldContain prefix
         return email.text.substringAfter(prefix).takeWhile { it.isLetterOrDigit() || it in "-_" }
     }
 
     private fun OutgoingEmail.linksTo(token: String) {
-        html shouldContain "https://console.lumeserve.test/sign-in#token&#x3D;$token"
+        html shouldContain "$SIGN_IN#token&#x3D;$token"
     }
 
     private fun String.hashMatches(link: MagicLinkId) {
@@ -172,4 +205,8 @@ class SendSignInEmailTest(
 
     private fun sha256(token: String): ByteArray =
         MessageDigest.getInstance("SHA-256").digest(Base64.getUrlDecoder().decode(token))
+
+    private companion object {
+        const val SIGN_IN = "https://console.lumeserve.test/sign-in"
+    }
 }

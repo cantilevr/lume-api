@@ -89,7 +89,7 @@ classDiagram
   class PersonStore {
     <<Transactional>>
     -Clock clock
-    +requestSignInLink(email) @OutsideAccount
+    +requestSignInLink(email, authorization?) @OutsideAccount
     +changeLanguage(person, Change~Language~) Person @OutsideAccount
     +inviteOwner(@InAccount account, email, name?, language)
   }
