@@ -12,7 +12,7 @@ classDiagram
   }
   class OAuthSweep {
     <<job>>
-    +run() daily
+    +run() Int? daily
   }
   DeadLinkSweep ..> Dispatcher : DeleteDeadLinks
   EndedSessionSweep ..> Dispatcher : DeleteEndedSessions

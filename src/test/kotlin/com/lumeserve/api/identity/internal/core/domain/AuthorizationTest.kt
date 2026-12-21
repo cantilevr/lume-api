@@ -362,6 +362,64 @@ class AuthorizationTest {
     }
 
     @Nested
+    inner class DeadSince {
+        private val connection = ConnectionId(UUID.randomUUID())
+        private val late = now + Authorization.LIFETIME - Duration.ofSeconds(30)
+
+        @Test
+        fun `is its expiry when never answered`() {
+            Authorization.start(request, now).deadSince shouldBe now + Authorization.LIFETIME
+        }
+
+        @Test
+        fun `is when it was denied`() {
+            // given
+            val authorization = Authorization.start(request, now)
+
+            // when
+            authorization.deny(late)
+
+            // then
+            authorization.deadSince shouldBe late
+        }
+
+        @Test
+        fun `is its code's expiry when approved and never redeemed, even past its own`() {
+            // given
+            val authorization = Authorization.start(request, now)
+
+            // when
+            authorization.approve(connection, Token.generate().hash(), late)
+
+            // then
+            authorization.deadSince shouldBe late + Authorization.CODE_LIFETIME
+        }
+
+        @Test
+        fun `is when its code was used, even past its own expiry`() {
+            // given
+            val authorization = Authorization.start(request, now)
+            val opened =
+                Connection.open(
+                    AccountId(UUID.randomUUID()),
+                    PersonId(UUID.randomUUID()),
+                    OAuthClientId(UUID.randomUUID()),
+                    callback,
+                    now,
+                )
+            authorization.approve(opened.id, Token.generate().hash(), late)
+            val used = authorization.expiresAt + Duration.ofSeconds(20)
+            val verifier = CodeVerifier.of("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
+
+            // when
+            authorization.redeem(opened, client.clientId, callback.value, verifier, used)
+
+            // then
+            authorization.deadSince shouldBe used
+        }
+    }
+
+    @Nested
     inner class State {
         @Test
         fun `is up to 1,000 printable ASCII characters`() {

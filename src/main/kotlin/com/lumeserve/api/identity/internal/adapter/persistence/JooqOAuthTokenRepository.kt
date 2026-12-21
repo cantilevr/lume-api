@@ -1,6 +1,7 @@
 package com.lumeserve.api.identity.internal.adapter.persistence
 
 import com.lumeserve.api.identity.internal.adapter.persistence.jooq.tables.records.OauthTokenRecord
+import com.lumeserve.api.identity.internal.adapter.persistence.jooq.tables.references.CONNECTION
 import com.lumeserve.api.identity.internal.adapter.persistence.jooq.tables.references.OAUTH_TOKEN
 import com.lumeserve.api.identity.internal.core.application.port.OAuthTokenRepository
 import com.lumeserve.api.identity.internal.core.domain.OAuthToken
@@ -10,6 +11,7 @@ import com.lumeserve.api.identity.internal.core.domain.TokenHash
 import com.lumeserve.api.platform.security.ConnectionId
 import org.jooq.DSLContext
 import org.springframework.stereotype.Repository
+import java.time.Instant
 
 @Repository
 class JooqOAuthTokenRepository(
@@ -62,6 +64,22 @@ class JooqOAuthTokenRepository(
             .deleteFrom(OAUTH_TOKEN)
             .where(OAUTH_TOKEN.CONNECTION_ID.`in`(connections.map { it.value }))
             .execute()
+
+    override fun deleteExpired(now: Instant): Int {
+        val rotated = OAUTH_TOKEN.KIND.eq(REFRESH).and(OAUTH_TOKEN.ROTATED_AT.isNotNull)
+        return db
+            .deleteFrom(OAUTH_TOKEN)
+            .where(OAUTH_TOKEN.KIND.eq(ACCESS).or(rotated))
+            .and(OAUTH_TOKEN.EXPIRES_AT.le(now - OAuthToken.KEPT_EXPIRED))
+            .execute()
+    }
+
+    override fun deleteOrphaned(): Int =
+        db
+            .deleteFrom(OAUTH_TOKEN)
+            .whereNotExists(
+                db.selectOne().from(CONNECTION).where(CONNECTION.ID.eq(OAUTH_TOKEN.CONNECTION_ID)),
+            ).execute()
 
     private fun tokenOf(row: OauthTokenRecord) =
         OAuthToken(

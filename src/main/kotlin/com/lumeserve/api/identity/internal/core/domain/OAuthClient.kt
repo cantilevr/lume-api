@@ -64,6 +64,7 @@ class OAuthClient(
         const val MAX_REDIRECT_URIS = 10
         val STALE_AFTER: Duration = Duration.ofDays(1)
         val SERVES_STALE: Duration = Duration.ofDays(30)
+        val KEPT_UNUSED: Duration = Duration.ofDays(90)
 
         fun checkRedirectCount(count: Int) {
             if (count !in 1..MAX_REDIRECT_URIS) {

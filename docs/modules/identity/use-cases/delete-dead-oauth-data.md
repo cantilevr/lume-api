@@ -54,5 +54,5 @@ sequenceDiagram
   St-->>UC: the rows deleted
 ```
 
-- All three deletes run in one transaction outside any account, each a bulk delete checked against
+- All four deletes run in one transaction outside any account, each a bulk delete checked against
   the domain (see `persistence.md`).

@@ -16,7 +16,9 @@ import com.lumeserve.api.identity.internal.core.domain.TokenHash
 import com.lumeserve.api.platform.security.ConnectionId
 import org.jooq.Condition
 import org.jooq.DSLContext
+import org.jooq.impl.DSL
 import org.springframework.stereotype.Repository
+import java.time.Instant
 
 @Repository
 class JooqAuthorizationRepository(
@@ -76,6 +78,29 @@ class JooqAuthorizationRepository(
             .where(OAUTH_AUTHORIZATION.ID.eq(authorization.id.value))
             .and(OAUTH_AUTHORIZATION.VERSION.eq(authorization.version))
             .execute() == 1
+    }
+
+    override fun deleteDead(now: Instant): Int {
+        val dead = now - Authorization.KEPT_DEAD
+        val answered =
+            DSL.least(
+                OAUTH_AUTHORIZATION.USED_AT,
+                OAUTH_AUTHORIZATION.DENIED_AT,
+                OAUTH_AUTHORIZATION.CODE_EXPIRES_AT,
+            )
+        // The index's expression, never later than deadSince: it narrows, and changes nothing.
+        val indexed =
+            DSL.least(
+                OAUTH_AUTHORIZATION.USED_AT,
+                OAUTH_AUTHORIZATION.DENIED_AT,
+                OAUTH_AUTHORIZATION.CODE_EXPIRES_AT,
+                OAUTH_AUTHORIZATION.EXPIRES_AT,
+            )
+        return db
+            .deleteFrom(OAUTH_AUTHORIZATION)
+            .where(indexed.le(dead))
+            .and(DSL.coalesce(answered, OAUTH_AUTHORIZATION.EXPIRES_AT).le(dead))
+            .execute()
     }
 
     private fun select(condition: Condition) = db.selectFrom(OAUTH_AUTHORIZATION).where(condition)

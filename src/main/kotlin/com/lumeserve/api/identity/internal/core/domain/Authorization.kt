@@ -58,6 +58,9 @@ class Authorization(
 
     private val isAnswered: Boolean get() = approval != null || deniedAt != null
 
+    val deadSince: Instant
+        get() = listOfNotNull(deniedAt, usedAt, approval?.codeExpiresAt).minOrNull() ?: expiresAt
+
     fun isPending(now: Instant): Boolean = !isAnswered && !isExpired(now)
 
     fun checkPending(now: Instant) {
@@ -103,6 +106,7 @@ class Authorization(
     companion object {
         val LIFETIME: Duration = Duration.ofMinutes(10)
         val CODE_LIFETIME: Duration = Duration.ofMinutes(1)
+        val KEPT_DEAD: Duration = Duration.ofDays(1)
 
         fun start(
             request: AuthorizationRequest,

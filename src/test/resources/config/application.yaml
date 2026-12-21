@@ -8,6 +8,7 @@ lume:
   oauth:
     issuer: https://api.lumeserve.test
     connect-url: https://console.lumeserve.test/connect
+    sweep-cron: "-"
   commands:
     delete-old-cron: "-"
   events:

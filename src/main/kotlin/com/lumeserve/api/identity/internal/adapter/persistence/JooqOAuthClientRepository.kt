@@ -1,6 +1,7 @@
 package com.lumeserve.api.identity.internal.adapter.persistence
 
 import com.lumeserve.api.identity.internal.adapter.persistence.jooq.tables.records.OauthClientRecord
+import com.lumeserve.api.identity.internal.adapter.persistence.jooq.tables.references.CONNECTION
 import com.lumeserve.api.identity.internal.adapter.persistence.jooq.tables.references.OAUTH_CLIENT
 import com.lumeserve.api.identity.internal.core.application.port.OAuthClientRepository
 import com.lumeserve.api.identity.internal.core.domain.ClientIdentifier
@@ -11,6 +12,7 @@ import com.lumeserve.api.identity.internal.core.domain.RedirectUri
 import com.lumeserve.api.platform.security.OAuthClientId
 import org.jooq.DSLContext
 import org.springframework.stereotype.Repository
+import java.time.Instant
 
 @Repository
 class JooqOAuthClientRepository(
@@ -53,6 +55,14 @@ class JooqOAuthClientRepository(
             .where(OAUTH_CLIENT.ID.eq(client.id.value))
             .and(OAUTH_CLIENT.VERSION.eq(client.version))
             .execute() == 1
+
+    override fun deleteUnused(now: Instant): Int =
+        db
+            .deleteFrom(OAUTH_CLIENT)
+            .where(OAUTH_CLIENT.LAST_USED_AT.le(now - OAuthClient.KEPT_UNUSED))
+            .andNotExists(
+                db.selectOne().from(CONNECTION).where(CONNECTION.CLIENT_ID.eq(OAUTH_CLIENT.ID)),
+            ).execute()
 
     private fun byClientId(clientId: ClientIdentifier) =
         db.selectFrom(OAUTH_CLIENT).where(OAUTH_CLIENT.CLIENT_ID.eq(clientId.value))
