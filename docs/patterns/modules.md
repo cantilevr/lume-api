@@ -119,7 +119,7 @@ flowchart LR
   services only, in order, and is reached only through the `Dispatcher` (see `commands.md`).
 - **Commands only load and save; queries and jobs may query.** On the write path, a repository finds
   things by what they are, never by a rule: by id or a unique key, or everything one owner has, such as
-  a person's links. The one named exception is `cellar`'s `SameWineRepository.findSame(account,
+  a person's links. The one named exception is `cellar`'s `WineRepository.findSame(account,
   producer, vintage, except)`, a lookup by criteria on the write path: the duplicate rule (a wine
   whose producer, name and vintage match another's is refused) can't be decided from what one wine's
   load brings, and no unique key can hold it, since a name is translated and compared in every

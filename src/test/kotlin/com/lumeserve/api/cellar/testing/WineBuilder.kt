@@ -1,7 +1,6 @@
 package com.lumeserve.api.cellar.testing
 
 import com.lumeserve.api.account.AccountApi
-import com.lumeserve.api.cellar.internal.core.application.port.SameWineRepository
 import com.lumeserve.api.cellar.internal.core.application.port.SuggestionField
 import com.lumeserve.api.cellar.internal.core.application.port.WineFilters
 import com.lumeserve.api.cellar.internal.core.application.port.WineQuery
@@ -38,7 +37,6 @@ import java.time.Clock
 @TestComponent
 class WineBuilder(
     private val wines: WineRepository,
-    private val same: SameWineRepository,
     private val listings: ListingApi,
     private val accounts: AccountApi,
     private val command: FixtureCommand,
@@ -159,7 +157,7 @@ class WineBuilder(
         producer: Producer,
         vintage: Vintage?,
         except: ListingId? = null,
-    ): List<ListingId> = same.findSame(given, producer, vintage, except)
+    ): List<ListingId> = wines.findSame(given, producer, vintage, except)
 
     fun grapes(vararg names: String): Grapes = Grapes.of(names.map(Grape::of))
 

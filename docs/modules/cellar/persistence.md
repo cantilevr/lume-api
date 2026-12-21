@@ -82,6 +82,8 @@ classDiagram
     +suggest(account, field, prefix) List~String~
     +filters(account) WineFilters
     +sheetKeys(account) Set~FileKey~
+    +findSame(account, producer, vintage, except) List~ListingId~
+    +grapesAlike(account, grapes) Boolean
   }
   class ImportRepository {
     <<interface>>
@@ -97,19 +99,12 @@ classDiagram
     <<interface>>
     +withPublished(accounts) Set~AccountId~
   }
-  class SameWineRepository {
-    <<interface>>
-    +findSame(account, producer, vintage, except) List~ListingId~
-    +grapesAlike(account, grapes) Boolean
-  }
   class JooqWineRepository
   class JooqImportRepository
   class JooqSellerRepository
-  class JooqSameWineRepository
   JooqWineRepository ..|> WineRepository
   JooqImportRepository ..|> ImportRepository
   JooqSellerRepository ..|> SellerRepository
-  JooqSameWineRepository ..|> SameWineRepository
 ```
 
 `find`, `lock`, `page`, `count`, `countPublished`, `insert`, `update`, `delete`, `suggest`,
@@ -129,14 +124,14 @@ classDiagram
 - `countPublished(account, ids)` counts the account's published wines among `ids`, any number of
   them, for the count before a language's removal; no ids count 0.
 - **`SellerRepository.withPublished(accounts)`** is the one read in `cellar` that doesn't take the
-  account, a port of its own since `WineRepository` is at detekt's size limit (`TooManyFunctions`):
+  account, in a port of its own so that exception stands apart:
   which of `accounts` have a published wine, in one `select distinct account_id` over `cellar.wine`,
   filtered by status itself as well as by the policy. Only an `@EveryAccount` transaction can run it
   (see `cellar.wine` above); the Konsist rule names it, in `cellar`, as its one exception.
-- **`SameWineRepository`** serves the duplicate check (see `application.md`), a port of its own since
-  `WineRepository` is at detekt's size limit; `patterns/modules.md` names `findSame` as an exception. Both its
-  methods take the account. Its lock isn't its own: `SameWines` takes `platform`'s
-  `TransactionLocks.lock(LockSpace.WINE_IDENTITY, account)` before calling it.
+- **`findSame` and `grapesAlike`** serve the duplicate check (see `application.md`);
+  `patterns/modules.md` names `findSame` as the write path's one lookup by criteria. Their lock isn't
+  the repository's: `SameWines` takes `platform`'s `TransactionLocks.lock(LockSpace.WINE_IDENTITY,
+  account)` before calling them.
   - `findSame(account, producer, vintage, except)` answers the ids of the account's wines whose
     producer equals it in `cellar.pt_primary` and whose vintage is the same, `is not distinct from`, so
     two without one match; `except`, when given, is left out. In the list's order. The names are
