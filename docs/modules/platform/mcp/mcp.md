@@ -45,6 +45,9 @@ classDiagram
   class NoInput {
     <<object>>
   }
+  class NoOutput {
+    <<object>>
+  }
   class ToolRegistry {
     <<component>>
     +List~ToolDefinition~ tools
@@ -161,7 +164,8 @@ classDiagram
 - MCP wants each schema whole, an `object` at its root, so every component a schema refers to is
   copied into its own `$defs`, and its `$ref`s point there. A tool with no input takes `NoInput`, an
   object with no properties (`@Schema(types = ["object"])`, since a `data object` has none for swagger
-  to read).
+  to read); one that answers nothing, as an endpoint answering 204, answers `NoOutput`, the same,
+  written as `{}`.
 - `ToolSchemasTest` fails when the committed file differs from what the code generates;
   `./gradlew test -PwriteMcpTools` writes it over. It also checks every tool's input and output: an
   `object` at the root, every `$ref` resolved inside it, and, for a tool whose input is a

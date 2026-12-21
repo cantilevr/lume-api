@@ -95,6 +95,9 @@ class GetAccountToolTest(
                         "cellar:wines:add",
                         "cellar:wines:change",
                         "cellar:wines:list",
+                        "cellar:wines:publish",
+                        "cellar:wines:remove",
+                        "cellar:wines:unpublish",
                         "cellar:wines:view",
                     )
             )

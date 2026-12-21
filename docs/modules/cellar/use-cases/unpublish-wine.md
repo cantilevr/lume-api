@@ -7,12 +7,20 @@ that's sold out, since stock isn't kept. Unpublishing a draft changes nothing.
 
 ## Who
 
-`cellar:wines:unpublish`, held by `OWNER`.
+`cellar:wines:unpublish`, held by `OWNER`; open to agents.
 
 ## The endpoint
 
 `DELETE /accounts/{accountId}/cellar/wines/{wineId}/published?version=7`, with `Idempotency-Key`. It
 answers 200 with the wine.
+
+## The tool
+
+`cellar_unpublish_wine`, `UnpublishWineTool` (see `../mcp.md`). The account is the agent's own. It
+takes `WineVersionInput`, the wine's `wineId` and the `version` it read, and answers as the endpoint
+does, its refusals as tool errors with the same codes. It's marked idempotent: a repeat of an
+unpublishing that landed carries a stale version, and is refused `conflict.stale`, changing nothing;
+unpublishing a draft at its version changes nothing.
 
 ## The command
 

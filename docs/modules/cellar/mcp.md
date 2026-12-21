@@ -19,6 +19,15 @@ classDiagram
   class AddWinesTool {
     <<ToolDefinition>>
   }
+  class PublishWineTool {
+    <<ToolDefinition>>
+  }
+  class UnpublishWineTool {
+    <<ToolDefinition>>
+  }
+  class RemoveWineTool {
+    <<ToolDefinition>>
+  }
   class AddWinesInput {
     +List~AddWineRequest~ wines
   }
@@ -58,6 +67,10 @@ classDiagram
   AddWinesTool ..> AddWinesInput
   AddWinesTool ..> AddWinesResponse
   AddWinesResponse --> AddWinesItemResponse
+  PublishWineTool ..> WineVersionInput
+  UnpublishWineTool ..> WineVersionInput
+  RemoveWineTool ..> WineVersionInput
+  RemoveWineTool ..> NoOutput : as the endpoint's 204
 ```
 
 | Tool | Use case | Arguments | Answers | Hints |
@@ -70,7 +83,7 @@ classDiagram
 | `cellar_change_wine` | [Change a wine](use-cases/change-wine.md) | `ChangeWineInput`: the wine's id, and the whole form with its `version` | `WineResponse` | Idempotent |
 | `cellar_publish_wine` | [Publish a wine](use-cases/publish-wine.md) | `WineVersionInput` | `WineResponse` | Idempotent |
 | `cellar_unpublish_wine` | [Unpublish a wine](use-cases/unpublish-wine.md) | `WineVersionInput` | `WineResponse` | Idempotent |
-| `cellar_remove_wine` | [Remove a wine](use-cases/remove-wine.md) | `WineVersionInput` | Nothing | Destructive, idempotent |
+| `cellar_remove_wine` | [Remove a wine](use-cases/remove-wine.md) | `WineVersionInput` | `NoOutput`, `{}` | Destructive, idempotent |
 
 - **The arguments are the endpoint's, in one object,** since a tool takes one: the path's `wineId`, the
   query's filters, version and page, and the body. `ChangeWineInput` wraps `ChangeWineRequest`

@@ -49,7 +49,8 @@ connect agents, and every other tool is refused the same way.
   private and a `ttlMs` of 5 minutes; and lists no other `account` tool.
 - It answers what `GET /accounts/{accountId}` answers the agent's person, but for `permissions`,
   which are the agent's: with Cellar on, `account:accounts:view`, `cellar:wines:add`,
-  `cellar:wines:change`, `cellar:wines:list` and `cellar:wines:view`.
+  `cellar:wines:change`, `cellar:wines:list`, `cellar:wines:publish`, `cellar:wines:remove`,
+  `cellar:wines:unpublish` and `cellar:wines:view`.
 - The call's request line has the agent as its actor, and the tool.
 - An agent whose person's role no longer grants `identity:agents:connect` (their membership
   removed) is refused with `access.denied`, as a tool error.

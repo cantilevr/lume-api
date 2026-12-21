@@ -45,7 +45,7 @@ class CellarPermissionsTest {
     }
 
     @Test
-    fun `agents may list, read, add and change the wines, and nothing else`() {
+    fun `agents may keep the wines, and nothing else, never their photos or sheets`() {
         // when
         val agents = catalogue.openToAgents.map { it.key }.toSet()
 
@@ -56,6 +56,9 @@ class CellarPermissionsTest {
                 "cellar:wines:view",
                 "cellar:wines:add",
                 "cellar:wines:change",
+                "cellar:wines:publish",
+                "cellar:wines:unpublish",
+                "cellar:wines:remove",
             )
     }
 
