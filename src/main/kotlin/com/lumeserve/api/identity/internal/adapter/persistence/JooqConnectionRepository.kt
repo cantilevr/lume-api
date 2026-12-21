@@ -2,10 +2,15 @@ package com.lumeserve.api.identity.internal.adapter.persistence
 
 import com.lumeserve.api.identity.internal.adapter.persistence.jooq.tables.records.ConnectionRecord
 import com.lumeserve.api.identity.internal.adapter.persistence.jooq.tables.references.CONNECTION
+import com.lumeserve.api.identity.internal.adapter.persistence.jooq.tables.references.OAUTH_CLIENT
 import com.lumeserve.api.identity.internal.adapter.persistence.jooq.tables.references.OAUTH_TOKEN
+import com.lumeserve.api.identity.internal.adapter.persistence.jooq.tables.references.PERSON
 import com.lumeserve.api.identity.internal.core.application.port.ConnectionRepository
+import com.lumeserve.api.identity.internal.core.application.port.ConnectionRow
+import com.lumeserve.api.identity.internal.core.domain.ClientName
 import com.lumeserve.api.identity.internal.core.domain.Connection
 import com.lumeserve.api.identity.internal.core.domain.ConnectionEndReason
+import com.lumeserve.api.identity.internal.core.domain.PersonName
 import com.lumeserve.api.identity.internal.core.domain.RedirectUri
 import com.lumeserve.api.platform.security.ConnectionId
 import com.lumeserve.api.platform.security.OAuthClientId
@@ -13,8 +18,13 @@ import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.PersonId
 import org.jooq.Condition
 import org.jooq.DSLContext
+import org.jooq.impl.DSL.coalesce
 import org.jooq.impl.DSL.exists
+import org.jooq.impl.DSL.field
+import org.jooq.impl.DSL.max
 import org.jooq.impl.DSL.notExists
+import org.jooq.impl.DSL.select
+import org.jooq.impl.DSL.selectOne
 import org.springframework.stereotype.Repository
 import java.time.Instant
 
@@ -34,6 +44,52 @@ class JooqConnectionRepository(
 
     override fun findAcrossAccounts(id: ConnectionId): Connection? =
         select(CONNECTION.ID.eq(id.value)).fetchOne(::connectionOf)
+
+    override fun listActive(
+        account: AccountId,
+        now: Instant,
+    ): List<ConnectionRow> {
+        val liveRefresh =
+            OAUTH_TOKEN.CONNECTION_ID
+                .eq(CONNECTION.ID)
+                .and(OAUTH_TOKEN.KIND.eq(JooqOAuthTokenRepository.REFRESH))
+                .and(OAUTH_TOKEN.ROTATED_AT.isNull)
+                .and(OAUTH_TOKEN.EXPIRES_AT.gt(now))
+        val lastUse =
+            field(
+                select(
+                    max(
+                        coalesce(
+                            OAUTH_TOKEN.LAST_USED_AT,
+                            OAUTH_TOKEN.ROTATED_AT,
+                            OAUTH_TOKEN.CREATED_AT,
+                        ),
+                    ),
+                ).from(OAUTH_TOKEN)
+                    .where(OAUTH_TOKEN.CONNECTION_ID.eq(CONNECTION.ID)),
+            )
+        return db
+            .select(CONNECTION, OAUTH_CLIENT.NAME, PERSON.NAME, lastUse)
+            .from(CONNECTION)
+            .join(OAUTH_CLIENT)
+            .on(OAUTH_CLIENT.ID.eq(CONNECTION.CLIENT_ID))
+            .join(PERSON)
+            .on(PERSON.ID.eq(CONNECTION.PERSON_ID))
+            .where(CONNECTION.ACCOUNT_ID.eq(account.value))
+            .and(CONNECTION.ENDED_AT.isNull)
+            .and(exists(selectOne().from(OAUTH_TOKEN).where(liveRefresh)))
+            .orderBy(CONNECTION.CREATED_AT.desc(), CONNECTION.ID.desc())
+            .fetch { row ->
+                val connection = connectionOf(row.value1())
+                ConnectionRow(
+                    connection,
+                    ClientName.of(row.value2()),
+                    connection.redirectUri.host,
+                    PersonName.of(row.value3()),
+                    checkNotNull(row.value4()),
+                )
+            }
+    }
 
     override fun insert(connection: Connection) {
         db

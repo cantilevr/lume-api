@@ -38,6 +38,8 @@ class OAuthToken(
     var rotatedAt = rotatedAt
         private set
 
+    val lastUse: Instant get() = lastUsedAt ?: rotatedAt ?: createdAt
+
     fun isLive(now: Instant): Boolean = rotatedAt == null && expiresAt.isAfter(now)
 
     fun isInReuseGrace(now: Instant): Boolean {

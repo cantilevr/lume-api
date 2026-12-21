@@ -19,10 +19,11 @@ object IdentityPermissions : DeclaredPermissions {
     val AGENTS_CONNECT = Permission(Module.IDENTITY, "agents", "connect")
     val OAUTH_TOKENS_ISSUE = Permission(Module.IDENTITY, "oauth-tokens", "issue")
     val OAUTH_TOKENS_REVOKE = Permission(Module.IDENTITY, "oauth-tokens", "revoke")
+    val AGENTS_LIST = Permission(Module.IDENTITY, "agents", "list")
     val OAUTH_DATA_DELETE_DEAD = Permission(Module.IDENTITY, "oauth-data", "delete-dead")
     val CONNECTIONS_DELETE_ENDED = Permission(Module.IDENTITY, "connections", "delete-ended")
 
-    override val roles = setOf(AGENTS_CONNECT)
+    override val roles = setOf(AGENTS_CONNECT, AGENTS_LIST)
 
     override val anonymous =
         setOf(

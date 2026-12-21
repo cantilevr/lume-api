@@ -220,4 +220,43 @@ class OAuthTokenTest {
             access.isTouchDue(now + Duration.ofMinutes(59)).shouldBeFalse()
         }
     }
+
+    @Nested
+    inner class LastUse {
+        @Test
+        fun `is its creation until it's used or rotated`() {
+            // given
+            val tokens = OAuthToken.pair(connection, now)
+
+            // then
+            tokens.access.lastUse shouldBe now
+            tokens.refresh.lastUse shouldBe now
+        }
+
+        @Test
+        fun `is an access token's last recorded use`() {
+            // given
+            val access = OAuthToken.pair(connection, now).access
+            val used = now + Duration.ofMinutes(5)
+
+            // when
+            access.touch(used)
+
+            // then
+            access.lastUse shouldBe used
+        }
+
+        @Test
+        fun `is a refresh token's rotation`() {
+            // given
+            val refresh = OAuthToken.pair(connection, now).refresh
+            val rotated = now + Duration.ofDays(2)
+
+            // when
+            refresh.rotate(rotated)
+
+            // then
+            refresh.lastUse shouldBe rotated
+        }
+    }
 }

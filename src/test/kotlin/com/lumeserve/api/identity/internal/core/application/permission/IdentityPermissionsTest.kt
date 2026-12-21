@@ -55,7 +55,7 @@ class IdentityPermissionsTest {
                 "identity:connections:delete-ended",
             )
         admin.shouldBeEmpty()
-        roles.keys() shouldBe setOf("identity:agents:connect")
+        roles.keys() shouldBe setOf("identity:agents:connect", "identity:agents:list")
         catalogue.openToAgents.shouldBeEmpty()
     }
 
