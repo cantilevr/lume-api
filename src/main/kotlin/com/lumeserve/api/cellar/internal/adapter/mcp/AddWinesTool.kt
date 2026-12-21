@@ -26,7 +26,8 @@ class AddWinesTool(
                 "cellar_add_wine adds one. Each wine is checked on its own: `results` answers " +
                 "one per wine, in the order sent, with its `index` and either the `wine` added " +
                 "or the `problem` that refused it, so a wine refused never stops the others; " +
-                "only a wine that doesn't follow the input schema refuses the whole call, " +
+                "only a wine that can't be read (a required field missing, a value of the " +
+                "wrong type, or a field the schema doesn't have) refuses the whole call, " +
                 "adding none. A wine the catalogue already has, the same producer, vintage and " +
                 "a name alike, is refused as `cellar.wine.duplicate`, naming it in `wine`: it's " +
                 "already there, so don't add it again; one the same as a wine earlier in the " +

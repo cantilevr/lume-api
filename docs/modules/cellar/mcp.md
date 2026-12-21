@@ -116,7 +116,8 @@ classDiagram
   problem details as adding it alone: `problem` is that `ProblemDetail`, written as a tool error's is,
   and its schema is the spec's `Problem` component (`@Schema(ref)`). The call as a whole is refused
   for no wines, or over 50, which `wines`' schema says as `minItems` and `maxItems`, and when a wine
-  can't be read at all (a field missing that `AddWineRequest` requires, or of the wrong type), since
+  can't be read at all (a field missing that `AddWineRequest` requires, one of the wrong type, or
+  one it doesn't have), since
   the arguments are read whole before the tool runs: that's the agent not following the schema, not
   a bad row.
 - **What's left out:** the photo, the technical sheet and import, which upload files, and counting the

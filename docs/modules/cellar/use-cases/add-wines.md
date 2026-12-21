@@ -85,7 +85,8 @@ The whole call is refused, nothing saved, when:
 |---|---|---|
 | 422 | `request.invalid`, field `wines`: `cellar.wines.required` | No wine |
 | 422 | `request.invalid`, field `wines`: `cellar.wines.too_many`, with `max` 50 | Over 50 |
-| 400 | `request.malformed`, field `wines[i].<field>`: `request.field_malformed` | A wine can't be read: a field `AddWineRequest` requires is missing, or one is of the wrong type. The arguments are read whole, before the tool runs |
+| 400 | `request.malformed`, field `wines[i].<field>`: `request.field.malformed` | A wine can't be read: a field `AddWineRequest` requires is missing, or one is of the wrong type. The arguments are read whole, before the tool runs |
+| 422 | `request.invalid`, field `wines[i].<field>`: `request.field.unknown` | A wine has a field `AddWineRequest` doesn't, read as the endpoint reads a body |
 
 Every other refusal is one wine's, in its result, and the others are still added:
 

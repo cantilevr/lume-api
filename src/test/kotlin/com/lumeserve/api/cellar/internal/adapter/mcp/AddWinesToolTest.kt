@@ -184,8 +184,41 @@ class AddWinesToolTest(
             // then
             val problem = result.shouldBeInstanceOf<ToolResult.Refused>().problem
             problem["code"] shouldBe "request.malformed"
-            (problem["errors"] as List<*>).map { (it as Map<*, *>)["field"] } shouldBe
-                listOf("wines[1].vintage")
+            problem["errors"] shouldBe
+                listOf(
+                    mapOf(
+                        "field" to "wines[1].vintage",
+                        "code" to "request.field.malformed",
+                        "params" to emptyMap<String, Any?>(),
+                    ),
+                )
+            winesOf(owner, account) shouldHaveSize 0
+        }
+
+        @Test
+        fun `with a wine that has a field the schema doesn't, as unknown on it, adding none`() {
+            // given
+            val (account, owner, agent) = aSeller()
+            val wines =
+                listOf(
+                    aWine("Luis Pato", "Vinhas Velhas"),
+                    aWine("Niepoort", "Redoma") + ("color" to "red"),
+                )
+
+            // when
+            val result = callTool("cellar_add_wines", mapOf("wines" to wines), agent.access.value)
+
+            // then
+            val problem = result.shouldBeInstanceOf<ToolResult.Refused>().problem
+            problem["code"] shouldBe "request.invalid"
+            problem["errors"] shouldBe
+                listOf(
+                    mapOf(
+                        "field" to "wines[1].color",
+                        "code" to "request.field.unknown",
+                        "params" to emptyMap<String, Any?>(),
+                    ),
+                )
             winesOf(owner, account) shouldHaveSize 0
         }
 
@@ -306,7 +339,8 @@ class AddWinesToolTest(
                 "cellar_add_wine adds one. Each wine is checked on its own: `results` answers " +
                 "one per wine, in the order sent, with its `index` and either the `wine` added " +
                 "or the `problem` that refused it, so a wine refused never stops the others; " +
-                "only a wine that doesn't follow the input schema refuses the whole call, " +
+                "only a wine that can't be read (a required field missing, a value of the " +
+                "wrong type, or a field the schema doesn't have) refuses the whole call, " +
                 "adding none. A wine the catalogue already has, the same producer, vintage and " +
                 "a name alike, is refused as `cellar.wine.duplicate`, naming it in `wine`: it's " +
                 "already there, so don't add it again; one the same as a wine earlier in the " +
