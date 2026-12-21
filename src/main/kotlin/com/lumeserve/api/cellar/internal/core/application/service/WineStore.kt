@@ -9,7 +9,6 @@ import com.lumeserve.api.cellar.events.WineUnpublished
 import com.lumeserve.api.cellar.internal.core.application.port.WineRepository
 import com.lumeserve.api.cellar.internal.core.domain.Wine
 import com.lumeserve.api.cellar.internal.core.domain.WineFacts
-import com.lumeserve.api.cellar.internal.core.domain.WineIdentity
 import com.lumeserve.api.cellar.internal.core.domain.WineOffers
 import com.lumeserve.api.cellar.internal.core.domain.error.CellarErrors
 import com.lumeserve.api.listing.ListingApi
@@ -212,26 +211,12 @@ class WineStore(
     ) {
         WineOffers.check(WineListings.of(wine.listing, languages).offers)
         same.check(account, wine.facts, wine.listing.name, except = null)
-        identityOf(wine)?.let { identity ->
-            val twin = before.firstOrNull { identityOf(it)?.sameAs(identity) == true }
-            if (twin != null) {
-                throw Refused(CellarErrors.WINE_DUPLICATE, mapOf("index" to twin.index))
-            }
-        }
+        same.checkWithin(account, wine, before)
         listings.check(account, wine.listing, languages)
         if (same.grapesAlike(account, wine.facts.grapes)) {
             throw Refused(CellarErrors.GRAPES_DUPLICATE)
         }
     }
-
-    private fun identityOf(wine: NewWine): WineIdentity? =
-        WineIdentity.of(
-            wine.facts,
-            wine.listing.name
-                ?.values
-                ?.values
-                .orEmpty(),
-        )
 
     private fun insert(
         account: AccountId,

@@ -224,6 +224,62 @@ class AddWinesTest(
     }
 
     @Nested
+    inner class `A wine the same as an earlier one in the call` {
+        @Test
+        fun `is refused when the collation holds their producers equal, as two calls would be`() {
+            // given
+            val (account, agent) = aSeller()
+            val weiss =
+                WineFacts(producer = Producer.of("Weißwein"), vintage = LUIS_PATO_2019.vintage)
+            val weisss =
+                WineFacts(producer = Producer.of("Weisswein"), vintage = LUIS_PATO_2019.vintage)
+
+            // when
+            val results =
+                send(
+                    AddWines.Command(
+                        account,
+                        listOf(
+                            aNewWine(0, "Riesling", weiss),
+                            aNewWine(1, "Riesling", LUIS_PATO_2019),
+                            aNewWine(2, "riesling", weisss),
+                        ),
+                        emptyList(),
+                    ),
+                    by = agent,
+                )
+
+            // then
+            results.take(2).forEach { it.shouldBeInstanceOf<AddedWine>() }
+            StoredRefusal.of(results[2].shouldBeInstanceOf<RefusedWine>().refusal) shouldBe
+                refused(CellarErrors.WINE_DUPLICATE, "index" to 0)
+        }
+
+        @Test
+        fun `is added with another vintage`() {
+            // given
+            val (account, agent) = aSeller()
+
+            // when
+            val results =
+                send(
+                    AddWines.Command(
+                        account,
+                        listOf(
+                            aNewWine(0, "Vinhas Velhas", LUIS_PATO_2019),
+                            aNewWine(1, "Vinhas Velhas", LUIS_PATO_2019.copy(vintage = null)),
+                        ),
+                        emptyList(),
+                    ),
+                    by = agent,
+                )
+
+            // then
+            results.forEach { it.shouldBeInstanceOf<AddedWine>() }
+        }
+    }
+
+    @Nested
     inner class `A wine refused two ways` {
         @Test
         fun `is refused as a duplicate first, as adding it alone would be`() {

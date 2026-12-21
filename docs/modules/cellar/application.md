@@ -70,6 +70,7 @@ classDiagram
     <<component>>
     +lock(account)
     +check(account, facts, name, except)
+    +checkWithin(account, wine, before)
     +grapesAlike(account, grapes) Boolean
   }
   class UnpublishUnnamedListener {
@@ -190,11 +191,11 @@ classDiagram
   WineStore ..> ListingApi : create, change, changePhoto, removePhoto, remove, nameOnlyIn
   WineStore ..> WineOffers : check
   WineStore ..> AccountApi : get, for the account's languages
-  WineStore --> SameWines : lock, check, grapesAlike
+  WineStore --> SameWines : lock, check, checkWithin, grapesAlike
   WineStore ..> AddOutcome : addAll
   AddOutcome <|-- Added
   AddOutcome <|-- NotAdded
-  SameWines --> WineRepository : findSame, grapesAlike
+  SameWines --> WineRepository : findSame, producersAlike, grapesAlike
   SameWines ..> TransactionLocks : lock(WINE_IDENTITY, account)
   WineStore ..> ListingApi : check, every wine of addAll before any is written
   SameWines ..> ListingApi : getAll, the candidates' names
@@ -254,6 +255,14 @@ classDiagram
     `cellar.pt_primary`, and so only the names are compared. Two producers that collation holds equal
     but `folded()` doesn't, one spelled with "ß" and the other with "ss", are the same producer, as
     the database sees them.
+  - `SameWines.checkWithin(account, wine, before)` is the same check against `before`, the wines
+    earlier in an Add wines call that passed, none of them written yet. It answers nothing for a wine
+    without an identity. Else it keeps the earlier wines with a producer, the same vintage and a name
+    `sameAs` this one's, taking each with this wine's facts and its own names, as `check` does; asks
+    `WineRepository.producersAlike` which of their producers equal this one's in `cellar.pt_primary`,
+    so "ß" and "ss" are the same producer here too; and refuses with the first, in the call's order,
+    as `cellar.wine.duplicate` with `index`, its place in the call. With no earlier wine so named,
+    it asks nothing.
   - `change` checks the wine as it would be saved, its own id excepted, so a change that keeps the
     wine as it was passes, and one that makes it another wine's twin is refused.
   - `patterns/modules.md` names `findSame` as the write path's one lookup by criteria (see
@@ -263,9 +272,9 @@ classDiagram
   1. **It checks every wine first,** writing nothing: it reads the account's languages once, takes
      the lock once, then for each wine runs every rule adding it alone would, in the same order:
      `WineOffers.check`; the duplicate check, against the account's wines with `SameWines.check`,
-     and against the wines before it in the call that passed, with `WineIdentity.sameAs`, refused as
-     `cellar.wine.duplicate` with `index`, the earlier wine's place in the call, since it has no id
-     yet; `listing`'s rules through `ListingApi.check(account, listing, languages)`, which refuses
+     and against the wines before it in the call that passed, with `SameWines.checkWithin`, refused
+     as `cellar.wine.duplicate` with `index`, the earlier wine's place in the call, since it has no
+     id yet; `listing`'s rules through `ListingApi.check(account, listing, languages)`, which refuses
      as `create` would and writes nothing; and the grapes the domain tells apart but
      `cellar.pt_primary` holds equal, through `SameWines.grapesAlike`, which asks the database only
      for two grapes or more, refused as `cellar.grapes.duplicate`, no field, as the unique index

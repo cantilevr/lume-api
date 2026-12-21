@@ -83,6 +83,7 @@ classDiagram
     +filters(account) WineFilters
     +sheetKeys(account) Set~FileKey~
     +findSame(account, producer, vintage, except) List~ListingId~
+    +producersAlike(account, producer, others) List~Int~
     +grapesAlike(account, grapes) Boolean
   }
   class ImportRepository {
@@ -108,8 +109,8 @@ classDiagram
 ```
 
 `find`, `lock`, `page`, `count`, `countPublished`, `insert`, `update`, `delete`, `suggest`,
-`filters`, `sheetKeys`, `findSame` and `grapesAlike` exist; the others come with the use cases that
-need them.
+`filters`, `sheetKeys`, `findSame`, `producersAlike` and `grapesAlike` exist; the others come with
+the use cases that need them.
 
 - **Every read and delete takes the account** and filters by it, as well as being held to it by the
   policies (see `patterns/tenancy.md`, whose Konsist rule checks it); `insert` and `update` take it
@@ -129,7 +130,7 @@ need them.
   which of `accounts` have a published wine, in one `select distinct account_id` over `cellar.wine`,
   filtered by status itself as well as by the policy. Only an `@EveryAccount` transaction can run it
   (see `cellar.wine` above); the Konsist rule names it, in `cellar`, as its one exception.
-- **`findSame` and `grapesAlike`** serve the duplicate check (see `application.md`);
+- **`findSame`, `producersAlike` and `grapesAlike`** serve the duplicate check (see `application.md`);
   `patterns/modules.md` names `findSame` as the write path's one lookup by criteria. Their lock isn't
   the repository's: `SameWines` takes `platform`'s `TransactionLocks.lock(LockSpace.WINE_IDENTITY,
   account)` before calling them.
@@ -139,6 +140,11 @@ need them.
     `listing`'s, so `SameWines` compares them after (`WineIdentity`). The producer and vintage are taken
     as `findSame` matched them, so where the collation and the domain's `folded()` disagree, such as
     "ss" and "ß", the collation's word decides.
+  - `producersAlike(account, producer, others)` answers the places in `others` of the producers equal
+    to `producer` in `cellar.pt_primary`, in order, in one query over the values sent (`select
+    position from unnest(?) with ordinality`), reading no table: the wines earlier in an Add wines
+    call aren't written yet, so `findSame` can't see them. It takes the account as every port method
+    does, though it reads none of its rows.
   - `grapesAlike(account, grapes)` answers whether two of the grapes are equal in `cellar.pt_primary`,
     comparing them in one query over the values sent (`select count(distinct g collate
     cellar.pt_primary) from unnest(?) g`), reading no table: what `wine_grape_grape_key` would refuse,
