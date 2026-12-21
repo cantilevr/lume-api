@@ -6,6 +6,7 @@ import com.lumeserve.api.listing.internal.core.domain.ListingContent
 import com.lumeserve.api.listing.internal.core.domain.ListingEdit
 import com.lumeserve.api.listing.internal.core.domain.error.ListingErrors
 import com.lumeserve.api.platform.command.InAccount
+import com.lumeserve.api.platform.error.Invalid
 import com.lumeserve.api.platform.error.NotFound
 import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.shared.AccountId
@@ -32,7 +33,7 @@ class ListingStore(
         return listing
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = [Invalid::class])
     fun check(
         @InAccount account: AccountId,
         content: ListingContent,

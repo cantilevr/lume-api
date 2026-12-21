@@ -160,6 +160,24 @@ class ListingCheckTest(
         rows.idsIn(account, "listing").size shouldBe 1
     }
 
+    @Test
+    fun `leaves the caller's transaction to commit what it writes after a refusal`() {
+        // given
+        val account = anAccount()
+        val refused = NewListing(text(EN to "Red"), null, listOf(anOffer(), anOffer()))
+        val accepted = NewListing(text(PT to "Tinto"), null, listOf(anOffer()))
+
+        // when
+        val created =
+            calls.inAccount(account) {
+                shouldThrow<Invalid> { api.check(account, refused, Languages.DEFAULT) }
+                api.create(account, accepted, Languages.DEFAULT)
+            }
+
+        // then
+        rows.idsIn(account, "listing") shouldBe setOf(created.id.value)
+    }
+
     private fun refusedByBoth(listing: NewListing): Pair<Invalid, Invalid> {
         val account = anAccount()
         val checked =
