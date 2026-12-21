@@ -7,7 +7,7 @@ vintage and id, case and accents ignored. Each comes whole, with its offers and 
 
 ## Who
 
-`cellar:wines:list`, held by `OWNER`.
+`cellar:wines:list`, held by `OWNER`; open to agents.
 
 ## The endpoint
 
@@ -21,6 +21,13 @@ vintage and id, case and accents ignored. Each comes whole, with its offers and 
 
 It answers `WineResponsePage`. No `?sort=`: the list has one order, producer, region, vintage and id,
 empty values last.
+
+## The tool
+
+`cellar_list_wines`, `ListWinesTool` (see `../mcp.md`). The account is the agent's own. It takes
+`ListWinesInput`: the filters under `filters`, which may be left out, and `after`, `limit` and
+`count` beside them, with the rules above. So a bad status is malformed on `filters.status`. It
+answers as the endpoint does.
 
 ## The query
 

@@ -20,11 +20,10 @@ class ListWinesTool(
         title = "List the wines",
         description =
             "List the wines of the account's catalogue, drafts and published, a page at a time, " +
-                "sorted by producer, region and vintage. Each filter, `status` (DRAFT or " +
-                "PUBLISHED), `producer`, `region` and `grape`, matches a whole value, case and " +
-                "accents ignored; leave them out for every wine. Pass the answer's `next` as " +
-                "`after` for the next page, with the same filters; `limit` is 1 to 200, 50 by " +
-                "default, and `count` true adds the `total`. " + WINE_TERMS,
+                "sorted by producer, region and vintage. Each filter, `status`, `producer`, " +
+                "`region` and `grape`, matches a whole value, case and accents ignored; leave " +
+                "them out for every wine. Pass the answer's `next` as `after` for the next " +
+                "page, with the same filters; `count` true adds the `total`. " + WINE_TERMS,
         input = ListWinesInput::class,
         output = typeOf<PageResponse<WineResponse>>(),
         sends = ListWines.Query::class,

@@ -7,11 +7,17 @@ The seller reads one wine, draft or published, with everything the form shows an
 
 ## Who
 
-`cellar:wines:view`, held by `OWNER`.
+`cellar:wines:view`, held by `OWNER`; open to agents.
 
 ## The endpoint
 
 `GET /accounts/{accountId}/cellar/wines/{wineId}`. It answers 200 with `WineResponse`.
+
+## The tool
+
+`cellar_get_wine`, `GetWineTool` (see `../mcp.md`). The account is the agent's own. It takes
+`GetWineInput`, the wine's `wineId`, and answers as the endpoint does; a `wineId` that isn't a UUID
+is malformed on it.
 
 ## The query
 
