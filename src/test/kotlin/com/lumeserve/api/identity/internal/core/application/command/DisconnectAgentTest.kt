@@ -21,7 +21,6 @@ import com.lumeserve.api.platform.security.AnonymousActor
 import com.lumeserve.api.platform.security.ConnectionId
 import com.lumeserve.api.platform.testing.UseCaseTest
 import com.lumeserve.api.platform.testing.fixtures.TestClock
-import com.lumeserve.api.shared.AccountId
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
