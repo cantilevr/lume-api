@@ -154,7 +154,7 @@ open class Wine(
         override fun `as`(alias: Table<*>): WinePath = WinePath(alias.qualifiedName, this)
     }
     override fun getSchema(): Schema? = if (aliased()) null else com.lumeserve.api.cellar.`internal`.adapter.persistence.jooq.Cellar.CELLAR
-    override fun getIndexes(): List<Index> = listOf(com.lumeserve.api.cellar.`internal`.adapter.persistence.jooq.indexes.WINE_LIST_ORDER)
+    override fun getIndexes(): List<Index> = listOf(com.lumeserve.api.cellar.`internal`.adapter.persistence.jooq.indexes.WINE_LIST_ORDER, com.lumeserve.api.cellar.`internal`.adapter.persistence.jooq.indexes.WINE_SAME)
     override fun getPrimaryKey(): UniqueKey<com.lumeserve.api.cellar.`internal`.adapter.persistence.jooq.tables.records.WineRecord> = com.lumeserve.api.cellar.`internal`.adapter.persistence.jooq.keys.WINE_PKEY
 
     private lateinit var _wineGrape: com.lumeserve.api.cellar.`internal`.adapter.persistence.jooq.tables.WineGrape.WineGrapePath

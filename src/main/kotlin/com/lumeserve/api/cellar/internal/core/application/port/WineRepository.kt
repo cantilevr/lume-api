@@ -1,5 +1,7 @@
 package com.lumeserve.api.cellar.internal.core.application.port
 
+import com.lumeserve.api.cellar.internal.core.domain.Producer
+import com.lumeserve.api.cellar.internal.core.domain.Vintage
 import com.lumeserve.api.cellar.internal.core.domain.Wine
 import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.platform.web.Page
@@ -53,4 +55,11 @@ interface WineRepository {
     fun filters(account: AccountId): WineFilters
 
     fun sheetKeys(account: AccountId): Set<FileKey>
+
+    fun findSame(
+        account: AccountId,
+        producer: Producer,
+        vintage: Vintage?,
+        except: ListingId?,
+    ): List<ListingId>
 }

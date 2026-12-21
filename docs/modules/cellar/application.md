@@ -175,11 +175,6 @@ classDiagram
     <<interface>>
     +withPublished(accounts) Set~AccountId~
   }
-  class SameWineRepository {
-    <<interface>>
-    +findSame(account, producer, vintage, except) List~ListingId~
-    +grapesAlike(account, grapes) Boolean
-  }
   class ImportRepository {
     <<interface>>
     +find(account, id) Import?
@@ -199,7 +194,7 @@ classDiagram
   WineStore ..> AddOutcome : addAll
   AddOutcome <|-- Added
   AddOutcome <|-- NotAdded
-  SameWines --> SameWineRepository
+  SameWines --> WineRepository : findSame, grapesAlike
   SameWines ..> TransactionLocks : lock(WINE_IDENTITY, account)
   WineStore ..> ListingApi : check, every wine of addAll before any is written
   SameWines ..> ListingApi : getAll, the candidates' names
@@ -250,14 +245,13 @@ classDiagram
     other and the second finds the first, and other accounts never wait. It's taken once per
     transaction, before the first check.
   - `SameWines.check(account, identity, except)` answers nothing for a wine without an identity. Else
-    it reads the candidates with `SameWineRepository.findSame(account, producer, vintage, except)`, the
+    it reads the candidates with `WineRepository.findSame(account, producer, vintage, except)`, the
     account's wines with the same producer and vintage, in `cellar.pt_primary`, but `except`, the wine
     being changed; reads their names with `ListingApi.getAll`; and refuses with the first whose
     `WineIdentity` is `sameAs` this one's, in the list's order.
   - `change` checks the wine as it would be saved, its own id excepted, so a change that keeps the
     wine as it was passes, and one that makes it another wine's twin is refused.
-  - `SameWineRepository` is a port of its own, as `SellerRepository` is, since `WineRepository` is at
-    detekt's size limit; `patterns/modules.md` names `findSame` as an exception (see
+  - `patterns/modules.md` names `findSame` as the write path's one lookup by criteria (see
     `persistence.md`).
 - **`addAll(account, wines)`** adds up to 50 wines for Add wines, in one transaction, the command's
   one writing transaction, in two steps, so a wine refused never writes anything, not even an event:
@@ -343,10 +337,9 @@ classDiagram
   the ids; the wines know nothing of imports. An import makes 200 wines at most, so they come unpaged.
 - **`WineReader.withPublished(accounts)`** answers which of the given accounts have at least one
   published wine, in one query over `cellar.wine` `@EveryAccount`, through
-  `SellerRepository.withPublished`, the one read in `cellar` that doesn't take the account: a port
-  of its own, since `WineRepository` is at detekt's size limit (`TooManyFunctions`). `cellar.wine`'s
-  policy lets such a transaction see published wines only (see `persistence.md`). Only List the
-  sellers reads across accounts this way.
+  `SellerRepository.withPublished`, the one read in `cellar` that doesn't take the account, in a
+  port of its own so that exception stands apart. `cellar.wine`'s policy lets such a transaction see
+  published wines only (see `persistence.md`). Only List the sellers reads across accounts this way.
 - **`WineAgent`** is the port to the AI model that reads a seller's files; see below.
 - `CellarPermissions` is an `object`, made a bean beside it. The anonymous actor holds
   `SELLERS_LIST`, `SELLERS_VIEW`, `CATALOGUE_LIST` and `CATALOGUE_VIEW`; the system `FILES_SWEEP`, `IMPORTS_RUN`,

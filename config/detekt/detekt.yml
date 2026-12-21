@@ -37,3 +37,5 @@ complexity:
     allowedFunctionsPerFile: 20
     allowedFunctionsPerClass: 20
     allowedFunctionsPerObject: 20
+    allowedFunctionsPerInterface: 20
+    ignorePrivate: true

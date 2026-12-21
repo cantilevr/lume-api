@@ -108,7 +108,7 @@ sequenceDiagram
   St->>A: get(account), for its languages
   St->>St: WineOffers.check(offers)
   St->>DB: TransactionLocks WINE_IDENTITY for the account, held until the transaction ends
-  St->>DB: SameWineRepository.findSame(account, producer, vintage)
+  St->>DB: WineRepository.findSame(account, producer, vintage)
   St->>LA: getAll(account, those ids), for their names
   alt one of them is the same wine
     St-->>D: 422 cellar.wine.duplicate, with its id, nothing saved

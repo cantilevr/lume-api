@@ -176,6 +176,27 @@ class JooqWineRepository(
             .map { FileKey(checkNotNull(it)) }
             .toSet()
 
+    override fun findSame(
+        account: AccountId,
+        producer: Producer,
+        vintage: Vintage?,
+        except: ListingId?,
+    ): List<ListingId> =
+        db
+            .select(WINE.ID)
+            .from(WINE)
+            .where(WINE.ACCOUNT_ID.eq(account.value))
+            .and(WINE.PRODUCER.collate(PT_PRIMARY).eq(producer.value))
+            .and(WINE.VINTAGE.isNotDistinctFrom(vintage?.year?.toShort()))
+            .and(except?.let { WINE.ID.ne(it.value) } ?: DSL.noCondition())
+            .orderBy(
+                WINE.REGION
+                    .collate(PT_PRIMARY)
+                    .asc()
+                    .nullsLast(),
+                WINE.ID,
+            ).fetch { (id) -> ListingId(checkNotNull(id)) }
+
     override fun suggest(
         account: AccountId,
         field: SuggestionField,

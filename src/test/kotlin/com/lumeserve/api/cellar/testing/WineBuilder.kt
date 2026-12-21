@@ -11,6 +11,7 @@ import com.lumeserve.api.cellar.internal.core.domain.Grape
 import com.lumeserve.api.cellar.internal.core.domain.Grapes
 import com.lumeserve.api.cellar.internal.core.domain.Producer
 import com.lumeserve.api.cellar.internal.core.domain.Region
+import com.lumeserve.api.cellar.internal.core.domain.Vintage
 import com.lumeserve.api.cellar.internal.core.domain.Wine
 import com.lumeserve.api.cellar.internal.core.domain.WineFacts
 import com.lumeserve.api.cellar.internal.core.domain.WineStatus
@@ -147,6 +148,16 @@ class WineBuilder(
         given: AccountId,
         ids: List<ListingId>,
     ): Long = wines.countPublished(given, ids)
+
+    @Transactional(readOnly = true)
+    @Suppress("UnusedParameter")
+    fun findSame(
+        @InAccount inAccount: AccountId,
+        given: AccountId,
+        producer: Producer,
+        vintage: Vintage?,
+        except: ListingId? = null,
+    ): List<ListingId> = wines.findSame(given, producer, vintage, except)
 
     fun grapes(vararg names: String): Grapes = Grapes.of(names.map(Grape::of))
 
