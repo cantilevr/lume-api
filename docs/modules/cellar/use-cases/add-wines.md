@@ -19,7 +19,7 @@ a time.
 
 | Argument | Type | Rule |
 |---|---|---|
-| `wines` | List of `AddWineRequest` | 1 to 50, each with the fields and rules of adding a wine (see `add-wine.md`) |
+| `wines` | List of `AddWineRequest` | 1 to 50, its schema's `minItems` and `maxItems`, each with the fields and rules of adding a wine (see `add-wine.md`) |
 
 It answers `AddWinesResponse`: `results`, one per wine sent, in the order sent, each with its `index`,
 and either `wine`, the `WineResponse` added, `DRAFT`, or `problem`, the problem details adding that wine
@@ -85,6 +85,8 @@ The whole call is refused, nothing saved, when:
 |---|---|---|
 | 422 | `request.invalid`, field `wines`: `cellar.wines.required` | No wine |
 | 422 | `request.invalid`, field `wines`: `cellar.wines.too_many`, with `max` 50 | Over 50 |
+| 400 | `request.malformed`, field `wines[i].<field>`: `request.field.malformed` | A wine can't be read: a field `AddWineRequest` requires is missing, or one is of the wrong type. The arguments are read whole, before the tool runs |
+| 422 | `request.invalid`, field `wines[i].<field>`: `request.field.unknown` | A wine has a field `AddWineRequest` doesn't, read as the endpoint reads a body |
 
 Every other refusal is one wine's, in its result, and the others are still added:
 

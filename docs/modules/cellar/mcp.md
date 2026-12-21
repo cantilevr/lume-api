@@ -37,7 +37,7 @@ classDiagram
   class AddWinesItemResponse {
     +Int index
     +WineResponse? wine
-    +Problem? problem
+    +ProblemDetail? problem
   }
   class GetWineInput {
     +UUID wineId
@@ -113,7 +113,12 @@ classDiagram
 - **`cellar_remove_wine` is marked destructive,** so a client asks the person before it runs.
 - **`cellar_add_wines`** builds each wine with `WineForm` through its own `Fields`, so one wine's bad
   values refuse that wine alone, and maps each refused wine to `problem` with `Problems.of`, the same
-  problem details as adding it alone. The call as a whole is refused only for no wines, or over 50.
+  problem details as adding it alone: `problem` is that `ProblemDetail`, written as a tool error's is,
+  and its schema is the spec's `Problem` component (`@Schema(ref)`). The call as a whole is refused
+  for no wines, or over 50, which `wines`' schema says as `minItems` and `maxItems`, and when a wine
+  can't be read at all (a field missing that `AddWineRequest` requires, one of the wrong type, or
+  one it doesn't have), since the arguments are read whole before the tool runs: that's the agent
+  not following the schema, not a bad row.
 - **What's left out:** the photo, the technical sheet and import, which upload files, and counting the
   wines named only in a language, which only Console's language settings ask. Their permissions are not
   open to agents (see `application.md`).
