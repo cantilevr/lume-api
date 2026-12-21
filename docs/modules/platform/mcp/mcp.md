@@ -167,8 +167,8 @@ classDiagram
   `object` at the root, every `$ref` resolved inside it, and, for a tool whose input is a
   controller's request type, or whose output a response type named as a component in the spec (a
   page's isn't, since the spec names it after its items), the same properties and rules as that
-  request or response in the spec springdoc generates (which `OpenApiTest` holds equal
-  to `openapi.json`).
+  request or response in the spec springdoc generates (which `OpenApiTest` holds equal to
+  `openapi.json`).
 - The fixtures' tools (`TestTools`) have their own file, `src/test/resources/mcp-tools.json`,
   written by the same test, so the endpoint's tests list them with their schemas.
 - Tools aren't in the OpenAPI spec, and the clients know nothing of them.
