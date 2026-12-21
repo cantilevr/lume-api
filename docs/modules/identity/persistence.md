@@ -222,6 +222,7 @@ classDiagram
     +insert(connection)
     +update(connection) Boolean
     +deleteInactive(account, now) List~ConnectionId~
+    +TABLE$ String
   }
   class OAuthTokenRepository {
     <<interface>>
@@ -287,8 +288,9 @@ classDiagram
   `ended_at`), or haven't ended and whose latest refresh token expired 30 days ago, or haven't ended,
   hold no refresh token, since their code was never exchanged, and were created 30 days ago; and
   answers their ids, whose tokens `ConnectionStore` deletes next with `deleteOf`, and whose change
-  rows it then erases with `ChangeHistory.erase(account, "identity.connection", ids)`, in the
-  same transaction. It repeats the
+  rows it then erases with `ChangeHistory.erase(account, ConnectionRepository.TABLE, ids)`, in the
+  same transaction. `TABLE` is `"identity.connection"`, on the port since the core imports no jOOQ;
+  a test checks it is `CONNECTION`'s qualified name. It repeats the
   domain's rule (`Connection.KEPT_INACTIVE`), so a test checks it deletes exactly what the domain
   would.
 - `deleteExpired(now)` deletes access tokens and rotated refresh tokens expired a day ago. A rotated

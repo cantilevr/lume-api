@@ -132,8 +132,9 @@ classDiagram
 - It then deletes the change rows of the current account whose `table_name` and `row_id` match,
   whichever command wrote them, and answers how many.
 - `ChangeHistory.erase(account, table, ids)`, in `platform.persistence`, is how a module calls it:
-  `table` is the schema-qualified name, such as `"identity.connection"`, taken from the
-  module's jOOQ table, and `ids` the rows it deleted. It joins the caller's transaction, which must be
+  `table` is the schema-qualified name, such as `"identity.connection"`, a constant on the
+  module's repository port (`ConnectionRepository.TABLE`), since the core imports no jOOQ, and a
+  test checks it against the module's jOOQ table; and `ids` the rows it deleted. It joins the caller's transaction, which must be
   open and in the same account (`MANDATORY`): it never opens one. `JooqChangeHistory` calls the
   function through jOOQ's plain SQL, like an advisory lock, since jOOQ generates no routines.
 - A retention command calls it in its writing transaction right after its delete, so it also erases

@@ -52,6 +52,7 @@ class IdentityPermissionsTest {
                 "identity:links:delete-dead",
                 "identity:sessions:delete-ended",
                 "identity:oauth-data:delete-dead",
+                "identity:connections:delete-ended",
             )
         admin.shouldBeEmpty()
         roles.keys() shouldBe setOf("identity:agents:connect")

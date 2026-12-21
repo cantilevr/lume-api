@@ -4,6 +4,7 @@ import com.lumeserve.api.identity.internal.core.application.port.ConnectionRepos
 import com.lumeserve.api.identity.internal.core.application.port.OAuthTokenRepository
 import com.lumeserve.api.identity.internal.core.domain.ConnectionEndReason
 import com.lumeserve.api.platform.command.InAccount
+import com.lumeserve.api.platform.persistence.ChangeHistory
 import com.lumeserve.api.platform.security.ConnectionId
 import com.lumeserve.api.shared.AccountId
 import org.springframework.stereotype.Service
@@ -14,6 +15,7 @@ import java.time.Clock
 class ConnectionStore(
     private val connections: ConnectionRepository,
     private val tokens: OAuthTokenRepository,
+    private val history: ChangeHistory,
     private val clock: Clock,
 ) {
     @Transactional
@@ -28,5 +30,15 @@ class ConnectionStore(
         check(connections.update(connection)) { "$id changed while it was being ended" }
         tokens.deleteOf(listOf(id))
         return true
+    }
+
+    @Transactional
+    fun deleteInactive(
+        @InAccount account: AccountId,
+    ): Int {
+        val deleted = connections.deleteInactive(account, clock.instant())
+        tokens.deleteOf(deleted)
+        history.erase(account, ConnectionRepository.TABLE, deleted.map { it.value })
+        return deleted.size
     }
 }

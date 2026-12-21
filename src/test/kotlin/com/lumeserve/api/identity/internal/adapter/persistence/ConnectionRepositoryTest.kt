@@ -1,5 +1,7 @@
 package com.lumeserve.api.identity.internal.adapter.persistence
 
+import com.lumeserve.api.identity.internal.adapter.persistence.jooq.tables.references.CONNECTION
+import com.lumeserve.api.identity.internal.core.application.port.ConnectionRepository
 import com.lumeserve.api.identity.internal.core.domain.Connection
 import com.lumeserve.api.identity.internal.core.domain.ConnectionEndReason
 import com.lumeserve.api.identity.testing.AgentBuilder
@@ -159,6 +161,11 @@ class ConnectionRepositoryTest(
             ended.before.shouldNotBeNull() shouldContain "\"end_reason\": null"
             ended.after.shouldNotBeNull() shouldContain "\"end_reason\": \"disconnected\""
         }
+    }
+
+    @Test
+    fun `names its table as jOOQ does, for erasing its history`() {
+        ConnectionRepository.TABLE shouldBe CONNECTION.qualifiedName.unquotedName().toString()
     }
 
     private fun anOpen(): Connection {

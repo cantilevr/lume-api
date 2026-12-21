@@ -2,6 +2,7 @@ package com.lumeserve.api.identity.internal.adapter.persistence
 
 import com.lumeserve.api.identity.internal.adapter.persistence.jooq.tables.records.ConnectionRecord
 import com.lumeserve.api.identity.internal.adapter.persistence.jooq.tables.references.CONNECTION
+import com.lumeserve.api.identity.internal.adapter.persistence.jooq.tables.references.OAUTH_TOKEN
 import com.lumeserve.api.identity.internal.core.application.port.ConnectionRepository
 import com.lumeserve.api.identity.internal.core.domain.Connection
 import com.lumeserve.api.identity.internal.core.domain.ConnectionEndReason
@@ -12,7 +13,10 @@ import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.PersonId
 import org.jooq.Condition
 import org.jooq.DSLContext
+import org.jooq.impl.DSL.exists
+import org.jooq.impl.DSL.notExists
 import org.springframework.stereotype.Repository
+import java.time.Instant
 
 @Repository
 class JooqConnectionRepository(
@@ -55,6 +59,37 @@ class JooqConnectionRepository(
             .where(inAccount(connection.account, connection.id))
             .and(CONNECTION.VERSION.eq(connection.version))
             .execute() == 1
+
+    override fun deleteInactive(
+        account: AccountId,
+        now: Instant,
+    ): List<ConnectionId> {
+        val cutoff = now - Connection.KEPT_INACTIVE
+        val refresh =
+            OAUTH_TOKEN.CONNECTION_ID
+                .eq(CONNECTION.ID)
+                .and(OAUTH_TOKEN.KIND.eq(JooqOAuthTokenRepository.REFRESH))
+        val latestExpired =
+            refresh.and(OAUTH_TOKEN.ROTATED_AT.isNull).and(OAUTH_TOKEN.EXPIRES_AT.le(cutoff))
+        val neverExchanged =
+            notExists(db.selectOne().from(OAUTH_TOKEN).where(refresh))
+                .and(CONNECTION.CREATED_AT.le(cutoff))
+        val inactive =
+            CONNECTION.ENDED_AT
+                .le(cutoff)
+                .or(
+                    CONNECTION.ENDED_AT.isNull.and(
+                        exists(db.selectOne().from(OAUTH_TOKEN).where(latestExpired))
+                            .or(neverExchanged),
+                    ),
+                )
+        return db
+            .deleteFrom(CONNECTION)
+            .where(CONNECTION.ACCOUNT_ID.eq(account.value))
+            .and(inactive)
+            .returningResult(CONNECTION.ID)
+            .fetch { (id) -> ConnectionId(checkNotNull(id)) }
+    }
 
     private fun select(condition: Condition) = db.selectFrom(CONNECTION).where(condition)
 

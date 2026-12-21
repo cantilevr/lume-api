@@ -398,7 +398,7 @@ classDiagram
 - `ConnectionStore.end` locks the connection, ends it unless it has ended or is gone (answering
   whether it did), and deletes its tokens, in the account. `deleteInactive` deletes the account's inactive connections
   and their tokens, and erases the deleted connections' change rows right after, with `platform`'s
-  `ChangeHistory.erase(account, "identity.connection", ids)`, which joins the same transaction
+  `ChangeHistory.erase(account, ConnectionRepository.TABLE, ids)`, which joins the same transaction
   in the same account, as `patterns/retention.md` has every retention delete do.
 - `OAuthTokenStore.touch` locks the access token and decides again under it, as `SessionStore.touch`
   does, recording the use at most once an hour.

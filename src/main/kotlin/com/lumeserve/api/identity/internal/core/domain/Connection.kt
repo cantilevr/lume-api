@@ -6,6 +6,7 @@ import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.PersonId
 import com.lumeserve.api.shared.UuidV7
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
 
@@ -37,6 +38,8 @@ class Connection(
     }
 
     companion object {
+        val KEPT_INACTIVE: Duration = Duration.ofDays(30)
+
         fun open(
             account: AccountId,
             person: PersonId,
