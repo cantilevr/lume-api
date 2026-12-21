@@ -45,6 +45,15 @@ class CellarPermissionsTest {
     }
 
     @Test
+    fun `agents may list and read the wines, and nothing else`() {
+        // when
+        val agents = catalogue.openToAgents.map { it.key }.toSet()
+
+        // then
+        agents shouldBe setOf("cellar:wines:list", "cellar:wines:view")
+    }
+
+    @Test
     fun `the public permissions are held outside an account, by all, the system its own two`() {
         // given
         val person = PersonActor(PersonId(UUID.randomUUID()), SessionId(UUID.randomUUID()))
