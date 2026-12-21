@@ -64,6 +64,12 @@ interface WineRepository {
         except: ListingId?,
     ): List<ListingId>
 
+    fun producersAlike(
+        account: AccountId,
+        producer: Producer,
+        others: List<Producer>,
+    ): List<Int>
+
     fun grapesAlike(
         account: AccountId,
         grapes: Grapes,

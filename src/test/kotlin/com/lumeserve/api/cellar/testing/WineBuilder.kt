@@ -160,6 +160,13 @@ class WineBuilder(
     ): List<ListingId> = wines.findSame(given, producer, vintage, except)
 
     @Transactional(readOnly = true)
+    fun producersAlike(
+        @InAccount account: AccountId,
+        producer: Producer,
+        others: List<Producer>,
+    ): List<Int> = wines.producersAlike(account, producer, others)
+
+    @Transactional(readOnly = true)
     fun grapesAlike(
         @InAccount account: AccountId,
         grapes: Grapes,

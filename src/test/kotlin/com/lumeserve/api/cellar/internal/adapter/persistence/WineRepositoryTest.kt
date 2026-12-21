@@ -518,6 +518,30 @@ class WineRepositoryTest(
     }
 
     @Nested
+    inner class ProducersAlike {
+        @Test
+        fun `answers the places of the producers the collation holds equal, in order`() {
+            // given
+            val account = accounts.anAccount().id
+            val others =
+                listOf("Weisswein", "Luis Pato", "WEISSWEIN", "Weißwein").map {
+                    checkNotNull(Producer.of(it))
+                }
+
+            // when
+            val alike =
+                builder.producersAlike(
+                    account,
+                    checkNotNull(Producer.of("weißwein")),
+                    others,
+                )
+
+            // then
+            alike shouldContainExactly listOf(0, 2, 3)
+        }
+    }
+
+    @Nested
     inner class GrapesAlike {
         @Test
         fun `holds two grapes alike when the collation holds them equal`() {

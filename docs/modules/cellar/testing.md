@@ -9,6 +9,7 @@ classDiagram
     +update(@InAccount account, wine) Wine?
     +delete(@InAccount account, id, version) Boolean
     +removeListing(@InAccount account, id)
+    +producersAlike(@InAccount account, producer, others) List~Int~
     +grapesAlike(@InAccount account, grapes) Boolean
     +grapes(names) Grapes
     +grapesUnchecked(names) Grapes

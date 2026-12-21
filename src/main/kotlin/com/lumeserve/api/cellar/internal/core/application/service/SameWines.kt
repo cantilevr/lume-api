@@ -37,6 +37,30 @@ class SameWines(
         if (same != null) throw Refused(CellarErrors.WINE_DUPLICATE, mapOf("wine" to same.value))
     }
 
+    fun checkWithin(
+        account: AccountId,
+        wine: NewWine,
+        before: List<NewWine>,
+    ) {
+        val producer = wine.facts.producer ?: return
+        val identity = identityOf(wine.facts, wine.listing.name) ?: return
+        val named =
+            before.filter {
+                it.facts.producer != null &&
+                    it.facts.vintage?.year == wine.facts.vintage?.year &&
+                    identityOf(wine.facts, it.listing.name)?.sameAs(identity) == true
+            }
+        if (named.isEmpty()) return
+        val alike =
+            wines.producersAlike(
+                account,
+                producer,
+                named.map { checkNotNull(it.facts.producer) },
+            )
+        val twin = alike.firstOrNull()?.let(named::get) ?: return
+        throw Refused(CellarErrors.WINE_DUPLICATE, mapOf("index" to twin.index))
+    }
+
     fun grapesAlike(
         account: AccountId,
         grapes: Grapes,

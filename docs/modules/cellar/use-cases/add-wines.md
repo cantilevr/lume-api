@@ -125,7 +125,8 @@ sequenceDiagram
     St->>SW: check(account, facts, name), the account's wines
     SW->>DB: findSame, the wines with its producer and vintage
     SW->>LA: getAll(account, those ids), for their names
-    St->>St: WineIdentity.sameAs, against the wines before it that passed
+    St->>SW: checkWithin(account, wine, the wines before it that passed)
+    SW->>DB: producersAlike, those with its vintage and a name alike, in cellar.pt_primary
     St->>LA: check(account, listing, languages), refusing as create would
     St->>SW: grapesAlike(account, grapes), in cellar.pt_primary, with two grapes or more
     alt any of these refuses
@@ -162,5 +163,7 @@ sequenceDiagram
 - **The lock is taken once,** before the first wine, and held to the end, so two calls adding the same
   wines at once wait for each other, and the second is told each is a duplicate.
 - **Duplicates within the call** are found among the wines before it that passed, with
-  `WineIdentity.sameAs`, since none is written yet: the second of two alike is refused as
-  `cellar.wine.duplicate` with `index`, the first one's place in the call, not an id.
+  `SameWines.checkWithin`, since none is written yet: the names compared as `WineIdentity` does, the
+  producers in `cellar.pt_primary`, as against the account's wines, so a call refuses what two calls
+  would. The second of two alike is refused as `cellar.wine.duplicate` with `index`, the first one's
+  place in the call, not an id.

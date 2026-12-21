@@ -197,6 +197,25 @@ class JooqWineRepository(
                 WINE.ID,
             ).fetch { (id) -> ListingId(checkNotNull(id)) }
 
+    override fun producersAlike(
+        account: AccountId,
+        producer: Producer,
+        others: List<Producer>,
+    ): List<Int> {
+        val other = DSL.field(DSL.name("producers", "producer"), String::class.java)
+        val position = DSL.field(DSL.name("producers", "position"), Long::class.java)
+        return db
+            .select(position)
+            .from(
+                DSL
+                    .unnest(others.map { it.value }.toTypedArray())
+                    .withOrdinality()
+                    .`as`("producers", "producer", "position"),
+            ).where(other.collate(PT_PRIMARY).eq(producer.value))
+            .orderBy(position)
+            .fetch { (at) -> checkNotNull(at).toInt() - 1 }
+    }
+
     override fun grapesAlike(
         account: AccountId,
         grapes: Grapes,
