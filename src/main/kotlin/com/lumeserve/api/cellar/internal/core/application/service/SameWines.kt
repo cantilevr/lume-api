@@ -40,7 +40,7 @@ class SameWines(
     fun grapesAlike(
         account: AccountId,
         grapes: Grapes,
-    ): Boolean = wines.grapesAlike(account, grapes)
+    ): Boolean = grapes.values.size > 1 && wines.grapesAlike(account, grapes)
 
     private fun identityOf(
         facts: WineFacts,

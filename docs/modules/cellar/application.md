@@ -58,13 +58,12 @@ classDiagram
   }
   class AddOutcome {
     <<sealed>>
+    +Int index
   }
   class Added {
-    +Int index
     +WineRecord record
   }
   class NotAdded {
-    +Int index
     +Refusal refusal
   }
   class SameWines {
@@ -191,7 +190,7 @@ classDiagram
   WineStore ..> ListingApi : create, change, changePhoto, removePhoto, remove, nameOnlyIn
   WineStore ..> WineOffers : check
   WineStore ..> AccountApi : get, for the account's languages
-  WineStore --> SameWines : lock, check
+  WineStore --> SameWines : lock, check, grapesAlike
   WineStore ..> AddOutcome : addAll
   AddOutcome <|-- Added
   AddOutcome <|-- NotAdded
@@ -263,21 +262,21 @@ classDiagram
   one writing transaction, in two steps, so a wine refused never writes anything, not even an event:
   1. **It checks every wine first,** writing nothing: it reads the account's languages once, takes
      the lock once, then for each wine runs every rule adding it alone would, in the same order:
-     `WineOffers.check`; `listing`'s rules through `ListingApi.check(account, listing, languages)`,
-     which refuses as `create` would and writes nothing; the grapes the domain tells apart but
+     `WineOffers.check`; the duplicate check, against the account's wines with `SameWines.check`,
+     and against the wines before it in the call that passed, with `WineIdentity.sameAs`, refused as
+     `cellar.wine.duplicate` with `index`, the earlier wine's place in the call, since it has no id
+     yet; `listing`'s rules through `ListingApi.check(account, listing, languages)`, which refuses
+     as `create` would and writes nothing; and the grapes the domain tells apart but
      `cellar.pt_primary` holds equal, through `SameWines.grapesAlike`, refused as
-     `cellar.grapes.duplicate`, no field, as the unique index would; and the duplicate check, against
-     the account's wines with `SameWines.check`, and against the wines before it in the call that
-     passed, with `WineIdentity.sameAs`, refused as `cellar.wine.duplicate` with `index`, the
-     earlier wine's place in the call, since it has no id yet. A wine refused answers
-     `NotAdded(index, refusal)`, `index` the `NewWine`'s, its place in the call.
+     `cellar.grapes.duplicate`, no field, as the unique index would on `insert`. A wine refused
+     answers `NotAdded(index, refusal)`, `index` the `NewWine`'s, its place in the call.
   2. **Then it writes the wines that passed,** in one go, in the order sent, as `add` does: each
      listing through `ListingApi.create`, each wine through `insert`, a `WineAdded` each, and answers
      `Added(index, record)` for each. Every rule was checked in step 1 under the lock, so a refusal
      here is a bug: it's rethrown as an `IllegalStateException`, the refusal its cause, so the whole
      command fails, nothing saved, and the command log doesn't store it as the call's answer.
 
-  The outcomes come back in `index` order. So the wines added are saved together, each refusal is the same as adding that wine alone would
+  So the wines added are saved together, each refusal is the same as adding that wine alone would
   give, and no refused wine's event reaches the account's streams, which are told after the commit
   (see `patterns/live-updates.md`). A failure that isn't a `Refusal` rolls the whole call back.
 - **`change`** applies the facts with `wine.changeFacts(facts, listing)`, the `WineListing` built from the

@@ -80,7 +80,7 @@ class WineStore(
                     throw IllegalStateException("wine ${wine.index} passed its checks", refusal)
                 }
             }
-        return (added + refused).sortedBy { it.index }
+        return added + refused
     }
 
     @Transactional
@@ -211,15 +211,16 @@ class WineStore(
         languages: Languages,
     ) {
         WineOffers.check(WineListings.of(wine.listing, languages).offers)
+        same.check(account, wine.facts, wine.listing.name, except = null)
+        identityOf(wine)?.let { identity ->
+            val twin = before.firstOrNull { identityOf(it)?.sameAs(identity) == true }
+            if (twin != null) {
+                throw Refused(CellarErrors.WINE_DUPLICATE, mapOf("index" to twin.index))
+            }
+        }
         listings.check(account, wine.listing, languages)
         if (same.grapesAlike(account, wine.facts.grapes)) {
             throw Refused(CellarErrors.GRAPES_DUPLICATE)
-        }
-        same.check(account, wine.facts, wine.listing.name, except = null)
-        val identity = identityOf(wine) ?: return
-        val twin = before.firstOrNull { identityOf(it)?.sameAs(identity) == true }
-        if (twin != null) {
-            throw Refused(CellarErrors.WINE_DUPLICATE, mapOf("index" to twin.index))
         }
     }
 

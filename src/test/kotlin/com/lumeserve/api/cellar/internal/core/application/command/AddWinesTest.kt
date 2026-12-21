@@ -224,6 +224,33 @@ class AddWinesTest(
     }
 
     @Nested
+    inner class `A wine refused two ways` {
+        @Test
+        fun `is refused as a duplicate first, as adding it alone would be`() {
+            // given
+            val (account, agent) = aSeller()
+            val existing = wines.aWine(account, LUIS_PATO_2019, wines.aText(PT to "Vinhas Velhas"))
+            val twin =
+                NewWine(
+                    0,
+                    LUIS_PATO_2019.copy(grapes = wines.grapes("Weißburgunder", "Weissburgunder")),
+                    NewListing(
+                        wines.aText(PT to "Vinhas Velhas"),
+                        wines.aText(EN to "Black fruit"),
+                        emptyList(),
+                    ),
+                )
+
+            // when
+            val results = send(AddWines.Command(account, listOf(twin), emptyList()), by = agent)
+
+            // then
+            StoredRefusal.of(results.single().shouldBeInstanceOf<RefusedWine>().refusal) shouldBe
+                refused(CellarErrors.WINE_DUPLICATE, "wine" to existing.listing.id.value)
+        }
+    }
+
+    @Nested
     @Isolated
     inner class `A refusal while writing` {
         @Test

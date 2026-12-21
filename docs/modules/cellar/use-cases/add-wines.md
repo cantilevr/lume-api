@@ -72,8 +72,8 @@ classDiagram
   the same results (see `patterns/commands.md`). It's stored without a type id, each result told apart
   by its fields (`wine` or `refusal`), and `RefusedWine`'s refusal is written and read as `platform`'s
   `CommandJson.StoredRefusal`, as a stored refusal is; the command's own `refused` is hashed that way
-  too. An agent's calls each get their own id, so the store's
-  duplicate check is what makes its retries safe.
+  too. An agent's calls each get their own id, so the store's duplicate check is what makes its
+  retries safe.
 - `AddWinesTool` maps each `RefusedWine` to its problem with `Problems.of`, as `ProblemHandler`
   would for the refusal alone.
 
@@ -122,12 +122,12 @@ sequenceDiagram
   St->>SW: lock(account), TransactionLocks WINE_IDENTITY, once
   loop each wine, checked, nothing written
     St->>St: WineOffers.check(offers)
-    St->>LA: check(account, listing, languages), refusing as create would
-    St->>SW: grapesAlike(account, grapes), in cellar.pt_primary
     St->>SW: check(account, facts, name), the account's wines
     SW->>DB: findSame, the wines with its producer and vintage
     SW->>LA: getAll(account, those ids), for their names
     St->>St: WineIdentity.sameAs, against the wines before it that passed
+    St->>LA: check(account, listing, languages), refusing as create would
+    St->>SW: grapesAlike(account, grapes), in cellar.pt_primary, with two grapes or more
     alt any of these refuses
       St->>St: NotAdded(index, the refusal)
     end

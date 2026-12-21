@@ -50,25 +50,16 @@ class AddWines(
     }
 
     private fun checkCount(count: Int) {
-        val refused =
-            when {
-                count == 0 -> {
-                    FieldError(WINES, ErrorCode(CellarErrors.WINES_REQUIRED))
-                }
-
-                count > MAX -> {
-                    FieldError(
-                        WINES,
-                        ErrorCode(CellarErrors.WINES_TOO_MANY),
-                        mapOf("max" to MAX),
-                    )
-                }
-
-                else -> {
-                    return
-                }
-            }
-        throw Invalid(listOf(refused))
+        if (count == 0) {
+            throw Invalid(listOf(FieldError(WINES, ErrorCode(CellarErrors.WINES_REQUIRED))))
+        }
+        if (count > MAX) {
+            throw Invalid(
+                listOf(
+                    FieldError(WINES, ErrorCode(CellarErrors.WINES_TOO_MANY), mapOf("max" to MAX)),
+                ),
+            )
+        }
     }
 
     private fun onRequest(refusal: Refusal): Refusal =
