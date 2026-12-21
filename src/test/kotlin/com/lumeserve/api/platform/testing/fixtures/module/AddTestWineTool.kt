@@ -9,12 +9,12 @@ import org.springframework.boot.test.context.TestComponent
 import kotlin.reflect.typeOf
 
 @TestComponent
-class AddWineTool(
+class AddTestWineTool(
     private val dispatcher: Dispatcher,
 ) : ToolDefinition<NoInput>(
-        name = "cellar_add_wine",
-        title = "Add a wine",
-        description = "Adds a wine.",
+        name = "cellar_add_test_wine",
+        title = "Add a test wine",
+        description = "Adds a test wine.",
         input = NoInput::class,
         output = typeOf<CallSeen>(),
         sends = TestProductCommand::class,

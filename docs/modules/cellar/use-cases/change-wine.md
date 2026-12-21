@@ -9,7 +9,7 @@ account's wines is refused, naming that wine.
 
 ## Who
 
-`cellar:wines:change`, held by `OWNER`.
+`cellar:wines:change`, held by `OWNER`; open to agents.
 
 ## The endpoint
 
@@ -17,6 +17,17 @@ account's wines is refused, naming that wine.
 
 The same fields as adding a wine (see `add-wine.md`), with `version` required, and each offer's `id`
 when it's an offer the wine has. A field left empty clears it. It answers 200 with the wine.
+
+## The tool
+
+`cellar_change_wine`, `ChangeWineTool` (see `../mcp.md`). The account is the agent's own. It takes
+`ChangeWineInput`: the wine's `wineId`, and `ChangeWineRequest` under `wine`, with the rules above.
+A field the form may leave out, all but `version`, `grapes` and `offers`, is cleared when left out,
+as one left empty. It answers as the endpoint does, its refusals as tool errors with the same codes;
+every field a refusal names is under `wine.`, such as `wine.producer` or `wine.offers[0].id`, as the
+agent sent it.
+It's marked idempotent: a repeat of a change that landed carries a stale version, and is refused
+`conflict.stale`, changing nothing.
 
 ## The command
 

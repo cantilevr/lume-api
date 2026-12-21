@@ -13,6 +13,9 @@ classDiagram
   class AddWineTool {
     <<ToolDefinition>>
   }
+  class ChangeWineTool {
+    <<ToolDefinition>>
+  }
   class AddWinesTool {
     <<ToolDefinition>>
   }
@@ -49,6 +52,8 @@ classDiagram
     +String prefix
   }
   AddWineTool ..> WineForm : the wine's facts and listings, as WineController
+  ChangeWineTool ..> WineForm : as WineController
+  ChangeWineTool ..> ChangeWineInput
   AddWinesTool ..> WineForm : each wine's
   AddWinesTool ..> AddWinesInput
   AddWinesTool ..> AddWinesResponse
@@ -69,7 +74,9 @@ classDiagram
 
 - **The arguments are the endpoint's, in one object,** since a tool takes one: the path's `wineId`, the
   query's filters, version and page, and the body. `ChangeWineInput` wraps `ChangeWineRequest`
-  rather than copying it, so a field added to the form reaches the tool. `ListWinesInput` and
+  rather than copying it, so a field added to the form reaches the tool; `ChangeWineTool` names every
+  field a refusal holds under `wine.`, the form's and the service's alike, as the agent sent it, since
+  `WineForm` and the service name them by the form's own paths. `ListWinesInput` and
   `SuggestInput` hold the query string's parameters, read with the same rules (see `web.md`):
   `filters` may be left out, for none, and `SuggestInput.field` is a `SuggestionField` read by its
   key with `SuggestionFieldKey`, a deserializer beside it, so anything but `producer`, `region` or

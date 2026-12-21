@@ -45,12 +45,18 @@ class CellarPermissionsTest {
     }
 
     @Test
-    fun `agents may list and read the wines, and nothing else`() {
+    fun `agents may list, read, add and change the wines, and nothing else`() {
         // when
         val agents = catalogue.openToAgents.map { it.key }.toSet()
 
         // then
-        agents shouldBe setOf("cellar:wines:list", "cellar:wines:view")
+        agents shouldBe
+            setOf(
+                "cellar:wines:list",
+                "cellar:wines:view",
+                "cellar:wines:add",
+                "cellar:wines:change",
+            )
     }
 
     @Test
