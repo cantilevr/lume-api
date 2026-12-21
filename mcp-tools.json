@@ -75,5 +75,373 @@
       "required" : [ "address", "id", "languages", "logoUrl", "name", "permissions", "products", "version", "whatsapp" ],
       "type" : "object"
     }
+  },
+  "cellar_get_wine" : {
+    "input" : {
+      "properties" : {
+        "wineId" : {
+          "format" : "uuid",
+          "type" : "string"
+        }
+      },
+      "required" : [ "wineId" ],
+      "type" : "object"
+    },
+    "output" : {
+      "$defs" : {
+        "OfferResponse" : {
+          "properties" : {
+            "id" : {
+              "type" : "string"
+            },
+            "label" : {
+              "additionalProperties" : {
+                "$ref" : "#/$defs/listing.label"
+              },
+              "type" : [ "object", "null" ]
+            },
+            "price" : {
+              "$ref" : "#/$defs/money"
+            },
+            "units" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "volumeMl" : {
+              "format" : "int32",
+              "type" : "integer"
+            }
+          },
+          "required" : [ "id", "label", "price", "units", "volumeMl" ],
+          "type" : "object"
+        },
+        "listing.description" : {
+          "maxLength" : 2000,
+          "type" : "string"
+        },
+        "listing.label" : {
+          "maxLength" : 80,
+          "type" : "string"
+        },
+        "listing.name" : {
+          "maxLength" : 120,
+          "type" : "string"
+        },
+        "money" : {
+          "properties" : {
+            "cents" : {
+              "$ref" : "#/$defs/money.cents"
+            },
+            "currency" : {
+              "$ref" : "#/$defs/money.currency"
+            }
+          },
+          "required" : [ "cents", "currency" ],
+          "type" : "object"
+        },
+        "money.cents" : {
+          "format" : "int64",
+          "type" : "integer",
+          "x-codes" : {
+            "required" : "request.field.malformed"
+          }
+        },
+        "money.currency" : {
+          "enum" : [ "EUR" ],
+          "type" : "string",
+          "x-codes" : {
+            "invalid" : "request.field.malformed",
+            "required" : "request.field.malformed"
+          }
+        }
+      },
+      "properties" : {
+        "alcohol" : {
+          "format" : "int32",
+          "type" : [ "integer", "null" ]
+        },
+        "grapes" : {
+          "items" : {
+            "type" : "string"
+          },
+          "type" : "array"
+        },
+        "id" : {
+          "type" : "string"
+        },
+        "missing" : {
+          "items" : {
+            "type" : "string"
+          },
+          "type" : "array"
+        },
+        "name" : {
+          "additionalProperties" : {
+            "$ref" : "#/$defs/listing.name"
+          },
+          "type" : [ "object", "null" ]
+        },
+        "notes" : {
+          "additionalProperties" : {
+            "$ref" : "#/$defs/listing.description"
+          },
+          "type" : [ "object", "null" ]
+        },
+        "offers" : {
+          "items" : {
+            "$ref" : "#/$defs/OfferResponse"
+          },
+          "type" : "array"
+        },
+        "photoUrl" : {
+          "type" : [ "string", "null" ]
+        },
+        "producer" : {
+          "type" : [ "string", "null" ]
+        },
+        "region" : {
+          "type" : [ "string", "null" ]
+        },
+        "sheetUrl" : {
+          "type" : [ "string", "null" ]
+        },
+        "status" : {
+          "type" : "string"
+        },
+        "version" : {
+          "format" : "int64",
+          "type" : "integer"
+        },
+        "vintage" : {
+          "format" : "int32",
+          "type" : [ "integer", "null" ]
+        }
+      },
+      "required" : [ "alcohol", "grapes", "id", "missing", "name", "notes", "offers", "photoUrl", "producer", "region", "sheetUrl", "status", "version", "vintage" ],
+      "type" : "object"
+    }
+  },
+  "cellar_list_wines" : {
+    "input" : {
+      "$defs" : {
+        "WineFiltersRequest" : {
+          "properties" : {
+            "grape" : {
+              "type" : [ "string", "null" ]
+            },
+            "producer" : {
+              "type" : [ "string", "null" ]
+            },
+            "region" : {
+              "type" : [ "string", "null" ]
+            },
+            "status" : {
+              "enum" : [ "DRAFT", "PUBLISHED" ],
+              "type" : [ "string", "null" ]
+            }
+          },
+          "type" : "object"
+        }
+      },
+      "properties" : {
+        "after" : {
+          "type" : [ "string", "null" ]
+        },
+        "count" : {
+          "default" : false,
+          "type" : [ "boolean", "null" ]
+        },
+        "filters" : {
+          "$ref" : "#/$defs/WineFiltersRequest"
+        },
+        "limit" : {
+          "default" : 50,
+          "format" : "int32",
+          "maximum" : 200,
+          "minimum" : 1,
+          "type" : [ "integer", "null" ]
+        }
+      },
+      "type" : "object"
+    },
+    "output" : {
+      "$defs" : {
+        "OfferResponse" : {
+          "properties" : {
+            "id" : {
+              "type" : "string"
+            },
+            "label" : {
+              "additionalProperties" : {
+                "$ref" : "#/$defs/listing.label"
+              },
+              "type" : [ "object", "null" ]
+            },
+            "price" : {
+              "$ref" : "#/$defs/money"
+            },
+            "units" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "volumeMl" : {
+              "format" : "int32",
+              "type" : "integer"
+            }
+          },
+          "required" : [ "id", "label", "price", "units", "volumeMl" ],
+          "type" : "object"
+        },
+        "WineResponse" : {
+          "properties" : {
+            "alcohol" : {
+              "format" : "int32",
+              "type" : [ "integer", "null" ]
+            },
+            "grapes" : {
+              "items" : {
+                "type" : "string"
+              },
+              "type" : "array"
+            },
+            "id" : {
+              "type" : "string"
+            },
+            "missing" : {
+              "items" : {
+                "type" : "string"
+              },
+              "type" : "array"
+            },
+            "name" : {
+              "additionalProperties" : {
+                "$ref" : "#/$defs/listing.name"
+              },
+              "type" : [ "object", "null" ]
+            },
+            "notes" : {
+              "additionalProperties" : {
+                "$ref" : "#/$defs/listing.description"
+              },
+              "type" : [ "object", "null" ]
+            },
+            "offers" : {
+              "items" : {
+                "$ref" : "#/$defs/OfferResponse"
+              },
+              "type" : "array"
+            },
+            "photoUrl" : {
+              "type" : [ "string", "null" ]
+            },
+            "producer" : {
+              "type" : [ "string", "null" ]
+            },
+            "region" : {
+              "type" : [ "string", "null" ]
+            },
+            "sheetUrl" : {
+              "type" : [ "string", "null" ]
+            },
+            "status" : {
+              "type" : "string"
+            },
+            "version" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "vintage" : {
+              "format" : "int32",
+              "type" : [ "integer", "null" ]
+            }
+          },
+          "required" : [ "alcohol", "grapes", "id", "missing", "name", "notes", "offers", "photoUrl", "producer", "region", "sheetUrl", "status", "version", "vintage" ],
+          "type" : "object"
+        },
+        "listing.description" : {
+          "maxLength" : 2000,
+          "type" : "string"
+        },
+        "listing.label" : {
+          "maxLength" : 80,
+          "type" : "string"
+        },
+        "listing.name" : {
+          "maxLength" : 120,
+          "type" : "string"
+        },
+        "money" : {
+          "properties" : {
+            "cents" : {
+              "$ref" : "#/$defs/money.cents"
+            },
+            "currency" : {
+              "$ref" : "#/$defs/money.currency"
+            }
+          },
+          "required" : [ "cents", "currency" ],
+          "type" : "object"
+        },
+        "money.cents" : {
+          "format" : "int64",
+          "type" : "integer",
+          "x-codes" : {
+            "required" : "request.field.malformed"
+          }
+        },
+        "money.currency" : {
+          "enum" : [ "EUR" ],
+          "type" : "string",
+          "x-codes" : {
+            "invalid" : "request.field.malformed",
+            "required" : "request.field.malformed"
+          }
+        }
+      },
+      "properties" : {
+        "items" : {
+          "items" : {
+            "$ref" : "#/$defs/WineResponse"
+          },
+          "type" : "array"
+        },
+        "next" : {
+          "type" : [ "string", "null" ]
+        },
+        "total" : {
+          "format" : "int64",
+          "type" : [ "integer", "null" ]
+        }
+      },
+      "required" : [ "items", "next", "total" ],
+      "type" : "object"
+    }
+  },
+  "cellar_suggest" : {
+    "input" : {
+      "properties" : {
+        "field" : {
+          "enum" : [ "producer", "region", "grape" ],
+          "type" : "string"
+        },
+        "prefix" : {
+          "type" : "string"
+        }
+      },
+      "required" : [ "field", "prefix" ],
+      "type" : "object"
+    },
+    "output" : {
+      "properties" : {
+        "values" : {
+          "items" : {
+            "type" : "string"
+          },
+          "type" : "array"
+        }
+      },
+      "required" : [ "values" ],
+      "type" : "object"
+    }
   }
 }

@@ -39,13 +39,13 @@ classDiagram
     +Long version
   }
   class ListWinesInput {
-    +WineFiltersRequest filters
+    +WineFiltersRequest filters = none
     +String? after
     +Int? limit
     +Boolean? count
   }
   class SuggestInput {
-    +String field
+    +SuggestionField field
     +String prefix
   }
   AddWineTool ..> WineForm : the wine's facts and listings, as WineController
@@ -70,11 +70,15 @@ classDiagram
 - **The arguments are the endpoint's, in one object,** since a tool takes one: the path's `wineId`, the
   query's filters, version and page, and the body. `ChangeWineInput` wraps `ChangeWineRequest`
   rather than copying it, so a field added to the form reaches the tool. `ListWinesInput` and
-  `SuggestInput` hold the query string's parameters, read with the same rules (see `web.md`).
+  `SuggestInput` hold the query string's parameters, read with the same rules (see `web.md`):
+  `filters` may be left out, for none, and `SuggestInput.field` is a `SuggestionField` read by its
+  key with `SuggestionFieldKey`, a deserializer beside it, so anything but `producer`, `region` or
+  `grape`, `PRODUCER` included, is malformed on `field`; its schema is a string of the three keys.
 - **Each description tells the agent what Console's screens tell the seller,** in English, the
   language agents are prompted in: that a wine is added as a draft and published apart; that `name`,
   `notes` and an offer's `label` are `{pt, en}` in the account's languages, which `account_get_account`
-  answers; that `alcohol` is in tenths of a percent and a price is whole cents and its currency, VAT included; that a change sends the whole
+  answers, and that a text in a language the account has since removed is still answered, but hidden from
+  buyers and in Console; that `alcohol` is in tenths of a percent and a price is whole cents and its currency, VAT included; that a change sends the whole
   wine with the `version` it read, and a stale version means reading it again; that a wine already in
   the catalogue is refused as `cellar.wine.duplicate`, naming it, so after a failed or timed-out add
   the agent looks there before adding again; and that photos and technical sheets are kept in Console.

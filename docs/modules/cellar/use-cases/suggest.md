@@ -7,7 +7,7 @@ before, so each is written the same way every time.
 
 ## Who
 
-`cellar:wines:list`, held by `OWNER`: it reads what listing the wines already shows.
+`cellar:wines:list`, held by `OWNER`, open to agents: it reads what listing the wines already shows.
 
 ## The endpoint
 
@@ -20,6 +20,12 @@ before, so each is written the same way every time.
 
 It answers `{"values": [...]}`: at most 10 distinct values, one spelling each, that start with the prefix, case and
 accents ignored, from every wine of the account, draft or published, in `cellar.pt_primary`'s order.
+
+## The tool
+
+`cellar_suggest`, `SuggestTool` (see `../mcp.md`). The account is the agent's own. It takes
+`SuggestInput`, `field` and `prefix`, with the rules above, both required, and answers as the
+endpoint does.
 
 ## The query
 

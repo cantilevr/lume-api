@@ -45,4 +45,6 @@ object CellarPermissions : DeclaredPermissions {
     override val anonymous = setOf(SELLERS_LIST, SELLERS_VIEW, CATALOGUE_LIST, CATALOGUE_VIEW)
 
     override val system = setOf(FILES_SWEEP, WINES_UNPUBLISH_UNNAMED)
+
+    override val agents = setOf(WINES_LIST, WINES_VIEW)
 }

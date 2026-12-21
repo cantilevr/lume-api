@@ -86,7 +86,12 @@ class GetAccountToolTest(
 
         // then
         val answer = result.shouldBeInstanceOf<ToolResult.Answered>().structured
-        answer shouldBe endpoint + ("permissions" to listOf("account:accounts:view"))
+        answer shouldBe
+            endpoint +
+            (
+                "permissions" to
+                    listOf("account:accounts:view", "cellar:wines:list", "cellar:wines:view")
+            )
         answer["languages"] shouldBe listOf("pt", "en")
         answer["products"] shouldBe listOf("cellar")
     }
