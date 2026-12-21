@@ -96,26 +96,20 @@ class SweptRows(
     @Transactional(readOnly = true)
     @OutsideAccount
     fun clientsLeftOf(ids: Collection<OAuthClientId>): Set<OAuthClientId> =
-        leftOf(
-            OAUTH_CLIENT,
-            OAUTH_CLIENT.ID,
-            ids.map { it.value },
-        ).mapTo(HashSet(), ::OAuthClientId)
+        leftOf(OAUTH_CLIENT, OAUTH_CLIENT.ID, ids.map { it.value })
+            .mapTo(HashSet(), ::OAuthClientId)
 
     @Transactional(readOnly = true)
     @OutsideAccount
-    fun tokensWithoutConnection(): Int =
-        db.fetchCount(
+    fun tokensWithoutConnection(): Int {
+        val connection =
             db
-                .selectFrom(OAUTH_TOKEN)
-                .whereNotExists(
-                    db
-                        .selectOne()
-                        .from(
-                            CONNECTION,
-                        ).where(CONNECTION.ID.eq(OAUTH_TOKEN.CONNECTION_ID)),
-                ),
-        )
+                .selectOne()
+                .from(
+                    CONNECTION,
+                ).where(CONNECTION.ID.eq(OAUTH_TOKEN.CONNECTION_ID))
+        return db.fetchCount(db.selectFrom(OAUTH_TOKEN).whereNotExists(connection))
+    }
 
     private fun leftOf(
         table: Table<*>,
