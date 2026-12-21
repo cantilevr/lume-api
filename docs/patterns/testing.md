@@ -133,6 +133,8 @@ Only the use case's own behaviour:
   `modules/notification/emails.md`).
 - The tests run in one JVM with a 1 GB heap (`maxHeapSize` on the test task), since Spring keeps
   up to 32 test contexts it has started, each with its own connection pool, for the whole run.
+- Gradle and the Kotlin compiler run with a 2 GB heap each (`gradle.properties`): with Gradle's
+  defaults, compiling the tests ran out of memory in CI.
 - Spring never pauses a test context it keeps (`spring.test.context.cache.pause=never`, in the
   tests' `spring.properties`). Pausing stops a web test's server, and resuming starts it on another
   port, while a test running in parallel may still be calling the old one.
