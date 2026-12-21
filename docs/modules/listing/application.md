@@ -210,7 +210,9 @@ classDiagram
   `ListingStore.check` calls `Listing.create` on it and drops the result, calling no repository. So
   both steps of `create`'s refusals, the values and then what spans the listing, are `check`'s too,
   by the same code rather than a copy of it. `ListingStore.check` joins the caller's transaction,
-  which must be in the same account, and, like `create`, writes nothing outside a command's.
+  which must be in the same account, and, like `create`, writes nothing outside a command's. It is
+  `@Transactional(noRollbackFor = [Invalid::class])`: a refusal leaves the caller's transaction to
+  commit, so Add wines saves the wines `check` accepted beside the one it refused.
 - `get`, `change` and `remove` refuse a missing listing, or one in another account, with
   `listing.not_found`. `getAll` is described above.
 - `change` finds the listing, calls `Listing.change`, and calls `update` only when something

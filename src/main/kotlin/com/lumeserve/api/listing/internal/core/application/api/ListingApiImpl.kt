@@ -27,6 +27,12 @@ class ListingApiImpl(
         languages: Languages,
     ): ListingDetails = types.details(store.create(account, types.content(listing), languages))
 
+    override fun check(
+        account: AccountId,
+        listing: NewListing,
+        languages: Languages,
+    ) = store.check(account, types.content(listing), languages)
+
     override fun change(
         account: AccountId,
         listing: ListingId,
