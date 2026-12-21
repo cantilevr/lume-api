@@ -1,6 +1,5 @@
 package com.lumeserve.api.identity.internal.adapter.security
 
-import com.lumeserve.api.account.internal.core.domain.AccountName
 import com.lumeserve.api.account.testing.AccountBuilder
 import com.lumeserve.api.account.testing.AccountFixtures
 import com.lumeserve.api.identity.internal.adapter.web.RedirectResponse
@@ -19,7 +18,6 @@ import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
-import io.kotest.matchers.string.shouldNotStartWith
 import io.modelcontextprotocol.client.transport.HttpClientStreamableHttpTransport
 import io.modelcontextprotocol.client.transport.customizer.McpHttpClientTransportAuthorizationErrorHandler
 import io.modelcontextprotocol.modern.client.transport.HttpClientMcpTransport
@@ -61,7 +59,7 @@ class AgentConnectsTest(
     private val fetcher: FakeClientMetadataFetcher,
 ) {
     private val account by lazy {
-        accounts.anAccount(name = AccountName.of("Garrafeira ${UUID.randomUUID()}"))
+        accounts.anAccount()
     }
     private val owner by lazy { people.anOwner(account.id) }
 
@@ -77,7 +75,6 @@ class AgentConnectsTest(
 
             // then
             answer["id"] shouldBe account.id.value.toString()
-            agent.clientId.shouldNotBeNull() shouldNotStartWith DOCUMENT_BASE
         }
 
         @Test
@@ -90,7 +87,6 @@ class AgentConnectsTest(
 
             // then
             answer["id"] shouldBe account.id.value.toString()
-            agent.clientId.shouldNotBeNull() shouldNotStartWith DOCUMENT_BASE
         }
     }
 
@@ -177,7 +173,8 @@ class AgentConnectsTest(
         }
     }
 
-    private fun anAgent(document: String? = null) = OAuthAgent(REDIRECT_URI, document, ::allow)
+    private fun anAgent(document: String? = null) =
+        OAuthAgent("$ISSUER/mcp", REDIRECT_URI, document, ::allow)
 
     private fun aDocument(): String {
         val url = "$DOCUMENT_BASE${UUID.randomUUID()}.json"
@@ -217,17 +214,18 @@ class AgentConnectsTest(
 
     companion object {
         private const val TOOL = "account_get_account"
+        private const val LOOPBACK = "127.0.0.1"
         private const val REDIRECT_URI = "http://127.0.0.1:43117/callback"
         private const val DOCUMENT_BASE = "https://agent.example/"
         private const val CONNECT_URL = "https://console.lumeserve.test/connect"
 
-        private val PORT = ServerSocket(0, 0, InetAddress.getLoopbackAddress()).use { it.localPort }
-        private val ISSUER = "http://127.0.0.1:$PORT"
+        private val PORT = ServerSocket(0, 0, InetAddress.getByName(LOOPBACK)).use { it.localPort }
+        private val ISSUER = "http://$LOOPBACK:$PORT"
 
         @JvmStatic
         @DynamicPropertySource
         fun onLoopback(registry: DynamicPropertyRegistry) {
-            registry.add("server.address") { "127.0.0.1" }
+            registry.add("server.address") { LOOPBACK }
             registry.add("server.port") { PORT }
             registry.add("lume.oauth.issuer") { ISSUER }
         }

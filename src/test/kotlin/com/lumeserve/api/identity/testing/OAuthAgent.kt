@@ -17,6 +17,7 @@ import java.util.UUID
 import kotlin.text.Charsets.UTF_8
 
 class OAuthAgent(
+    private val mcp: String,
     private val redirectUri: String,
     private val document: String? = null,
     private val consent: (connectPage: URI) -> URI,
@@ -30,7 +31,9 @@ class OAuthAgent(
         private set
 
     fun connect(challenge: HttpHeaders) {
+        accessToken shouldBe null
         val resource = getJson(URI(resourceMetadataOf(challenge)))
+        resource["resource"] shouldBe mcp
         val issuer = (resource["authorization_servers"] as List<*>).first() as String
         val server = getJson(URI("$issuer/.well-known/oauth-authorization-server"))
         server["issuer"] shouldBe issuer
@@ -49,7 +52,7 @@ class OAuthAgent(
                     "code_challenge" to Pkce.challengeOf(verifier).value,
                     "code_challenge_method" to "S256",
                     "state" to state,
-                    "resource" to resource["resource"] as String,
+                    "resource" to mcp,
                 ),
             )
 
@@ -67,7 +70,7 @@ class OAuthAgent(
                     "redirect_uri" to redirectUri,
                     "client_id" to client,
                     "code_verifier" to verifier.value,
-                    "resource" to resource["resource"] as String,
+                    "resource" to mcp,
                 ),
             )
         token["token_type"] shouldBe "Bearer"
@@ -76,7 +79,8 @@ class OAuthAgent(
     }
 
     private fun clientIdFrom(server: Map<String, Any?>): String =
-        if (document != null && server["client_id_metadata_document_supported"] == true) {
+        if (document != null) {
+            server["client_id_metadata_document_supported"] shouldBe true
             document
         } else {
             val registered =
@@ -145,7 +149,7 @@ class OAuthAgent(
     companion object {
         private val RESOURCE_METADATA = Regex("""resource_metadata="([^"]+)"""")
 
-        fun resourceMetadataOf(challenge: HttpHeaders): String {
+        private fun resourceMetadataOf(challenge: HttpHeaders): String {
             val header = challenge.firstValue("WWW-Authenticate").orElseThrow()
             return RESOURCE_METADATA.find(header).shouldNotBeNull().groupValues[1]
         }

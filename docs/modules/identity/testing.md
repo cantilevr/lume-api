@@ -108,6 +108,7 @@ classDiagram
   class OAuthAgent {
     <<test fixture>>
     +connect(challenge)
+    +queryOf(uri)$ Map
     +String? clientId
     +String? accessToken
   }
@@ -151,7 +152,7 @@ classDiagram
   holds a live pair of tokens. It answers a `TestAgent`: the connection, its client, its access token
   and its refresh token. `connected(agent)` sets `Authorization: Bearer` with its access token, for
   `RestTestClient` against `/mcp`; `platform`'s MCP tests take the same access token as their bearer.
-  These are the only agent fixtures.
+  These are the only fixtures that connect an agent without OAuth's endpoints.
 - `FakeClientMetadataFetcher` replaces `HttpClientMetadataFetcher` in every test but the adapter's
   own: a test serves a document at a URL, or makes it fail, and counts the fetches, to check a
   document is kept a day.
@@ -190,10 +191,12 @@ classDiagram
   serves; each then lists the tools and calls `account_get_account`, which answers the account
   (`account`'s `AccountBuilder`). The SDK has no OAuth client, so `OAuthAgent` plays the agent's
   OAuth part, from the RFCs, inside the client's 401 hook (`authorizationErrorHandler`): it reads
-  `resource_metadata` from `WWW-Authenticate`, fetches both metadata documents, registers, or names
-  its document when the server supports it, sends `/oauth/authorize` with a PKCE challenge, a `state`
+  `resource_metadata` from `WWW-Authenticate`, fetches the protected resource's metadata, checking
+  its `resource` is the `/mcp` address it was given, then the authorization server's; it registers,
+  or, given a document, checks the server supports one and names it; sends `/oauth/authorize` with a PKCE challenge, a `state`
   and the `resource`, and exchanges the code; the client's request customizer then sends its access
   token. The test plays Console between the two: from the connect page's address it reads the
   authorization, signs the owner in, reads it and allows it, and hands `OAuthAgent` the redirect,
-  whose `state` and `iss` it checks. A real client needs the issuer to be the server's address, so
+  whose `state` and `iss` it checks. It connects once: a second 401 fails the test, so a token
+  that works only for one request can't pass by connecting again. A real client needs the issuer to be the server's address, so
   the test starts its own context on a free loopback port, with `lume.oauth.issuer` set to it.
