@@ -19,7 +19,7 @@ a time.
 
 | Argument | Type | Rule |
 |---|---|---|
-| `wines` | List of `AddWineRequest` | 1 to 50, each with the fields and rules of adding a wine (see `add-wine.md`) |
+| `wines` | List of `AddWineRequest` | 1 to 50, its schema's `minItems` and `maxItems`, each with the fields and rules of adding a wine (see `add-wine.md`) |
 
 It answers `AddWinesResponse`: `results`, one per wine sent, in the order sent, each with its `index`,
 and either `wine`, the `WineResponse` added, `DRAFT`, or `problem`, the problem details adding that wine
