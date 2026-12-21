@@ -311,6 +311,7 @@ classDiagram
   class OAuthClientReader {
     <<ReadOnly>>
     +byClientId(clientId) OAuthClient? @OutsideAccount
+    +byClientId(raw) OAuthClient? @OutsideAccount
   }
   OAuthClientReader --> OAuthClientRepository
   ClientMetadataFetcher ..> ClientMetadata
@@ -401,6 +402,9 @@ classDiagram
   in the same account, as `patterns/retention.md` has every retention delete do.
 - `OAuthTokenStore.touch` locks the access token and decides again under it, as `SessionStore.touch`
   does, recording the use at most once an hour.
+- `OAuthClientReader.byClientId` takes a `ClientIdentifier`, for `ClientResolver`, or the raw
+  `client_id` a request sent, for exchanging, refreshing and revoking, answering none for one not of a
+  client id's form as for one no client has.
 - `OAuthTokenReader.active` answers a live access token with its connection, read across accounts,
   or none when the token or its connection is gone, expired or ended; it reads no client, since the
   connection names it and the agent's actor needs only its id, and the foreign key keeps it while the

@@ -4,12 +4,9 @@ import com.lumeserve.api.identity.internal.core.application.permission.IdentityP
 import com.lumeserve.api.identity.internal.core.application.service.ConnectionStore
 import com.lumeserve.api.identity.internal.core.application.service.OAuthClientReader
 import com.lumeserve.api.identity.internal.core.application.service.OAuthTokenReader
-import com.lumeserve.api.identity.internal.core.domain.ClientIdentifier
 import com.lumeserve.api.identity.internal.core.domain.ConnectionEndReason
-import com.lumeserve.api.identity.internal.core.domain.OAuthClient
 import com.lumeserve.api.identity.internal.core.domain.OAuthTokenValue
 import com.lumeserve.api.platform.command.CommandUseCase
-import com.lumeserve.api.shared.InvalidValue
 import org.springframework.stereotype.Component
 import com.lumeserve.api.platform.command.Command as PlatformCommand
 
@@ -23,19 +20,9 @@ class RevokeToken(
 
     override fun execute(input: Command) {
         val token = input.token ?: return
-        val client = clientOf(input.clientId) ?: return
+        val client = clients.byClientId(input.clientId) ?: return
         val connection = reader.liveConnectionOf(token, client.id) ?: return
         connections.end(connection.account, connection.id, ConnectionEndReason.REVOKED)
-    }
-
-    private fun clientOf(raw: String): OAuthClient? {
-        val clientId =
-            try {
-                ClientIdentifier.parse(raw)
-            } catch (_: InvalidValue) {
-                return null
-            }
-        return clients.byClientId(clientId)
     }
 
     data class Command(

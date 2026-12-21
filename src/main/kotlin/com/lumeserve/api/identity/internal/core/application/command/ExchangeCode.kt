@@ -6,7 +6,6 @@ import com.lumeserve.api.identity.internal.core.application.service.ConnectionSt
 import com.lumeserve.api.identity.internal.core.application.service.IssuedTokens
 import com.lumeserve.api.identity.internal.core.application.service.OAuthClientReader
 import com.lumeserve.api.identity.internal.core.application.service.OAuthIssuer
-import com.lumeserve.api.identity.internal.core.domain.ClientIdentifier
 import com.lumeserve.api.identity.internal.core.domain.CodeVerifier
 import com.lumeserve.api.identity.internal.core.domain.ConnectionEndReason
 import com.lumeserve.api.identity.internal.core.domain.OAuthClient
@@ -15,7 +14,6 @@ import com.lumeserve.api.identity.internal.core.domain.Token
 import com.lumeserve.api.identity.internal.core.domain.error.IdentityErrors
 import com.lumeserve.api.platform.command.CommandUseCase
 import com.lumeserve.api.platform.error.Refused
-import com.lumeserve.api.shared.InvalidValue
 import org.springframework.stereotype.Component
 import com.lumeserve.api.platform.command.Command as PlatformCommand
 
@@ -50,16 +48,8 @@ class ExchangeCode(
         }
     }
 
-    private fun clientOf(raw: String): OAuthClient {
-        val clientId =
-            try {
-                ClientIdentifier.parse(raw)
-            } catch (_: InvalidValue) {
-                null
-            }
-        return clientId?.let(clients::byClientId)
-            ?: throw Refused(IdentityErrors.OAUTH_CLIENT_UNKNOWN)
-    }
+    private fun clientOf(raw: String): OAuthClient =
+        clients.byClientId(raw) ?: throw Refused(IdentityErrors.OAUTH_CLIENT_UNKNOWN)
 
     data class Command(
         val code: Token,
