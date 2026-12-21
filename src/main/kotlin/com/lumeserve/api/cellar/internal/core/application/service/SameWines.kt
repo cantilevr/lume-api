@@ -27,8 +27,8 @@ class SameWines(
         name: TranslatedText?,
         except: ListingId?,
     ) {
+        val producer = facts.producer ?: return
         val identity = identityOf(facts, name) ?: return
-        val producer = checkNotNull(facts.producer) { "A wine with an identity has a producer" }
         val candidates = wines.findSame(account, producer, facts.vintage, except)
         if (candidates.isEmpty()) return
         val names = listings.getAll(account, candidates).associate { it.id to it.name }
