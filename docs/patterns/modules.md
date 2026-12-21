@@ -124,9 +124,9 @@ flowchart LR
   whose producer, name and vintage match another's is refused) can't be decided from what one wine's
   load brings, and no unique key can hold it, since a name is translated and compared in every
   language. It reads under `cellar`'s `WINE_IDENTITY` lock, and the domain still decides among what it
-  finds. It inserts, updates with the version check, and deletes one. The domain decides
-  among what was loaded. Queries and jobs may also query by any criteria, page, count and join, and jobs
-  may delete or update in bulk. A job's bulk write that repeats a domain rule, such as which links are
+  finds. A command's repository inserts, updates with the version check, and deletes one. Queries
+  and jobs may also query by any criteria, page, count and join, and jobs may delete or update in
+  bulk. A job's bulk write that repeats a domain rule, such as which links are
   dead, has a test checking it agrees with the domain.
 - **Mapping** lives outside the domain: a class converts from and to a domain object itself, such as
   `AccountView.from(account, logoUrl)`, and the domain knows nothing of it.
