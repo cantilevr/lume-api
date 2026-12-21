@@ -19,7 +19,8 @@ are left for the daily sweeps.
 `WineVersionInput`, the wine's `wineId` and the `version` it read, and answers `NoOutput`, `{}`, as
 the endpoint answers 204, its refusals as tool errors with the same codes. It's marked destructive,
 so a client asks the person first, and idempotent: a repeat of a removal that landed finds the wine
-gone, `cellar.wine.not_found`, and removes nothing more.
+gone, `cellar.wine.not_found`, and removes nothing more. Since a wine never in the account is refused
+the same, its description tells the agent to look for the wine before telling the person it's gone.
 
 ## The command
 

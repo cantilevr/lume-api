@@ -171,12 +171,14 @@ class RemoveWineToolTest(
 
     private companion object {
         const val DESCRIPTION =
-            "Remove a wine of the account's catalogue, a draft or published, with its offers " +
-                "and texts, by its `wineId`, with the `version` cellar_get_wine answered. It " +
-                "can't be undone, so ask the seller first. A wine already removed, perhaps by " +
-                "this very call, is refused as `cellar.wine.not_found`: it's gone. A stale " +
-                "version is refused as `conflict.stale`: the wine changed since you read it, so " +
-                "read it again before removing it. Photos and technical sheets are kept in " +
+            "Remove a wine of the account's catalogue, a draft or published, with its offers, " +
+                "texts, photo and technical sheet, by its `wineId`, with the `version` " +
+                "cellar_get_wine answered. It can't be undone, so ask the seller first. A wine " +
+                "the catalogue doesn't have is refused as `cellar.wine.not_found`: removed " +
+                "already, perhaps by this very call, or never there, so look for it with " +
+                "cellar_list_wines before telling the seller it's gone. A stale version is " +
+                "refused as `conflict.stale`: the wine changed since you read it, so read it " +
+                "again before removing it. Photos and technical sheets are handled only in " +
                 "Console."
     }
 }

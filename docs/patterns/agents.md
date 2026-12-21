@@ -46,9 +46,8 @@ the server itself in `modules/platform/mcp/mcp.md`.
     `Invalid` its form and its use case throw, whose fields are the request's own.
   - A tool with no input at all takes `NoInput`.
 - Its output is the endpoint's response type, so an agent reads what Console reads; where the
-  endpoint answers 204, the tool answers `NoOutput`, `{}`. A use case that
-  only tools call, such as adding many wines at once, has a response type of its own, in
-  `adapter/mcp/`.
+  endpoint answers 204, the tool answers `NoOutput`, `{}`. A use case that only tools call, such as
+  adding many wines at once, has a response type of its own, in `adapter/mcp/`.
 - A use case needn't have an endpoint to have a tool: one made for agents, which nothing else calls,
   has only its tool, and its file says so.
 - Its title and description are written for the agent: what the tool does, in a sentence or two;
