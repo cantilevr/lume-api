@@ -162,12 +162,13 @@ classDiagram
   deletes an account's connections as its purge would (`purge`), and counts the tokens left without
   a connection (`tokensWithoutConnection`), for the OAuth sweep's tests, which are `@Isolated` like
   the other sweeps'. A job holds its lock a minute, so a second run in the same minute is skipped:
-  `OAuthSweepTest` runs the job once, and `DeleteDeadOAuthDataTest` sends its command as the
-  `SystemActor`, as the job does, once per case. One checks no token is left without its connection
-  after the sweep, a purged account's included; one that a connection's latest refresh token survives
-  `deleteExpired` past its expiry; one that a deleted connection's change rows,
-  the old ones and those its deletion wrote, are gone through `ChangeHistory.erase`, while the
-  command's own log entry stays.
+  `OAuthSweepTest` runs the job once, and `DeleteDeadOAuthDataTest` and `DeleteEndedConnectionsTest`
+  send their commands as the `SystemActor`, as the job does, once per case. One checks no token is
+  left without its connection after the sweep, a purged account's included; one that a connection's
+  latest refresh token survives `deleteExpired` past its expiry; one that a deleted connection's
+  change rows, the old ones and those its deletion wrote, are gone through `ChangeHistory.erase`,
+  while the command's own log entry stays. `OAuthSweepTest` checks the order: a client named only by
+  an ended connection outlives the run, since the dead data goes before the connections.
 - The OAuth endpoints' tests are written from the RFCs' rules, one test each: a code used twice ends
   its connection; a refresh token used twice ends it; a refresh token's secret sent with `lume_at_`,
   and an access token's with `lume_rt_`, are each refused; revoking an expired, rotated or unknown

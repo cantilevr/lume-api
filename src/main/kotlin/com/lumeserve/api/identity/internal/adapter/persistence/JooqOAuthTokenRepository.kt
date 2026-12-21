@@ -117,8 +117,8 @@ class JooqOAuthTokenRepository(
             else -> error("unknown token kind $key")
         }
 
-    private companion object {
-        const val ACCESS = "access"
+    companion object {
+        private const val ACCESS = "access"
         const val REFRESH = "refresh"
     }
 }
