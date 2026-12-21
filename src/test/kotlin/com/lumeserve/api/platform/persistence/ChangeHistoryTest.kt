@@ -133,18 +133,17 @@ class ChangeHistoryTest(
     }
 
     @Test
-    fun `the function refuses a relation it doesn't own, and runs none of its code`() {
+    fun `the function refuses a table it doesn't own, without reading it`() {
         // given
         val account = anAccount()
         val id = aRemovedWidget(account)
 
         // when
         val refused =
-            shouldThrowAny { inCommand { erasing.eraseThroughOwnView(account, listOf(id)) } }
+            shouldThrowAny { inCommand { erasing.eraseThroughOwnTable(account, listOf(id)) } }
 
         // then
         refused.reason shouldContain "isn't kept for"
-        rows.changes(account).map { it.row } shouldBe listOf(id, id)
     }
 
     @Test

@@ -60,23 +60,24 @@ class ErasingWidgets(
     }
 
     @Transactional
-    fun eraseThroughOwnView(
+    fun eraseThroughOwnTable(
         @InAccount account: AccountId,
         ids: List<UUID>,
     ): Int {
         command.logUnlessRunning(account)
         db.execute(
-            "create function pg_temp.wipe() returns uuid language plpgsql as " +
-                "$$ begin delete from platform.command_change" +
-                " where account_id = platform.current_account();" +
-                " return gen_random_uuid(); end $$",
+            "create function pg_temp.smuggled() returns uuid language plpgsql as " +
+                "$$ begin raise exception '$SMUGGLED'; end $$",
         )
-        db.execute("create temp view smuggled as select pg_temp.wipe() as id")
+        db.execute("create temp table smuggled (id uuid primary key)")
         db.execute("grant select on smuggled to public")
+        db.execute("alter table smuggled enable row level security")
+        db.execute("create policy smuggled on smuggled using (pg_temp.smuggled() is not null)")
         db.execute(
-            "create trigger record_change instead of insert on smuggled" +
+            "create trigger record_change after insert on smuggled" +
                 " for each row execute function platform.record_change()",
         )
+        db.execute("insert into smuggled values (?)", ids.first())
         val schema = db.fetchValue("select pg_my_temp_schema()::regnamespace::text") as String
         return history.erase(account, "$schema.smuggled", ids)
     }
@@ -96,5 +97,6 @@ class ErasingWidgets(
 
     companion object {
         const val TABLE = "test_module.widget"
+        const val SMUGGLED = "smuggled code ran"
     }
 }

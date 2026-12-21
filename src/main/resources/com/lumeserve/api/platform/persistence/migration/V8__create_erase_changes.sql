@@ -27,7 +27,6 @@ begin
             join pg_catalog.pg_namespace n on n.oid = c.relnamespace
         where n.nspname = parts[1]
             and c.relname = parts[2]
-            and c.relkind in ('r', 'p')
             and c.relowner = (select r.oid from pg_catalog.pg_roles r where r.rolname = current_user)
             and g.tgname = 'record_change'
             and g.tgfoid = 'platform.record_change'::regproc
