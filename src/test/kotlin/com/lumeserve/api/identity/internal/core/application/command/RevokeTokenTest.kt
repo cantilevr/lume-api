@@ -97,13 +97,37 @@ class RevokeTokenTest(
     }
 
     @Test
-    fun `an unknown token, or none, changes nothing`() {
+    fun `an unknown access token changes nothing`() {
         // given
         val agent = agents.aConnection(account, owner)
 
         // when
         revoke(agent, OAuthTokenValue.generate(OAuthTokenKind.ACCESS))
+
+        // then
+        isLive(agent)
+        loggedNothing()
+    }
+
+    @Test
+    fun `an unknown refresh token changes nothing`() {
+        // given
+        val agent = agents.aConnection(account, owner)
+
+        // when
         revoke(agent, OAuthTokenValue.generate(OAuthTokenKind.REFRESH))
+
+        // then
+        isLive(agent)
+        loggedNothing()
+    }
+
+    @Test
+    fun `no token, as one not of a token's form, changes nothing`() {
+        // given
+        val agent = agents.aConnection(account, owner)
+
+        // when
         revoke(agent, null)
 
         // then
@@ -148,6 +172,17 @@ class RevokeTokenTest(
 
         // when
         revoke(agent, agent.access, "lume-client-${UUID.randomUUID()}")
+
+        // then
+        isLive(agent)
+    }
+
+    @Test
+    fun `a client_id not of a client's form changes nothing`() {
+        // given
+        val agent = agents.aConnection(account, owner)
+
+        // when
         revoke(agent, agent.access, "not a client")
 
         // then
@@ -155,7 +190,7 @@ class RevokeTokenTest(
     }
 
     @Test
-    fun `a connection that ended keeps the reason it ended with`() {
+    fun `a token whose connection ended changes nothing, keeping the reason it ended with`() {
         // given
         val agent = agents.aConnection(account, owner)
         agents.endConnection(agent, ConnectionEndReason.DISCONNECTED)
@@ -194,11 +229,7 @@ class RevokeTokenTest(
             revoke(agent, agent.refresh)
 
             // then
-            connections
-                .find(account, agent.connection.id)
-                .shouldNotBeNull()
-                .endedAt
-                .shouldBeNull()
+            isLive(agent)
         }
     }
 

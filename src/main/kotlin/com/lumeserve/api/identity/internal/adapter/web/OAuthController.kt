@@ -138,7 +138,9 @@ class OAuthController(
     @PostMapping("/oauth/revoke")
     fun revoke(
         @RequestParam params: MultiValueMap<String, String>,
+        request: HttpServletRequest,
     ): ResponseEntity<Unit> {
+        refuseQuery(request)
         val token = params.single(TOKEN)
         val clientId = params.single(CLIENT_ID)
         dispatcher.send(RevokeToken.Command(OAuthTokenValue.parse(token), clientId))
@@ -177,6 +179,12 @@ class OAuthController(
         params: MultiValueMap<String, String>,
         request: HttpServletRequest,
     ): Map<String, String> {
+        refuseQuery(request)
+        params.entries.firstOrNull { it.value.size > 1 }?.let { throw requestInvalid(it.key) }
+        return params.toSingleValueMap().filterValues { it.isNotEmpty() }
+    }
+
+    private fun refuseQuery(request: HttpServletRequest) {
         ServletUriComponentsBuilder
             .fromRequest(request)
             .build()
@@ -184,8 +192,6 @@ class OAuthController(
             .keys
             .firstOrNull()
             ?.let { throw requestInvalid(it) }
-        params.entries.firstOrNull { it.value.size > 1 }?.let { throw requestInvalid(it.key) }
-        return params.toSingleValueMap().filterValues { it.isNotEmpty() }
     }
 
     private fun MultiValueMap<String, String>.single(name: String): String =

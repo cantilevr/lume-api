@@ -54,7 +54,7 @@ class RevokeTokenWebTest(
         response.isEmptyOk()
         isRevoked(agent)
         mcp(agent).statusCode() shouldBe 401
-        refresh(agent).statusCode() shouldBe 400
+        refresh(agent).isInvalidGrant()
     }
 
     @Test
@@ -70,7 +70,7 @@ class RevokeTokenWebTest(
         response.isEmptyOk()
         isRevoked(agent)
         mcp(agent).statusCode() shouldBe 401
-        refresh(agent).statusCode() shouldBe 400
+        refresh(agent).isInvalidGrant()
     }
 
     @Test
@@ -88,17 +88,47 @@ class RevokeTokenWebTest(
     }
 
     @Test
-    fun `an unknown token, or one not of a token's form, answers 200, leaving the connection`() {
+    fun `an unknown token answers 200, leaving the connection`() {
         // given
         val agent = agents.aConnection(account, owner)
 
         // when
-        val unknown = revoke(paramsOf(agent, "lume_at_${"A".repeat(43)}"))
-        val malformed = revoke(paramsOf(agent, "not-a-token"))
+        val response = revoke(paramsOf(agent, "lume_at_${"A".repeat(43)}"))
 
         // then
-        unknown.isEmptyOk()
-        malformed.isEmptyOk()
+        response.isEmptyOk()
+        isLive(agent)
+    }
+
+    @Test
+    fun `a token not of a token's form answers 200, leaving the connection`() {
+        // given
+        val agent = agents.aConnection(account, owner)
+
+        // when
+        val response = revoke(paramsOf(agent, "not-a-token"))
+
+        // then
+        response.isEmptyOk()
+        isLive(agent)
+    }
+
+    @Test
+    fun `a parameter in the URL's query is invalid_request, naming it`() {
+        // given
+        val agent = agents.aConnection(account, owner)
+
+        // when
+        val response =
+            http.post(
+                "$REVOKE?token=${URLEncoder.encode(agent.access.value, UTF_8)}",
+                "client_id=${URLEncoder.encode(agent.client.clientId.value, UTF_8)}",
+                type = "application/x-www-form-urlencoded",
+                headers = mapOf(CF_CONNECTING_IP to ADDRESS),
+            )
+
+        // then
+        response.isInvalidRequest("token")
         isLive(agent)
     }
 
@@ -117,12 +147,28 @@ class RevokeTokenWebTest(
     }
 
     @Test
-    fun `a missing, empty or repeated token or client_id is invalid_request, naming it`() {
+    fun `a missing token or client_id is invalid_request, naming it`() {
+        val agent = agents.aConnection(account, owner)
+        for (name in listOf("token", "client_id")) {
+            revoke(paramsOf(agent, agent.access.value) - name).isInvalidRequest(name)
+        }
+        isLive(agent)
+    }
+
+    @Test
+    fun `an empty token or client_id is invalid_request, naming it`() {
+        val agent = agents.aConnection(account, owner)
+        for (name in listOf("token", "client_id")) {
+            revoke(paramsOf(agent, agent.access.value) + (name to "")).isInvalidRequest(name)
+        }
+        isLive(agent)
+    }
+
+    @Test
+    fun `a token or client_id sent twice is invalid_request, naming it`() {
         val agent = agents.aConnection(account, owner)
         for (name in listOf("token", "client_id")) {
             val params = paramsOf(agent, agent.access.value)
-            revoke(params - name).isInvalidRequest(name)
-            revoke(params + (name to "")).isInvalidRequest(name)
             revoke(params, "&$name=${URLEncoder.encode(params.getValue(name), UTF_8)}")
                 .isInvalidRequest(name)
         }
@@ -210,6 +256,11 @@ class RevokeTokenWebTest(
         statusCode() shouldBe 200
         body() shouldBe ""
         headers().firstValue(HttpHeaders.CACHE_CONTROL).get() shouldBe "no-store"
+    }
+
+    private fun HttpResponse<String>.isInvalidGrant() {
+        statusCode() shouldBe 400
+        json.readTree(body())["error"].asString() shouldBe "invalid_grant"
     }
 
     private fun HttpResponse<String>.isInvalidRequest(parameter: String) {

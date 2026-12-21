@@ -42,7 +42,7 @@ classDiagram
 
 | Status | `error` | Code | When |
 |---|---|---|---|
-| 400 | `invalid_request` | `identity.oauth_request.invalid` | No `token` or `client_id`, or one sent twice |
+| 400 | `invalid_request` | `identity.oauth_request.invalid` | No `token` or `client_id`, one sent empty, as one not sent, or twice; or any parameter in the URL's query |
 
 Anything else answers 200.
 

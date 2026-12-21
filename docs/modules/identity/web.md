@@ -283,4 +283,5 @@ with `Location`: the connect page with `authorization` or `error`, or the redire
   `ClientRegistrationResponse`'s, which `AuthorizationServerMetadata` also names, so the metadata and
   registration can't disagree.
 - Revocation takes `token` and `client_id`, form-encoded, and answers 200 with no body whatever the
-  token was (RFC 7009, 2.2).
+  token was (RFC 7009, 2.2). Like the token endpoint, it refuses any parameter in the URL's query, so
+  a token's secret never sits in a URL.
