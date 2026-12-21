@@ -267,8 +267,9 @@ classDiagram
      `cellar.wine.duplicate` with `index`, the earlier wine's place in the call, since it has no id
      yet; `listing`'s rules through `ListingApi.check(account, listing, languages)`, which refuses
      as `create` would and writes nothing; and the grapes the domain tells apart but
-     `cellar.pt_primary` holds equal, through `SameWines.grapesAlike`, refused as
-     `cellar.grapes.duplicate`, no field, as the unique index would on `insert`. A wine refused
+     `cellar.pt_primary` holds equal, through `SameWines.grapesAlike`, which asks the database only
+     for two grapes or more, refused as `cellar.grapes.duplicate`, no field, as the unique index
+     would on `insert`. A wine refused
      answers `NotAdded(index, refusal)`, `index` the `NewWine`'s, its place in the call.
   2. **Then it writes the wines that passed,** in one go, in the order sent, as `add` does: each
      listing through `ListingApi.create`, each wine through `insert`, a `WineAdded` each, and answers
