@@ -6,6 +6,7 @@ package com.lumeserve.api.platform.persistence.jooq.tables
 
 import com.lumeserve.api.platform.persistence.jooq.Platform
 import com.lumeserve.api.platform.persistence.jooq.indexes.COMMAND_CHANGE_ACCOUNT_COMMAND
+import com.lumeserve.api.platform.persistence.jooq.indexes.COMMAND_CHANGE_ACCOUNT_ROW
 import com.lumeserve.api.platform.persistence.jooq.keys.COMMAND_CHANGE_PKEY
 import com.lumeserve.api.platform.persistence.jooq.keys.COMMAND_CHANGE__COMMAND_CHANGE_ACCOUNT_ID_COMMAND_ID_FKEY
 import com.lumeserve.api.platform.persistence.jooq.tables.Command.CommandPath
@@ -145,7 +146,7 @@ open class CommandChange(
         override fun `as`(alias: Table<*>): CommandChangePath = CommandChangePath(alias.qualifiedName, this)
     }
     override fun getSchema(): Schema? = if (aliased()) null else Platform.PLATFORM
-    override fun getIndexes(): List<Index> = listOf(COMMAND_CHANGE_ACCOUNT_COMMAND)
+    override fun getIndexes(): List<Index> = listOf(COMMAND_CHANGE_ACCOUNT_COMMAND, COMMAND_CHANGE_ACCOUNT_ROW)
     override fun getPrimaryKey(): UniqueKey<CommandChangeRecord> = COMMAND_CHANGE_PKEY
     override fun getReferences(): List<ForeignKey<CommandChangeRecord, *>> = listOf(COMMAND_CHANGE__COMMAND_CHANGE_ACCOUNT_ID_COMMAND_ID_FKEY)
 

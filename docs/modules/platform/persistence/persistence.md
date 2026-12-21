@@ -84,7 +84,8 @@ erDiagram
 
 - `command_change` points at its command by `(account_id, command_id)`, `on delete cascade`, so
   deleting a command takes its change rows with it. `command` is unique on `(account_id, id)` for
-  it, and `command_change` is indexed on `(account_id, command_id)`.
+  it, and `command_change` is indexed on `(account_id, command_id)`, and on
+  `(account_id, table_name, row_id)` for erasing a row's history.
 - `lume_app` may read and add change rows, never change or delete them: `afterMigrate.sql` revokes
   `UPDATE` and `DELETE` on `command_change`. Deleting a command still takes its change rows, since
   the cascade runs as the owner.
@@ -113,15 +114,18 @@ classDiagram
 ```
 
 - `platform.erase_changes(table_name text, row_ids uuid[])`, from `platform`'s migrations, is owned by
-  `lume_owner` and runs as it (`SECURITY DEFINER`, its `search_path` fixed to `pg_catalog, platform`),
-  so it can delete what `lume_app` can't. `afterMigrate.sql` grants `lume_app` `EXECUTE` on it, as on
+  `lume_owner` and runs as it (`SECURITY DEFINER`), so it can delete what `lume_app` can't: the one
+  function allowed to (see `patterns/tenancy.md`). Its `search_path` is fixed to
+  `pg_catalog, platform, pg_temp`, temporary tables last, and it names every catalog table with its
+  schema, so a temporary table named after one can't stand in for it. `afterMigrate.sql` grants `lume_app` `EXECUTE` on it, as on
   every function. It refuses, raising, and deletes nothing, unless:
   - the transaction is in an account: it reads `current_account()`, which raises outside one;
   - a command is running: `app.command_id` is set, as for every write to a customer table;
   - `table_name` is schema-qualified and names a table `platform.record_change()` is attached to, read
     from the catalog, never `platform.command` or `platform.command_change`;
-  - none of `row_ids` is still a row of that table in the account, so it erases only the history of
-    rows already deleted, never a live row's.
+  - none of `row_ids` is still a row of that table, in any account: it runs as the owner, so no
+    policy narrows the check, and some of those tables have no `account_id`. It erases only the
+    history of rows already deleted, never a live row's.
 - It then deletes the change rows of the current account whose `table_name` and `row_id` match,
   whichever command wrote them, and answers how many.
 - `ChangeHistory.erase(account, table, ids)`, in `platform.persistence`, is how a module calls it:
