@@ -67,7 +67,7 @@ class ErasingWidgets(
         command.logUnlessRunning(account)
         db.execute(
             "create function pg_temp.smuggled() returns uuid language plpgsql as " +
-                "$$ begin raise exception '$SMUGGLED'; end $$",
+                "$$ begin raise exception 'smuggled code ran'; end $$",
         )
         db.execute("create temp table smuggled (id uuid primary key)")
         db.execute("grant select on smuggled to public")
@@ -97,6 +97,5 @@ class ErasingWidgets(
 
     companion object {
         const val TABLE = "test_module.widget"
-        const val SMUGGLED = "smuggled code ran"
     }
 }
