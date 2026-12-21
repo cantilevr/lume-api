@@ -4,9 +4,9 @@
 
 Deletes what agents leave behind that belongs to no account: authorizations dead a day, access
 tokens and rotated refresh tokens expired a day, tokens whose connection no longer exists (its
-account purged), and clients last used 90 days ago that no connection names. A connection's latest
-refresh token isn't touched: it goes with its connection. Answers how many rows it
-deleted in all, for the job's line.
+account purged), and clients last used 90 days ago that no connection, nor any authorization still
+kept, names. A connection's latest refresh token isn't touched: it goes with its connection.
+Answers how many rows it deleted in all, for the job's line.
 
 ## Who
 
@@ -54,5 +54,5 @@ sequenceDiagram
   St-->>UC: the rows deleted
 ```
 
-- All three deletes run in one transaction outside any account, each a bulk delete checked against
+- All four deletes run in one transaction outside any account, each a bulk delete checked against
   the domain (see `persistence.md`).

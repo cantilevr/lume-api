@@ -178,6 +178,7 @@ class MetricsTest(
             setOf(
                 "sweep-dead-links",
                 "sweep-ended-sessions",
+                "sweep-oauth",
                 "sweep-unused-logos",
                 "sweep-unused-photos",
                 "sweep-unused-cellar-files",

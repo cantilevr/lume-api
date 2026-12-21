@@ -293,8 +293,15 @@ classDiagram
   would.
 - `deleteExpired(now)` deletes access tokens and rotated refresh tokens expired a day ago. A rotated
   refresh token stays until its own expiry, so a reuse within its 30 days is still caught; a
-  connection's latest refresh token is never taken here, and goes with its connection.
+  connection's latest refresh token is never taken here, and goes with its connection. It and
+  `deleteOf` lock their tokens in id order before deleting them, so the sweep can't deadlock with
+  ending a connection.
 - `deleteOrphaned()` deletes tokens whose `connection_id` names no connection, reading
   `connection` through `across_accounts`.
-- `deleteUnused(now)` deletes clients last used 90 days ago that no connection names; `deleteDead(now)`
-  authorizations dead a day ago (`Authorization.deadSince`).
+- `deleteUnused(now)` deletes clients last used 90 days ago that no connection, nor any authorization
+  still kept, names: an authorization started with an old registered client keeps it until Allow
+  saves its use.
+- `deleteDead(now)` deletes authorizations dead a day ago (`Authorization.deadSince`:
+  `coalesce(least(used_at, denied_at, code_expires_at), expires_at)`), and a test checks it deletes
+  exactly what the domain would. It also filters on the index's `least` of all four, which is never
+  later, so the index serves.

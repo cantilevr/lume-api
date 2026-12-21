@@ -65,6 +65,7 @@ class OAuthToken(
     companion object {
         val TOUCH_INTERVAL: Duration = Duration.ofHours(1)
         val REUSE_GRACE: Duration = Duration.ofSeconds(10)
+        val KEPT_EXPIRED: Duration = Duration.ofDays(1)
 
         fun pair(
             connection: ConnectionId,

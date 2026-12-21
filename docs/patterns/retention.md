@@ -32,10 +32,10 @@ written with that module. The API's own data:
 | Undelivered events | Until delivered |
 | Magic links | A day after dying: being used, cancelled or expired, or going a day without being issued |
 | Sessions | 30 days after ending |
-| OAuth authorizations | A day after dying: used, denied, or expired unanswered |
+| OAuth authorizations | A day after dying: used, denied, expired unanswered, or approved and never redeemed once their code expires |
 | OAuth tokens | A day after expiring: an access token after its hour, a rotated refresh token after its own 30 days, so a reuse is still caught until then. A connection's latest refresh token stays with it while it lasts |
 | Connections | 30 days after ending or going inactive (30 days without use), with their tokens. As any retention delete, with their change rows |
-| OAuth clients | Registered ones, and those read from a metadata document, after 90 days unused |
+| OAuth clients | Registered ones, and those read from a metadata document, after 90 days unused, once no connection, nor any authorization still kept, names them. An authorization started with it keeps it until that authorization is deleted, a day after dying |
 | Cellar's imports | 30 days after finishing. Their change rows go with the command log, after 90 days: an import holds no personal data, so its deletion doesn't need its history erased. The seller's files at the first daily sweep after the import finishes, once they're a day old |
 
 ## Closing an account

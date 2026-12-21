@@ -47,7 +47,12 @@ class IdentityPermissionsTest {
                 "identity:authorizations:view",
                 "identity:authorizations:deny",
             )
-        system shouldBe setOf("identity:links:delete-dead", "identity:sessions:delete-ended")
+        system shouldBe
+            setOf(
+                "identity:links:delete-dead",
+                "identity:sessions:delete-ended",
+                "identity:oauth-data:delete-dead",
+            )
         admin.shouldBeEmpty()
         roles.keys() shouldBe setOf("identity:agents:connect")
         catalogue.openToAgents.shouldBeEmpty()

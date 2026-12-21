@@ -3,6 +3,7 @@ package com.lumeserve.api.identity.internal.core.application.port
 import com.lumeserve.api.identity.internal.core.domain.ClientIdentifier
 import com.lumeserve.api.identity.internal.core.domain.OAuthClient
 import com.lumeserve.api.platform.security.OAuthClientId
+import java.time.Instant
 
 interface OAuthClientRepository {
     fun find(id: OAuthClientId): OAuthClient?
@@ -16,4 +17,6 @@ interface OAuthClientRepository {
     fun insert(client: OAuthClient)
 
     fun update(client: OAuthClient): Boolean
+
+    fun deleteUnused(now: Instant): Int
 }

@@ -5,6 +5,7 @@ import com.lumeserve.api.identity.internal.core.domain.OAuthTokenId
 import com.lumeserve.api.identity.internal.core.domain.OAuthTokenKind
 import com.lumeserve.api.identity.internal.core.domain.TokenHash
 import com.lumeserve.api.platform.security.ConnectionId
+import java.time.Instant
 
 interface OAuthTokenRepository {
     fun findByHash(
@@ -19,4 +20,8 @@ interface OAuthTokenRepository {
     fun update(token: OAuthToken): Boolean
 
     fun deleteOf(connections: Collection<ConnectionId>): Int
+
+    fun deleteExpired(now: Instant): Int
+
+    fun deleteOrphaned(): Int
 }

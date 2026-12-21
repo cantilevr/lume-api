@@ -131,6 +131,16 @@ class AuthorizationStore(
         return IssuedTokens.of(pair)
     }
 
+    @Transactional
+    @OutsideAccount
+    fun deleteDead(): Int {
+        val now = clock.instant()
+        return authorizations.deleteDead(now) +
+            tokens.deleteExpired(now) +
+            tokens.deleteOrphaned() +
+            clients.deleteUnused(now)
+    }
+
     private fun codeInvalid() = Refused(IdentityErrors.OAUTH_CODE_INVALID)
 
     private fun lockPresent(id: AuthorizationId): Authorization =

@@ -158,10 +158,14 @@ classDiagram
   host answering one good address and one refused is refused. `RefusedAddressesTest` checks every
   refused range at its edges in its plain form and, for IPv4, as IPv4-mapped (`::ffff:a.b.c.d`) and
   IPv4-compatible IPv6, and public addresses on each side.
-- `SweptRows` also inserts authorizations, tokens, connections and clients with any timestamps, for
-  `OAuthSweep`'s tests, which are `@Isolated` like the other sweeps'. One checks no token is left
-  without its connection after the sweep, a purged account's included; one that a connection's latest
-  refresh token survives `deleteExpired` past its expiry; one that a deleted connection's change rows,
+- `SweptRows` also inserts authorizations, tokens, connections and clients with any timestamps,
+  deletes an account's connections as its purge would (`purge`), and counts the tokens left without
+  a connection (`tokensWithoutConnection`), for the OAuth sweep's tests, which are `@Isolated` like
+  the other sweeps'. A job holds its lock a minute, so a second run in the same minute is skipped:
+  `OAuthSweepTest` runs the job once, and `DeleteDeadOAuthDataTest` sends its command as the
+  `SystemActor`, as the job does, once per case. One checks no token is left without its connection
+  after the sweep, a purged account's included; one that a connection's latest refresh token survives
+  `deleteExpired` past its expiry; one that a deleted connection's change rows,
   the old ones and those its deletion wrote, are gone through `ChangeHistory.erase`, while the
   command's own log entry stays.
 - The OAuth endpoints' tests are written from the RFCs' rules, one test each: a code used twice ends

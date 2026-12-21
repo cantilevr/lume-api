@@ -66,6 +66,7 @@ classDiagram
 |---|---|---|---|
 | Delete dead links | `identity` | Daily at 03:45 UTC, `lume.links.sweep-dead-cron` | Links used, cancelled or expired over a day ago, or never issued and requested over two days ago, returning how many |
 | Delete ended sessions | `identity` | Daily at 04:00 UTC, `lume.sessions.sweep-ended-cron` | Sessions ended, or expired unused, over 30 days ago, returning how many |
+| Sweep OAuth data | `identity` | Daily at 05:00 UTC, `lume.oauth.sweep-cron` | Authorizations dead a day, access and rotated refresh tokens expired a day, tokens with no connection, and clients unused 90 days that no connection or kept authorization names, returning how many (see `modules/identity/jobs.md`) |
 | Delete old commands | `platform` | Daily at 03:15 UTC, `lume.commands.delete-old-cron` | Command log rows over 90 days old, with their results, account by account, returning how many. It sends no command |
 | Retry events | `platform` | Every minute, `lume.events.retry-cron` | Failed deliveries that are due, returning how many (see `event/events.md`). Locked at least 30 seconds |
 | Sweep limits | `platform` | Every minute, `lume.limits.sweep-cron` | The rate limits' callers not seen in two windows, from memory, returning how many (see `limits/limits.md`). Locked at least 30 seconds |

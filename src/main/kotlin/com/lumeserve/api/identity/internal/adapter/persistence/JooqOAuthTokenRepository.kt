@@ -1,6 +1,7 @@
 package com.lumeserve.api.identity.internal.adapter.persistence
 
 import com.lumeserve.api.identity.internal.adapter.persistence.jooq.tables.records.OauthTokenRecord
+import com.lumeserve.api.identity.internal.adapter.persistence.jooq.tables.references.CONNECTION
 import com.lumeserve.api.identity.internal.adapter.persistence.jooq.tables.references.OAUTH_TOKEN
 import com.lumeserve.api.identity.internal.core.application.port.OAuthTokenRepository
 import com.lumeserve.api.identity.internal.core.domain.OAuthToken
@@ -8,8 +9,10 @@ import com.lumeserve.api.identity.internal.core.domain.OAuthTokenId
 import com.lumeserve.api.identity.internal.core.domain.OAuthTokenKind
 import com.lumeserve.api.identity.internal.core.domain.TokenHash
 import com.lumeserve.api.platform.security.ConnectionId
+import org.jooq.Condition
 import org.jooq.DSLContext
 import org.springframework.stereotype.Repository
+import java.time.Instant
 
 @Repository
 class JooqOAuthTokenRepository(
@@ -58,10 +61,35 @@ class JooqOAuthTokenRepository(
             .execute() == 1
 
     override fun deleteOf(connections: Collection<ConnectionId>): Int =
+        deleteLocked(OAUTH_TOKEN.CONNECTION_ID.`in`(connections.map { it.value }))
+
+    override fun deleteExpired(now: Instant): Int {
+        val rotated = OAUTH_TOKEN.KIND.eq(REFRESH).and(OAUTH_TOKEN.ROTATED_AT.isNotNull)
+        return deleteLocked(
+            OAUTH_TOKEN.KIND
+                .eq(ACCESS)
+                .or(rotated)
+                .and(OAUTH_TOKEN.EXPIRES_AT.le(now - OAuthToken.KEPT_EXPIRED)),
+        )
+    }
+
+    private fun deleteLocked(condition: Condition): Int {
+        val locked =
+            db
+                .select(OAUTH_TOKEN.ID)
+                .from(OAUTH_TOKEN)
+                .where(condition)
+                .orderBy(OAUTH_TOKEN.ID)
+                .forUpdate()
+        return db.deleteFrom(OAUTH_TOKEN).where(OAUTH_TOKEN.ID.`in`(locked)).execute()
+    }
+
+    override fun deleteOrphaned(): Int =
         db
             .deleteFrom(OAUTH_TOKEN)
-            .where(OAUTH_TOKEN.CONNECTION_ID.`in`(connections.map { it.value }))
-            .execute()
+            .whereNotExists(
+                db.selectOne().from(CONNECTION).where(CONNECTION.ID.eq(OAUTH_TOKEN.CONNECTION_ID)),
+            ).execute()
 
     private fun tokenOf(row: OauthTokenRecord) =
         OAuthToken(
