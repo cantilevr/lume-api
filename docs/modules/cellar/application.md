@@ -69,7 +69,7 @@ classDiagram
   class SameWines {
     <<component>>
     +lock(account)
-    +check(account, identity, except)
+    +check(account, facts, name, except)
     +grapesAlike(account, grapes) Boolean
   }
   class UnpublishUnnamedListener {
@@ -244,11 +244,16 @@ classDiagram
     account)`, held until the transaction ends, so two adds of the same wine at once wait for each
     other and the second finds the first, and other accounts never wait. It's taken once per
     transaction, before the first check.
-  - `SameWines.check(account, identity, except)` answers nothing for a wine without an identity. Else
-    it reads the candidates with `WineRepository.findSame(account, producer, vintage, except)`, the
-    account's wines with the same producer and vintage, in `cellar.pt_primary`, but `except`, the wine
-    being changed; reads their names with `ListingApi.getAll`; and refuses with the first whose
-    `WineIdentity` is `sameAs` this one's, in the list's order.
+  - `SameWines.check(account, facts, name, except)` answers nothing for a wine without an identity,
+    `WineIdentity.of(facts, name's texts)`. Else it reads the candidates with
+    `WineRepository.findSame(account, producer, vintage, except)`, the account's wines with the same
+    producer and vintage, in `cellar.pt_primary`, but `except`, the wine being changed; reads their
+    names with `ListingApi.getAll`; and refuses with the first, in the list's order, whose identity is
+    `sameAs` this one's. `findSame` reads only ids, so a candidate's identity is this wine's facts with
+    the candidate's names: its producer and vintage are taken as `findSame` matched them, in
+    `cellar.pt_primary`, and so only the names are compared. Two producers that collation holds equal
+    but `folded()` doesn't, one spelled with "ß" and the other with "ss", are the same producer, as
+    the database sees them.
   - `change` checks the wine as it would be saved, its own id excepted, so a change that keeps the
     wine as it was passes, and one that makes it another wine's twin is refused.
   - `patterns/modules.md` names `findSame` as the write path's one lookup by criteria (see

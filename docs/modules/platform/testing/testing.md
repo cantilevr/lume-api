@@ -45,6 +45,7 @@ classDiagram
   class Attempt {
     +attempt(block) Result~R~
     +refusalCode(result) String
+    +refusalParams(result) Map
   }
   class TestClock {
     +now() Instant
@@ -237,7 +238,7 @@ classDiagram
   front doors' tests use it, so a front door's writes run inside a command and join the caller's
   transaction.
 - `attempt`, a top-level function, runs a block and returns its result or its refusal. `refusalCode` reads the refusal's
-  code, for `then` checks.
+  code, and `refusalParams` its params, for `then` checks.
 - `TestClock` replaces `ClockConfig`'s clock: a `@Primary` `@TestComponent` that `UseCaseTest` and
   `WebTest` import. It stays at the real time the context started, on a whole microsecond as the
   real clock ticks, moving only with `advance` or `set`, which also keeps to the microsecond. Tests

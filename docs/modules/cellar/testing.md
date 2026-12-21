@@ -58,6 +58,9 @@ classDiagram
   the policies' tests.
   `changingHeld` raises a wine's version and holds its row until the test releases it, and
   `waitingBehind` counts the transactions waiting on it, for the test of two saves at once.
+  `addingHeld` takes `SameWines.lock` for the account and adds a wine through `aWine()`, as
+  `WineStore.add` does, then holds its transaction open until the test releases it, for the test of
+  two adds of the same wine at once.
 - `update()` and `delete()` call `WineRepository.update` and `delete` in a fixture command, for the
   repository's own tests. `update()` also puts an unpublished wine back to published, for the test
   that `LanguagesChanged` delivered twice unpublishes once.

@@ -2,6 +2,8 @@ package com.lumeserve.api.cellar.internal.adapter.web
 
 import com.lumeserve.api.account.testing.AccountBuilder
 import com.lumeserve.api.account.testing.AccountFixtures
+import com.lumeserve.api.cellar.internal.core.domain.Producer
+import com.lumeserve.api.cellar.internal.core.domain.WineFacts
 import com.lumeserve.api.cellar.testing.CellarFixtures
 import com.lumeserve.api.cellar.testing.WineBuilder
 import com.lumeserve.api.identity.testing.IdentityFixtures
@@ -11,6 +13,7 @@ import com.lumeserve.api.identity.testing.TestPerson
 import com.lumeserve.api.platform.command.CommandId
 import com.lumeserve.api.platform.testing.WebTest
 import com.lumeserve.api.shared.AccountId
+import com.lumeserve.api.shared.Language.PT
 import com.lumeserve.api.shared.ListingId
 import com.lumeserve.api.shared.Module
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -318,6 +321,39 @@ class AddWineWebTest(
 
     @Nested
     inner class Refused {
+        @Test
+        fun `a wine the account has, as 422 with its id`() {
+            // given
+            val (account, owner) = aSeller()
+            val existing =
+                wines.aWine(
+                    account,
+                    WineFacts(producer = Producer.of("Luis Pato")),
+                    wines.aText(PT to "Vinhas Velhas"),
+                )
+
+            // when
+            val response =
+                add(
+                    owner,
+                    account,
+                    """{"producer": "Luis Pato", "name": {"pt": "Vinhas Velhas"}, "grapes": [], "offers": []}""",
+                )
+
+            // then
+            response
+                .expectStatus()
+                .isEqualTo(422)
+                .expectBody()
+                .jsonPath("$.code")
+                .isEqualTo("cellar.wine.duplicate")
+                .jsonPath("$.params.wine")
+                .isEqualTo(
+                    existing.listing.id.value
+                        .toString(),
+                )
+        }
+
         @Test
         fun `with Cellar off, as product off`() {
             // given
