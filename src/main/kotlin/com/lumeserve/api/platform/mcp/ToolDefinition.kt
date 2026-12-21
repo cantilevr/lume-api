@@ -27,6 +27,9 @@ data class ToolHints(
 @Schema(types = ["object"])
 data object NoInput
 
+@Schema(types = ["object"])
+data object NoOutput
+
 sealed interface ToolResult {
     data class Answered(
         val structured: Map<String, Any?>,

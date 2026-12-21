@@ -7,11 +7,19 @@ are left for the daily sweeps.
 
 ## Who
 
-`cellar:wines:remove`, held by `OWNER`.
+`cellar:wines:remove`, held by `OWNER`; open to agents.
 
 ## The endpoint
 
 `DELETE /accounts/{accountId}/cellar/wines/{wineId}?version=7`, with `Idempotency-Key`. It answers 204.
+
+## The tool
+
+`cellar_remove_wine`, `RemoveWineTool` (see `../mcp.md`). The account is the agent's own. It takes
+`WineVersionInput`, the wine's `wineId` and the `version` it read, and answers `NoOutput`, `{}`, as
+the endpoint answers 204, its refusals as tool errors with the same codes. It's marked destructive,
+so a client asks the person first, and idempotent: a repeat of a removal that landed finds the wine
+gone, `cellar.wine.not_found`, and removes nothing more.
 
 ## The command
 

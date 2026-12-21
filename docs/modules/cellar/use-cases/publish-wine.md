@@ -9,12 +9,20 @@ published wine changes nothing.
 
 ## Who
 
-`cellar:wines:publish`, held by `OWNER`.
+`cellar:wines:publish`, held by `OWNER`; open to agents.
 
 ## The endpoint
 
 `PUT /accounts/{accountId}/cellar/wines/{wineId}/published`, with `Idempotency-Key`, and
 `{"version": 7}`. It answers 200 with the wine.
+
+## The tool
+
+`cellar_publish_wine`, `PublishWineTool` (see `../mcp.md`). The account is the agent's own. It takes
+`WineVersionInput`, the wine's `wineId` and the `version` it read, and answers as the endpoint does,
+its refusals as tool errors with the same codes. It's marked idempotent: a repeat of a publishing
+that landed carries a stale version, and is refused `conflict.stale`, changing nothing; publishing a
+published wine at its version changes nothing.
 
 ## The command
 
