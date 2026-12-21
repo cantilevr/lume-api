@@ -22,16 +22,17 @@ class AddWinesTool(
         name = "cellar_add_wines",
         title = "Add wines",
         description =
-            "Add 1 to 50 wines to the account's catalogue in one call, each as cellar_add_wine " +
-                "adds one. Each wine is checked on its own: `results` answers one per wine, in " +
-                "the order sent, with its `index` and either the `wine` added or the `problem` " +
-                "that refused it, so a wine refused never stops the others. A wine the catalogue " +
-                "already has, the same producer, vintage and a name alike, is refused as " +
-                "`cellar.wine.duplicate`, naming it in `wine`: it's already there, so don't add " +
-                "it again; one the same as a wine earlier in the call is refused the same way, " +
-                "naming that wine's `index`. After a call that failed or timed out, look for the " +
-                "wines with cellar_list_wines before adding them again. Photos and technical " +
-                "sheets are added in Console. " + WINE_TERMS,
+            "Add 1 to 50 wines to the account's catalogue in one call, each as " +
+                "cellar_add_wine adds one. Each wine is checked on its own: `results` answers " +
+                "one per wine, in the order sent, with its `index` and either the `wine` added " +
+                "or the `problem` that refused it, so a wine refused never stops the others; " +
+                "only a wine that doesn't follow the input schema refuses the whole call, " +
+                "adding none. A wine the catalogue already has, the same producer, vintage and " +
+                "a name alike, is refused as `cellar.wine.duplicate`, naming it in `wine`: it's " +
+                "already there, so don't add it again; one the same as a wine earlier in the " +
+                "call is refused the same way, naming that wine's `index`. After a call that " +
+                "failed or timed out, look for the wines with cellar_list_wines before adding " +
+                "them again. Photos and technical sheets are added in Console. " + WINE_TERMS,
         input = AddWinesInput::class,
         output = typeOf<AddWinesResponse>(),
         sends = AddWines.Command::class,

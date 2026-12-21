@@ -169,6 +169,27 @@ class AddWinesToolTest(
         }
 
         @Test
+        fun `with a wine that can't be read, as malformed on its field, adding none`() {
+            // given
+            val (account, owner, agent) = aSeller()
+            val wines =
+                listOf(
+                    aWine("Luis Pato", "Vinhas Velhas"),
+                    aWine("Niepoort", "Redoma") + ("vintage" to "old"),
+                )
+
+            // when
+            val result = callTool("cellar_add_wines", mapOf("wines" to wines), agent.access.value)
+
+            // then
+            val problem = result.shouldBeInstanceOf<ToolResult.Refused>().problem
+            problem["code"] shouldBe "request.malformed"
+            (problem["errors"] as List<*>).map { (it as Map<*, *>)["field"] } shouldBe
+                listOf("wines[1].vintage")
+            winesOf(owner, account) shouldHaveSize 0
+        }
+
+        @Test
         fun `with over 50 wines, as too many, adding none`() {
             // given
             val (account, owner, agent) = aSeller()
@@ -281,22 +302,23 @@ class AddWinesToolTest(
         )
 
         const val DESCRIPTION =
-            "Add 1 to 50 wines to the account's catalogue in one call, each as cellar_add_wine " +
-                "adds one. Each wine is checked on its own: `results` answers one per wine, in " +
-                "the order sent, with its `index` and either the `wine` added or the `problem` " +
-                "that refused it, so a wine refused never stops the others. A wine the catalogue " +
-                "already has, the same producer, vintage and a name alike, is refused as " +
-                "`cellar.wine.duplicate`, naming it in `wine`: it's already there, so don't add " +
-                "it again; one the same as a wine earlier in the call is refused the same way, " +
-                "naming that wine's `index`. After a call that failed or timed out, look for the " +
-                "wines with cellar_list_wines before adding them again. Photos and technical " +
-                "sheets are added in Console. A wine is added as a draft, which only the seller " +
-                "sees, and is published apart; `missing` names what a draft still needs before " +
-                "it can be published. `name`, `notes` and each offer's `label` hold one text per " +
-                "language. Only the account's languages, which account_get_account answers, are " +
-                "shown and may be written; a text in a language the account has since removed is " +
-                "still answered, but hidden from buyers and in Console. `alcohol` is in tenths " +
-                "of a percent (135 is 13.5%), and an offer's price is in whole cents with its " +
-                "currency, VAT included."
+            "Add 1 to 50 wines to the account's catalogue in one call, each as " +
+                "cellar_add_wine adds one. Each wine is checked on its own: `results` answers " +
+                "one per wine, in the order sent, with its `index` and either the `wine` added " +
+                "or the `problem` that refused it, so a wine refused never stops the others; " +
+                "only a wine that doesn't follow the input schema refuses the whole call, " +
+                "adding none. A wine the catalogue already has, the same producer, vintage and " +
+                "a name alike, is refused as `cellar.wine.duplicate`, naming it in `wine`: it's " +
+                "already there, so don't add it again; one the same as a wine earlier in the " +
+                "call is refused the same way, naming that wine's `index`. After a call that " +
+                "failed or timed out, look for the wines with cellar_list_wines before adding " +
+                "them again. Photos and technical sheets are added in Console. A wine is added " +
+                "as a draft, which only the seller sees, and is published apart; `missing` " +
+                "names what a draft still needs before it can be published. `name`, `notes` and " +
+                "each offer's `label` hold one text per language. Only the account's languages, " +
+                "which account_get_account answers, are shown and may be written; a text in a " +
+                "language the account has since removed is still answered, but hidden from " +
+                "buyers and in Console. `alcohol` is in tenths of a percent (135 is 13.5%), and " +
+                "an offer's price is in whole cents with its currency, VAT included."
     }
 }
