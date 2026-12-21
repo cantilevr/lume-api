@@ -87,7 +87,7 @@ classDiagram
   }
   class TestTools {
     <<test sources>>
-    AddWidgetTool, BreakWidgetTool, WaitWidgetTool, AddWineTool
+    AddWidgetTool, BreakWidgetTool, WaitWidgetTool, AddTestWineTool
   }
   class TestEvents {
     <<test sources>>
@@ -212,7 +212,7 @@ classDiagram
   aren't in the generated `openapi.json`.
 - `TestTools` imports the fixture MCP tools, for the server's own tests, one class each as a
   module's are: `AddWidgetTool` (`account_add_widget`), which sends `TestCommand` and answers the
-  call it saw; `AddWineTool` (`cellar_add_wine`), of a product; `BreakWidgetTool`, which fails; and
+  call it saw; `AddTestWineTool` (`cellar_add_test_wine`), of a product; `BreakWidgetTool`, which fails; and
   `WaitWidgetTool`, refused with `TryLater`. `ToolSchemasTest` creates the tools `TestTools`
   imports, without registering them, so the registry of its context doesn't refuse them. Their
   permissions are open to agents only with `identity`'s `DeclaredTestPermissions`, which a test

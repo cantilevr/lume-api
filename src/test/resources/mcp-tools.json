@@ -125,7 +125,7 @@
       "type" : "object"
     }
   },
-  "cellar_add_wine" : {
+  "cellar_add_test_wine" : {
     "input" : {
       "type" : "object"
     },

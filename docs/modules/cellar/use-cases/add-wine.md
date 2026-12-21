@@ -9,7 +9,7 @@ the listing's id.
 
 ## Who
 
-`cellar:wines:add`, held by `OWNER`.
+`cellar:wines:add`, held by `OWNER`; open to agents.
 
 ## The endpoint
 
@@ -26,6 +26,14 @@ the listing's id.
 | `offers` | List | At most 20, each `volumeMl` above 0, `units` 1 or more, `price` above 0, an optional `label` `{pt, en}` up to 80 characters each, and no `id`, since `NewOfferRequest` has none. No two alike |
 
 It answers 201 with the wine, `WineResponse`, `DRAFT`.
+
+## The tool
+
+`cellar_add_wine`, `AddWineTool` (see `../mcp.md`). The account is the agent's own. It takes
+`AddWineRequest` itself, with the rules above, and answers as the endpoint does, its refusals as
+tool errors with the same codes and fields. It isn't marked idempotent: a repeat of an add that
+landed is refused `cellar.wine.duplicate`, naming the wine, but a wine with no producer or no name is
+added again.
 
 ## The command
 

@@ -90,7 +90,13 @@ class GetAccountToolTest(
             endpoint +
             (
                 "permissions" to
-                    listOf("account:accounts:view", "cellar:wines:list", "cellar:wines:view")
+                    listOf(
+                        "account:accounts:view",
+                        "cellar:wines:add",
+                        "cellar:wines:change",
+                        "cellar:wines:list",
+                        "cellar:wines:view",
+                    )
             )
         answer["languages"] shouldBe listOf("pt", "en")
         answer["products"] shouldBe listOf("cellar")

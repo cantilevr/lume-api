@@ -134,7 +134,7 @@ class McpEndpointTest(
         @Test
         fun `answers a refusal as a tool error with the endpoint's problem, also as text`() {
             // when
-            val result = resultOf(sendCall("cellar_add_wine", emptyMap()))
+            val result = resultOf(sendCall("cellar_add_test_wine", emptyMap()))
 
             // then
             result["isError"] shouldBe true
@@ -334,7 +334,7 @@ class McpEndpointTest(
                     legacy(
                         "tools/call",
                         mapOf(
-                            "name" to "cellar_add_wine",
+                            "name" to "cellar_add_test_wine",
                             "arguments" to emptyMap<String, Any>(),
                         ),
                     ),
@@ -387,12 +387,12 @@ class McpEndpointTest(
             output: CapturedOutput,
         ) {
             // when
-            callTool("cellar_add_wine", emptyMap(), token)
+            callTool("cellar_add_test_wine", emptyMap(), token)
 
             // then
             val line = LogLines.requestLine(output)
             line.text("route") shouldBe AgentCalls.MCP
-            line.text("tool") shouldBe "cellar_add_wine"
+            line.text("tool") shouldBe "cellar_add_test_wine"
             line.text("code") shouldBe "product.off"
         }
 
