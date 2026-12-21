@@ -126,8 +126,8 @@ flowchart LR
   language. It reads under `cellar`'s `WINE_IDENTITY` lock, and the domain still decides among what it
   finds. A command's repository inserts, updates with the version check, and deletes one. Queries
   and jobs may also query by any criteria, page, count and join, and jobs may delete or update in
-  bulk. A job's bulk write that repeats a domain rule, such as which links are
-  dead, has a test checking it agrees with the domain.
+  bulk. A job's bulk write that repeats a domain rule, such as which links are dead, has a test
+  checking it agrees with the domain.
 - **Mapping** lives outside the domain: a class converts from and to a domain object itself, such as
   `AccountView.from(account, logoUrl)`, and the domain knows nothing of it.
 - **A service** is a concrete class. A `@Transactional` one loads through ports, lets the domain
