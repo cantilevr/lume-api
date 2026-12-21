@@ -125,32 +125,34 @@ class ToolSchemasTest(
 
     @Test
     fun `a tool whose input is a request has that request's properties and rules`() {
-        val components = spec.get("components").get("schemas")
         apiTools.forEach { tool ->
-            val name = tool.input.simpleName
-            val request = components.get(name) ?: return@forEach
-            val input = generated.get(tool.name).get("input")
-            withClue("${tool.name}'s input, against $name") {
-                asComponent(input) shouldBe request
-                input.path(ToolSchemaGenerator.DEFS).properties().forEach { (def, schema) ->
-                    asComponent(schema) shouldBe components.get(def)
-                }
-            }
+            checkAgainstComponent(tool.name, "input", tool.input.simpleName)
         }
     }
 
     @Test
     fun `a tool whose output is a response has that response's properties and rules`() {
-        val components = spec.get("components").get("schemas")
         apiTools.forEach { tool ->
-            val name = (tool.output.classifier as KClass<*>).simpleName
-            val response = components.get(name) ?: return@forEach
-            val output = generated.get(tool.name).get("output")
-            withClue("${tool.name}'s output, against $name") {
-                asComponent(output) shouldBe response
-                output.path(ToolSchemaGenerator.DEFS).properties().forEach { (def, schema) ->
-                    asComponent(schema) shouldBe components.get(def)
-                }
+            checkAgainstComponent(
+                tool.name,
+                "output",
+                (tool.output.classifier as KClass<*>).simpleName,
+            )
+        }
+    }
+
+    private fun checkAgainstComponent(
+        tool: String,
+        part: String,
+        name: String?,
+    ) {
+        val components = spec.get("components").get("schemas")
+        val component = components.get(name) ?: return
+        val schema = generated.get(tool).get(part)
+        withClue("$tool's $part, against $name") {
+            asComponent(schema) shouldBe component
+            schema.path(ToolSchemaGenerator.DEFS).properties().forEach { (def, each) ->
+                asComponent(each) shouldBe components.get(def)
             }
         }
     }

@@ -50,6 +50,7 @@ classDiagram
 |---|---|---|
 | 403 | From the machinery | The person isn't a member of the account |
 | 403 | From the machinery | The person's role doesn't allow viewing it |
+| 403 | From the machinery | An agent's person no longer holds `identity:agents:connect` in the account |
 | 404 | `account.account.not_found` | No account with that id. Only reachable by an actor who passes the check without a membership, so a person always gets the 403 first and can't tell a missing account from one that isn't theirs |
 
 ## The flow

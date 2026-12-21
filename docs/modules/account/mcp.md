@@ -29,9 +29,10 @@ classDiagram
   `version`, and `permissions`, which for an agent are only those open to agents that its person's
   role grants, limited to the products that are on (see `AccountAccess` in `application.md`). So an
   agent learns from it which languages a wine's texts may be in, and which tools it may call.
-- Its title is "Read the account". Its description, for the agent: "Read the lume account you're connected to: its name, its
-  languages (the first is its main one, and any text you write, such as a wine's name, may be in
-  these only), the products it has on, and the permissions you hold in it. Call it first."
+- Its title is "Read the account". Its description, for the agent: "Read the lume account you're
+  connected to: its name, its languages (the first is its main one, and any text you write, such as
+  a wine's name, may be in these only), the products it has on, and the permissions you hold in it.
+  Call it first."
 
 ## Refusals
 
