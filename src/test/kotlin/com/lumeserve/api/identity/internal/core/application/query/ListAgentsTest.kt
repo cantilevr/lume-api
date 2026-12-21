@@ -5,7 +5,6 @@ import com.lumeserve.api.account.testing.AccountFixtures
 import com.lumeserve.api.identity.internal.core.application.view.ConnectionView
 import com.lumeserve.api.identity.internal.core.domain.ClientName
 import com.lumeserve.api.identity.internal.core.domain.Connection
-import com.lumeserve.api.identity.internal.core.domain.ConnectionEndReason
 import com.lumeserve.api.identity.internal.core.domain.OAuthClient
 import com.lumeserve.api.identity.internal.core.domain.OAuthToken
 import com.lumeserve.api.identity.internal.core.domain.OAuthTokenId
@@ -120,11 +119,7 @@ class ListAgentsTest(
     fun `leaves out ended connections, expired ones and those whose code was never exchanged`() {
         // given
         val active = anExchanged(clock.now() - Duration.ofDays(2))
-        val ended =
-            aConnection(clock.now() - Duration.ofDays(2)) {
-                it.end(ConnectionEndReason.DISCONNECTED, clock.now() - Duration.ofDays(1))
-            }
-        rows.insert(aRefresh(ended, created = clock.now() - Duration.ofDays(2)))
+        agents.endConnection(agents.aConnection(account, owner))
         val expired = aConnection(clock.now() - Duration.ofDays(40))
         rows.insert(aRefresh(expired, created = clock.now() - REFRESH))
         aConnection(clock.now() - Duration.ofMinutes(5))
@@ -154,22 +149,27 @@ class ListAgentsTest(
 
     @Test
     fun `refuses someone who isn't an owner of the account`() {
+        // when / then
         shouldThrow<NotAllowed> { list(by = people.aPerson().actor) }
     }
 
     @Test
     fun `refuses an owner of another account`() {
+        // given
         val elsewhere = people.anOwner(accounts.anAccount().id)
 
+        // when / then
         shouldThrow<NotAllowed> { list(by = elsewhere.actor) }
     }
 
     @Test
     fun `refuses an agent, even one its owner connected`() {
+        // given
         val agent = agents.aConnection(account, owner)
         val actor =
             AgentActor(owner.person.id, account, agent.connection.id, agent.client.id)
 
+        // when / then
         shouldThrow<NotAllowed> { list(by = actor) }
     }
 
@@ -183,11 +183,9 @@ class ListAgentsTest(
         client: OAuthClient = this.client,
         person: TestPerson = people.aPerson(),
         account: AccountId = this.account,
-        change: (Connection) -> Unit = {},
     ): Connection =
         Connection
             .open(account, person.person.id, client.id, client.redirectUris.first(), created)
-            .also(change)
             .also(rows::insert)
 
     private fun aRefresh(
