@@ -135,7 +135,7 @@ classDiagram
   - `findSame(account, producer, vintage, except)` answers the ids of the account's wines whose
     producer equals it in `cellar.pt_primary` and whose vintage is the same, `is not distinct from`, so
     two without one match; `except`, when given, is left out. In the list's order. The names are
-    `listing`'s, so the store compares them after (`WineIdentity`). The producer and vintage are taken
+    `listing`'s, so `SameWines` compares them after (`WineIdentity`). The producer and vintage are taken
     as `findSame` matched them, so where the collation and the domain's `folded()` disagree, such as
     "ss" and "ß", the collation's word decides.
   - `grapesAlike(account, grapes)` answers whether two of the grapes are equal in `cellar.pt_primary`,
