@@ -21,5 +21,6 @@ import org.jooq.impl.Internal
 
 val COMMAND_ACCOUNT_RECEIVED: Index = Internal.createIndex(DSL.name("command_account_received"), Command.COMMAND, arrayOf(Command.COMMAND.ACCOUNT_ID, Command.COMMAND.RECEIVED_AT), false)
 val COMMAND_CHANGE_ACCOUNT_COMMAND: Index = Internal.createIndex(DSL.name("command_change_account_command"), CommandChange.COMMAND_CHANGE, arrayOf(CommandChange.COMMAND_CHANGE.ACCOUNT_ID, CommandChange.COMMAND_CHANGE.COMMAND_ID), false)
+val COMMAND_CHANGE_ACCOUNT_ROW: Index = Internal.createIndex(DSL.name("command_change_account_row"), CommandChange.COMMAND_CHANGE, arrayOf(CommandChange.COMMAND_CHANGE.ACCOUNT_ID, CommandChange.COMMAND_CHANGE.TABLE_NAME, CommandChange.COMMAND_CHANGE.ROW_ID), false)
 val EVENT_PUBLICATION_COMPLETION_DATE: Index = Internal.createIndex(DSL.name("event_publication_completion_date"), EventPublication.EVENT_PUBLICATION, arrayOf(EventPublication.EVENT_PUBLICATION.COMPLETION_DATE), false)
 val EVENT_PUBLICATION_SERIALIZED_EVENT_HASH: Index = Internal.createIndex(DSL.name("event_publication_serialized_event_hash"), EventPublication.EVENT_PUBLICATION, arrayOf(EventPublication.EVENT_PUBLICATION.SERIALIZED_EVENT), false)

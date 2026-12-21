@@ -203,7 +203,7 @@ class TenancyRulesTest(
     }
 
     @Test
-    fun `no function runs with its owner's rights`() {
+    fun `no function but erase_changes runs with its owner's rights`() {
         names(
             """
             select n.nspname || '.' || p.proname
@@ -211,7 +211,7 @@ class TenancyRulesTest(
                 join pg_namespace n on n.oid = p.pronamespace
             where $OURS and p.prosecdef
             """,
-        ).shouldBeEmpty()
+        ) shouldBe setOf("platform.erase_changes")
     }
 
     private fun names(sql: String): Set<String> =

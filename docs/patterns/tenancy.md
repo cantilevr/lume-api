@@ -122,7 +122,11 @@ holds every query to it.
   through `findAcrossAccounts` only, and every other read filters by its account itself. Its id is
   unique across lume, as above.
 - Views are created with `security_invoker`, and functions never use `SECURITY DEFINER`, so neither
-  runs past the policies. There are no materialized views: one is filled as its owner, past every
+  runs past the policies: a function run as the owner sees every account's rows, and resolves any
+  name it leaves unqualified through a path the caller can put temporary tables in front of. The
+  one exception is `platform.erase_changes`, the only way to delete change rows, which filters by
+  the account itself and fixes its path (see `modules/platform/persistence/persistence.md`,
+  Erasing history). There are no materialized views: one is filled as its owner, past every
   policy, and holds every account's rows.
 - A test against the migrated database fails when:
   - a table with `account_id` lacks `in_account` for every command, standard or read across every
@@ -132,8 +136,8 @@ holds every query to it.
     delete to the account;
   - a table without `account_id` is missing from the list of tables that belong to no account, such
     as `person` and `session`;
-  - a view lacks `security_invoker`, a materialized view exists, or a function uses
-    `SECURITY DEFINER`.
+  - a view lacks `security_invoker`, a materialized view exists, or a function other than
+    `platform.erase_changes` uses `SECURITY DEFINER`.
 
 ## Products
 
