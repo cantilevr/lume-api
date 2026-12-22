@@ -332,8 +332,9 @@ class ChangeWineToolTest(
             "Change a wine of the account's catalogue, by its `wineId`. Send the whole wine " +
                 "under `wine`, with the `version` cellar_get_wine answered: an optional field " +
                 "left out or empty is cleared, an offer sent with its `id` is kept with the " +
-                "values sent, " +
-                "one without is new, and one left out is removed. A stale version is refused as " +
+                "values sent, and one left out is removed. An offer sent without its `id` is a " +
+                "new one, so buyers' carts drop the old: send back each offer you keep with its " +
+                "`id`. A stale version is refused as " +
                 "`conflict.stale`: the wine changed since you read it, perhaps by this very " +
                 "change, so read it again before changing it again. A change that makes it the " +
                 "same as another of the catalogue's wines is refused as " +
