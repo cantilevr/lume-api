@@ -39,7 +39,7 @@ classDiagram
   row. `cellar`'s fixtures use `listing`'s `Api`, never its fixtures.
 - `grapes()` makes `Grapes` through the domain; `grapesUnchecked()` makes them past its check, for
   the tests of the database's own. `aText()` makes `listing`'s `TranslatedText`, held to 80
-  characters, a label's limit, as `listing`'s is, so it's valid in any field. `anOffer()` makes a
+  characters, under every text field's limit, so it's valid in any. `anOffer()` makes a
   `NewOffer`, a 750 ml bottle at 12.50 € by default.
 - `aWine()`'s defaults have no producer and no name, so no wine they make is ever refused as a
   duplicate. A test that makes several complete wines in one account gives each its own name, or

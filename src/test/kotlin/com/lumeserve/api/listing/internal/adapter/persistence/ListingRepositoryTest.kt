@@ -3,9 +3,8 @@ package com.lumeserve.api.listing.internal.adapter.persistence
 import com.lumeserve.api.account.testing.AccountBuilder
 import com.lumeserve.api.account.testing.AccountFixtures
 import com.lumeserve.api.listing.internal.core.application.service.ListingReader
-import com.lumeserve.api.listing.internal.core.domain.EditedOffer
 import com.lumeserve.api.listing.internal.core.domain.Listing
-import com.lumeserve.api.listing.internal.core.domain.ListingEdit
+import com.lumeserve.api.listing.internal.core.domain.ListingContent
 import com.lumeserve.api.listing.internal.core.domain.Offer
 import com.lumeserve.api.listing.internal.core.domain.TranslatedText
 import com.lumeserve.api.listing.testing.ListingBuilder
@@ -20,6 +19,7 @@ import com.lumeserve.api.shared.Language.PT
 import com.lumeserve.api.shared.Languages
 import com.lumeserve.api.shared.ListingId
 import com.lumeserve.api.shared.Money
+import com.lumeserve.api.shared.OfferId
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
@@ -62,16 +62,8 @@ class ListingRepositoryTest(
                     offers =
                         listOf(
                             builder.anOffer(cents = 1800),
-                            builder.anOffer(
-                                label = builder.aText(PT to "Copo", EN to "Glass"),
-                                volumeMl = 150,
-                                cents = 450,
-                            ),
-                            builder.anOffer(
-                                label = builder.aText(PT to "Meia dose"),
-                                volumeMl = null,
-                                units = 2,
-                            ),
+                            builder.anOffer(volumeMl = 150, cents = 450),
+                            builder.anOffer(volumeMl = null, units = 2),
                         ),
                 )
 
@@ -200,24 +192,20 @@ class ListingRepositoryTest(
             // given
             val account = accounts.anAccount(languages = BOTH).id
             val first = builder.anOffer(cents = 1800)
-            val second = builder.anOffer(label = builder.aText(PT to "Copo"), volumeMl = 150)
-            val third = builder.anOffer(label = builder.aText(PT to "Meia"), volumeMl = 375)
+            val second = builder.anOffer(volumeMl = 150)
+            val third = builder.anOffer(volumeMl = 375)
             val listing =
                 builder.aListing(
                     account,
                     offers = listOf(first, second, third),
                     languages = BOTH,
                 )
-            val added = builder.anOffer(label = builder.aText(EN to "Magnum"), volumeMl = 1500)
+            val added = builder.anOffer(volumeMl = 1500)
             listing.change(
-                ListingEdit(
+                ListingContent(
                     builder.aText(PT to "Quinta Nova", EN to "New Estate"),
                     builder.aText(PT to "Seco"),
-                    listOf(
-                        EditedOffer.Kept(same(third, cents = 900)),
-                        EditedOffer.Added(added),
-                        EditedOffer.Kept(same(first)),
-                    ),
+                    listOf(same(third, cents = 900), added, same(first)),
                 ),
                 BOTH,
             )
@@ -236,12 +224,11 @@ class ListingRepositoryTest(
         }
 
         @Test
-        fun `deletes a text set to none, and a dropped offer with its label`() {
+        fun `deletes a text set to none, and a dropped offer`() {
             // given
             val account = accounts.anAccount().id
-            val label = builder.aText(PT to "Copo")
             val kept = builder.anOffer()
-            val dropped = builder.anOffer(label = label, volumeMl = 150)
+            val dropped = builder.anOffer(volumeMl = 150)
             val listing =
                 builder.aListing(
                     account,
@@ -250,7 +237,7 @@ class ListingRepositoryTest(
                 )
             val description = checkNotNull(listing.description)
             listing.change(
-                ListingEdit(listing.name, null, listOf(EditedOffer.Kept(kept))),
+                ListingContent(listing.name, null, listOf(same(kept))),
                 Languages.DEFAULT,
             )
 
@@ -261,7 +248,6 @@ class ListingRepositoryTest(
             val texts = rows.idsIn(account, "text")
             texts shouldBe setOf(checkNotNull(listing.name).id.value)
             (description.id.value in texts) shouldBe false
-            (label.id.value in texts) shouldBe false
             rows.idsIn(account, "offer") shouldBe setOf(kept.id.value)
         }
 
@@ -329,23 +315,14 @@ class ListingRepositoryTest(
             // given
             val account = accounts.anAccount().id
             val offers =
-                (1..3).map {
-                    builder.anOffer(
-                        units = it,
-                        label =
-                            builder.aText(PT to "Caixa $it"),
-                    )
-                }
+                (1..3).map { builder.anOffer(units = it) }
             val listing =
                 builder.aListing(
                     account,
                     description = builder.aText(PT to "Seco"),
                     offers = offers,
                 )
-            listing.changeOffers(
-                offers.map { EditedOffer.Kept(if (it == offers[1]) same(it, cents = 990) else it) },
-                Languages.DEFAULT,
-            )
+            listing.changeOffers(offers.map { if (it == offers[1]) same(it, cents = 990) else it })
             val before = commands.changes(account).size
 
             // when
@@ -354,49 +331,6 @@ class ListingRepositoryTest(
             // then
             commands.changes(account).drop(before).map { it.table to it.row } shouldContainExactly
                 listOf("listing.listing" to listing.id.value, "listing.offer" to offers[1].id.value)
-        }
-
-        @Test
-        fun `adds, clears and hides a kept offer's label`() {
-            // given
-            val account = accounts.anAccount(languages = BOTH).id
-            val bare = builder.anOffer(units = 1)
-            val hidden =
-                builder.anOffer(
-                    units = 2,
-                    label =
-                        builder.aText(
-                            PT to "Copo",
-                            EN to "Glass",
-                        ),
-                )
-            val cleared = builder.anOffer(units = 3, label = builder.aText(PT to "Meia"))
-            val listing =
-                builder.aListing(
-                    account,
-                    offers = listOf(bare, hidden, cleared),
-                    languages = BOTH,
-                )
-            val label = builder.aText(PT to "Garrafa")
-            listing.changeOffers(
-                listOf(
-                    EditedOffer.Kept(same(bare, label = label)),
-                    EditedOffer.Kept(same(hidden, label = null)),
-                    EditedOffer.Kept(same(cleared, label = null)),
-                ),
-                Languages.DEFAULT,
-            )
-
-            // when
-            builder.save(account, listing)
-
-            // then
-            val found = builder.load(account, listing.id).shouldNotBeNull()
-            found.offers shouldContainExactly listing.offers
-            found.offers.map { it.label?.values } shouldContainExactly
-                listOf(mapOf(PT to "Garrafa"), mapOf(EN to "Glass"), null)
-            rows.idsIn(account, "text") shouldBe
-                setOfNotNull(listing.name?.id?.value, label.id.value, hidden.label?.id?.value)
         }
     }
 
@@ -506,7 +440,6 @@ class ListingRepositoryTest(
                 builder.aListing(
                     account,
                     description = builder.aText(PT to "Seco"),
-                    offers = listOf(builder.anOffer(label = builder.aText(PT to "Copo"))),
                 )
 
             // when
@@ -523,8 +456,7 @@ class ListingRepositoryTest(
     private fun same(
         offer: Offer,
         cents: Long = offer.price.cents,
-        label: TranslatedText? = offer.label,
-    ): Offer = Offer.of(offer.id, label, offer.quantity, offer.units, Money.euros(cents))
+    ): Offer = Offer.of(OfferId(UUID.randomUUID()), offer.quantity, offer.units, Money.euros(cents))
 
     private companion object {
         val BOTH = Languages.of(listOf(PT, EN))

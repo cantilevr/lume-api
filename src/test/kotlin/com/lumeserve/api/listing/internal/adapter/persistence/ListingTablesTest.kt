@@ -39,11 +39,7 @@ class ListingTablesTest(
     private val rows: ListingRows,
     private val commands: CommandRows,
 ) {
-    private fun aListingWithEveryTable(account: AccountId) =
-        builder.aListing(
-            account,
-            offers = listOf(builder.anOffer(label = builder.aText(PT to "Copo"))),
-        )
+    private fun aListingWithEveryTable(account: AccountId) = builder.aListing(account)
 
     @Nested
     inner class Policies {
@@ -158,8 +154,6 @@ class ListingTablesTest(
                     "listing.text",
                     "listing.translation",
                     "listing.listing",
-                    "listing.text",
-                    "listing.translation",
                     "listing.offer",
                 )
         }

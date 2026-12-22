@@ -15,7 +15,7 @@ import com.lumeserve.api.identity.testing.IdentityFixtures
 import com.lumeserve.api.identity.testing.PersonBuilder
 import com.lumeserve.api.identity.testing.TestPerson
 import com.lumeserve.api.listing.ListingApi
-import com.lumeserve.api.listing.ListingInput
+import com.lumeserve.api.listing.NewListing
 import com.lumeserve.api.platform.command.CommandId
 import com.lumeserve.api.platform.command.Dispatcher
 import com.lumeserve.api.platform.testing.UseCaseTest
@@ -112,7 +112,7 @@ class RemoveWineTest(
                     record.listing.id,
                     0,
                     WineFacts(producer = Producer.of("Luis Pato")),
-                    ListingInput(null, null, emptyList()),
+                    NewListing(null, null, emptyList()),
                 ),
                 by = owner.actor,
             )

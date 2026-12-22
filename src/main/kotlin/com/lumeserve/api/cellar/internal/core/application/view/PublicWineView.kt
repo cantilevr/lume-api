@@ -5,8 +5,6 @@ import com.lumeserve.api.listing.ListingOffer
 import com.lumeserve.api.shared.Language
 import com.lumeserve.api.shared.Languages
 import com.lumeserve.api.shared.ListingId
-import com.lumeserve.api.shared.Money
-import com.lumeserve.api.shared.OfferId
 
 data class PublicWineView(
     val id: ListingId,
@@ -17,7 +15,7 @@ data class PublicWineView(
     val vintage: Int?,
     val alcohol: Int,
     val notes: String?,
-    val offers: List<PublicOfferView>,
+    val offers: List<OfferView>,
     val photoUrl: String?,
     val sheetUrl: String?,
 ) {
@@ -48,34 +46,9 @@ data class PublicWineView(
                         "The published wine ${wine.listing} has no alcohol"
                     }.tenths,
                 notes = listing.description?.shownIn(language, languages),
-                offers = listing.offers.map { PublicOfferView.from(it, language, languages) },
+                offers = listing.offers.map { OfferView.from(wine.listing, it) },
                 photoUrl = listing.photoUrl,
                 sheetUrl = sheetUrl,
-            )
-        }
-    }
-}
-
-data class PublicOfferView(
-    val id: OfferId,
-    val label: String?,
-    val volumeMl: Int,
-    val units: Int,
-    val price: Money,
-) {
-    companion object {
-        fun from(
-            offer: ListingOffer,
-            language: Language,
-            languages: Languages,
-        ): PublicOfferView {
-            val view = OfferView.from(offer)
-            return PublicOfferView(
-                view.id,
-                view.label?.shownIn(language, languages),
-                view.volumeMl,
-                view.units,
-                view.price,
             )
         }
     }

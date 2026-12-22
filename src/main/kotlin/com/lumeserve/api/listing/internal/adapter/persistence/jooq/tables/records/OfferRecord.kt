@@ -32,29 +32,25 @@ open class OfferRecord private constructor() : UpdatableRecordImpl<OfferRecord>(
         set(value): Unit = set(3, value)
         get(): Short = get(3) as Short
 
-    open var labelTextId: UUID?
-        set(value): Unit = set(4, value)
-        get(): UUID? = get(4) as UUID?
-
     open var quantityAmount: Int?
-        set(value): Unit = set(5, value)
-        get(): Int? = get(5) as Int?
+        set(value): Unit = set(4, value)
+        get(): Int? = get(4) as Int?
 
     open var quantityUnit: String?
-        set(value): Unit = set(6, value)
-        get(): String? = get(6) as String?
+        set(value): Unit = set(5, value)
+        get(): String? = get(5) as String?
 
     open var units: Int
-        set(value): Unit = set(7, value)
-        get(): Int = get(7) as Int
+        set(value): Unit = set(6, value)
+        get(): Int = get(6) as Int
 
     open var priceCents: Long
-        set(value): Unit = set(8, value)
-        get(): Long = get(8) as Long
+        set(value): Unit = set(7, value)
+        get(): Long = get(7) as Long
 
     open var priceCurrency: String
-        set(value): Unit = set(9, value)
-        get(): String = get(9) as String
+        set(value): Unit = set(8, value)
+        get(): String = get(8) as String
 
     // -------------------------------------------------------------------------
     // Primary key information
@@ -65,12 +61,11 @@ open class OfferRecord private constructor() : UpdatableRecordImpl<OfferRecord>(
     /**
      * Create a detached, initialised OfferRecord
      */
-    constructor(accountId: UUID, id: UUID, listingId: UUID, position: Short, labelTextId: UUID? = null, quantityAmount: Int? = null, quantityUnit: String? = null, units: Int, priceCents: Long, priceCurrency: String): this() {
+    constructor(accountId: UUID, id: UUID, listingId: UUID, position: Short, quantityAmount: Int? = null, quantityUnit: String? = null, units: Int, priceCents: Long, priceCurrency: String): this() {
         this.accountId = accountId
         this.id = id
         this.listingId = listingId
         this.position = position
-        this.labelTextId = labelTextId
         this.quantityAmount = quantityAmount
         this.quantityUnit = quantityUnit
         this.units = units

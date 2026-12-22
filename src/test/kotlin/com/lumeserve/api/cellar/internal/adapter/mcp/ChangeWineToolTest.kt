@@ -211,20 +211,20 @@ class ChangeWineToolTest(
         }
 
         @Test
-        fun `an offer id the wine doesn't have, on its field under wine`() {
+        fun `two offers of the same size and units, on offers under wine`() {
             // given
             val (account, _, agent) = aSeller()
             val id =
                 wines
                     .aWine(account)
                     .listing.id.value
-            val offer = OFFER + ("id" to UUID.randomUUID().toString())
+            val again = OFFER + ("price" to mapOf("cents" to 900, "currency" to "EUR"))
 
             // when
             val result =
                 callTool(
                     "cellar_change_wine",
-                    change(id, "offers" to listOf(offer)),
+                    change(id, "offers" to listOf(OFFER, again)),
                     agent.access.value,
                 )
 
@@ -232,7 +232,7 @@ class ChangeWineToolTest(
             val problem = result.shouldBeInstanceOf<ToolResult.Refused>().problem
             problem["code"] shouldBe "request.invalid"
             (problem["errors"] as List<*>).map { (it as Map<*, *>)["field"] to it["code"] } shouldBe
-                listOf("wine.offers[0].id" to "listing.offer.not_found")
+                listOf("wine.offers" to "listing.offer.duplicate")
         }
 
         @Test
@@ -331,10 +331,10 @@ class ChangeWineToolTest(
         const val DESCRIPTION =
             "Change a wine of the account's catalogue, by its `wineId`. Send the whole wine " +
                 "under `wine`, with the `version` cellar_get_wine answered: an optional field " +
-                "left out or empty is cleared, an offer sent with its `id` is kept with the " +
-                "values sent, and one left out is removed. An offer sent without its `id` is a " +
-                "new one, so buyers' carts drop the old: send back each offer you keep with its " +
-                "`id`. A stale version is refused as " +
+                "left out or empty is cleared. Offers are told apart by `volumeMl` and `units`: " +
+                "an offer sent with the size and units of one the wine has keeps it, at the " +
+                "price sent, and one left out is removed. An offer given another size or units " +
+                "is a new one, so buyers' carts drop the old. A stale version is refused as " +
                 "`conflict.stale`: the wine changed since you read it, perhaps by this very " +
                 "change, so read it again before changing it again. A change that makes it the " +
                 "same as another of the catalogue's wines is refused as " +
@@ -342,8 +342,8 @@ class ChangeWineToolTest(
                 "a published wine incomplete is refused as `cellar.wine.incomplete`, naming " +
                 "what's `missing`. Photos and technical sheets are changed in Console. A wine " +
                 "is added as a draft, which only the seller sees, and is published apart; " +
-                "`missing` names what a draft still needs before it can be published. `name`, " +
-                "`notes` and each offer's `label` hold one text per language. Only the " +
+                "`missing` names what a draft still needs before it can be published. `name` and " +
+                "`notes` hold one text per language. Only the " +
                 "account's languages, which account_get_account answers, are shown and may be " +
                 "written; a text in a language the account has since removed is still answered, " +
                 "but hidden from buyers and in Console. `alcohol` is in tenths of a percent " +

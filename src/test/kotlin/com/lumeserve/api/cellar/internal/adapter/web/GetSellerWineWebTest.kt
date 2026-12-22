@@ -35,7 +35,6 @@ class GetSellerWineWebTest(
                 wines.aPublishedWine(
                     account,
                     name = wines.aText(PT to "Vinhas Velhas", EN to "Old Vines"),
-                    offers = listOf(wines.anOffer().copy(label = wines.aText(EN to "Case"))),
                 )
             val id =
                 wine.listing.id.value
@@ -66,7 +65,7 @@ class GetSellerWineWebTest(
                 .jsonPath("$.alcohol")
                 .isEqualTo(135)
                 .jsonPath("$.offers[0].label")
-                .isEqualTo("Case")
+                .doesNotExist()
                 .jsonPath("$.offers[0].volumeMl")
                 .isEqualTo(750)
                 .jsonPath("$.offers[0].price.cents")

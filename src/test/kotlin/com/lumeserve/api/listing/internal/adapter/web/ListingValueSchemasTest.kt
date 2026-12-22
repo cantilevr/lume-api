@@ -29,7 +29,7 @@ class ListingValueSchemasTest {
         // when, then
         listOf(units, volume).forEach { it.codes.keys shouldBe setOf(ValueRules.TOO_SMALL) }
         refusalOf {
-            Offer.of(OfferId(UUID.randomUUID()), null, null, tooFewUnits, Money.euros(100))
+            Offer.of(OfferId(UUID.randomUUID()), null, tooFewUnits, Money.euros(100))
         } shouldBe units.codeOf(ValueRules.TOO_SMALL)
         refusalOf { Quantity.of(tooLittle, QuantityUnit.ML) } shouldBe
             volume.codeOf(ValueRules.TOO_SMALL)
@@ -45,7 +45,7 @@ class ListingValueSchemasTest {
         // when, then
         cents.codes.keys shouldBe setOf(ValueRules.REQUIRED, ValueRules.TOO_SMALL)
         refusalOf {
-            Offer.of(OfferId(UUID.randomUUID()), null, null, 1, Money.euros(tooLittle))
+            Offer.of(OfferId(UUID.randomUUID()), null, 1, Money.euros(tooLittle))
         } shouldBe cents.codeOf(ValueRules.TOO_SMALL)
     }
 
@@ -62,7 +62,6 @@ class ListingValueSchemasTest {
                 Listing.DESCRIPTION_MAX,
                 ListingErrors.DESCRIPTION_TOO_LONG,
             ),
-            Triple(listing.listingLabelSchema(), Offer.LABEL_MAX, ListingErrors.LABEL_TOO_LONG),
         ).forEach { (schema, max, code) ->
             schema.maxLength shouldBe max
             schema.codeOf(ValueRules.TOO_LONG) shouldBe code

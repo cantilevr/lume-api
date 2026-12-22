@@ -22,7 +22,7 @@ interface ListingApi {
     fun change(
         account: AccountId,
         listing: ListingId,
-        input: ListingInput,
+        content: NewListing,
         languages: Languages,
     ): ListingChange
 

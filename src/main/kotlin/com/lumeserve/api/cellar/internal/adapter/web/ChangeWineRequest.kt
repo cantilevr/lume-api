@@ -1,12 +1,10 @@
 package com.lumeserve.api.cellar.internal.adapter.web
 
 import com.lumeserve.api.listing.ListingRules
-import com.lumeserve.api.shared.Money
 import io.swagger.v3.oas.annotations.extensions.Extension
 import io.swagger.v3.oas.annotations.extensions.ExtensionProperty
 import io.swagger.v3.oas.annotations.media.ArraySchema
 import io.swagger.v3.oas.annotations.media.Schema
-import java.util.UUID
 
 data class ChangeWineRequest(
     val version: Long,
@@ -37,17 +35,5 @@ data class ChangeWineRequest(
             ),
         ],
     )
-    val offers: List<OfferRequest>,
+    override val offers: List<OfferRequest>,
 ) : WineFormRequest
-
-data class OfferRequest(
-    val id: UUID? = null,
-    @field:Schema(ref = "#/components/schemas/listing.label")
-    val label: Map<String, String>? = null,
-    @field:Schema(ref = "#/components/schemas/listing.offer.volume")
-    val volumeMl: Int,
-    @field:Schema(ref = "#/components/schemas/listing.offer.units")
-    val units: Int,
-    @field:Schema(ref = "#/components/schemas/listing.offer.price")
-    val price: Money,
-)

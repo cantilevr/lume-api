@@ -28,17 +28,19 @@ class ListingTest {
     private val now = Instant.parse("2026-12-09T10:00:00Z")
     private val portuguese = Languages.of(listOf(PT))
 
-    private fun text(
-        vararg values: Pair<Language, String>,
-        max: Int = Listing.NAME_MAX,
-    ) = TranslatedText.of(TextId(UUID.randomUUID()), mapOf(*values), max, "listing.name.too_long")
+    private fun text(vararg values: Pair<Language, String>) =
+        TranslatedText.of(
+            TextId(UUID.randomUUID()),
+            mapOf(*values),
+            Listing.NAME_MAX,
+            "listing.name.too_long",
+        )
 
     private fun offer(
-        label: TranslatedText? = null,
         quantity: Quantity? = Quantity.of(750, QuantityUnit.ML),
         units: Int = 1,
         cents: Long = 1250,
-    ) = Offer.of(OfferId(UUID.randomUUID()), label, quantity, units, Money.euros(cents))
+    ) = Offer.of(OfferId(UUID.randomUUID()), quantity, units, Money.euros(cents))
 
     private fun create(
         name: TranslatedText? = text(PT to "Quinta do Vale"),
@@ -96,69 +98,30 @@ class ListingTest {
             // when
             val errors =
                 refusals {
-                    create(
-                        name = text(PT to "Tinto", EN to "Red"),
-                        description = text(EN to "Dry"),
-                        offers = listOf(offer(), offer(label = text(EN to "Glass"))),
-                    )
+                    create(name = text(PT to "Tinto", EN to "Red"), description = text(EN to "Dry"))
                 }
 
             // then
             errors shouldBe
-                listOf("name.en", "description.en", "offers[1].label.en").map {
+                listOf("name.en", "description.en").map {
                     FieldError(it, ErrorCode("listing.language.unused"), mapOf("language" to "en"))
                 }
         }
 
         @Test
-        fun `refuses two offers alike at any price, labels ignoring case and accents`() {
+        fun `refuses two offers of the same quantity and units, at any price`() {
             // when
-            val alike =
-                refusals {
-                    create(
-                        offers =
-                            listOf(
-                                offer(text(PT to "Garrafão"), cents = 1250),
-                                offer(text(PT to "garrafao"), cents = 900),
-                            ),
-                    )
-                }
-            val unlabelled = refusals { create(offers = listOf(offer(), offer(cents = 900))) }
+            val alike = refusals { create(offers = listOf(offer(), offer(cents = 900))) }
+            val noQuantity =
+                refusals { create(offers = listOf(offer(quantity = null), offer(quantity = null))) }
 
             // then
             alike shouldBe listOf(FieldError("offers", ErrorCode("listing.offer.duplicate")))
-            unlabelled shouldBe listOf(FieldError("offers", ErrorCode("listing.offer.duplicate")))
+            noQuantity shouldBe listOf(FieldError("offers", ErrorCode("listing.offer.duplicate")))
         }
 
         @Test
-        fun `takes labels that differ in any language`() {
-            // given
-            val both = Languages.of(listOf(PT, EN))
-
-            // when
-            val oneMore =
-                create(
-                    offers =
-                        listOf(offer(text(PT to "Copo")), offer(text(PT to "Copo", EN to "Glass"))),
-                    languages = both,
-                )
-            val secondDiffers =
-                create(
-                    offers =
-                        listOf(
-                            offer(text(PT to "Copo", EN to "Glass")),
-                            offer(text(PT to "Copo", EN to "Cup")),
-                        ),
-                    languages = both,
-                )
-
-            // then
-            oneMore.offers.size shouldBe 2
-            secondDiffers.offers.size shouldBe 2
-        }
-
-        @Test
-        fun `takes offers that differ in label, quantity or units`() {
+        fun `takes offers that differ in quantity or units`() {
             // when
             val listing =
                 create(
@@ -167,13 +130,12 @@ class ListingTest {
                             offer(),
                             offer(units = 6),
                             offer(quantity = Quantity.of(1500, QuantityUnit.ML)),
-                            offer(label = text(PT to "Magnum")),
                             offer(quantity = null),
                         ),
                 )
 
             // then
-            listing.offers.size shouldBe 5
+            listing.offers.size shouldBe 4
         }
 
         @Test
@@ -196,16 +158,16 @@ class ListingTest {
         @Test
         fun `refuses everything wrong at once`() {
             // given
-            val offers = listOf(offer(text(EN to "Glass"))) + (1..20).map { offer(units = it) }
+            val offers = (1..20).map { offer(units = it) } + offer(units = 1)
 
             // when
-            val errors = refusals { create(offers = offers + offer(units = 1)) }
+            val errors = refusals { create(name = text(EN to "Red"), offers = offers) }
 
             // then
             errors shouldBe
                 listOf(
                     FieldError(
-                        "offers[0].label.en",
+                        "name.en",
                         ErrorCode("listing.language.unused"),
                         mapOf("language" to "en"),
                     ),
@@ -219,58 +181,69 @@ class ListingTest {
     inner class Change {
         private val both = Languages.of(listOf(PT, EN))
 
-        private fun kept(
-            offer: Offer,
-            label: TranslatedText? = offer.label?.let { text(*it.values.toList().toTypedArray()) },
-            cents: Long = offer.price.cents,
-        ) = EditedOffer.Kept(
-            Offer.of(offer.id, label, offer.quantity, offer.units, Money.euros(cents)),
-        )
-
-        private fun added(offer: Offer) = EditedOffer.Added(offer)
-
-        private fun edit(
+        private fun content(
             listing: Listing,
             name: TranslatedText? = listing.name?.let { text(*it.values.toList().toTypedArray()) },
             description: TranslatedText? = null,
-            offers: List<EditedOffer> = listing.offers.map { kept(it) },
-        ) = ListingEdit(name, description, offers)
+            offers: List<Offer> = listing.offers.map(::sent),
+        ) = ListingContent(name, description, offers)
+
+        private fun sent(
+            offer: Offer,
+            cents: Long = offer.price.cents,
+        ) = Offer.of(OfferId(UUID.randomUUID()), offer.quantity, offer.units, Money.euros(cents))
 
         @Test
-        fun `keeps an offer sent with its id, adds one sent without, drops the ones left out`() {
+        fun `keeps an offer sent with the same quantity and units, at the price sent`() {
             // given
-            val first = offer(cents = 1800)
-            val second = offer(quantity = Quantity.of(150, QuantityUnit.ML))
-            val listing = create(offers = listOf(first, second))
-            val glass = offer(label = text(PT to "Copo", max = Offer.LABEL_MAX))
+            val bottle = offer(cents = 1800)
+            val listing = create(offers = listOf(bottle))
 
             // when
             val changed =
                 listing.change(
-                    edit(listing, offers = listOf(added(glass), kept(first, cents = 2000))),
+                    content(listing, offers = listOf(sent(bottle, 2000))),
                     portuguese,
                 )
 
             // then
             changed shouldBe true
-            listing.offers.map { it.id } shouldBe listOf(glass.id, first.id)
-            listing.offers[1].price shouldBe Money.euros(2000)
+            listing.offers.map { it.id } shouldBe listOf(bottle.id)
+            listing.offers[0].price shouldBe Money.euros(2000)
         }
 
         @Test
-        fun `answers false when nothing changes, though every text came with a new id`() {
+        fun `adds an offer of another size or units, drops those left out, in the order sent`() {
+            // given
+            val bottle = offer()
+            val glass = offer(quantity = Quantity.of(150, QuantityUnit.ML))
+            val listing = create(offers = listOf(bottle, glass))
+            val magnum = offer(quantity = Quantity.of(1500, QuantityUnit.ML))
+            val case = offer(units = 6)
+
+            // when
+            val changed =
+                listing.change(
+                    content(listing, offers = listOf(magnum, sent(bottle), case)),
+                    portuguese,
+                )
+
+            // then
+            changed shouldBe true
+            listing.offers.map { it.id } shouldBe listOf(magnum.id, bottle.id, case.id)
+        }
+
+        @Test
+        fun `answers false when nothing changes, though every text and offer came with a new id`() {
             // given
             val listing =
-                create(
-                    description = text(PT to "Seco"),
-                    offers = listOf(offer(label = text(PT to "Copo", max = Offer.LABEL_MAX))),
-                )
+                create(description = text(PT to "Seco"), offers = listOf(offer(), offer(units = 6)))
             val before = Triple(listing.name, listing.description, listing.offers)
 
             // when
             val changed =
                 listing.change(
-                    edit(listing, description = text(PT to "Seco")),
+                    content(listing, description = text(PT to "Seco")),
                     portuguese,
                 )
 
@@ -282,24 +255,17 @@ class ListingTest {
         @Test
         fun `keeps every text's translations in languages the account no longer has`() {
             // given
-            val label = text(PT to "Copo", EN to "Glass", max = Offer.LABEL_MAX)
             val listing =
                 create(
                     name = text(PT to "Tinto", EN to "Red"),
                     description = text(PT to "Seco", EN to "Dry"),
-                    offers = listOf(offer(label = label)),
                     languages = both,
                 )
             val nameId = listing.name?.id
 
             // when
             listing.change(
-                edit(
-                    listing,
-                    name = text(PT to "Rosé"),
-                    description = null,
-                    offers = listOf(kept(listing.offers[0], label = null)),
-                ),
+                content(listing, name = text(PT to "Rosé"), description = null),
                 portuguese,
             )
 
@@ -307,36 +273,6 @@ class ListingTest {
             listing.name?.id shouldBe nameId
             listing.name?.values shouldBe mapOf(PT to "Rosé", EN to "Red")
             listing.description?.values shouldBe mapOf(EN to "Dry")
-            listing.offers[0].label?.values shouldBe mapOf(EN to "Glass")
-        }
-
-        @Test
-        fun `refuses an id the listing doesn't hold, and one sent twice, on the offer's id`() {
-            // given
-            val held = offer()
-            val listing = create(offers = listOf(held))
-            val stranger = offer(units = 2)
-
-            // when
-            val errors =
-                refusals {
-                    listing.change(
-                        edit(
-                            listing,
-                            offers = listOf(kept(held), kept(stranger), kept(held, cents = 99)),
-                        ),
-                        portuguese,
-                    )
-                }
-
-            // then
-            errors shouldBe
-                listOf(
-                    FieldError("offers[1].id", ErrorCode("listing.offer.not_found")),
-                    FieldError("offers[2].id", ErrorCode("listing.offer.repeated")),
-                    FieldError("offers", ErrorCode("listing.offer.duplicate")),
-                )
-            listing.offers shouldBe listOf(held)
         }
 
         @Test
@@ -349,16 +285,10 @@ class ListingTest {
             val errors =
                 refusals {
                     listing.change(
-                        edit(
+                        content(
                             listing,
                             name = text(PT to "Tinto", EN to "Red"),
-                            offers =
-                                listOf(
-                                    added(
-                                        offer(label = text(EN to "Glass", max = Offer.LABEL_MAX)),
-                                    ),
-                                    kept(offer()),
-                                ),
+                            offers = listOf(sent(listing.offers[0]), offer(cents = 900)),
                         ),
                         portuguese,
                     )
@@ -372,41 +302,9 @@ class ListingTest {
                         ErrorCode("listing.language.unused"),
                         mapOf("language" to "en"),
                     ),
-                    FieldError(
-                        "offers[0].label.en",
-                        ErrorCode("listing.language.unused"),
-                        mapOf("language" to "en"),
-                    ),
-                    FieldError("offers[1].id", ErrorCode("listing.offer.not_found")),
+                    FieldError("offers", ErrorCode("listing.offer.duplicate")),
                 )
             Triple(listing.name, listing.description, listing.offers) shouldBe before
-        }
-
-        @Test
-        fun `refuses offers alike as sent, though their hidden translations differ`() {
-            // given
-            val glass = offer(label = text(PT to "Copo", EN to "Glass", max = Offer.LABEL_MAX))
-            val cup = offer(label = text(PT to "Copo", EN to "Cup", max = Offer.LABEL_MAX))
-            val listing = create(offers = listOf(glass, cup), languages = both)
-
-            // when
-            val errors =
-                refusals {
-                    listing.change(
-                        edit(
-                            listing,
-                            offers =
-                                listOf(
-                                    kept(glass, label = text(PT to "Copo", max = Offer.LABEL_MAX)),
-                                    kept(cup, label = text(PT to "Copo", max = Offer.LABEL_MAX)),
-                                ),
-                        ),
-                        portuguese,
-                    )
-                }
-
-            // then
-            errors shouldBe listOf(FieldError("offers", ErrorCode("listing.offer.duplicate")))
         }
 
         @Test
@@ -417,7 +315,7 @@ class ListingTest {
             // when
             val name = refusals { listing.rename(text(EN to "Red"), portuguese) }
             val description = refusals { listing.changeDescription(text(EN to "Dry"), portuguese) }
-            val offers = refusals { listing.changeOffers(listOf(kept(offer())), portuguese) }
+            val offers = refusals { listing.changeOffers(listOf(offer(), offer())) }
 
             // then
             name shouldBe
@@ -436,7 +334,7 @@ class ListingTest {
                         mapOf("language" to "en"),
                     ),
                 )
-            offers shouldBe listOf(FieldError("offers[0].id", ErrorCode("listing.offer.not_found")))
+            offers shouldBe listOf(FieldError("offers", ErrorCode("listing.offer.duplicate")))
         }
     }
 

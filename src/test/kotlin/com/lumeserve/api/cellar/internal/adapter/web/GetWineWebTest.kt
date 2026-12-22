@@ -58,13 +58,11 @@ class GetWineWebTest(
                 .isEqualTo("Luis Pato")
                 .jsonPath("$.name.pt")
                 .isEqualTo("Vinhas Velhas")
-                .jsonPath("$.offers[0].id")
-                .isEqualTo(
-                    record.listing.offers
-                        .single()
-                        .id.value
-                        .toString(),
-                ).jsonPath("$.offers[0].price.cents")
+                .jsonPath("$.offers[0].volumeMl")
+                .isEqualTo(750)
+                .jsonPath("$.offers[0].units")
+                .isEqualTo(1)
+                .jsonPath("$.offers[0].price.cents")
                 .isEqualTo(1250)
                 .jsonPath("$.sheetUrl")
                 .isEqualTo(null)

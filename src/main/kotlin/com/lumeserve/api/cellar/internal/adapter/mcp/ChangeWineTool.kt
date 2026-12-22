@@ -24,10 +24,10 @@ class ChangeWineTool(
         description =
             "Change a wine of the account's catalogue, by its `wineId`. Send the whole wine " +
                 "under `wine`, with the `version` cellar_get_wine answered: an optional field " +
-                "left out or empty is cleared, an offer sent with its `id` is kept with the " +
-                "values sent, and one left out is removed. An offer sent without its `id` is a " +
-                "new one, so buyers' carts drop the old: send back each offer you keep with its " +
-                "`id`. A stale version is refused as " +
+                "left out or empty is cleared. Offers are told apart by `volumeMl` and `units`: " +
+                "an offer sent with the size and units of one the wine has keeps it, at the " +
+                "price sent, and one left out is removed. An offer given another size or units " +
+                "is a new one, so buyers' carts drop the old. A stale version is refused as " +
                 "`conflict.stale`: the wine changed since you read it, perhaps by this very " +
                 "change, so read it again before changing it again. A change that makes it the " +
                 "same as another of the catalogue's wines is refused as " +
@@ -54,7 +54,7 @@ class ChangeWineTool(
         val account = (CurrentCall.get().actor as AgentActor).account
         val fields = Fields()
         val facts = form.facts(fields, input.wine)
-        val listing = form.input(fields, input.wine)
+        val listing = form.listing(fields, input.wine)
         fields.orThrow()
         return WineResponse.of(
             dispatcher.send(

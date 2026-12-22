@@ -89,7 +89,7 @@ class ListingCheckTest(
             NewListing(
                 name = text(PT to "Tinto", EN to "Red"),
                 description = null,
-                offers = listOf(anOffer(), anOffer(label = text(EN to "Glass"), volumeMl = 150)),
+                offers = listOf(anOffer(), anOffer(volumeMl = 150)),
             )
 
         // when
@@ -97,8 +97,7 @@ class ListingCheckTest(
 
         // then
         checked.errors shouldContainExactly created.errors
-        checked.errors shouldContainExactly
-            listOf(unused("name.en", EN), unused("offers[1].label.en", EN))
+        checked.errors shouldContainExactly listOf(unused("name.en", EN))
     }
 
     @Test
@@ -148,7 +147,7 @@ class ListingCheckTest(
             NewListing(
                 name = text(PT to "Quinta do Vale", EN to "Valley Estate"),
                 description = text(PT to "Encorpado"),
-                offers = listOf(anOffer(), anOffer(label = text(PT to "Copo"), volumeMl = 150)),
+                offers = listOf(anOffer(), anOffer(volumeMl = 150)),
             )
 
         // when
@@ -192,12 +191,10 @@ class ListingCheckTest(
     }
 
     private fun anOffer(
-        label: TranslatedText? = null,
         volumeMl: Int? = 750,
         units: Int = 1,
         cents: Long = 1250,
     ) = NewOffer(
-        label,
         volumeMl?.let { Quantity.of(it, QuantityUnit.ML) },
         units,
         Money.euros(cents),
@@ -207,7 +204,7 @@ class ListingCheckTest(
         vararg values: Pair<Language, String>,
         max: Int = 80,
     ): TranslatedText =
-        checkNotNull(TranslatedText.of(mapOf(*values), max, ListingErrors.LABEL_TOO_LONG))
+        checkNotNull(TranslatedText.of(mapOf(*values), max, ListingErrors.NAME_TOO_LONG))
 
     private fun unused(
         field: String,

@@ -89,7 +89,7 @@
           },
           "offers" : {
             "items" : {
-              "$ref" : "#/components/schemas/NewOfferRequest"
+              "$ref" : "#/components/schemas/OfferRequest"
             },
             "maxItems" : 20,
             "type" : "array",
@@ -395,43 +395,8 @@
         "required" : [ "total" ],
         "type" : "object"
       },
-      "NewOfferRequest" : {
-        "properties" : {
-          "label" : {
-            "additionalProperties" : {
-              "$ref" : "#/components/schemas/listing.label"
-            },
-            "type" : [ "object", "null" ]
-          },
-          "price" : {
-            "$ref" : "#/components/schemas/listing.offer.price"
-          },
-          "units" : {
-            "$ref" : "#/components/schemas/listing.offer.units",
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "volumeMl" : {
-            "$ref" : "#/components/schemas/listing.offer.volume",
-            "format" : "int32",
-            "type" : "integer"
-          }
-        },
-        "required" : [ "price", "units", "volumeMl" ],
-        "type" : "object"
-      },
       "OfferRequest" : {
         "properties" : {
-          "id" : {
-            "format" : "uuid",
-            "type" : [ "string", "null" ]
-          },
-          "label" : {
-            "additionalProperties" : {
-              "$ref" : "#/components/schemas/listing.label"
-            },
-            "type" : [ "object", "null" ]
-          },
           "price" : {
             "$ref" : "#/components/schemas/listing.offer.price"
           },
@@ -451,15 +416,6 @@
       },
       "OfferResponse" : {
         "properties" : {
-          "id" : {
-            "type" : "string"
-          },
-          "label" : {
-            "additionalProperties" : {
-              "$ref" : "#/components/schemas/listing.label"
-            },
-            "type" : [ "object", "null" ]
-          },
           "price" : {
             "$ref" : "#/components/schemas/money"
           },
@@ -472,7 +428,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "id", "label", "price", "units", "volumeMl" ],
+        "required" : [ "price", "units", "volumeMl" ],
         "type" : "object"
       },
       "Permission" : {
@@ -553,29 +509,6 @@
         "required" : [ "code", "params", "status" ],
         "type" : "object"
       },
-      "PublicOfferResponse" : {
-        "properties" : {
-          "id" : {
-            "type" : "string"
-          },
-          "label" : {
-            "type" : [ "string", "null" ]
-          },
-          "price" : {
-            "$ref" : "#/components/schemas/money"
-          },
-          "units" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "volumeMl" : {
-            "format" : "int32",
-            "type" : "integer"
-          }
-        },
-        "required" : [ "id", "label", "price", "units", "volumeMl" ],
-        "type" : "object"
-      },
       "PublicWineResponse" : {
         "properties" : {
           "alcohol" : {
@@ -599,7 +532,7 @@
           },
           "offers" : {
             "items" : {
-              "$ref" : "#/components/schemas/PublicOfferResponse"
+              "$ref" : "#/components/schemas/OfferResponse"
             },
             "type" : "array"
           },
@@ -953,10 +886,6 @@
       },
       "listing.description" : {
         "maxLength" : 2000,
-        "type" : "string"
-      },
-      "listing.label" : {
-        "maxLength" : 80,
         "type" : "string"
       },
       "listing.name" : {
@@ -1561,7 +1490,7 @@
                   }, {
                     "properties" : {
                       "code" : {
-                        "enum" : [ "cellar.producer.too_long", "cellar.region.too_long", "cellar.grape.required", "cellar.grape.too_long", "cellar.grapes.duplicate", "cellar.grapes.too_many", "cellar.vintage.invalid", "cellar.alcohol.invalid", "cellar.wine.duplicate", "listing.name.too_long", "listing.description.too_long", "listing.label.too_long", "listing.language.unused", "listing.offers.too_many", "listing.offer.duplicate", "listing.offer.price_invalid", "listing.offer.units_invalid", "listing.quantity.invalid", "language.invalid", "request.malformed", "request.field.malformed", "request.field.unknown", "request.idempotency_key.missing", "request.idempotency_key.invalid", "command.occurred_at.invalid", "auth.required", "access.denied", "product.off", "request.route_unknown", "request.method_not_allowed", "conflict.stale", "command.in_progress", "command.already_done", "request.unsupported_type", "request.invalid", "command.id_reused", "request.too_many", "server.error" ],
+                        "enum" : [ "cellar.producer.too_long", "cellar.region.too_long", "cellar.grape.required", "cellar.grape.too_long", "cellar.grapes.duplicate", "cellar.grapes.too_many", "cellar.vintage.invalid", "cellar.alcohol.invalid", "cellar.wine.duplicate", "listing.name.too_long", "listing.description.too_long", "listing.language.unused", "listing.offers.too_many", "listing.offer.duplicate", "listing.offer.price_invalid", "listing.offer.units_invalid", "listing.quantity.invalid", "language.invalid", "request.malformed", "request.field.malformed", "request.field.unknown", "request.idempotency_key.missing", "request.idempotency_key.invalid", "command.occurred_at.invalid", "auth.required", "access.denied", "product.off", "request.route_unknown", "request.method_not_allowed", "conflict.stale", "command.in_progress", "command.already_done", "request.unsupported_type", "request.invalid", "command.id_reused", "request.too_many", "server.error" ],
                         "type" : "string"
                       }
                     },
@@ -1742,7 +1671,7 @@
                   }, {
                     "properties" : {
                       "code" : {
-                        "enum" : [ "cellar.producer.too_long", "cellar.region.too_long", "cellar.grape.required", "cellar.grape.too_long", "cellar.grapes.duplicate", "cellar.grapes.too_many", "cellar.vintage.invalid", "cellar.alcohol.invalid", "cellar.wine.incomplete", "cellar.wine.duplicate", "cellar.wine.not_found", "listing.name.too_long", "listing.description.too_long", "listing.label.too_long", "listing.language.unused", "listing.offers.too_many", "listing.offer.not_found", "listing.offer.repeated", "listing.offer.duplicate", "listing.offer.price_invalid", "listing.offer.units_invalid", "listing.quantity.invalid", "language.invalid", "conflict.stale", "request.malformed", "request.field.malformed", "request.field.unknown", "request.idempotency_key.missing", "request.idempotency_key.invalid", "command.occurred_at.invalid", "auth.required", "access.denied", "product.off", "request.route_unknown", "request.method_not_allowed", "command.in_progress", "command.already_done", "request.unsupported_type", "request.invalid", "command.id_reused", "request.too_many", "server.error" ],
+                        "enum" : [ "cellar.producer.too_long", "cellar.region.too_long", "cellar.grape.required", "cellar.grape.too_long", "cellar.grapes.duplicate", "cellar.grapes.too_many", "cellar.vintage.invalid", "cellar.alcohol.invalid", "cellar.wine.incomplete", "cellar.wine.duplicate", "cellar.wine.not_found", "listing.name.too_long", "listing.description.too_long", "listing.language.unused", "listing.offers.too_many", "listing.offer.duplicate", "listing.offer.price_invalid", "listing.offer.units_invalid", "listing.quantity.invalid", "language.invalid", "conflict.stale", "request.malformed", "request.field.malformed", "request.field.unknown", "request.idempotency_key.missing", "request.idempotency_key.invalid", "command.occurred_at.invalid", "auth.required", "access.denied", "product.off", "request.route_unknown", "request.method_not_allowed", "command.in_progress", "command.already_done", "request.unsupported_type", "request.invalid", "command.id_reused", "request.too_many", "server.error" ],
                         "type" : "string"
                       }
                     },

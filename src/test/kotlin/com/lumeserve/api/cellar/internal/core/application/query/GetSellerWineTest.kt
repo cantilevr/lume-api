@@ -5,7 +5,7 @@ import com.lumeserve.api.account.testing.AccountBuilder
 import com.lumeserve.api.account.testing.AccountFixtures
 import com.lumeserve.api.account.testing.AccountRows
 import com.lumeserve.api.cellar.internal.core.application.view.InLanguage
-import com.lumeserve.api.cellar.internal.core.application.view.PublicOfferView
+import com.lumeserve.api.cellar.internal.core.application.view.OfferView
 import com.lumeserve.api.cellar.internal.core.application.view.PublicWineView
 import com.lumeserve.api.cellar.internal.core.domain.Alcohol
 import com.lumeserve.api.cellar.internal.core.domain.Producer
@@ -75,9 +75,7 @@ class GetSellerWineTest(
                     notes = wines.aText(PT to "Fruta preta"),
                     offers =
                         listOf(
-                            wines
-                                .anOffer(volumeMl = 750, units = 6, cents = 9000)
-                                .copy(label = wines.aText(PT to "Caixa")),
+                            wines.anOffer(volumeMl = 750, units = 6, cents = 9000),
                         ),
                     status = WineStatus.PUBLISHED,
                     photo = photo,
@@ -102,15 +100,7 @@ class GetSellerWineTest(
                         notes = "Fruta preta",
                         offers =
                             listOf(
-                                PublicOfferView(
-                                    wine.listing.offers
-                                        .single()
-                                        .id,
-                                    "Caixa",
-                                    750,
-                                    6,
-                                    Money.euros(9000),
-                                ),
+                                OfferView(750, 6, Money.euros(9000)),
                             ),
                         photoUrl = files.publicUrl(photo).toString(),
                         sheetUrl = files.publicUrl(sheet).toString(),
@@ -143,10 +133,6 @@ class GetSellerWineTest(
                     account,
                     name = wines.aText(PT to "Vinhas Velhas", EN to "Old Vines"),
                     notes = wines.aText(PT to "Fruta preta", EN to "Black fruit"),
-                    offers =
-                        listOf(
-                            wines.anOffer().copy(label = wines.aText(PT to "Caixa", EN to "Case")),
-                        ),
                 )
 
             // when
@@ -158,7 +144,6 @@ class GetSellerWineTest(
             with(english.value) {
                 name shouldBe "Old Vines"
                 notes shouldBe "Black fruit"
-                offers.single().label shouldBe "Case"
             }
             portuguese.language shouldBe PT
             portuguese.value.name shouldBe "Vinhas Velhas"
@@ -209,7 +194,6 @@ class GetSellerWineTest(
                     account,
                     name = wines.aText(PT to "Vinhas Velhas"),
                     notes = wines.aText(PT to "Fruta preta"),
-                    offers = listOf(wines.anOffer().copy(label = wines.aText(PT to "Caixa"))),
                 )
 
             // when
@@ -220,7 +204,6 @@ class GetSellerWineTest(
             with(found.value) {
                 name shouldBe "Vinhas Velhas"
                 notes shouldBe "Fruta preta"
-                offers.single().label shouldBe "Caixa"
             }
         }
 
@@ -233,7 +216,6 @@ class GetSellerWineTest(
                     account,
                     name = wines.aText(PT to "Vinhas Velhas", EN to "Old Vines"),
                     notes = wines.aText(EN to "Black fruit"),
-                    offers = listOf(wines.anOffer().copy(label = wines.aText(EN to "Case"))),
                 )
             accountRows.rewriteLanguagesIn(account, listOf("pt" to 1))
 
@@ -245,7 +227,6 @@ class GetSellerWineTest(
             with(found.value) {
                 name shouldBe "Vinhas Velhas"
                 notes.shouldBeNull()
-                offers.single().label.shouldBeNull()
             }
         }
     }

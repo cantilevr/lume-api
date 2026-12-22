@@ -186,5 +186,5 @@ class WineBuilder(
         volumeMl: Int = 750,
         units: Int = 1,
         cents: Long = 1250,
-    ): NewOffer = NewOffer(null, Quantity.of(volumeMl, QuantityUnit.ML), units, Money.euros(cents))
+    ): NewOffer = NewOffer(Quantity.of(volumeMl, QuantityUnit.ML), units, Money.euros(cents))
 }

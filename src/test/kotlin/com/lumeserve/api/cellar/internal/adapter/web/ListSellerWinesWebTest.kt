@@ -40,7 +40,6 @@ class ListSellerWinesWebTest(
                     account,
                     facts("Alvaro Castro"),
                     name = wines.aText(PT to "Vinhas Velhas", EN to "Old Vines"),
-                    offers = listOf(wines.anOffer().copy(label = wines.aText(EN to "Case"))),
                 )
             wines.aPublishedWine(account, facts("Luis Pato"))
 
@@ -73,7 +72,7 @@ class ListSellerWinesWebTest(
                 .jsonPath("$.items[0].alcohol")
                 .isEqualTo(135)
                 .jsonPath("$.items[0].offers[0].label")
-                .isEqualTo("Case")
+                .doesNotExist()
                 .jsonPath("$.items[0].offers[0].volumeMl")
                 .isEqualTo(750)
                 .jsonPath("$.items[0].offers[0].price.cents")

@@ -148,7 +148,6 @@ classDiagram
     +List~DraftOffer~ offers
   }
   class DraftOffer {
-    +String? label
     +Int? volumeMl
     +Int? units
     +Long? cents
@@ -290,7 +289,7 @@ classDiagram
   give, and no refused wine's event reaches the account's streams, which are told after the commit
   (see `patterns/live-updates.md`). A failure that isn't a `Refusal` rolls the whole call back.
 - **`change`** applies the facts with `wine.changeFacts(facts, listing)`, the `WineListing` built from the
-  incoming `ListingInput`, so a published wine the change would leave incomplete is refused before
+  incoming `NewListing`, so a published wine the change would leave incomplete is refused before
   anything is written. Then it calls `ListingApi.change`.
 - **`ListingApi`'s refusals** name its input's fields; the use case puts them on the request's own,
   `description` becoming `notes`.
@@ -428,8 +427,8 @@ sequenceDiagram
   - the grapes keep their first of each, case and accents ignored, and the first 10;
   - an offer with no `volumeMl` or `cents`, or with a value that doesn't pass, is left out; `units`
     left empty is 1; offers alike keep the first, and the first 20;
-  - `name` and `notes` are written in the account's main language, and a `label` too: the seller
-    translates them, when the account has two;
+  - `name` and `notes` are written in the account's main language: the seller translates them, when
+    the account has two;
   - `alcohol` is in tenths of a percent, as the domain keeps it;
   - only the first 200 drafts are kept;
   - a draft the same as a wine of the account's, or as a draft kept before it, is left out, checked as
@@ -487,8 +486,6 @@ classDiagram
     +Long version
   }
   class OfferView {
-    +OfferId id
-    +TranslatedText? label
     +Int volumeMl
     +Int units
     +Money price
@@ -514,16 +511,9 @@ classDiagram
     +Int? vintage
     +Int alcohol
     +String? notes
-    +List~PublicOfferView~ offers
+    +List~OfferView~ offers
     +String? photoUrl
     +String? sheetUrl
-  }
-  class PublicOfferView {
-    +OfferId id
-    +String? label
-    +Int volumeMl
-    +Int units
-    +Money price
   }
   class InLanguage~T~ {
     +Language language
@@ -538,7 +528,7 @@ classDiagram
   }
   WineView --> OfferView
   SellerView --> WineFilters
-  PublicWineView --> PublicOfferView
+  PublicWineView --> OfferView
   InLanguage~T~ ..> PublicWineView
 ```
 

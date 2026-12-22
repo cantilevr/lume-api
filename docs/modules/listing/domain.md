@@ -21,7 +21,7 @@ classDiagram
     +change(edit, languages) Boolean
     +rename(name, languages) Boolean
     +changeDescription(description, languages) Boolean
-    +changeOffers(offers, languages) Boolean
+    +changeOffers(offers) Boolean
     +changePhoto(key) Boolean
     +removePhoto() Boolean
   }
@@ -30,29 +30,13 @@ classDiagram
     +TranslatedText? description
     +List~Offer~ offers
   }
-  class ListingEdit {
-    +TranslatedText? name
-    +TranslatedText? description
-    +List~EditedOffer~ offers
-  }
-  class EditedOffer {
-    <<sealed>>
-    +Offer offer
-  }
-  class Kept {
-    +Offer offer
-  }
-  class Added {
-    +Offer offer
-  }
   class Offer {
     +OfferId id
-    +TranslatedText? label
     +Quantity? quantity
     +Int units
     +Money price
-    +LABEL_MAX 80$
-    +of(id, label, quantity, units, price)$ Offer
+    +of(id, quantity, units, price)$ Offer
+    +isLike(other) Boolean
   }
   class Quantity {
     +Int amount
@@ -72,11 +56,7 @@ classDiagram
     +languages Set~Language~
     +keeping(text, old, languages)$ TranslatedText?
   }
-  Listing ..> ListingContent : create
-  Listing ..> ListingEdit : change
-  ListingEdit --> EditedOffer
-  EditedOffer <|-- Kept
-  EditedOffer <|-- Added
+  Listing ..> ListingContent : create, change
   ListingContent --> Offer
   Listing "1" --> "*" Offer
   Listing --> TranslatedText
@@ -86,22 +66,21 @@ classDiagram
 
 Each change answers whether anything changed, so the service saves only when it did. `create` takes
 the listing's `ListingContent`: its name, description and offers, as the product's form gives them.
-`change` takes a `ListingEdit`, the same with each offer `Kept` or `Added`: it refuses everything
-wrong with the edit at once, then applies `rename`, `changeDescription` and `changeOffers`, and
+`change` takes a `ListingContent` too, the whole listing as it's to be: it refuses everything
+wrong with it at once, then applies `rename`, `changeDescription` and `changeOffers`, and
 answers whether any of them changed something. Each of the three also refuses on its own when called
 alone. Whether a text changed is a question of its values: a text sent again with the same values,
-under a new id, is no change.
+under a new id, is no change; whether an offer changed, of its quantity, units and price.
 
 - **A listing may have no name and no offers.** Whether that's enough is the product's rule: a draft
   wine may lack both. What a product shows publicly is its own decision too, so draft or published is
   kept by the product, not here.
 - **`TranslatedText`** is one text per language, with its id, a `TextId` from `shared`, as a listing
-  and an offer have theirs. `listing` gives each new text its own id, `TextId.new(clock)`, as it
-  gives a new offer its own (`FrontDoorTypes`, mapping the front door's input; see `application.md`): a text belongs to one field of one listing or offer. Each text is
+  has theirs. `listing` gives each new text its own id, `TextId.new(clock)`, as it gives each offer
+  sent its own (`FrontDoorTypes`, mapping the front door's input; see `application.md`): a text belongs to one field of one listing. Each text is
   trimmed, and a blank one dropped, so a text with none at all is none. Its limit is the field's, passed in with its code:
   - a name up to 120 characters per language, `listing.name.too_long`;
-  - a description up to 2,000, `listing.description.too_long`;
-  - an offer's label up to 80, `listing.label.too_long`.
+  - a description up to 2,000, `listing.description.too_long`.
 
   `shownIn(language, languages)` answers the text in that language, or else in the account's other
   languages, in their order, the main one first; none when it has none of them. A text in a language
@@ -113,34 +92,29 @@ under a new id, is no change.
   added back, under the old text's id when there was one, so removing English from an account and
   adding it back loses nothing. A text cleared keeps its hidden languages too: a name `{pt, en}`,
   with English removed from the account and sent with no name, becomes `{en}`, which shows as none.
-  A kept offer's label is kept the same way.
 - **An offer** is one way the listing is sold, at one price:
 
-  | Sold as | Label | Quantity | Units |
-  |---|---|---|---|
-  | A 750 ml bottle | None | 750 ML | 1 |
-  | A case of six | None | 750 ML | 6 |
-  | A magnum | "Magnum" | 1500 ML | 1 |
-  | A glass | "Copo" | 150 ML | 1 |
-  | A half portion | "Meia dose" | None | 1 |
+  | Sold as | Quantity | Units |
+  |---|---|---|
+  | A 750 ml bottle | 750 ML | 1 |
+  | A case of six | 750 ML | 6 |
+  | A magnum | 1500 ML | 1 |
 
-  - The label is what people see, translated, and names the way it's sold. The quantity is the
-    measure, which Stock and Orders will read. So the label stays on the offer, never on the quantity.
+  - It has no name of its own: an app names it from its quantity and units ("Magnum, 1,5 l",
+    "Case of 6 x 750 ml"). How a product with no measure, such as a dish's portion, states its
+    quantity is settled when that product is designed.
   - `units` is 1 or more, refused with `listing.offer.units_invalid`.
   - The price is `Money`, VAT included, above zero, refused with `listing.offer.price_invalid`.
-  - Two offers on one listing can't have the same label, quantity and units:
-    `listing.offer.duplicate`, on the field `offers`. Two labels are the same when every language's
-    text is the same, case and accents ignored, as sent: a translation hidden in a language the
-    account no longer has doesn't tell two offers apart, so a change sending two such offers back as
-    they show is refused until the seller tells them apart.
+  - An offer is told apart by its quantity and units (`isLike`), whatever its price: two on one
+    listing can't have the same, `listing.offer.duplicate`, on the field `offers`.
   - A listing has at most 20 offers: `listing.offers.too_many`, with `max`.
-- **An offer's id lasts as long as the offer.** Orders and Stock will point at it. `changeOffers`
-  takes every offer, each `Kept` (sent with its id) or `Added` (sent without): the kept ones keep
-  their id, a kept id the listing doesn't have is refused with `listing.offer.not_found`, and one
-  sent a second time with `listing.offer.repeated`, each on `offers[i].id`; the ones left out are
-  dropped. `listing` gives an added offer its id, `OfferId.new(clock)`, before calling the domain,
-  which has no clock; marking it `Added` is how the domain tells it from an id it doesn't hold.
-- **Refusals name the input's field,** `name`, `description`, `offers`, `offers[i].label.pt`, so the
+- **An offer's id lasts as long as the offer, and stays inside `listing`.** Orders and Stock will
+  point at it; no product's request or answer carries it. `changeOffers` takes every offer, in the
+  order sent: one like an offer the listing has keeps that offer's id, with the price sent; any other
+  is new, under the id `listing` gave it, `OfferId.new(clock)`, before calling the domain, which has
+  no clock; the listing's offers sent none like are dropped. So an offer given another quantity or
+  units is a new one, and whatever pointed at the old one no longer finds it.
+- **Refusals name the input's field,** `name`, `description`, `offers`, `name.pt`, so the
   product's use case can put them on its own request's fields: `cellar` sends the description as
   `notes`. The value types (`TranslatedText`, `Quantity`, `Offer`) refuse with a code, one fault at a
   time, `units` before `price`, and their caller names the field. A refusal of one part of the value

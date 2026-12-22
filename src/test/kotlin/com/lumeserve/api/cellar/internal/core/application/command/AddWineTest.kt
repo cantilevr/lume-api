@@ -18,7 +18,6 @@ import com.lumeserve.api.identity.testing.PersonBuilder
 import com.lumeserve.api.identity.testing.TestPerson
 import com.lumeserve.api.listing.ListingCodes
 import com.lumeserve.api.listing.NewListing
-import com.lumeserve.api.listing.NewOffer
 import com.lumeserve.api.platform.command.CommandId
 import com.lumeserve.api.platform.command.Dispatcher
 import com.lumeserve.api.platform.error.ErrorCode
@@ -155,13 +154,6 @@ class AddWineTest(
             // given
             val (account, owner) = aSeller()
             val id = CommandId.new(clock)
-            val label =
-                NewOffer(
-                    wines.aText(PT to "Caixa"),
-                    wines.anOffer().quantity,
-                    6,
-                    wines.anOffer().price,
-                )
             val command =
                 AddWine.Command(
                     account,
@@ -169,7 +161,7 @@ class AddWineTest(
                     NewListing(
                         wines.aText(PT to "Vinhas Velhas"),
                         wines.aText(PT to "Fruta preta"),
-                        listOf(label),
+                        listOf(wines.anOffer(units = 6)),
                     ),
                 )
             val first = send(command, by = owner.actor, commandId = id)
@@ -288,14 +280,7 @@ class AddWineTest(
                         NewListing(
                             english,
                             english,
-                            listOf(
-                                NewOffer(
-                                    english,
-                                    wines.anOffer().quantity,
-                                    1,
-                                    wines.anOffer().price,
-                                ),
-                            ),
+                            listOf(wines.anOffer()),
                         ),
                     )
                 }
@@ -310,11 +295,6 @@ class AddWineTest(
                     ),
                     FieldError(
                         "notes.en",
-                        ErrorCode(ListingCodes.LANGUAGE_UNUSED),
-                        mapOf("language" to "en"),
-                    ),
-                    FieldError(
-                        "offers[0].label.en",
                         ErrorCode(ListingCodes.LANGUAGE_UNUSED),
                         mapOf("language" to "en"),
                     ),

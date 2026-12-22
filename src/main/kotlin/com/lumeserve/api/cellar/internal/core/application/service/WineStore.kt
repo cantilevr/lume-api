@@ -13,7 +13,6 @@ import com.lumeserve.api.cellar.internal.core.domain.WineOffers
 import com.lumeserve.api.cellar.internal.core.domain.error.CellarErrors
 import com.lumeserve.api.listing.ListingApi
 import com.lumeserve.api.listing.ListingChange
-import com.lumeserve.api.listing.ListingInput
 import com.lumeserve.api.listing.NewListing
 import com.lumeserve.api.platform.command.InAccount
 import com.lumeserve.api.platform.error.Conflict
@@ -88,7 +87,7 @@ class WineStore(
         id: ListingId,
         version: Long,
         facts: WineFacts,
-        listing: ListingInput,
+        listing: NewListing,
     ): WineRecord {
         val wine = lockAt(account, id, version)
         val languages = accounts.get(account).languages

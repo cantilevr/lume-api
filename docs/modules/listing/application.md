@@ -11,7 +11,7 @@ classDiagram
     <<interface>>
     +create(account, listing, languages) ListingDetails
     +check(account, listing, languages)
-    +change(account, listing, input, languages) ListingChange
+    +change(account, listing, content, languages) ListingChange
     +changePhoto(account, listing, key) ListingChange
     +removePhoto(account, listing) ListingChange
     +remove(account, listing)
@@ -28,7 +28,6 @@ classDiagram
     <<object>>
     +NAME_MAX 120
     +DESCRIPTION_MAX 2000
-    +LABEL_MAX 80
     +OFFERS_MAX 20
     +OFFERS "listing.offers"
   }
@@ -44,19 +43,6 @@ classDiagram
     +List~NewOffer~ offers
   }
   class NewOffer {
-    +TranslatedText? label
-    +Quantity? quantity
-    +Int units
-    +Money price
-  }
-  class ListingInput {
-    +TranslatedText? name
-    +TranslatedText? description
-    +List~OfferInput~ offers
-  }
-  class OfferInput {
-    +OfferId? id
-    +TranslatedText? label
     +Quantity? quantity
     +Int units
     +Money price
@@ -69,17 +55,13 @@ classDiagram
     +List~ListingOffer~ offers
   }
   class ListingOffer {
-    +OfferId id
-    +TranslatedText? label
     +Quantity? quantity
     +Int units
     +Money price
   }
   ListingApi ..> NewListing
-  ListingApi ..> ListingInput
   NewListing --> NewOffer
   ListingApi ..> ListingDetails
-  ListingInput --> OfferInput
   ListingDetails --> ListingOffer
 ```
 
@@ -97,14 +79,13 @@ classDiagram
   transaction of its own: it joins the caller's, as every call does. `cellar`'s Add wines calls it for
   each wine before writing any, so one wine's refusal is told on its own and the rest are saved (see
   `cellar`'s `use-cases/add-wines.md`).
-- **`create` takes a `NewListing`, `change` a `ListingInput`.** A new listing's offers are all new,
-  so `NewOffer` has no id, and a product's add form has none to send.
+- **`create` and `change` both take a `NewListing`,** the whole listing as the product's form has it.
+  No offer carries an id, in or out: `listing` keeps its offers' ids to itself (see `domain.md`).
 - **Every call joins the caller's transaction,** so a product's change and its listing's are saved
   together, or not at all. None calls R2: the caller accepts a photo's file first, with `photoRules`
   and `platform`'s `FileIntake`, under `listing`'s prefix, and passes the accepted key.
-- **`change` replaces the listing as given.** Offers sent with an id keep it, offers without one are new,
-  and offers left out are removed. An id the listing doesn't have is refused with
-  `listing.offer.not_found`.
+- **`change` replaces the listing as given.** An offer sent with the quantity and units of one the
+  listing has keeps it, at the price sent; any other is new, and offers left out are removed.
 - **`create` and `change` take the account's `Languages`** from the product, which reads them from
   `AccountApi`: `listing` reads no other module. A text in another language is refused, and one the
   listing had in a language the account no longer has is kept (see `domain.md`). `ListingDetails`
@@ -138,8 +119,7 @@ classDiagram
   (see `domain.md`). They come in two steps: first the values the domain builds from the input, each
   offer through `Offer.of` (`offers[1].price`); then, once they're built, what spans the listing, from
   `Listing.create` or `Listing.change`, all together: a text in a language the account lacks
-  (`offers[1].label.en`), an offer's id the listing doesn't hold or sent twice (`offers[1].id`), too
-  many offers, or two alike (`offers`). A request with both kinds hears of the first only.
+  (`name.en`), too many offers, or two alike (`offers`). A request with both kinds hears of the first only.
 - A listing whose version moved on while it was locked by its product can't happen; `update`
   answering false is a bug, failing loudly.
 - **`nameOnlyIn(account, languages)`** answers the listings whose name has a text in those languages
@@ -161,7 +141,7 @@ classDiagram
     -Clock clock
     +create(@InAccount account, content, languages) Listing
     +check(@InAccount account, content, languages)
-    +change(@InAccount account, id, edit, languages) Pair~Listing, Boolean~
+    +change(@InAccount account, id, content, languages) Pair~Listing, Boolean~
     +changePhoto(@InAccount account, id, key) Pair~Listing, Boolean~
     +removePhoto(@InAccount account, id) Pair~Listing, Boolean~
     +remove(@InAccount account, id)
@@ -188,7 +168,6 @@ classDiagram
     -FileStore files
     -Clock clock
     +content(NewListing) ListingContent
-    +edit(ListingInput) ListingEdit
     +details(Listing) ListingDetails
   }
   ListingApiImpl ..|> ListingApi
@@ -201,8 +180,9 @@ classDiagram
 
 - **`FrontDoorTypes`**, beside `ListingApiImpl`, maps the front door's types to the domain's and back.
   It gives each new text and offer its id from the clock, and builds them through `Fields`, so
-  their refusals name the input's fields. In an edit, an offer sent with its id is `Kept` with it,
-  and one sent without is `Added` with a new one. Mapping back builds the front door's values through
+  their refusals name the input's fields. `content` serves `create`, `check` and `change` alike:
+  every offer sent gets a new id, which `Listing.change` swaps for the id of the offer it's like, if
+  the listing has one. Mapping back builds the front door's values through
   their `of`, so a stored value breaking today's rules fails loudly, as reading it in the
   repository already does. `ListingDetails.photoUrl` is the photo's public URL, built
   from its key with `FileStore.publicUrl`, like the logo's.
@@ -231,11 +211,8 @@ classDiagram
 | `LISTING_NOT_FOUND` | `listing.not_found` | None |
 | `NAME_TOO_LONG` | `listing.name.too_long` | `max`: 120 |
 | `DESCRIPTION_TOO_LONG` | `listing.description.too_long` | `max`: 2000 |
-| `LABEL_TOO_LONG` | `listing.label.too_long` | `max`: 80 |
 | `LANGUAGE_UNUSED` | `listing.language.unused` | `language`: the language sent, which isn't the account's |
 | `OFFERS_TOO_MANY` | `listing.offers.too_many` | `max`: 20 |
-| `OFFER_NOT_FOUND` | `listing.offer.not_found` | None |
-| `OFFER_REPEATED` | `listing.offer.repeated` | None |
 | `OFFER_DUPLICATE` | `listing.offer.duplicate` | None |
 | `OFFER_PRICE_INVALID` | `listing.offer.price_invalid` | None |
 | `OFFER_UNITS_INVALID` | `listing.offer.units_invalid` | None |
