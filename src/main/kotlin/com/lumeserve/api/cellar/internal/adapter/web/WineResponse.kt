@@ -58,26 +58,13 @@ data class WineResponse(
 }
 
 data class OfferResponse(
-    val id: String,
-    @field:Schema(
-        ref = "#/components/schemas/listing.label",
-        requiredMode = Schema.RequiredMode.REQUIRED,
-    )
-    val label: Map<String, String>?,
     val volumeMl: Int,
     val units: Int,
     @field:Schema(ref = "#/components/schemas/money")
     val price: Money,
 ) {
     companion object {
-        fun of(view: OfferView) =
-            OfferResponse(
-                view.id.value.toString(),
-                textOf(view.label),
-                view.volumeMl,
-                view.units,
-                view.price,
-            )
+        fun of(view: OfferView) = OfferResponse(view.volumeMl, view.units, view.price)
     }
 }
 

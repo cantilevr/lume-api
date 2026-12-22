@@ -1,7 +1,6 @@
 package com.lumeserve.api.listing.internal.adapter.web
 
 import com.lumeserve.api.listing.internal.core.domain.Listing
-import com.lumeserve.api.listing.internal.core.domain.Offer
 import com.lumeserve.api.listing.internal.core.domain.error.ListingErrors
 import com.lumeserve.api.platform.web.ValueRules
 import com.lumeserve.api.platform.web.ValueSchema
@@ -18,10 +17,6 @@ class ListingValueSchemas {
     @Bean
     fun listingDescriptionSchema(): ValueSchema.Text =
         ValueSchema.Text("listing.description", maxLength = Listing.DESCRIPTION_MAX)
-
-    @Bean
-    fun listingLabelSchema(): ValueSchema.Text =
-        ValueSchema.Text("listing.label", maxLength = Offer.LABEL_MAX)
 
     @Bean
     fun offerUnitsSchema(): ValueSchema.Number =

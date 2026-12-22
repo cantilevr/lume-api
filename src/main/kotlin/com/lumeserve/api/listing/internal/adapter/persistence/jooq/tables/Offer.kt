@@ -13,7 +13,6 @@ import org.jooq.Check
 import org.jooq.Condition
 import org.jooq.Field
 import org.jooq.ForeignKey
-import org.jooq.Index
 import org.jooq.InverseForeignKey
 import org.jooq.Name
 import org.jooq.Path
@@ -92,11 +91,6 @@ open class Offer(
     val POSITION: TableField<com.lumeserve.api.listing.`internal`.adapter.persistence.jooq.tables.records.OfferRecord, Short?> = createField(DSL.name("position"), SQLDataType.SMALLINT.nullable(false), this, "")
 
     /**
-     * The column <code>listing.offer.label_text_id</code>.
-     */
-    val LABEL_TEXT_ID: TableField<com.lumeserve.api.listing.`internal`.adapter.persistence.jooq.tables.records.OfferRecord, UUID?> = createField(DSL.name("label_text_id"), SQLDataType.UUID, this, "")
-
-    /**
      * The column <code>listing.offer.quantity_amount</code>.
      */
     val QUANTITY_AMOUNT: TableField<com.lumeserve.api.listing.`internal`.adapter.persistence.jooq.tables.records.OfferRecord, Int?> = createField(DSL.name("quantity_amount"), SQLDataType.INTEGER, this, "")
@@ -153,16 +147,9 @@ open class Offer(
         override fun `as`(alias: Table<*>): OfferPath = OfferPath(alias.qualifiedName, this)
     }
     override fun getSchema(): Schema? = if (aliased()) null else com.lumeserve.api.listing.`internal`.adapter.persistence.jooq.Listing.LISTING
-    override fun getIndexes(): List<Index> = listOf(com.lumeserve.api.listing.`internal`.adapter.persistence.jooq.indexes.OFFER_LABEL_TEXT)
     override fun getPrimaryKey(): UniqueKey<com.lumeserve.api.listing.`internal`.adapter.persistence.jooq.tables.records.OfferRecord> = com.lumeserve.api.listing.`internal`.adapter.persistence.jooq.keys.OFFER_PKEY
     override fun getUniqueKeys(): List<UniqueKey<com.lumeserve.api.listing.`internal`.adapter.persistence.jooq.tables.records.OfferRecord>> = listOf(com.lumeserve.api.listing.`internal`.adapter.persistence.jooq.keys.OFFER_POSITION_KEY)
-    override fun getReferences(): List<ForeignKey<com.lumeserve.api.listing.`internal`.adapter.persistence.jooq.tables.records.OfferRecord, *>> = listOf(com.lumeserve.api.listing.`internal`.adapter.persistence.jooq.keys.OFFER__OFFER_ACCOUNT_ID_LABEL_TEXT_ID_FKEY, com.lumeserve.api.listing.`internal`.adapter.persistence.jooq.keys.OFFER__OFFER_ACCOUNT_ID_LISTING_ID_FKEY)
-
-    /**
-     * Get the implicit join path to the <code>listing.text</code> table.
-     */
-    fun text(): com.lumeserve.api.listing.`internal`.adapter.persistence.jooq.tables.Text.TextPath = text
-    val text: com.lumeserve.api.listing.`internal`.adapter.persistence.jooq.tables.Text.TextPath by lazy { com.lumeserve.api.listing.`internal`.adapter.persistence.jooq.tables.Text.TextPath(this, com.lumeserve.api.listing.`internal`.adapter.persistence.jooq.keys.OFFER__OFFER_ACCOUNT_ID_LABEL_TEXT_ID_FKEY, null) }
+    override fun getReferences(): List<ForeignKey<com.lumeserve.api.listing.`internal`.adapter.persistence.jooq.tables.records.OfferRecord, *>> = listOf(com.lumeserve.api.listing.`internal`.adapter.persistence.jooq.keys.OFFER__OFFER_ACCOUNT_ID_LISTING_ID_FKEY)
 
     /**
      * Get the implicit join path to the <code>listing.listing</code> table.

@@ -95,12 +95,14 @@ classDiagram
   key with `SuggestionFieldKey`, a deserializer beside it, so anything but `producer`, `region` or
   `grape`, `PRODUCER` included, is malformed on `field`; its schema is a string of the three keys.
 - **Each description tells the agent what Console's screens tell the seller,** in English, the
-  language agents are prompted in: that a wine is added as a draft and published apart; that `name`,
-  `notes` and an offer's `label` are `{pt, en}` in the account's languages, which `account_get_account`
+  language agents are prompted in: that a wine is added as a draft and published apart; that `name`
+  and `notes` are `{pt, en}` in the account's languages, which `account_get_account`
   answers, and that a text in a language the account has since removed is still answered, but hidden from
   buyers and in Console; that `alcohol` is in tenths of a percent and a price is whole cents and its currency, VAT included; that a change sends the whole
-  wine with the `version` it read, and a stale version means reading it again; that each offer kept is
-  sent back with its `id`, since an offer without one is a new one, and buyers' carts drop the old;
+  wine with the `version` it read, and a stale version means reading it again; that offers are told
+  apart by `volumeMl` and `units`, an offer sent with the size and units of one the wine has keeping
+  it at the price sent, so one given another size or units is a new one, and buyers' carts drop the
+  old;
   that a wine already in the catalogue is refused as `cellar.wine.duplicate`, naming it, so after a
   failed or timed-out add the agent looks there before adding again; and that photos and technical
   sheets are kept in Console.

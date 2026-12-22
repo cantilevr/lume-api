@@ -59,12 +59,8 @@ class ListingApiTest(
                     offers =
                         listOf(
                             anOffer(cents = 1800),
-                            anOffer(
-                                label = text(PT to "Copo", EN to "Glass"),
-                                volumeMl = 150,
-                                cents = 450,
-                            ),
-                            anOffer(label = text(PT to "Meia dose"), volumeMl = null, units = 2),
+                            anOffer(volumeMl = 150, cents = 450),
+                            anOffer(volumeMl = null, units = 2),
                         ),
                 )
 
@@ -75,14 +71,7 @@ class ListingApiTest(
             created.name shouldBe listing.name
             created.description shouldBe listing.description
             created.photoUrl.shouldBeNull()
-            created.offers.map {
-                NewOffer(
-                    it.label,
-                    it.quantity,
-                    it.units,
-                    it.price,
-                )
-            } shouldContainExactly
+            created.offers.map { NewOffer(it.quantity, it.units, it.price) } shouldContainExactly
                 listing.offers
             api.get(account, created.id) shouldBe created
         }
@@ -127,22 +116,14 @@ class ListingApiTest(
                 NewListing(
                     name = text(PT to "Tinto", EN to "Red"),
                     description = null,
-                    offers =
-                        listOf(
-                            anOffer(),
-                            anOffer(label = text(EN to "Glass"), volumeMl = 150),
-                        ),
+                    offers = listOf(anOffer()),
                 )
 
             // when
             val refused = shouldThrow<Invalid> { create(account, listing) }
 
             // then
-            refused.errors shouldContainExactly
-                listOf(
-                    unused("name.en", EN),
-                    unused("offers[1].label.en", EN),
-                )
+            refused.errors shouldContainExactly listOf(unused("name.en", EN))
         }
 
         @Test
@@ -175,11 +156,7 @@ class ListingApiTest(
                 NewListing(
                     name = text(PT to "a".repeat(121), max = 200),
                     description = null,
-                    offers =
-                        listOf(
-                            anOffer(),
-                            anOffer(label = text(PT to "a".repeat(81), max = 200)),
-                        ),
+                    offers = listOf(anOffer()),
                 )
 
             // when
@@ -192,11 +169,6 @@ class ListingApiTest(
                         "name.pt",
                         ErrorCode(ListingErrors.NAME_TOO_LONG),
                         mapOf("max" to 120),
-                    ),
-                    FieldError(
-                        "offers[1].label.pt",
-                        ErrorCode(ListingErrors.LABEL_TOO_LONG),
-                        mapOf("max" to 80),
                     ),
                 )
         }
@@ -327,7 +299,7 @@ class ListingApiTest(
     @Nested
     inner class Change {
         @Test
-        fun `keeps an offer sent with its id, adds one sent without, drops the ones left out`() {
+        fun `keeps an offer of the same size and units, adds a new one, drops the rest`() {
             // given
             val account = anAccount()
             val listing =
@@ -339,21 +311,12 @@ class ListingApiTest(
                         listOf(anOffer(), anOffer(volumeMl = 150)),
                     ),
                 )
-            val (bottle, _) = listing.offers
+            val bottle = checkNotNull(builder.load(account, listing.id)).offers.first()
             val input =
-                ListingInput(
+                NewListing(
                     text(PT to "Tinto"),
                     null,
-                    listOf(
-                        OfferInput(
-                            null,
-                            text(PT to "Copo"),
-                            Quantity.of(100, QuantityUnit.ML),
-                            1,
-                            Money.euros(400),
-                        ),
-                        OfferInput(bottle.id, null, bottle.quantity, 1, Money.euros(1600)),
-                    ),
+                    listOf(anOffer(volumeMl = 100, cents = 400), anOffer(cents = 1600)),
                 )
 
             // when
@@ -362,30 +325,25 @@ class ListingApiTest(
             // then
             changed.changed shouldBe true
             val offers = api.get(account, listing.id).offers
-            offers.map { it.price } shouldContainExactly listOf(Money.euros(400), Money.euros(1600))
-            offers[1].id shouldBe bottle.id
+            offers.map { it.quantity?.amount to it.price } shouldContainExactly
+                listOf(100 to Money.euros(400), 750 to Money.euros(1600))
+            checkNotNull(builder.load(account, listing.id)).offers[1].id shouldBe bottle.id
             changed.listing.offers shouldContainExactly offers
         }
 
         @Test
-        fun `refuses an id the listing doesn't hold, on the offer's id`() {
+        fun `refuses two offers of the same size and units, on the offers`() {
             // given
             val account = anAccount()
             val listing = create(account, aListing())
-            val theirs = create(anAccount(), aListing()).offers.single()
-            val input =
-                ListingInput(
-                    listing.name,
-                    null,
-                    listOf(OfferInput(theirs.id, null, theirs.quantity, 1, theirs.price)),
-                )
+            val input = NewListing(listing.name, null, listOf(anOffer(), anOffer(cents = 900)))
 
             // when
             val refused = shouldThrow<Invalid> { change(account, listing.id, input) }
 
             // then
             refused.errors shouldContainExactly
-                listOf(FieldError("offers[0].id", ErrorCode(ListingErrors.OFFER_NOT_FOUND)))
+                listOf(FieldError("offers", ErrorCode(ListingErrors.OFFER_DUPLICATE)))
         }
 
         @Test
@@ -402,7 +360,7 @@ class ListingApiTest(
                     ),
                     BOTH,
                 )
-            val input = ListingInput(text(PT to "Rosé"), null, emptyList())
+            val input = NewListing(text(PT to "Rosé"), null, emptyList())
 
             // when
             change(account, listing.id, input, Languages.DEFAULT)
@@ -419,18 +377,10 @@ class ListingApiTest(
             val account = anAccount()
             val listing = create(account, aListing())
             val input =
-                ListingInput(
+                NewListing(
                     listing.name,
                     listing.description,
-                    listing.offers.map {
-                        OfferInput(
-                            it.id,
-                            it.label,
-                            it.quantity,
-                            it.units,
-                            it.price,
-                        )
-                    },
+                    listing.offers.map { NewOffer(it.quantity, it.units, it.price) },
                 )
 
             // when
@@ -442,23 +392,6 @@ class ListingApiTest(
         }
 
         @Test
-        fun `refuses an offer's id sent a second time, on the repeat`() {
-            // given
-            val account = anAccount()
-            val listing = create(account, aListing())
-            val offer = listing.offers.single()
-            val again = OfferInput(offer.id, offer.label, offer.quantity, offer.units, offer.price)
-            val input = ListingInput(listing.name, null, listOf(again, again.copy(units = 2)))
-
-            // when
-            val refused = shouldThrow<Invalid> { change(account, listing.id, input) }
-
-            // then
-            refused.errors shouldContainExactly
-                listOf(FieldError("offers[1].id", ErrorCode(ListingErrors.OFFER_REPEATED)))
-        }
-
-        @Test
         fun `refuses another account's listing as not found`() {
             // given
             val listing = create(anAccount(), aListing())
@@ -466,7 +399,7 @@ class ListingApiTest(
             // when
             val refused =
                 shouldThrow<NotFound> {
-                    change(anAccount(), listing.id, ListingInput(null, null, emptyList()))
+                    change(anAccount(), listing.id, NewListing(null, null, emptyList()))
                 }
 
             // then
@@ -481,7 +414,7 @@ class ListingApiTest(
                     change(
                         anAccount(),
                         ListingId(UUID.randomUUID()),
-                        ListingInput(null, null, emptyList()),
+                        NewListing(null, null, emptyList()),
                     )
                 }
 
@@ -606,7 +539,7 @@ class ListingApiTest(
     private fun change(
         account: AccountId,
         listing: ListingId,
-        input: ListingInput,
+        input: NewListing,
         languages: Languages = Languages.DEFAULT,
     ): ListingChange = calls.inAccount(account) { api.change(account, listing, input, languages) }
 
@@ -620,12 +553,10 @@ class ListingApiTest(
         NewListing(text(PT to "Vinho ${UUID.randomUUID()}"), null, listOf(anOffer()))
 
     private fun anOffer(
-        label: TranslatedText? = null,
         volumeMl: Int? = 750,
         units: Int = 1,
         cents: Long = 1250,
     ) = NewOffer(
-        label,
         volumeMl?.let { Quantity.of(it, QuantityUnit.ML) },
         units,
         Money.euros(cents),
@@ -635,7 +566,7 @@ class ListingApiTest(
         vararg values: Pair<Language, String>,
         max: Int = 80,
     ): TranslatedText =
-        checkNotNull(TranslatedText.of(mapOf(*values), max, ListingErrors.LABEL_TOO_LONG))
+        checkNotNull(TranslatedText.of(mapOf(*values), max, ListingErrors.NAME_TOO_LONG))
 
     private fun unused(
         field: String,

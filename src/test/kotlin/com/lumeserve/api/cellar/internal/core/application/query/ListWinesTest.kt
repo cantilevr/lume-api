@@ -282,7 +282,6 @@ class ListWinesTest(
                 account,
                 name = wines.aText(PT to "Vinhas Velhas", EN to "Old Vines"),
                 notes = wines.aText(EN to "Black fruit"),
-                offers = listOf(wines.anOffer().copy(label = wines.aText(EN to "Case"))),
             )
             accountRows.rewriteLanguagesIn(account, listOf("pt" to 1))
 
@@ -292,10 +291,6 @@ class ListWinesTest(
             // then
             view.name?.values shouldBe mapOf(PT to "Vinhas Velhas", EN to "Old Vines")
             view.notes?.values shouldBe mapOf(EN to "Black fruit")
-            view.offers
-                .single()
-                .label
-                ?.values shouldBe mapOf(EN to "Case")
         }
 
         @Test

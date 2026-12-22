@@ -19,9 +19,8 @@ import com.lumeserve.api.identity.testing.PersonBuilder
 import com.lumeserve.api.identity.testing.TestPerson
 import com.lumeserve.api.listing.ListingApi
 import com.lumeserve.api.listing.ListingCodes
-import com.lumeserve.api.listing.ListingInput
-import com.lumeserve.api.listing.ListingOffer
-import com.lumeserve.api.listing.OfferInput
+import com.lumeserve.api.listing.NewListing
+import com.lumeserve.api.listing.NewOffer
 import com.lumeserve.api.platform.command.CommandId
 import com.lumeserve.api.platform.command.Dispatcher
 import com.lumeserve.api.platform.error.Invalid
@@ -38,12 +37,9 @@ import com.lumeserve.api.shared.Language.EN
 import com.lumeserve.api.shared.Language.PT
 import com.lumeserve.api.shared.ListingId
 import com.lumeserve.api.shared.Module
-import com.lumeserve.api.shared.Money
-import com.lumeserve.api.shared.OfferId
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
-import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Nested
@@ -87,7 +83,6 @@ class ChangeWineTest(
                     name = wines.aText(PT to "Vinhas Velhas"),
                     offers = listOf(wines.anOffer(), wines.anOffer(units = 6, cents = 6900)),
                 )
-            val (bottle, case) = record.listing.offers
             val facts =
                 WineFacts(
                     producer = Producer.of("Filipa Pato"),
@@ -106,10 +101,13 @@ class ChangeWineTest(
                         record.listing.id,
                         0,
                         facts,
-                        ListingInput(
+                        NewListing(
                             wines.aText(PT to "Nossa"),
                             wines.aText(PT to "Fruta vermelha"),
-                            listOf(kept(case, cents = 7500), newOffer(units = 12)),
+                            listOf(
+                                wines.anOffer(units = 6, cents = 7500),
+                                wines.anOffer(units = 12),
+                            ),
                         ),
                     ),
                     by = owner.actor,
@@ -127,8 +125,6 @@ class ChangeWineTest(
             view.notes?.values shouldBe mapOf(PT to "Fruta vermelha")
             view.offers.map { Triple(it.volumeMl, it.units, it.price.cents) } shouldContainExactly
                 listOf(Triple(750, 6, 7500L), Triple(750, 12, 1250L))
-            view.offers.first().id shouldBe case.id
-            view.offers.map { it.id } shouldNotContain bottle.id
             view.status shouldBe WineStatus.DRAFT
             wines.load(account, record.listing.id)?.facts shouldBe facts
             wines.load(account, record.listing.id)?.version shouldBe 1
@@ -156,7 +152,7 @@ class ChangeWineTest(
 
             // when
             val view =
-                change(account, owner, record, WineFacts(), ListingInput(null, null, emptyList()))
+                change(account, owner, record, WineFacts(), NewListing(null, null, emptyList()))
 
             // then
             view.producer.shouldBeNull()
@@ -198,7 +194,8 @@ class ChangeWineTest(
 
             // then
             view.version shouldBe 0
-            view.offers.map { it.id } shouldBe record.listing.offers.map { it.id }
+            view.offers.map { Triple(it.volumeMl, it.units, it.price.cents) } shouldContainExactly
+                listOf(Triple(750, 1, 1250L))
             wines.load(account, record.listing.id)?.version shouldBe 0
             commands.changes(account).filter { it.command == id }.shouldBeEmpty()
             events.stream(WineChanged::class.java).toList().shouldBeEmpty()
@@ -272,7 +269,7 @@ class ChangeWineTest(
                     owner,
                     record,
                     record.wine.facts,
-                    ListingInput(wines.aText(PT to "Reserva"), null, emptyList()),
+                    NewListing(wines.aText(PT to "Reserva"), null, emptyList()),
                 )
 
             // then
@@ -294,7 +291,7 @@ class ChangeWineTest(
                     record.listing.id,
                     0,
                     WineFacts(producer = Producer.of("Luis Pato")),
-                    ListingInput(wines.aText(PT to "Reserva"), null, listOf(newOffer())),
+                    NewListing(wines.aText(PT to "Reserva"), null, listOf(wines.anOffer())),
                 )
             val first = send(command, by = owner.actor, commandId = id)
 
@@ -351,7 +348,7 @@ class ChangeWineTest(
                         owner,
                         record,
                         luisPato,
-                        ListingInput(wines.aText(PT to "VINHAS VELHAS"), null, emptyList()),
+                        NewListing(wines.aText(PT to "VINHAS VELHAS"), null, emptyList()),
                     )
                 }
 
@@ -423,7 +420,7 @@ class ChangeWineTest(
                         owner,
                         record,
                         record.wine.facts.copy(producer = null),
-                        ListingInput(null, wines.aText(PT to "Fruta preta"), emptyList()),
+                        NewListing(null, wines.aText(PT to "Fruta preta"), emptyList()),
                     )
                 }
 
@@ -454,11 +451,10 @@ class ChangeWineTest(
         }
 
         @Test
-        fun `an offer id the wine doesn't have, and one sent twice, on their ids`() {
+        fun `two offers of the same size and units, on offers, saving nothing`() {
             // given
             val (account, owner) = aSeller()
             val record = wines.aWine(account, offers = listOf(wines.anOffer()))
-            val bottle = record.listing.offers.single()
 
             // when
             val refused =
@@ -468,24 +464,18 @@ class ChangeWineTest(
                         owner,
                         record,
                         WineFacts(),
-                        ListingInput(
+                        NewListing(
                             null,
                             null,
-                            listOf(
-                                kept(bottle),
-                                kept(bottle, units = 6),
-                                newOffer(units = 12).copy(id = OfferId(UUID.randomUUID())),
-                            ),
+                            listOf(wines.anOffer(), wines.anOffer(cents = 900)),
                         ),
                     )
                 }
 
             // then
             refused.errors.map { it.field to it.code.key } shouldContainExactly
-                listOf(
-                    "offers[1].id" to ListingCodes.OFFER_REPEATED,
-                    "offers[2].id" to ListingCodes.OFFER_NOT_FOUND,
-                )
+                listOf("offers" to ListingCodes.OFFER_DUPLICATE)
+            listings.get(account, record.listing.id) shouldBe record.listing
         }
 
         @Test
@@ -502,7 +492,7 @@ class ChangeWineTest(
                         owner,
                         record,
                         WineFacts(),
-                        ListingInput(null, wines.aText(EN to "Black fruit"), emptyList()),
+                        NewListing(null, wines.aText(EN to "Black fruit"), emptyList()),
                     )
                 }
 
@@ -525,7 +515,7 @@ class ChangeWineTest(
                         owner,
                         record,
                         WineFacts(grapes = wines.grapes("Weißburgunder", "Weissburgunder")),
-                        ListingInput(wines.aText(PT to "Reserva"), null, emptyList()),
+                        NewListing(wines.aText(PT to "Reserva"), null, emptyList()),
                     )
                 }
 
@@ -620,30 +610,19 @@ class ChangeWineTest(
         return account to people.anOwner(account)
     }
 
-    private fun sameListing(record: WineRecord): ListingInput =
-        ListingInput(
+    private fun sameListing(record: WineRecord): NewListing =
+        NewListing(
             record.listing.name,
             record.listing.description,
-            record.listing.offers.map { kept(it) },
+            record.listing.offers.map { NewOffer(it.quantity, it.units, it.price) },
         )
-
-    private fun kept(
-        offer: ListingOffer,
-        units: Int = offer.units,
-        cents: Long = offer.price.cents,
-    ): OfferInput = OfferInput(offer.id, offer.label, offer.quantity, units, Money.euros(cents))
-
-    private fun newOffer(units: Int = 1): OfferInput {
-        val offer = wines.anOffer(units = units)
-        return OfferInput(null, offer.label, offer.quantity, offer.units, offer.price)
-    }
 
     private fun change(
         account: AccountId,
         by: TestPerson,
         record: WineRecord,
         facts: WineFacts,
-        listing: ListingInput = ListingInput(null, null, emptyList()),
+        listing: NewListing = NewListing(null, null, emptyList()),
     ): WineView = change(account, by, record.listing.id, facts, listing, record.wine.version)
 
     @Suppress("LongParameterList")
@@ -652,7 +631,7 @@ class ChangeWineTest(
         by: TestPerson,
         wine: ListingId,
         facts: WineFacts,
-        listing: ListingInput = ListingInput(null, null, emptyList()),
+        listing: NewListing = NewListing(null, null, emptyList()),
         version: Long = 0,
     ): WineView = send(ChangeWine.Command(account, wine, version, facts, listing), by = by.actor)
 

@@ -145,22 +145,6 @@ open class Text(
     val listingAccountIdNameTextIdFkey: com.lumeserve.api.listing.`internal`.adapter.persistence.jooq.tables.Listing.ListingPath
         get(): com.lumeserve.api.listing.`internal`.adapter.persistence.jooq.tables.Listing.ListingPath = listingAccountIdNameTextIdFkey()
 
-    private lateinit var _offer: com.lumeserve.api.listing.`internal`.adapter.persistence.jooq.tables.Offer.OfferPath
-
-    /**
-     * Get the implicit to-many join path to the <code>listing.offer</code>
-     * table
-     */
-    fun offer(): com.lumeserve.api.listing.`internal`.adapter.persistence.jooq.tables.Offer.OfferPath {
-        if (!this::_offer.isInitialized)
-            _offer = com.lumeserve.api.listing.`internal`.adapter.persistence.jooq.tables.Offer.OfferPath(this, null, com.lumeserve.api.listing.`internal`.adapter.persistence.jooq.keys.OFFER__OFFER_ACCOUNT_ID_LABEL_TEXT_ID_FKEY.inverseKey)
-
-        return _offer;
-    }
-
-    val offer: com.lumeserve.api.listing.`internal`.adapter.persistence.jooq.tables.Offer.OfferPath
-        get(): com.lumeserve.api.listing.`internal`.adapter.persistence.jooq.tables.Offer.OfferPath = offer()
-
     private lateinit var _translation: com.lumeserve.api.listing.`internal`.adapter.persistence.jooq.tables.Translation.TranslationPath
 
     /**

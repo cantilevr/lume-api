@@ -4,7 +4,7 @@ import com.lumeserve.api.cellar.internal.core.application.permission.CellarPermi
 import com.lumeserve.api.cellar.internal.core.application.service.WineStore
 import com.lumeserve.api.cellar.internal.core.application.view.WineView
 import com.lumeserve.api.cellar.internal.core.domain.WineFacts
-import com.lumeserve.api.listing.ListingInput
+import com.lumeserve.api.listing.NewListing
 import com.lumeserve.api.platform.command.CommandUseCase
 import com.lumeserve.api.platform.command.ForAccount
 import com.lumeserve.api.platform.error.Invalid
@@ -39,7 +39,7 @@ class ChangeWine(
         val wine: ListingId,
         val version: Long,
         val facts: WineFacts,
-        val listing: ListingInput,
+        val listing: NewListing,
     ) : PlatformCommand<WineView>,
         ForAccount
 }

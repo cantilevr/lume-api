@@ -293,10 +293,6 @@
         "maxLength" : 2000,
         "type" : "string"
       },
-      "listing.label" : {
-        "maxLength" : 80,
-        "type" : "string"
-      },
       "listing.name" : {
         "maxLength" : 120,
         "type" : "string"

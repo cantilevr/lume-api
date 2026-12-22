@@ -3,7 +3,8 @@
 ## What it does
 
 The seller saves the wine's form: its facts, name, tasting notes and offers, all at once. An offer
-sent with its `id` keeps it; one without is new; one left out is removed. A published wine stays
+is its size and units: one sent with the size and units of one the wine has keeps it, at the price
+sent; one of another size or units is new; one left out is removed. A published wine stays
 published only if the change leaves it complete. A change that makes it the same as another of the
 account's wines is refused, naming that wine.
 
@@ -15,8 +16,8 @@ account's wines is refused, naming that wine.
 
 `PUT /accounts/{accountId}/cellar/wines/{wineId}`, with `Idempotency-Key`.
 
-The same fields as adding a wine (see `add-wine.md`), with `version` required, and each offer's `id`
-when it's an offer the wine has. A field left empty clears it. It answers 200 with the wine.
+The same fields as adding a wine (see `add-wine.md`), with `version` required. A field left empty
+clears it. It answers 200 with the wine.
 
 ## The tool
 
@@ -24,7 +25,7 @@ when it's an offer the wine has. A field left empty clears it. It answers 200 wi
 `ChangeWineInput`: the wine's `wineId`, and `ChangeWineRequest` under `wine`, with the rules above.
 A field the form may leave out, all but `version`, `grapes` and `offers`, is cleared when left out,
 as one left empty. It answers as the endpoint does, its refusals as tool errors with the same codes;
-every field a refusal names is under `wine.`, such as `wine.producer` or `wine.offers[0].id`, as the
+every field a refusal names is under `wine.`, such as `wine.producer` or `wine.offers[0].price`, as the
 agent sent it.
 It's marked idempotent: a repeat of a change that landed carries a stale version, and is refused
 `conflict.stale`, changing nothing.
@@ -45,7 +46,7 @@ classDiagram
     +ListingId wine
     +Long version
     +WineFacts facts
-    +ListingInput listing
+    +NewListing listing
   }
   ChangeWine ..> ChangeWine_Command
   ChangeWine --> WineStore
@@ -57,14 +58,11 @@ When something changed, it publishes `WineChanged`, which reaches the account's 
 
 ## Refusals
 
-Every field refusal of adding a wine, but `version`'s, and:
+Every field refusal of adding a wine, an offer's `id` or `label` sent included, but a version's, and:
 
 | Status | Code | When |
 |---|---|---|
 | 400 | `request.malformed`, field `version`: `request.field.malformed` | No version |
-| 400 | `request.malformed`, field `offers[i].id`: `request.field.malformed` | An offer id that isn't a UUID |
-| 422 | `request.invalid`, field `offers[i].id`: `listing.offer.not_found` | An offer id the wine doesn't have |
-| 422 | `request.invalid`, field `offers[i].id`: `listing.offer.repeated` | An offer id sent a second time |
 | 422 | `cellar.wine.incomplete`, with `missing` | The wine is published, and the change would leave it incomplete |
 | 422 | `cellar.grapes.duplicate`, no field | Two grapes the domain tells apart but `cellar.pt_primary` holds equal, such as "Weißburgunder" and "Weissburgunder": the database's unique index refuses them (see `persistence.md`) |
 | 422 | `cellar.wine.duplicate`, with `wine` | Saved so, the wine would be the same as another of the account's, as adding a wine says; the wine itself is left out of the check |

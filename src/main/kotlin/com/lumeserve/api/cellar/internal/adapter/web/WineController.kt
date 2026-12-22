@@ -70,7 +70,6 @@ class WineController(
         CellarErrors.WINE_DUPLICATE,
         ListingCodes.NAME_TOO_LONG,
         ListingCodes.DESCRIPTION_TOO_LONG,
-        ListingCodes.LABEL_TOO_LONG,
         ListingCodes.LANGUAGE_UNUSED,
         ListingCodes.OFFERS_TOO_MANY,
         ListingCodes.OFFER_DUPLICATE,
@@ -111,11 +110,8 @@ class WineController(
         CellarErrors.WINE_NOT_FOUND,
         ListingCodes.NAME_TOO_LONG,
         ListingCodes.DESCRIPTION_TOO_LONG,
-        ListingCodes.LABEL_TOO_LONG,
         ListingCodes.LANGUAGE_UNUSED,
         ListingCodes.OFFERS_TOO_MANY,
-        ListingCodes.OFFER_NOT_FOUND,
-        ListingCodes.OFFER_REPEATED,
         ListingCodes.OFFER_DUPLICATE,
         ListingCodes.OFFER_PRICE_INVALID,
         ListingCodes.OFFER_UNITS_INVALID,
@@ -130,7 +126,7 @@ class WineController(
     ): WineResponse {
         val fields = Fields()
         val facts = form.facts(fields, request)
-        val listing = form.input(fields, request)
+        val listing = form.listing(fields, request)
         fields.orThrow()
         return WineResponse.of(
             dispatcher.send(

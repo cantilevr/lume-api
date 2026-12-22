@@ -3,7 +3,6 @@ package com.lumeserve.api.listing.internal.core.application.api
 import com.lumeserve.api.listing.ListingApi
 import com.lumeserve.api.listing.ListingChange
 import com.lumeserve.api.listing.ListingDetails
-import com.lumeserve.api.listing.ListingInput
 import com.lumeserve.api.listing.NewListing
 import com.lumeserve.api.listing.internal.core.application.service.ListingReader
 import com.lumeserve.api.listing.internal.core.application.service.ListingStore
@@ -36,9 +35,9 @@ class ListingApiImpl(
     override fun change(
         account: AccountId,
         listing: ListingId,
-        input: ListingInput,
+        content: NewListing,
         languages: Languages,
-    ): ListingChange = answer(store.change(account, listing, types.edit(input), languages))
+    ): ListingChange = answer(store.change(account, listing, types.content(content), languages))
 
     override fun changePhoto(
         account: AccountId,

@@ -59,8 +59,7 @@ class JooqListingRepository(
             Texts(
                 translationsOf(
                     account,
-                    listings.flatMap { listOfNotNull(it.nameTextId, it.descriptionTextId) } +
-                        offers.values.flatten().mapNotNull { it.labelTextId },
+                    listings.flatMap { listOfNotNull(it.nameTextId, it.descriptionTextId) },
                 ),
             )
         val found =
@@ -144,11 +143,7 @@ class JooqListingRepository(
             .where(LISTING_.ACCOUNT_ID.eq(listing.account.value))
             .and(LISTING_.ID.eq(listing.id.value))
             .execute()
-        deleteTexts(
-            listing.account,
-            listOfNotNull(listing.name, listing.description) +
-                listing.offers.mapNotNull { it.label },
-        )
+        deleteTexts(listing.account, listOfNotNull(listing.name, listing.description))
     }
 
     private fun writeOffers(
@@ -164,7 +159,7 @@ class JooqListingRepository(
                 }
 
                 old.value != offer || old.index != position -> {
-                    updateOffer(listing.account, position, old.value, offer)
+                    updateOffer(listing.account, position, offer)
                 }
             }
         }
@@ -176,21 +171,17 @@ class JooqListingRepository(
                 .where(OFFER.ACCOUNT_ID.eq(listing.account.value))
                 .and(OFFER.ID.`in`(dropped.map { it.id.value }))
                 .execute()
-            deleteTexts(listing.account, dropped.mapNotNull { it.label })
         }
     }
 
     private fun updateOffer(
         account: AccountId,
         position: Int,
-        old: Offer,
         offer: Offer,
     ) {
-        writeText(account, old.label, offer.label)
         db
             .update(OFFER)
             .set(OFFER.POSITION, position.toShort())
-            .set(OFFER.LABEL_TEXT_ID, offer.label?.id?.value)
             .set(OFFER.QUANTITY_AMOUNT, offer.quantity?.amount)
             .set(OFFER.QUANTITY_UNIT, offer.quantity?.unit?.name)
             .set(OFFER.UNITS, offer.units)
@@ -199,7 +190,6 @@ class JooqListingRepository(
             .where(OFFER.ACCOUNT_ID.eq(account.value))
             .and(OFFER.ID.eq(offer.id.value))
             .execute()
-        dropText(account, old.label, offer.label)
     }
 
     private fun writeText(
@@ -245,14 +235,12 @@ class JooqListingRepository(
         position: Int,
         offer: Offer,
     ) {
-        insertText(listing.account, offer.label)
         db
             .insertInto(OFFER)
             .set(OFFER.ACCOUNT_ID, listing.account.value)
             .set(OFFER.ID, offer.id.value)
             .set(OFFER.LISTING_ID, listing.id.value)
             .set(OFFER.POSITION, position.toShort())
-            .set(OFFER.LABEL_TEXT_ID, offer.label?.id?.value)
             .set(OFFER.QUANTITY_AMOUNT, offer.quantity?.amount)
             .set(OFFER.QUANTITY_UNIT, offer.quantity?.unit?.name)
             .set(OFFER.UNITS, offer.units)
@@ -321,18 +309,14 @@ class JooqListingRepository(
                 ListingErrors.DESCRIPTION_TOO_LONG,
             ),
             row.photoKey?.let(::FileKey),
-            offers.map { offerOf(it, texts) },
+            offers.map(::offerOf),
             row.createdAt,
             row.version,
         )
 
-    private fun offerOf(
-        row: OfferRecord,
-        texts: Texts,
-    ): Offer =
+    private fun offerOf(row: OfferRecord): Offer =
         Offer.of(
             OfferId(row.id),
-            texts.of(row.labelTextId, Offer.LABEL_MAX, ListingErrors.LABEL_TOO_LONG),
             row.quantityAmount?.let { amount ->
                 Quantity.of(amount, QuantityUnit.valueOf(checkNotNull(row.quantityUnit)))
             },

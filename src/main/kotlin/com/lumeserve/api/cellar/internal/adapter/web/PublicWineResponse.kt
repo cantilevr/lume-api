@@ -1,8 +1,6 @@
 package com.lumeserve.api.cellar.internal.adapter.web
 
-import com.lumeserve.api.cellar.internal.core.application.view.PublicOfferView
 import com.lumeserve.api.cellar.internal.core.application.view.PublicWineView
-import com.lumeserve.api.shared.Money
 import io.swagger.v3.oas.annotations.media.Schema
 
 data class PublicWineResponse(
@@ -17,7 +15,7 @@ data class PublicWineResponse(
     val alcohol: Int,
     @field:Schema(requiredMode = Schema.RequiredMode.REQUIRED)
     val notes: String?,
-    val offers: List<PublicOfferResponse>,
+    val offers: List<OfferResponse>,
     @field:Schema(requiredMode = Schema.RequiredMode.REQUIRED)
     val photoUrl: String?,
     @field:Schema(requiredMode = Schema.RequiredMode.REQUIRED)
@@ -34,30 +32,9 @@ data class PublicWineResponse(
                 view.vintage,
                 view.alcohol,
                 view.notes,
-                view.offers.map(PublicOfferResponse::of),
+                view.offers.map(OfferResponse::of),
                 view.photoUrl,
                 view.sheetUrl,
-            )
-    }
-}
-
-data class PublicOfferResponse(
-    val id: String,
-    @field:Schema(requiredMode = Schema.RequiredMode.REQUIRED)
-    val label: String?,
-    val volumeMl: Int,
-    val units: Int,
-    @field:Schema(ref = "#/components/schemas/money")
-    val price: Money,
-) {
-    companion object {
-        fun of(view: PublicOfferView) =
-            PublicOfferResponse(
-                view.id.value.toString(),
-                view.label,
-                view.volumeMl,
-                view.units,
-                view.price,
             )
     }
 }

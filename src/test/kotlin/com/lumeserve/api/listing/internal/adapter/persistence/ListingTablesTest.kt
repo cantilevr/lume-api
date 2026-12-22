@@ -9,7 +9,6 @@ import com.lumeserve.api.platform.testing.fixtures.CommandRows
 import com.lumeserve.api.platform.testing.fixtures.TestClock
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import com.lumeserve.api.shared.AccountId
-import com.lumeserve.api.shared.Language.PT
 import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
@@ -39,11 +38,7 @@ class ListingTablesTest(
     private val rows: ListingRows,
     private val commands: CommandRows,
 ) {
-    private fun aListingWithEveryTable(account: AccountId) =
-        builder.aListing(
-            account,
-            offers = listOf(builder.anOffer(label = builder.aText(PT to "Copo"))),
-        )
+    private fun aListingWithEveryTable(account: AccountId) = builder.aListing(account)
 
     @Nested
     inner class Policies {
@@ -158,8 +153,6 @@ class ListingTablesTest(
                     "listing.text",
                     "listing.translation",
                     "listing.listing",
-                    "listing.text",
-                    "listing.translation",
                     "listing.offer",
                 )
         }

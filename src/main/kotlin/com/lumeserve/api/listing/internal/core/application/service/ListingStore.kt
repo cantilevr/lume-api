@@ -3,7 +3,6 @@ package com.lumeserve.api.listing.internal.core.application.service
 import com.lumeserve.api.listing.internal.core.application.port.ListingRepository
 import com.lumeserve.api.listing.internal.core.domain.Listing
 import com.lumeserve.api.listing.internal.core.domain.ListingContent
-import com.lumeserve.api.listing.internal.core.domain.ListingEdit
 import com.lumeserve.api.listing.internal.core.domain.error.ListingErrors
 import com.lumeserve.api.platform.command.InAccount
 import com.lumeserve.api.platform.error.Invalid
@@ -46,9 +45,9 @@ class ListingStore(
     fun change(
         @InAccount account: AccountId,
         id: ListingId,
-        edit: ListingEdit,
+        content: ListingContent,
         languages: Languages,
-    ): Pair<Listing, Boolean> = changed(find(account, id)) { it.change(edit, languages) }
+    ): Pair<Listing, Boolean> = changed(find(account, id)) { it.change(content, languages) }
 
     @Transactional
     fun changePhoto(

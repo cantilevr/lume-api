@@ -10,7 +10,7 @@ web layer is the spec schemas of its value types, which those fields refer to
 
   | Value type | Schema | Rules |
   |---|---|---|
-  | A listing's name, description and offer label, `TranslatedText` | `listing.name`, `listing.description`, `listing.label` | `maxLength`: 120, 2000, 80; their `too_long` codes, `listing.name.too_long` and the others, are `ListingErrors`' own |
+  | A listing's name and description, `TranslatedText` | `listing.name`, `listing.description` | `maxLength`: 120, 2000; their `too_long` codes, `listing.name.too_long` and the others, are `ListingErrors`' own |
   | An offer's units | `listing.offer.units` | `integer`, `minimum: 1`; code `too_small`: `listing.offer.units_invalid` |
   | An offer's volume in millilitres, `Quantity` | `listing.offer.volume` | `integer`, `minimum: 1`; code `too_small`: `listing.quantity.invalid` |
   | An offer's price, `Money` above zero | `listing.offer.price`, its fields `listing.offer.price.cents` and `listing.offer.price.currency` | `money`'s, built by `ValueSchemas.moneyOf`, with `cents` at `minimum: 1`; code `too_small`: `listing.offer.price_invalid` |

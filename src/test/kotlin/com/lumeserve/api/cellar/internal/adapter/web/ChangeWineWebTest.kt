@@ -37,14 +37,10 @@ class ChangeWineWebTest(
     @Nested
     inner class `An owner` {
         @Test
-        fun `changes a wine, answering 200 with it, an offer kept by id keeping its id`() {
+        fun `changes a wine, answering 200 with it, an offer of the same size at its new price`() {
             // given
             val (account, owner) = aSeller()
             val record = wines.aWine(account, offers = listOf(wines.anOffer()))
-            val kept =
-                record.listing.offers
-                    .single()
-                    .id.value
 
             // when
             val response =
@@ -62,7 +58,7 @@ class ChangeWineWebTest(
                       "alcohol": 135,
                       "name": {"pt": "Vinhas Velhas"},
                       "notes": {"pt": "Fruta preta"},
-                      "offers": [${offer(id = kept, cents = 1500)}, ${offer(units = 6)}]
+                      "offers": [${offer(cents = 1500)}, ${offer(units = 6)}]
                     }
                     """,
                 )
@@ -85,7 +81,11 @@ class ChangeWineWebTest(
                 .jsonPath("$.notes.pt")
                 .isEqualTo("Fruta preta")
                 .jsonPath("$.offers[0].id")
-                .isEqualTo(kept.toString())
+                .doesNotExist()
+                .jsonPath("$.offers[0].volumeMl")
+                .isEqualTo(750)
+                .jsonPath("$.offers[0].units")
+                .isEqualTo(1)
                 .jsonPath("$.offers[0].price.cents")
                 .isEqualTo(1500)
                 .jsonPath("$.offers[1].units")
@@ -107,23 +107,25 @@ class ChangeWineWebTest(
         }
 
         @Test
-        fun `an offer id that isn't one, as a malformed field`() {
-            malformedOn(
+        fun `an offer's id, as an unknown field`() {
+            refusedOn(
                 "offers[0].id",
+                "request.field.unknown",
                 """{"version": 0, "grapes": [], "offers": [${offer().replaceFirst(
                     "{",
-                    """{"id": "not-an-id", """,
+                    """{"id": "${UUID.randomUUID()}", """,
                 )}]}""",
             )
         }
 
         @Test
-        fun `an empty offer id, as a malformed field`() {
-            malformedOn(
-                "offers[0].id",
+        fun `an offer's label, as an unknown field`() {
+            refusedOn(
+                "offers[0].label",
+                "request.field.unknown",
                 """{"version": 0, "grapes": [], "offers": [${offer().replaceFirst(
-                    "\"id\": null",
-                    "\"id\": \"\"",
+                    "{",
+                    """{"label": {"pt": "Caixa"}, """,
                 )}]}""",
             )
         }
@@ -179,33 +181,12 @@ class ChangeWineWebTest(
         }
 
         @Test
-        fun `an offer id the wine doesn't have, on its field`() {
-            // given
-            val (account, owner) = aSeller()
-            val record = wines.aWine(account)
-
-            // when
-            val response =
-                change(
-                    owner,
-                    account,
-                    record,
-                    """{"version": 0, "grapes": [], "offers": [${offer(
-                        id = UUID.randomUUID(),
-                    )}]}""",
-                )
-
-            // then
-            response
-                .expectStatus()
-                .isEqualTo(422)
-                .expectBody()
-                .jsonPath("$.code")
-                .isEqualTo("request.invalid")
-                .jsonPath("$.errors[0].field")
-                .isEqualTo("offers[0].id")
-                .jsonPath("$.errors[0].code")
-                .isEqualTo("listing.offer.not_found")
+        fun `two offers of the same size and units, on offers`() {
+            refusedOn(
+                "offers",
+                "listing.offer.duplicate",
+                """{"version": 0, "grapes": [], "offers": [${offer()}, ${offer(cents = 900)}]}""",
+            )
         }
 
         @Test
@@ -317,14 +298,11 @@ class ChangeWineWebTest(
     }
 
     private fun offer(
-        id: UUID? = null,
         volumeMl: Int = 750,
         units: Int = 1,
         cents: Long = 1250,
     ): String =
-        """{"id": ${id?.let {
-            "\"$it\""
-        }}, "volumeMl": $volumeMl, "units": $units, "price": {"cents": $cents, "currency": "EUR"}}"""
+        """{"volumeMl": $volumeMl, "units": $units, "price": {"cents": $cents, "currency": "EUR"}}"""
 
     private fun refusedOn(
         field: String,

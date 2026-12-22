@@ -88,20 +88,18 @@ class ListingBuilder(
             TranslatedText.of(
                 TextId.new(clock),
                 mapOf(*values),
-                Offer.LABEL_MAX,
-                ListingErrors.LABEL_TOO_LONG,
+                Listing.NAME_MAX,
+                ListingErrors.NAME_TOO_LONG,
             ),
         )
 
     fun anOffer(
-        label: TranslatedText? = null,
         volumeMl: Int? = 750,
         units: Int = 1,
         cents: Long = 1250,
     ): Offer =
         Offer.of(
             OfferId.new(clock),
-            label,
             volumeMl?.let { Quantity.of(it, QuantityUnit.ML) },
             units,
             Money.euros(cents),

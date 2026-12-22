@@ -9,7 +9,6 @@ data class NewListing(
 )
 
 data class NewOffer(
-    val label: TranslatedText?,
     val quantity: Quantity?,
     val units: Int,
     val price: Money,

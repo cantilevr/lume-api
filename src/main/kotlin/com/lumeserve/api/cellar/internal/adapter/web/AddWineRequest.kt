@@ -1,7 +1,6 @@
 package com.lumeserve.api.cellar.internal.adapter.web
 
 import com.lumeserve.api.listing.ListingRules
-import com.lumeserve.api.shared.Money
 import io.swagger.v3.oas.annotations.extensions.Extension
 import io.swagger.v3.oas.annotations.extensions.ExtensionProperty
 import io.swagger.v3.oas.annotations.media.ArraySchema
@@ -35,16 +34,5 @@ data class AddWineRequest(
             ),
         ],
     )
-    val offers: List<NewOfferRequest>,
+    override val offers: List<OfferRequest>,
 ) : WineFormRequest
-
-data class NewOfferRequest(
-    @field:Schema(ref = "#/components/schemas/listing.label")
-    val label: Map<String, String>? = null,
-    @field:Schema(ref = "#/components/schemas/listing.offer.volume")
-    val volumeMl: Int,
-    @field:Schema(ref = "#/components/schemas/listing.offer.units")
-    val units: Int,
-    @field:Schema(ref = "#/components/schemas/listing.offer.price")
-    val price: Money,
-)

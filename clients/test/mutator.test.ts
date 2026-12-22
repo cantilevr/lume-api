@@ -686,12 +686,6 @@ describe("codeOf", () => {
         "notes.en",
         "listing.description.too_long",
       ],
-      [
-        "an offer's Portuguese label over 80 characters",
-        { offers: [{ ...offer, label: { pt: "a".repeat(81) } }] },
-        "offers.0.label.pt",
-        "listing.label.too_long",
-      ],
     ])("gives %s its text's code, on its language", (_, request, field, code) => {
       expect(refusalsIn(request)).toEqual([{ field, code }]);
     });

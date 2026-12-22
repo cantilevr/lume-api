@@ -17,7 +17,6 @@ import com.lumeserve.api.shared.Language.PT
 import com.lumeserve.api.shared.Languages
 import com.lumeserve.api.shared.ListingId
 import com.lumeserve.api.shared.Money
-import com.lumeserve.api.shared.OfferId
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import org.junit.jupiter.api.Nested
@@ -63,13 +62,7 @@ class WineViewTest {
         val facts = WineFacts(producer = Producer.of("Luis Pato"), alcohol = Alcohol.of(135))
         val wine = Wine.add(id, AccountId(UUID.randomUUID()), facts, Instant.EPOCH)
         val offer =
-            ListingOffer(
-                OfferId(UUID.randomUUID()),
-                null,
-                Quantity.of(750, QuantityUnit.ML),
-                1,
-                Money.euros(1250),
-            )
+            ListingOffer(Quantity.of(750, QuantityUnit.ML), 1, Money.euros(1250))
         val text = TranslatedText.of(mapOf(name), max = 120, tooLong = "test.too_long")
         return WineRecord(wine, ListingDetails(id, text, null, null, listOf(offer)), languages)
     }

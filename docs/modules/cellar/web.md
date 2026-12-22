@@ -3,8 +3,7 @@
 The controllers, and the request and response types they translate. Each controller builds a command or
 query, with `Fields` collecting refusals, and sends it through the dispatcher. `WineForm` builds a
 wine's facts from either form, through `WineFormRequest`, the fields `AddWineRequest` and
-`ChangeWineRequest` share, with the clock's year for the vintage; and its `NewListing` when adding,
-or `listing`'s `ListingInput` when changing.
+`ChangeWineRequest` share, with the clock's year for the vintage; and its `listing`'s `NewListing`, the same for both.
 
 ```mermaid
 classDiagram
@@ -52,7 +51,7 @@ classDiagram
     +Int? alcohol
     +Map~String,String~? name
     +Map~String,String~? notes
-    +List~NewOfferRequest~ offers
+    +List~OfferRequest~ offers
   }
   class ChangeWineRequest {
     +Long version
@@ -65,15 +64,7 @@ classDiagram
     +Map~String,String~? notes
     +List~OfferRequest~ offers
   }
-  class NewOfferRequest {
-    +Map~String,String~? label
-    +Int volumeMl
-    +Int units
-    +Money price
-  }
   class OfferRequest {
-    +UUID? id
-    +Map~String,String~? label
     +Int volumeMl
     +Int units
     +Money price
@@ -114,7 +105,7 @@ classDiagram
     +List~String~? ids
     +trimmed() PublicWineFiltersRequest
   }
-  AddWineRequest --> NewOfferRequest
+  AddWineRequest --> OfferRequest
   ChangeWineRequest --> OfferRequest
 ```
 
@@ -122,16 +113,15 @@ classDiagram
   only in the second: a version sent when adding is an unknown field, and one missing when changing is
   malformed, as for any request. A field left empty clears what's there, since changing is a `PUT` of
   the whole wine, not a `PATCH`.
-- **`name`, `notes` and `label`** are a `TranslatedText`: `{"pt": "...", "en": "..."}`. A language left
+- **`name` and `notes`** are a `TranslatedText`: `{"pt": "...", "en": "..."}`. A language left
   out or blank is dropped. A key that isn't `pt` or `en` is refused with `language.invalid`, and one
   the account doesn't have with `listing.language.unused`, since Console shows only the account's.
 - **`alcohol`** is in tenths of a percent, as the domain keeps it: `135` is 13.5%.
-- **`OfferRequest`** has `volumeMl`, which `cellar` maps to `Quantity(volumeMl, ML)`, since a wine's
-  offers are always in millilitres. An offer without an `id` is new; one with an id keeps it. An `id`
-  that isn't a UUID is malformed, as a missing `version` is.
-  `NewOfferRequest`, an added wine's, is the same without the `id`: a new wine's offers are all new,
-  so an id sent when adding is an unknown field, as a version is. They map to `listing`'s `NewOffer`
-  and `OfferInput`.
+- **`OfferRequest`**, a format, is its size, `volumeMl`, which `cellar` maps to
+  `Quantity(volumeMl, ML)`, since a wine's offers are always in millilitres, its `units` and its
+  price, with no id and no label: a changed wine's formats are told apart by size and units (see
+  `listing`'s `domain.md`), so an `id` or a `label` sent is an unknown field, as a version is when
+  adding. It maps to `listing`'s `NewOffer`, adding or changing.
 - **Publishing** is a `PUT` with `VersionRequest`. Unpublishing, removing a wine and removing its photo
   or sheet are a `DELETE` with `?version=`, as `patterns/requests.md` says.
 - **One request type per kind of file,** `PreparePhotoUploadRequest`, `PrepareSheetUploadRequest` and
@@ -181,8 +171,6 @@ classDiagram
     +Long version
   }
   class OfferResponse {
-    +String id
-    +Map~String,String~? label
     +Int volumeMl
     +Int units
     +Money price
@@ -221,20 +209,13 @@ classDiagram
     +Int? vintage
     +Int alcohol
     +String? notes
-    +List~PublicOfferResponse~ offers
+    +List~OfferResponse~ offers
     +String? photoUrl
     +String? sheetUrl
   }
-  class PublicOfferResponse {
-    +String id
-    +String? label
-    +Int volumeMl
-    +Int units
-    +Money price
-  }
   WineResponse --> OfferResponse
   SellerResponse --> FiltersResponse
-  PublicWineResponse --> PublicOfferResponse
+  PublicWineResponse --> OfferResponse
 ```
 
 | Endpoint | Answers |
@@ -294,9 +275,9 @@ classDiagram
   | A wine's sheet's type | `cellar.sheet.content_type` | `application/pdf`, from `Wine.SHEET_RULES` |
   | A wine's sheet's size | `cellar.sheet.size` | `maximum: 10485760`, from `Wine.SHEET_RULES` |
 
-  The request's `grapes` refers to `cellar.grapes`. Its `name`, `notes`, offers'
-  `label`, `units`, `volumeMl` and `price` refer to `listing`'s schemas, which `listing` declares.
-  Its `offers` has no schema of its own, since an added wine's and a changed wine's offers differ:
+  The request's `grapes` refers to `cellar.grapes`. Its `name`, `notes`, and offers'
+  `units`, `volumeMl` and `price` refer to `listing`'s schemas, which `listing` declares.
+  Its `offers` has no schema of its own, as `listing`'s offers have none:
   each request writes on its field `maxItems` 20, `ListingRules.OFFERS_MAX`, and `x-value-type:
   listing.offers`, `ListingRules.OFFERS` (see `platform/web/openapi.md`). No grape twice, case and
   accents ignored, isn't in the spec, since `uniqueItems` is exact: it's the API's alone.

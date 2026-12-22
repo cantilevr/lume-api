@@ -100,10 +100,8 @@ class AddWineWebTest(
                 .isEqualTo("Fruta preta")
                 .jsonPath("$.notes.en")
                 .doesNotExist()
-                .jsonPath("$.offers[0].id")
-                .isNotEmpty
-                .jsonPath("$.offers[1].label.pt")
-                .isEqualTo("Caixa")
+                .jsonPath("$.offers[0].units")
+                .isEqualTo(1)
                 .jsonPath("$.offers[1].volumeMl")
                 .isEqualTo(750)
                 .jsonPath("$.offers[1].units")
@@ -232,15 +230,6 @@ class AddWineWebTest(
                 .isEqualTo(listOf("name.fr", "name.pt"))
                 .jsonPath("$.errors[*].code")
                 .isEqualTo(listOf("language.invalid", "listing.name.too_long"))
-        }
-
-        @Test
-        fun `a label over 80 characters`() {
-            refusedOn(
-                "offers[0].label.pt",
-                "listing.label.too_long",
-                """"offers": [${offer(label = """{"pt": "${"a".repeat(81)}"}""")}]""",
-            )
         }
 
         @Test
@@ -406,17 +395,16 @@ class AddWineWebTest(
           "alcohol": 135,
           "name": {"pt": "Vinhas Velhas"},
           "notes": {"pt": "Fruta preta", "en": "   "},
-          "offers": [${offer()}, ${offer(label = """{"pt": "Caixa"}""", units = 6, cents = 6900)}]
+          "offers": [${offer()}, ${offer(units = 6, cents = 6900)}]
         }
         """
 
     private fun offer(
-        label: String = "null",
         volumeMl: Int = 750,
         units: Int = 1,
         cents: Long = 1250,
     ): String =
-        """{"label": $label, "volumeMl": $volumeMl, "units": $units, "price": {"cents": $cents, "currency": "EUR"}}"""
+        """{"volumeMl": $volumeMl, "units": $units, "price": {"cents": $cents, "currency": "EUR"}}"""
 
     private fun malformedOn(
         field: String,

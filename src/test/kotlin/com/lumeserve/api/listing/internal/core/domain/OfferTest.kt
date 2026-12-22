@@ -18,7 +18,7 @@ class OfferTest {
         @Test
         fun `keeps one unit at a price above zero`() {
             // when
-            val offer = Offer.of(id, null, bottle, 1, Money.euros(1))
+            val offer = Offer.of(id, bottle, 1, Money.euros(1))
 
             // then
             offer.units shouldBe 1
@@ -29,7 +29,7 @@ class OfferTest {
         fun `refuses units under 1`() {
             // when
             val zero =
-                shouldThrow<InvalidValue> { Offer.of(id, null, bottle, 0, Money.euros(1250)) }
+                shouldThrow<InvalidValue> { Offer.of(id, bottle, 0, Money.euros(1250)) }
 
             // then
             zero.code shouldBe "listing.offer.units_invalid"
@@ -38,9 +38,9 @@ class OfferTest {
         @Test
         fun `refuses a price of zero or less`() {
             // when
-            val free = shouldThrow<InvalidValue> { Offer.of(id, null, bottle, 1, Money.euros(0)) }
+            val free = shouldThrow<InvalidValue> { Offer.of(id, bottle, 1, Money.euros(0)) }
             val negative =
-                shouldThrow<InvalidValue> { Offer.of(id, null, bottle, 1, Money.euros(-1)) }
+                shouldThrow<InvalidValue> { Offer.of(id, bottle, 1, Money.euros(-1)) }
 
             // then
             free.code shouldBe "listing.offer.price_invalid"
@@ -50,10 +50,41 @@ class OfferTest {
         @Test
         fun `refuses units first when both are wrong`() {
             // when
-            val both = shouldThrow<InvalidValue> { Offer.of(id, null, bottle, 0, Money.euros(0)) }
+            val both = shouldThrow<InvalidValue> { Offer.of(id, bottle, 0, Money.euros(0)) }
 
             // then
             both.code shouldBe "listing.offer.units_invalid"
+        }
+    }
+
+    @Nested
+    inner class IsLike {
+        @Test
+        fun `is like another of the same quantity and units, whatever their price`() {
+            // given
+            val offer = Offer.of(id, bottle, 6, Money.euros(6000))
+
+            // when
+            val like = offer.isLike(Offer.of(OfferId(UUID.randomUUID()), bottle, 6, Money.euros(1)))
+
+            // then
+            like shouldBe true
+        }
+
+        @Test
+        fun `is unlike another of another quantity or other units`() {
+            // given
+            val offer = Offer.of(id, bottle, 1, Money.euros(1250))
+            val magnum = Offer.of(id, Quantity.of(1500, QuantityUnit.ML), 1, Money.euros(1250))
+            val case = Offer.of(id, bottle, 6, Money.euros(1250))
+
+            // when
+            val likeMagnum = offer.isLike(magnum)
+            val likeCase = offer.isLike(case)
+
+            // then
+            likeMagnum shouldBe false
+            likeCase shouldBe false
         }
     }
 }

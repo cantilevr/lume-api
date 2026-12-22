@@ -8,7 +8,6 @@ import com.lumeserve.api.listing.QuantityUnit
 import com.lumeserve.api.listing.TranslatedText
 import com.lumeserve.api.shared.ListingId
 import com.lumeserve.api.shared.Money
-import com.lumeserve.api.shared.OfferId
 
 data class WineView(
     val id: ListingId,
@@ -42,7 +41,7 @@ data class WineView(
                 vintage = facts.vintage?.year,
                 alcohol = facts.alcohol?.tenths,
                 notes = listing.description,
-                offers = listing.offers.map(OfferView::from),
+                offers = listing.offers.map { OfferView.from(wine.listing, it) },
                 photoUrl = listing.photoUrl,
                 sheetUrl = sheetUrl,
                 status = wine.status,
@@ -54,20 +53,18 @@ data class WineView(
 }
 
 data class OfferView(
-    val id: OfferId,
-    val label: TranslatedText?,
     val volumeMl: Int,
     val units: Int,
     val price: Money,
 ) {
     companion object {
-        fun from(offer: ListingOffer): OfferView {
-            val quantity =
-                checkNotNull(offer.quantity) { "A wine's offer ${offer.id} has no quantity" }
-            check(
-                quantity.unit == QuantityUnit.ML,
-            ) { "A wine's offer ${offer.id} isn't in millilitres" }
-            return OfferView(offer.id, offer.label, quantity.amount, offer.units, offer.price)
+        fun from(
+            wine: ListingId,
+            offer: ListingOffer,
+        ): OfferView {
+            val quantity = checkNotNull(offer.quantity) { "An offer of $wine has no quantity" }
+            check(quantity.unit == QuantityUnit.ML) { "An offer of $wine isn't in millilitres" }
+            return OfferView(quantity.amount, offer.units, offer.price)
         }
     }
 }

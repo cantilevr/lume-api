@@ -23,7 +23,7 @@ the listing's id.
 | `alcohol` | Number, or `null` | Tenths of a percent, 0 to 250 |
 | `name` | `{pt, en}`, or `null` | Each trimmed, up to 120 characters |
 | `notes` | `{pt, en}`, or `null` | Each trimmed, up to 2,000 characters |
-| `offers` | List | At most 20, each `volumeMl` above 0, `units` 1 or more, `price` above 0, an optional `label` `{pt, en}` up to 80 characters each, and no `id`, since `NewOfferRequest` has none. No two alike |
+| `offers` | List | At most 20, each `volumeMl` above 0, `units` 1 or more, `price` above 0, and no `id` or `label`, since `OfferRequest` has neither. No two of the same `volumeMl` and `units` |
 
 It answers 201 with the wine, `WineResponse`, `DRAFT`.
 
@@ -68,21 +68,20 @@ A new wine has no sheet, so its `sheetUrl` is `null`; `AddWine` reads it through
 
 | Status | Code | When |
 |---|---|---|
-| 422 | `request.invalid`, field `version` or `offers[i].id`: `request.field.unknown` | A version, or an offer's id, was sent |
+| 422 | `request.invalid`, field `version`, `offers[i].id` or `offers[i].label`: `request.field.unknown` | A version, or an offer's id or label, was sent |
 | 422 | `request.invalid`, field `producer` or `region`: `cellar.producer.too_long`, `cellar.region.too_long` | Over 120 characters |
 | 422 | `request.invalid`, field `grapes[i]`: `cellar.grape.required`, `cellar.grape.too_long` | Blank, or over 120 characters |
 | 422 | `request.invalid`, field `grapes`: `cellar.grapes.duplicate` | The same grape twice |
 | 422 | `cellar.grapes.duplicate`, no field | Two grapes the domain tells apart but `cellar.pt_primary` holds equal, such as "Weißburgunder" and "Weissburgunder": the database's unique index refuses them (see `persistence.md`) |
 | 422 | `request.invalid`, field `grapes`: `cellar.grapes.too_many`, with `max` 10 | Over 10 |
 | 422 | `request.invalid`, field `offers`: `listing.offers.too_many`, with `max` 20 | Over 20 |
-| 422 | `request.invalid`, field `offers[i].label.<language>`: `listing.label.too_long` | Over 80 characters |
 | 422 | `request.invalid`, field `vintage`: `cellar.vintage.invalid` | Before 1800, or after this year |
 | 422 | `request.invalid`, field `alcohol`: `cellar.alcohol.invalid` | Under 0 or over 250 |
 | 422 | `request.invalid`, field `name.<language>`, `notes.<language>`: `listing.name.too_long`, `listing.description.too_long` | Too long. `listing` names the description's field `description`; the use case puts it on `notes` |
 | 422 | `request.invalid`, field `offers[i].<field>`: `listing.quantity.invalid`, `listing.offer.units_invalid`, `listing.offer.price_invalid` | Volume, units or price out of range |
-| 422 | `request.invalid`, field `offers`: `listing.offer.duplicate` | Two offers alike |
-| 422 | `request.invalid`, field `name.<language>`, `notes.<language>`, `offers[i].label.<language>`: `language.invalid` | A key that isn't `pt` or `en` |
-| 422 | `request.invalid`, field `name.<language>`, `notes.<language>`, `offers[i].label.<language>`: `listing.language.unused` | A text in a language the account doesn't have |
+| 422 | `request.invalid`, field `offers`: `listing.offer.duplicate` | Two offers of the same size and units |
+| 422 | `request.invalid`, field `name.<language>`, `notes.<language>`: `language.invalid` | A key that isn't `pt` or `en` |
+| 422 | `request.invalid`, field `name.<language>`, `notes.<language>`: `listing.language.unused` | A text in a language the account doesn't have |
 | 422 | `cellar.wine.duplicate`, with `wine` | The account has a wine with the same producer and vintage (or both without one) whose name shares a text with this one's, in any language, case and accents ignored (see `domain.md`, `WineIdentity`). A wine with no producer or no name is never refused for it |
 
 The controller answers every refusal of the form's own values at once. `listing` checks the units,
