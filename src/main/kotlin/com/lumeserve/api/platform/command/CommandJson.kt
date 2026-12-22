@@ -75,13 +75,11 @@ class CommandJson(
                 }
 
                 "invalid" -> {
-                    Invalid(
-                        errors.map { FieldError(it.field, ErrorCode(it.code), it.params) },
-                    )
+                    Invalid(fieldErrors())
                 }
 
                 "malformed" -> {
-                    Malformed(code, params)
+                    Malformed(code, params, fieldErrors())
                 }
 
                 "unauthenticated" -> {
@@ -105,7 +103,13 @@ class CommandJson(
                 }
             }
 
+        private fun fieldErrors(): List<FieldError> =
+            errors.map { FieldError(it.field, ErrorCode(it.code), it.params) }
+
         companion object {
+            private fun stored(errors: List<FieldError>): List<StoredFieldError> =
+                errors.map { StoredFieldError(it.field, it.code.key, it.params) }
+
             fun of(refusal: Refusal): StoredRefusal {
                 val code = refusal.code.key
                 return when (refusal) {
@@ -114,22 +118,11 @@ class CommandJson(
                     }
 
                     is Invalid -> {
-                        StoredRefusal(
-                            "invalid",
-                            code,
-                            errors =
-                                refusal.errors.map {
-                                    StoredFieldError(
-                                        it.field,
-                                        it.code.key,
-                                        it.params,
-                                    )
-                                },
-                        )
+                        StoredRefusal("invalid", code, errors = stored(refusal.errors))
                     }
 
                     is Malformed -> {
-                        StoredRefusal("malformed", code, refusal.params)
+                        StoredRefusal("malformed", code, refusal.params, stored(refusal.errors))
                     }
 
                     is Unauthenticated -> {

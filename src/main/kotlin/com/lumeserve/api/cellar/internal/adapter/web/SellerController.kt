@@ -6,6 +6,10 @@ import com.lumeserve.api.cellar.internal.core.application.query.ListSellerWines
 import com.lumeserve.api.cellar.internal.core.application.query.ListSellers
 import com.lumeserve.api.cellar.internal.core.domain.error.CellarErrors
 import com.lumeserve.api.platform.command.Dispatcher
+import com.lumeserve.api.platform.error.ErrorCode
+import com.lumeserve.api.platform.error.FieldError
+import com.lumeserve.api.platform.error.Invalid
+import com.lumeserve.api.platform.error.Malformed
 import com.lumeserve.api.platform.error.PlatformErrors
 import com.lumeserve.api.platform.web.PageRequest
 import com.lumeserve.api.platform.web.PageResponse
@@ -66,6 +70,7 @@ class SellerController(
         CellarErrors.SELLER_NOT_FOUND,
         PlatformErrors.PAGING_LIMIT_INVALID,
         PlatformErrors.PAGING_CURSOR_INVALID,
+        CellarErrors.IDS_TOO_MANY,
     )
     @ApiResponse(
         responseCode = "200",
@@ -96,14 +101,16 @@ class SellerController(
         @RequestHeader(HttpHeaders.ACCEPT_LANGUAGE, required = false) acceptLanguage: String?,
     ): ResponseEntity<PageResponse<PublicWineResponse>> {
         val trimmed = filters.trimmed()
+        val ids = trimmed.ids?.let(::idsOf)
         val wines =
             dispatcher.ask(
                 ListSellerWines.Query(
                     address,
-                    PageRequest.of(after, limit, count = false),
+                    if (ids == null) PageRequest.of(after, limit) else EVERY_ID,
                     trimmed.producer,
                     trimmed.region,
                     trimmed.grape,
+                    ids,
                     AcceptedLanguages.of(acceptLanguage),
                 ),
             )
@@ -148,5 +155,43 @@ class SellerController(
             .header(HttpHeaders.CONTENT_LANGUAGE, wine.language.key)
             .header(HttpHeaders.VARY, HttpHeaders.ACCEPT_LANGUAGE)
             .body(PublicWineResponse.of(wine.value))
+    }
+
+    private fun idsOf(ids: List<String>): Set<ListingId> {
+        val parsed = ids.map(::uuidOf)
+        val malformed =
+            parsed.withIndex().filter { it.value == null }.map {
+                FieldError("ids[${it.index}]", ErrorCode(PlatformErrors.REQUEST_FIELD_MALFORMED))
+            }
+        if (malformed.isNotEmpty()) {
+            throw Malformed(
+                PlatformErrors.REQUEST_MALFORMED,
+                errors = malformed,
+            )
+        }
+        if (ids.size > MAX_IDS) {
+            throw Invalid(
+                listOf(
+                    FieldError(
+                        "ids",
+                        ErrorCode(CellarErrors.IDS_TOO_MANY),
+                        mapOf("max" to MAX_IDS),
+                    ),
+                ),
+            )
+        }
+        return parsed.map { ListingId(checkNotNull(it)) }.toSet()
+    }
+
+    private fun uuidOf(id: String): UUID? =
+        try {
+            UUID.fromString(id).takeIf { it.toString() == id.lowercase() }
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+
+    companion object {
+        const val MAX_IDS = 50
+        private val EVERY_ID = PageRequest(after = null, limit = MAX_IDS, count = false)
     }
 }

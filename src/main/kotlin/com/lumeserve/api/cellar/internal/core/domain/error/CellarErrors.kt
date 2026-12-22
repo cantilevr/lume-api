@@ -12,6 +12,7 @@ object CellarErrors {
     const val GRAPE_TOO_LONG = "cellar.grape.too_long"
     const val GRAPES_DUPLICATE = "cellar.grapes.duplicate"
     const val GRAPES_TOO_MANY = "cellar.grapes.too_many"
+    const val IDS_TOO_MANY = "cellar.ids.too_many"
     const val VINTAGE_INVALID = "cellar.vintage.invalid"
     const val ALCOHOL_INVALID = "cellar.alcohol.invalid"
     const val SHEET_WRONG_TYPE = "cellar.sheet.wrong_type"

@@ -111,7 +111,7 @@ classDiagram
     +String? producer
     +String? region
     +String? grape
-    +List~UUID~? ids
+    +List~String~? ids
     +trimmed() PublicWineFiltersRequest
   }
   AddWineRequest --> NewOfferRequest
@@ -146,7 +146,11 @@ classDiagram
   the wrong type is.
 - **`PublicWineFiltersRequest`** is a seller's catalogue's filters, the same three trimmed the same
   way, without `status`: the catalogue holds only published wines, so a `?status=` there is ignored,
-  as any undeclared parameter.
+  as any undeclared parameter. Its `ids` are bound as strings, and `SellerController` parses each on
+  its own, so an id that isn't a UUID is malformed on its place, `ids[i]`, every such one listed,
+  rather than on `ids` as a whole; then more than 50 is `cellar.ids.too_many` on `ids`. The spec
+  still says an array of `uuid`, with `maxItems` 50. With `ids`, the controller doesn't read `after`
+  and `limit` as paging: it passes a first page, which `page` ignores.
 - **The suggestions' `?field=`** is a `SuggestionField`, bound by its `key` with
   `SuggestionFieldEditor`, which `WineController` registers in an `@InitBinder`. An editor, not a
   `Converter`: when a converter fails, Spring falls back to `Enum.valueOf` and would take `PRODUCER`;

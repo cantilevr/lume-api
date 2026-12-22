@@ -35,6 +35,7 @@ import com.lumeserve.api.shared.Language
 import com.lumeserve.api.shared.Language.EN
 import com.lumeserve.api.shared.Language.PT
 import com.lumeserve.api.shared.Languages
+import com.lumeserve.api.shared.ListingId
 import com.lumeserve.api.shared.Module
 import com.lumeserve.api.shared.Money
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -197,6 +198,59 @@ class ListSellerWinesTest(
                 listOf("Álvaro Castro", "Quinta do Crasto")
             byBoth.map { it.region } shouldContainExactly listOf("Bairrada")
             byPrefix.shouldBeEmpty()
+        }
+
+        @Test
+        fun `reads by id only the seller's published wines, in the list's order`() {
+            // given
+            val (account, address) = aSeller()
+            val (other, _) = aSeller()
+            val crasto = wines.aPublishedWine(account, facts("Quinta do Crasto")).wine.listing
+            val pato = wines.aPublishedWine(account, facts("Luis Pato")).wine.listing
+            wines.aPublishedWine(account, facts("Alvaro Castro"))
+            val draft = wines.aWine(account, facts("A Draft Producer")).wine.listing
+            val elsewhere = wines.aPublishedWine(other, facts("Filipa Pato")).wine.listing
+            val ids = setOf(crasto, pato, draft, elsewhere, ListingId(UUID.randomUUID()))
+
+            // when
+            val page = byIds(address, ids)
+
+            // then
+            page.items.map { it.id } shouldContainExactly listOf(pato, crasto)
+            page.next.shouldBeNull()
+        }
+
+        @Test
+        fun `reads by id every one asked, past the cursor and the limit`() {
+            // given
+            val (account, address) = aSeller()
+            val ids =
+                listOf("Alvaro Castro", "Luis Pato", "Quinta do Crasto")
+                    .map { wines.aPublishedWine(account, facts(it)).wine.listing }
+            val after = list(address, page = PageRequest(null, limit = 1, count = false)).value.next
+
+            // when
+            val page =
+                byIds(address, ids.toSet(), page = PageRequest(after, limit = 1, count = false))
+
+            // then
+            page.items.map { it.id } shouldContainExactly ids
+            page.next.shouldBeNull()
+        }
+
+        @Test
+        fun `combines the ids with the other filters`() {
+            // given
+            val (account, address) = aSeller()
+            val dao = wines.aPublishedWine(account, facts("Álvaro Castro", "Dão")).wine.listing
+            val bairrada =
+                wines.aPublishedWine(account, facts("Alvaro Castro", "Bairrada")).wine.listing
+
+            // when
+            val items = byIds(address, setOf(dao, bairrada), region = "dao").items
+
+            // then
+            items.map { it.id } shouldContainExactly listOf(dao)
         }
 
         @Test
@@ -434,7 +488,7 @@ class ListSellerWinesTest(
         accepted: List<Language> = emptyList(),
         by: Actor = AnonymousActor,
     ): InLanguage<Page<PublicWineView>> =
-        ask(ListSellerWines.Query(address, page, null, null, null, accepted), by = by)
+        ask(ListSellerWines.Query(address, page, null, null, null, null, accepted), by = by)
 
     private fun filtered(
         address: String,
@@ -443,9 +497,20 @@ class ListSellerWinesTest(
         grape: String? = null,
     ): InLanguage<Page<PublicWineView>> =
         ask(
-            ListSellerWines.Query(address, FIRST_PAGE, producer, region, grape, emptyList()),
+            ListSellerWines.Query(address, FIRST_PAGE, producer, region, grape, null, emptyList()),
             by = AnonymousActor,
         )
+
+    private fun byIds(
+        address: String,
+        ids: Set<ListingId>,
+        region: String? = null,
+        page: PageRequest = FIRST_PAGE,
+    ): Page<PublicWineView> =
+        ask(
+            ListSellerWines.Query(address, page, null, region, null, ids, emptyList()),
+            by = AnonymousActor,
+        ).value
 
     private companion object {
         val FIRST_PAGE = PageRequest(null, limit = 50, count = false)

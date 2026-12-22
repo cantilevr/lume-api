@@ -77,7 +77,11 @@ class CommandJsonTest(
                 Invalid(
                     listOf(FieldError("name", ErrorCode("fixture.name.blank"), mapOf("max" to 3))),
                 ),
-                Malformed("fixture.widget.malformed", mapOf("header" to "x")),
+                Malformed(
+                    "fixture.widget.malformed",
+                    mapOf("header" to "x"),
+                    listOf(FieldError("ids[1]", ErrorCode("fixture.field.malformed"))),
+                ),
                 Unauthenticated("fixture.widget.unknown", mapOf("as" to "u")),
                 NotFound("fixture.widget.missing", mapOf("id" to "w")),
                 NotAllowed("fixture.widget.denied", mapOf("who" to "p")),
@@ -94,6 +98,7 @@ class CommandJsonTest(
             again.params shouldBe first.params
         }
         (replayed[1] as Invalid).errors shouldBe (refusals[1] as Invalid).errors
+        (replayed[2] as Malformed).errors shouldBe (refusals[2] as Malformed).errors
     }
 
     @Test

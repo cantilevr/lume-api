@@ -61,6 +61,26 @@ class ProblemHandlerTest(
 
         problem.statusCode.value() shouldBe 400
         problem.property("code") shouldBe "request.idempotency_key.missing"
+        problem.property("errors") shouldBe null
+    }
+
+    @Test
+    fun `Malformed answers 400 with an entry per field, when it has them`() {
+        val error = FieldError("ids[1]", ErrorCode(PlatformErrors.REQUEST_FIELD_MALFORMED))
+
+        val problem =
+            handler.refusal(Malformed(PlatformErrors.REQUEST_MALFORMED, errors = listOf(error)))
+
+        problem.statusCode.value() shouldBe 400
+        problem.property("code") shouldBe "request.malformed"
+        problem.property("errors") shouldBe
+            listOf(
+                mapOf(
+                    "field" to "ids[1]",
+                    "code" to "request.field.malformed",
+                    "params" to emptyMap<String, Any?>(),
+                ),
+            )
     }
 
     @Test
