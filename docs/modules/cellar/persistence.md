@@ -122,8 +122,8 @@ the use cases that need them.
   its wines. `lock` reads it after selecting its row `for update`. `page` and `count` take a
   `WineQuery`, its status, its whole producer, region or grape, compared in `cellar.pt_primary`, and
   its ids. With ids, `page` reads every one of those wines, in the list's order, past the cursor and
-  the limit, and answers no next page. `findAll(account, ids)` reads the account's wines with those ids, with their grapes, in
-  the list's order, for an import's wines: 200 at most.
+  the limit, and answers no next page. `findAll(account, ids)` reads the account's wines with those
+  ids, with their grapes, in the list's order, for an import's wines: 200 at most.
 - `countPublished(account, ids)` counts the account's published wines among `ids`, any number of
   them, for the count before a language's removal; no ids count 0.
 - **`SellerRepository.withPublished(accounts)`** is the one read in `cellar` that doesn't take the

@@ -17,7 +17,7 @@ filtered by producer, region or grape. Each wine comes in one language.
 |---|---|
 | `after`, `limit` | As `patterns/paging.md` says; with `ids`, ignored |
 | `producer`, `region`, `grape` | A value from the seller's filters, matched case and accents ignored |
-| `ids` | Up to 50 wine ids, repeated (`?ids=a&ids=b`): only those wines, for the cart |
+| `ids` | Up to 50 wine ids, repeated (`?ids=a&ids=b`): only those wines, for the cart. A single value is split on commas, so `?ids=a,b` is two ids, as Spring binds a list; `?ids=` is none |
 
 With `Accept-Language`. It answers `PublicWineResponsePage`, with `Content-Language` and
 `Vary: Accept-Language`.
@@ -71,6 +71,7 @@ classDiagram
 - **With `ids`, `after` and `limit` are ignored.** The answer holds every one of those wines, and
   `next` is `null`. They're still bound, so a `limit` that isn't a number is malformed, but they
   aren't checked as paging: `?ids=...&limit=999` or `&after=garbage` answers as if they were absent.
+- **`?ids=` with no value asks for no wine,** so it answers none, `next` `null`, not the first page.
 - **Each id is parsed on its own,** so one that isn't a UUID is malformed on `ids[i]`, every such
   one listed, before the count is checked.
 - **The wines come in the list's order,** producer, region and vintage, not the order the ids were

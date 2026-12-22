@@ -180,7 +180,7 @@ class SellerController(
                 ),
             )
         }
-        return parsed.map { ListingId(checkNotNull(it)) }.toSet()
+        return parsed.filterNotNull().map(::ListingId).toSet()
     }
 
     private fun uuidOf(id: String): UUID? =

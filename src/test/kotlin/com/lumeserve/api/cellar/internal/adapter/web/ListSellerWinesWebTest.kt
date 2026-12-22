@@ -143,6 +143,46 @@ class ListSellerWinesWebTest(
         }
 
         @Test
+        fun `reads a single value's ids split on commas`() {
+            // given
+            val (account, address) = aSeller()
+            val pato = wines.aPublishedWine(account, facts("Luis Pato")).wine.listing
+            val castro = wines.aPublishedWine(account, facts("Alvaro Castro")).wine.listing
+            wines.aPublishedWine(account, facts("Niepoort"))
+
+            // when
+            val response = list(address, null, "ids" to "${pato.value},${castro.value}")
+
+            // then
+            response
+                .expectStatus()
+                .isOk
+                .expectBody()
+                .jsonPath("$.items[*].id")
+                .isEqualTo(listOf(castro.value.toString(), pato.value.toString()))
+        }
+
+        @Test
+        fun `answers no wine for ids with no value`() {
+            // given
+            val (account, address) = aSeller()
+            wines.aPublishedWine(account, facts("Luis Pato"))
+
+            // when
+            val response = list(address, null, "ids" to "")
+
+            // then
+            response
+                .expectStatus()
+                .isOk
+                .expectBody()
+                .jsonPath("$.items.length()")
+                .isEqualTo(0)
+                .jsonPath("$.next")
+                .isEqualTo(null)
+        }
+
+        @Test
         fun `ignores a status, answering only published wines`() {
             // given
             val (account, address) = aSeller()
