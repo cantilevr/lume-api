@@ -2,7 +2,7 @@ with labels as (
     update listing.offer
     set label_text_id = null
     where label_text_id is not null
-    returning account_id, label_text_id
+    returning account_id, old.label_text_id
 )
 delete from listing.text
 using labels

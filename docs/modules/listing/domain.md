@@ -18,7 +18,7 @@ classDiagram
     +OFFERS_MAX 20$
     +PHOTO_RULES FileRules$
     +create(id, account, content, languages, now)$ Listing
-    +change(edit, languages) Boolean
+    +change(content, languages) Boolean
     +rename(name, languages) Boolean
     +changeDescription(description, languages) Boolean
     +changeOffers(offers) Boolean

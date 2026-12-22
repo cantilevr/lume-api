@@ -16,6 +16,7 @@ import com.lumeserve.api.cellar.internal.core.domain.Wine
 import com.lumeserve.api.cellar.internal.core.domain.WineFacts
 import com.lumeserve.api.cellar.internal.core.domain.WineStatus
 import com.lumeserve.api.listing.ListingApi
+import com.lumeserve.api.listing.ListingRules
 import com.lumeserve.api.listing.NewListing
 import com.lumeserve.api.listing.NewOffer
 import com.lumeserve.api.listing.Quantity
@@ -180,7 +181,13 @@ class WineBuilder(
             .invoke(null, names.map(Grape::of)) as Grapes
 
     fun aText(vararg values: Pair<Language, String>): TranslatedText =
-        checkNotNull(TranslatedText.of(mapOf(*values), max = 80, tooLong = "test.too_long"))
+        checkNotNull(
+            TranslatedText.of(
+                mapOf(*values),
+                max = ListingRules.NAME_MAX,
+                tooLong = "test.too_long",
+            ),
+        )
 
     fun anOffer(
         volumeMl: Int = 750,

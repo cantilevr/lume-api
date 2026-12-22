@@ -112,7 +112,6 @@ describe("The api client's addWine", () => {
       "name.*": "listing.name",
       "notes.*": "listing.description",
       offers: "listing.offers",
-      "offers[].label.*": "listing.label",
       "offers[].price.cents": "listing.offer.price.cents",
       "offers[].price.currency": "listing.offer.price.currency",
       "offers[].units": "listing.offer.units",
