@@ -19,6 +19,7 @@ class Invalid(
 class Malformed(
     code: String,
     params: Map<String, Any?> = emptyMap(),
+    val errors: List<FieldError> = emptyList(),
 ) : Refusal(ErrorCode(code), params)
 
 class Unauthenticated(

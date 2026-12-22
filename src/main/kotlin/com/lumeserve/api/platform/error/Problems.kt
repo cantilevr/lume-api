@@ -60,7 +60,7 @@ object Problems {
             }
 
             is Malformed -> {
-                of(HttpStatus.BAD_REQUEST, refusal.code, refusal.params)
+                of(HttpStatus.BAD_REQUEST, refusal.code, refusal.params, errors = refusal.errors)
             }
 
             is Unauthenticated -> {

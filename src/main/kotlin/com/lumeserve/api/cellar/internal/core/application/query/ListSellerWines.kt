@@ -14,6 +14,7 @@ import com.lumeserve.api.platform.files.FileIntake
 import com.lumeserve.api.platform.web.Page
 import com.lumeserve.api.platform.web.PageRequest
 import com.lumeserve.api.shared.Language
+import com.lumeserve.api.shared.ListingId
 import org.springframework.stereotype.Component
 import com.lumeserve.api.platform.command.Query as PlatformQuery
 
@@ -30,7 +31,7 @@ class ListSellerWines(
         val languages = seller.details.languages
         val language = seller.languageFor(input.accepted)
         val query =
-            WineQuery(WineStatus.PUBLISHED, input.producer, input.region, input.grape)
+            WineQuery(WineStatus.PUBLISHED, input.producer, input.region, input.grape, input.ids)
         val page = wines.page(seller.account, input.page, query)
         val views =
             page.items.map { record ->
@@ -50,6 +51,7 @@ class ListSellerWines(
         val producer: String?,
         val region: String?,
         val grape: String?,
+        val ids: Set<ListingId>?,
         val accepted: List<Language>,
     ) : PlatformQuery<InLanguage<Page<PublicWineView>>>
 }

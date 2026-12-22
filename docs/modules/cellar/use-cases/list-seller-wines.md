@@ -15,9 +15,9 @@ filtered by producer, region or grape. Each wine comes in one language.
 
 | Parameter | Rule |
 |---|---|
-| `after`, `limit` | As `patterns/paging.md` says |
+| `after`, `limit` | As `patterns/paging.md` says; with `ids`, ignored |
 | `producer`, `region`, `grape` | A value from the seller's filters, matched case and accents ignored |
-| `ids` | Up to 50 wine ids, repeated (`?ids=a&ids=b`): only those wines, for the cart |
+| `ids` | Up to 50 wine ids, repeated (`?ids=a&ids=b`): only those wines, for the cart. A single value is split on commas, so `?ids=a,b` is two ids, as Spring binds a list; `?ids=` is none |
 
 With `Accept-Language`. It answers `PublicWineResponsePage`, with `Content-Language` and
 `Vary: Accept-Language`.
@@ -60,18 +60,20 @@ classDiagram
 | Status | Code | When |
 |---|---|---|
 | 404 | `cellar.seller.not_found` | As getting a seller |
-| 422 | `request.invalid`, field `after` or `limit` | As `patterns/paging.md` says |
+| 422 | `request.invalid`, field `after` or `limit` | As `patterns/paging.md` says, without `ids` |
 | 422 | `request.invalid`, field `ids`: `cellar.ids.too_many`, with `max` 50 | Over 50 ids |
 | 400 | `request.malformed`, field `ids[i]`: `request.field.malformed` | An id that isn't a UUID |
 
-- **`ids`** comes with the Cart milestone, with its refusals `cellar.ids.too_many` and the malformed
-  id; the Shared catalogue milestone builds the rest.
 - **`ids`** reads the cart's wines in one call, today's prices included. 50 is the list's own limit,
   not the cart's: a cart holds at most 20 lines, and adding a wine reads one more. A wine removed,
   unpublished or of another seller is left out, so the cart drops it; the ids combine with the filters
   like any other.
 - **With `ids`, `after` and `limit` are ignored.** The answer holds every one of those wines, and
-  `next` is `null`.
+  `next` is `null`. They're still bound, so a `limit` that isn't a number is malformed, but they
+  aren't checked as paging: `?ids=...&limit=999` or `&after=garbage` answers as if they were absent.
+- **`?ids=` with no value asks for no wine,** so it answers none, `next` `null`, not the first page.
+- **Each id is parsed on its own,** so one that isn't a UUID is malformed on `ids[i]`, every such
+  one listed, before the count is checked.
 - **The wines come in the list's order,** producer, region and vintage, not the order the ids were
   asked in.
 
@@ -81,12 +83,19 @@ classDiagram
 sequenceDiagram
   autonumber
   participant L as lume-cellar
+  participant C as SellerController
   participant D as Dispatcher
   participant UC as ListSellerWines
   participant SR as SellerReader
   participant A as AccountApi
   participant Rd as WineReader
-  L->>D: GET /cellar/sellers/[address]/wines?producer=..., Accept-Language, as the anonymous actor, through SellerController
+  L->>C: GET /cellar/sellers/[address]/wines?producer=...&ids=..., Accept-Language
+  alt an id that isn't a UUID
+    C-->>L: 400 request.malformed, request.field.malformed on ids[i]
+  else more than 50 ids
+    C-->>L: 422 request.invalid on ids, cellar.ids.too_many, max 50
+  end
+  C->>D: the query, as the anonymous actor; with ids, after and limit not passed on
   D->>D: cellar:catalogue:list, held by everyone, and no product check without an account
   D->>UC: execute(query)
   UC->>SR: resolve(address)
@@ -96,5 +105,5 @@ sequenceDiagram
   end
   UC->>UC: the first of the account's languages Accept-Language accepts, else the main one
   UC->>Rd: page(account, request, published, the filters and the ids), in that account
-  UC-->>L: 200, a page of PublicWineView, Content-Language, Vary: Accept-Language
+  UC-->>L: 200, a page of PublicWineView, Content-Language, Vary: Accept-Language; with ids, next null
 ```

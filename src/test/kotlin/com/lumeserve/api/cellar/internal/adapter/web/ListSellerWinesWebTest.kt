@@ -113,6 +113,76 @@ class ListSellerWinesWebTest(
         }
 
         @Test
+        fun `answers the wines asked by id, ignoring after and limit, with no next page`() {
+            // given
+            val (account, address) = aSeller()
+            val pato = wines.aPublishedWine(account, facts("Luis Pato")).wine.listing
+            val castro = wines.aPublishedWine(account, facts("Alvaro Castro")).wine.listing
+            wines.aPublishedWine(account, facts("Niepoort"))
+
+            // when
+            val response =
+                list(
+                    address,
+                    null,
+                    "ids" to pato.value,
+                    "ids" to castro.value,
+                    "limit" to 999,
+                    "after" to "garbage",
+                )
+
+            // then
+            response
+                .expectStatus()
+                .isOk
+                .expectBody()
+                .jsonPath("$.items[*].id")
+                .isEqualTo(listOf(castro.value.toString(), pato.value.toString()))
+                .jsonPath("$.next")
+                .isEqualTo(null)
+        }
+
+        @Test
+        fun `reads a single value's ids split on commas`() {
+            // given
+            val (account, address) = aSeller()
+            val pato = wines.aPublishedWine(account, facts("Luis Pato")).wine.listing
+            val castro = wines.aPublishedWine(account, facts("Alvaro Castro")).wine.listing
+            wines.aPublishedWine(account, facts("Niepoort"))
+
+            // when
+            val response = list(address, null, "ids" to "${pato.value},${castro.value}")
+
+            // then
+            response
+                .expectStatus()
+                .isOk
+                .expectBody()
+                .jsonPath("$.items[*].id")
+                .isEqualTo(listOf(castro.value.toString(), pato.value.toString()))
+        }
+
+        @Test
+        fun `answers no wine for ids with no value`() {
+            // given
+            val (account, address) = aSeller()
+            wines.aPublishedWine(account, facts("Luis Pato"))
+
+            // when
+            val response = list(address, null, "ids" to "")
+
+            // then
+            response
+                .expectStatus()
+                .isOk
+                .expectBody()
+                .jsonPath("$.items.length()")
+                .isEqualTo(0)
+                .jsonPath("$.next")
+                .isEqualTo(null)
+        }
+
+        @Test
         fun `ignores a status, answering only published wines`() {
             // given
             val (account, address) = aSeller()
@@ -204,6 +274,55 @@ class ListSellerWinesWebTest(
         }
 
         @Test
+        fun `more than 50 ids is invalid on ids`() {
+            // given
+            val (_, address) = aSeller()
+            val ids = List(51) { "ids" to UUID.randomUUID() }
+
+            // when
+            val response = list(address, null, *ids.toTypedArray())
+
+            // then
+            response
+                .expectStatus()
+                .isEqualTo(422)
+                .expectBody()
+                .jsonPath("$.code")
+                .isEqualTo("request.invalid")
+                .jsonPath("$.errors[0].field")
+                .isEqualTo("ids")
+                .jsonPath("$.errors[0].code")
+                .isEqualTo("cellar.ids.too_many")
+                .jsonPath("$.errors[0].params.max")
+                .isEqualTo(50)
+        }
+
+        @Test
+        fun `an id that isn't a UUID is malformed on its place among the ids`() {
+            // given
+            val (_, address) = aSeller()
+
+            // when
+            val response =
+                list(address, null, "ids" to UUID.randomUUID(), "ids" to "not-an-id")
+
+            // then
+            response.shouldBeMalformedOn("ids[1]")
+        }
+
+        @Test
+        fun `a limit that isn't a number is malformed on limit, even with ids`() {
+            // given
+            val (_, address) = aSeller()
+
+            // when
+            val response = list(address, null, "ids" to UUID.randomUUID(), "limit" to "many")
+
+            // then
+            response.shouldBeMalformedOn("limit")
+        }
+
+        @Test
         fun `a cursor that can't be read is invalid on after`() {
             // given
             val (_, address) = aSeller()
@@ -221,6 +340,20 @@ class ListSellerWinesWebTest(
                 .jsonPath("$.errors[0].code")
                 .isEqualTo("paging.cursor.invalid")
         }
+    }
+
+    private fun RestTestClient.ResponseSpec.shouldBeMalformedOn(field: String) {
+        expectStatus()
+            .isBadRequest
+            .expectBody()
+            .jsonPath("$.code")
+            .isEqualTo("request.malformed")
+            .jsonPath("$.errors.length()")
+            .isEqualTo(1)
+            .jsonPath("$.errors[0].field")
+            .isEqualTo(field)
+            .jsonPath("$.errors[0].code")
+            .isEqualTo("request.field.malformed")
     }
 
     private fun aSeller(): Pair<AccountId, String> {

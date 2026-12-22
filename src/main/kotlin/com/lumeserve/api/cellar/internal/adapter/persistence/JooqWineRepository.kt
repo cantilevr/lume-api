@@ -71,7 +71,11 @@ class JooqWineRepository(
         request: PageRequest,
         query: WineQuery,
     ): Page<Wine> {
-        val after = request.after?.decode(SORT, filtersOf(query), BY_LIST_ORDER.sortValues)
+        val paged = query.ids == null
+        val after =
+            request.after
+                ?.takeIf { paged }
+                ?.decode(SORT, filtersOf(query), BY_LIST_ORDER.sortValues)
         val grapes =
             DSL
                 .array(
@@ -82,15 +86,17 @@ class JooqWineRepository(
                         .and(WINE_GRAPE.WINE_ID.eq(WINE.ID))
                         .orderBy(WINE_GRAPE.POSITION),
                 ).`as`("grapes")
-        val rows =
+        val select =
             db
                 .select(WINE.asterisk(), grapes)
                 .from(WINE)
                 .where(conditionOf(account, query))
                 .and(BY_LIST_ORDER.after(after))
                 .orderBy(BY_LIST_ORDER.order)
-                .limit(request.limit + 1)
+        val rows =
+            (if (paged) select.limit(request.limit + 1) else select)
                 .fetch { row -> wineOf(row.into(WINE), grapesOf(row.get(grapes))) }
+        if (!paged) return Page(rows, next = null, total = null)
         val items = rows.take(request.limit)
         val next =
             items.lastOrNull()?.takeIf { rows.size > items.size }?.let { cursorAfter(it, query) }
@@ -322,6 +328,7 @@ class JooqWineRepository(
                 query.status?.let { WINE.STATUS.eq(it.name) },
                 query.producer?.let { WINE.PRODUCER.collate(PT_PRIMARY).eq(it) },
                 query.region?.let { WINE.REGION.collate(PT_PRIMARY).eq(it) },
+                query.ids?.let { ids -> WINE.ID.`in`(ids.map { it.value }) },
                 query.grape?.let { grape ->
                     DSL.exists(
                         DSL
