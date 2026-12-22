@@ -99,9 +99,11 @@ classDiagram
   `notes` and an offer's `label` are `{pt, en}` in the account's languages, which `account_get_account`
   answers, and that a text in a language the account has since removed is still answered, but hidden from
   buyers and in Console; that `alcohol` is in tenths of a percent and a price is whole cents and its currency, VAT included; that a change sends the whole
-  wine with the `version` it read, and a stale version means reading it again; that a wine already in
-  the catalogue is refused as `cellar.wine.duplicate`, naming it, so after a failed or timed-out add
-  the agent looks there before adding again; and that photos and technical sheets are kept in Console.
+  wine with the `version` it read, and a stale version means reading it again; that each offer kept is
+  sent back with its `id`, since an offer without one is a new one, and buyers' carts drop the old;
+  that a wine already in the catalogue is refused as `cellar.wine.duplicate`, naming it, so after a
+  failed or timed-out add the agent looks there before adding again; and that photos and technical
+  sheets are kept in Console.
 - **Safe to repeat.** Changing, publishing, unpublishing and removing carry the version the agent read:
   a repeat after the first succeeded is refused as `conflict.stale`, or `cellar.wine.not_found` once
   removed, and changes nothing. Publishing a published wine, or unpublishing a draft, at its current

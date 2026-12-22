@@ -25,8 +25,8 @@ With `Accept-Language`. It answers `PublicWineResponsePage`, with `Content-Langu
 ## The query
 
 `ListSellerWines.Query : Query<InLanguage<Page<PublicWineView>>>`, with the address, the
-`PageRequest`, the filters and the languages `Accept-Language` accepts, in its order. Like getting a
-seller, it isn't `ForAccount`: `SellerReader.resolve` finds the account and checks Cellar is on. It
+`PageRequest`, the filters, the ids and the languages `Accept-Language` accepts, in its order. Like
+getting a seller, it isn't `ForAccount`: `SellerReader.resolve` finds the account and checks Cellar is on. It
 then reads `WineReader.page` in that account, with `WineQuery(status = PUBLISHED, ids)`, and picks the
 language as `application.md`'s views say: the first of the account's languages the query accepts, else
 its main one. Each text falls back to the account's other language, and a text in a language the
@@ -46,11 +46,12 @@ classDiagram
     +String? producer
     +String? region
     +String? grape
+    +Set~ListingId~? ids
     +List~Language~ accepted
   }
   ListSellerWines ..> ListSellerWines_Query
   ListSellerWines --> SellerReader : resolve
-  ListSellerWines --> WineReader : page(account, request, WineQuery(status = PUBLISHED))
+  ListSellerWines --> WineReader : page(account, request, WineQuery(status = PUBLISHED, ids))
   ListSellerWines ..> PublicWineView : TranslatedText.shownIn(language, languages)
 ```
 
@@ -65,9 +66,14 @@ classDiagram
 
 - **`ids`** comes with the Cart milestone, with its refusals `cellar.ids.too_many` and the malformed
   id; the Shared catalogue milestone builds the rest.
-- **`ids`** reads the cart's wines in one call, today's prices included. 50 is the cart's own limit
-  of lines, and the default page, so a whole cart comes in one page. A wine removed, unpublished or of
-  another seller is left out, so the cart drops it; the ids combine with the filters like any other.
+- **`ids`** reads the cart's wines in one call, today's prices included. 50 is the list's own limit,
+  not the cart's: a cart holds at most 20 lines, and adding a wine reads one more. A wine removed,
+  unpublished or of another seller is left out, so the cart drops it; the ids combine with the filters
+  like any other.
+- **With `ids`, `after` and `limit` are ignored.** The answer holds every one of those wines, and
+  `next` is `null`.
+- **The wines come in the list's order,** producer, region and vintage, not the order the ids were
+  asked in.
 
 ## The flow
 
@@ -89,6 +95,6 @@ sequenceDiagram
     UC-->>L: 404 cellar.seller.not_found
   end
   UC->>UC: the first of the account's languages Accept-Language accepts, else the main one
-  UC->>Rd: page(account, request, published, the filters), in that account
+  UC->>Rd: page(account, request, published, the filters and the ids), in that account
   UC-->>L: 200, a page of PublicWineView, Content-Language, Vary: Accept-Language
 ```
