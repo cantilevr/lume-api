@@ -149,6 +149,7 @@ val cheapTest =
         classpath = sourceSets.test.get().runtimeClasspath
         useJUnitPlatform { excludeTags("slow") }
         jvmArgs("-Duser.timezone=Europe/Lisbon")
+        inputs.files(fileTree("src") { include("**/*.kt") }).withPropertyName("sources")
     }
 
 spotless {

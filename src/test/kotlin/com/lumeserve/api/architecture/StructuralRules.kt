@@ -345,25 +345,20 @@ object StructuralRules {
             .filterNot { name -> isolated.any { name == it || name.startsWith("$it.") } }
     }
 
-    fun slowTestsWithoutTag(scope: KoScope): List<String> {
-        val classes = scope.classes(includeNested = false, includeLocal = false)
-        val slow = classes.filter(::isTaggedSlow).mapNotNull { it.fullyQualifiedName }.toSet()
-        return classes
+    fun slowTestsWithoutTag(scope: KoScope): List<String> =
+        scope
+            .classes(includeNested = false, includeLocal = false)
             .filter { it.name.endsWith("Test") }
             .filter { startsSomethingSlow(it.containingFile) }
-            .filterNot { isTaggedSlow(it) || extendsAny(it, slow) }
+            .filterNot { isTaggedSlow(it) || extendsTaggedSlow(it) }
             .map { it.fullyQualifiedName ?: it.name }
-    }
 
     private fun isTaggedSlow(cls: KoClassDeclaration): Boolean =
         cls.annotations.any { it.name == "Tag" && it.text.contains("\"slow\"") }
 
-    private fun extendsAny(
-        cls: KoClassDeclaration,
-        names: Set<String>,
-    ): Boolean =
+    private fun extendsTaggedSlow(cls: KoClassDeclaration): Boolean =
         cls.parentClasses(indirectParents = true).any { parent ->
-            parent.sourceDeclaration?.asClassDeclaration()?.fullyQualifiedName in names
+            parent.sourceDeclaration?.asClassDeclaration()?.let(::isTaggedSlow) == true
         }
 
     private fun startsSomethingSlow(file: KoFileDeclaration): Boolean =

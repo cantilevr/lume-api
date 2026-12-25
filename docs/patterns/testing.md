@@ -142,9 +142,11 @@ Only the use case's own behaviour:
 ## Running
 
 - `./gradlew check` runs the API's tests, cheap and slow, locally and in CI. CI runs
-  `./gradlew cheapTest` as its own step first, so a cheap failure stops it early. `check` needs
-  Docker, and the emails built first (`pnpm --dir emails install`, then `pnpm --dir emails build`;
-  see `modules/notification/emails.md`).
+  `./gradlew cheapTest` as its own step first, so a cheap failure stops it early. Both need
+  the emails built first (`pnpm --dir emails install`, then `pnpm --dir emails build`; see
+  `modules/notification/emails.md`); only `check` needs Docker, for its slow tests.
+- `cheapTest` takes every `.kt` file under `src` as an input, since Konsist reads the sources: a
+  change that compiles to the same classes still runs it.
 - The slow tests run in one JVM with a 1 GB heap (`maxHeapSize` on the `test` task), since Spring
   keeps up to 32 test contexts it has started, each with its own connection pool, for the whole run.
 - Gradle and the Kotlin compiler run with a 2 GB heap each (`gradle.properties`): with Gradle's
