@@ -8,6 +8,7 @@ import com.lumeserve.api.identity.internal.core.domain.RedirectUri
 import com.lumeserve.api.identity.testing.AgentBuilder
 import com.lumeserve.api.identity.testing.ClientRows
 import com.lumeserve.api.identity.testing.IdentityFixtures
+import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.platform.testing.fixtures.TestClock
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -23,6 +24,7 @@ import java.time.Clock
 import java.time.Duration
 import java.util.UUID
 
+@IntegrationTest
 @SpringBootTest
 @Import(TestDatabase::class, TestClock::class, IdentityFixtures::class)
 class OAuthClientRepositoryTest(

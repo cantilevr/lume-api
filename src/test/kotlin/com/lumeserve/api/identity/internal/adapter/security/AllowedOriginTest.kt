@@ -1,5 +1,6 @@
 package com.lumeserve.api.identity.internal.adapter.security
 
+import com.lumeserve.api.platform.testing.IntegrationTest
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -12,6 +13,7 @@ import org.springframework.boot.test.context.assertj.AssertableApplicationContex
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
 import org.springframework.core.NestedExceptionUtils
 
+@IntegrationTest
 class AllowedOriginTest {
     @Test
     fun `the API doesn't start without the setting`() {

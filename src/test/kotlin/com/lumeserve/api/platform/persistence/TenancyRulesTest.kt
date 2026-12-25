@@ -1,5 +1,6 @@
 package com.lumeserve.api.platform.persistence
 
+import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
@@ -8,6 +9,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 
+@IntegrationTest
 @SpringBootTest
 @Import(TestDatabase::class)
 class TenancyRulesTest(

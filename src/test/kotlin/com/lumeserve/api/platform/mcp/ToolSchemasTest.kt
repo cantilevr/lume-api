@@ -1,5 +1,6 @@
 package com.lumeserve.api.platform.mcp
 
+import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.platform.testing.fixtures.CallSeen
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import com.lumeserve.api.platform.testing.fixtures.module.TestTools
@@ -26,6 +27,7 @@ import java.io.File
 import kotlin.reflect.KClass
 import kotlin.reflect.typeOf
 
+@IntegrationTest
 @SpringBootTest(webEnvironment = RANDOM_PORT, properties = ["springdoc.api-docs.enabled=true"])
 @Import(TestDatabase::class)
 class ToolSchemasTest(
@@ -168,7 +170,9 @@ class ToolSchemasTest(
 
         if (System.getProperty("lume.tools.write") == "true") committed.writeText(text)
 
-        withClue("${committed.path} is out of date: run ./gradlew test -PwriteMcpTools") {
+        withClue(
+            "${committed.path} is out of date: run ./gradlew integrationTest -PwriteMcpTools",
+        ) {
             committed.takeIf { it.exists() }?.readText() shouldBe text
         }
     }

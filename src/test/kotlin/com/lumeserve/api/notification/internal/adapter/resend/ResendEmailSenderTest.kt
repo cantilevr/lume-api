@@ -15,6 +15,7 @@ import com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig
 import com.lumeserve.api.notification.internal.core.domain.OutgoingEmail
 import com.lumeserve.api.platform.observability.OutsideCalls
+import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.shared.Email
 import com.lumeserve.api.shared.MagicLinkId
 import io.kotest.assertions.throwables.shouldThrowAny
@@ -29,6 +30,7 @@ import org.springframework.web.client.RestClient
 import java.time.Instant
 import java.util.UUID
 
+@IntegrationTest
 @Isolated
 class ResendEmailSenderTest {
     private val resend = WireMockServer(wireMockConfig().bindAddress("127.0.0.1").dynamicPort())

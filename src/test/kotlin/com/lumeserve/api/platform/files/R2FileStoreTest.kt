@@ -1,6 +1,7 @@
 package com.lumeserve.api.platform.files
 
 import com.lumeserve.api.platform.observability.OutsideCalls
+import com.lumeserve.api.platform.testing.IntegrationTest
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -31,6 +32,7 @@ import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
 import io.kotest.matchers.collections.shouldContain as shouldContainItem
 
+@IntegrationTest
 class R2FileStoreTest {
     private val meters = SimpleMeterRegistry()
     private val store =

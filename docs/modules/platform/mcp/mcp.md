@@ -155,7 +155,7 @@ classDiagram
   `mcp-tools.json` on the classpath at startup, refusing to start when two hold the same tool, and
   `McpConfig` gives each tool its schemas from them, on both revisions. `ToolSchemas` also refuses to
   start when a tool the files don't hold is registered, naming the tools and saying to run
-  `./gradlew test -PwriteMcpTools`; so an image built without the file never starts, and CI's
+  `./gradlew integrationTest -PwriteMcpTools`; so an image built without the file never starts, and CI's
   `image` job, which starts it, fails. Only while `-PwriteMcpTools` writes them (`lume.tools.write`)
   is such a tool given a bare object, `{"type": "object"}`, and no output schema, so
   `ToolSchemasTest` can start the app and write it.
@@ -171,7 +171,7 @@ classDiagram
   to read); one that answers nothing, as an endpoint answering 204, answers `NoOutput`, the same,
   written as `{}`.
 - `ToolSchemasTest` fails when the committed file differs from what the code generates;
-  `./gradlew test -PwriteMcpTools` writes it over. It also checks every tool's input and output: an
+  `./gradlew integrationTest -PwriteMcpTools` writes it over. It also checks every tool's input and output: an
   `object` at the root, every `$ref` resolved inside it, and, for a tool whose input is a
   controller's request type, or whose output a response type named as a component in the spec (a
   page's isn't, since the spec names it after its items), the same properties and rules as that

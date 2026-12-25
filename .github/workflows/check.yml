@@ -19,6 +19,7 @@ jobs:
         with:
           packages-token: ${{ secrets.PACKAGES_READ_TOKEN }}
       - run: pnpm --dir emails check
+      - run: ./gradlew test
       - run: ./gradlew check
   image:
     runs-on: ubuntu-24.04-arm

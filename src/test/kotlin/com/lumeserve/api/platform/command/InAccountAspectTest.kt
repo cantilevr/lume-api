@@ -1,5 +1,6 @@
 package com.lumeserve.api.platform.command
 
+import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import com.lumeserve.api.platform.testing.fixtures.module.NestedWidgets
 import com.lumeserve.api.platform.testing.fixtures.module.Widgets
@@ -14,6 +15,7 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import java.util.UUID
 
+@IntegrationTest
 @SpringBootTest
 @Import(TestDatabase::class)
 class InAccountAspectTest(

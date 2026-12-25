@@ -6,6 +6,7 @@ import com.lumeserve.api.platform.jobs.Jobs
 import com.lumeserve.api.platform.security.CurrentCall
 import com.lumeserve.api.platform.security.PersonActor
 import com.lumeserve.api.platform.security.SessionId
+import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.platform.testing.fixtures.TestClock
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import com.lumeserve.api.platform.testing.fixtures.WebFixtures
@@ -37,6 +38,7 @@ import org.springframework.mock.env.MockEnvironment
 import java.time.Clock
 import java.util.UUID
 
+@IntegrationTest
 @SpringBootTest(webEnvironment = RANDOM_PORT, properties = ["management.server.port=0"])
 @Import(
     TestDatabase::class,

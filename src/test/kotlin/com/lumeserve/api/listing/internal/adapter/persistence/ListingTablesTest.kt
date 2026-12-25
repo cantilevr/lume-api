@@ -5,6 +5,7 @@ import com.lumeserve.api.account.testing.AccountFixtures
 import com.lumeserve.api.listing.testing.ListingBuilder
 import com.lumeserve.api.listing.testing.ListingFixtures
 import com.lumeserve.api.listing.testing.ListingRows
+import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.platform.testing.fixtures.CommandRows
 import com.lumeserve.api.platform.testing.fixtures.TestClock
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
@@ -24,6 +25,7 @@ import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 
+@IntegrationTest
 @SpringBootTest
 @Import(
     TestDatabase::class,

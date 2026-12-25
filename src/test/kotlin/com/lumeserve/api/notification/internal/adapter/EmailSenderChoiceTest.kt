@@ -6,6 +6,7 @@ import com.lumeserve.api.notification.internal.adapter.smtp.SmtpConfig
 import com.lumeserve.api.notification.internal.adapter.smtp.SmtpEmailSender
 import com.lumeserve.api.notification.internal.core.application.port.EmailSender
 import com.lumeserve.api.platform.observability.OutsideCalls
+import com.lumeserve.api.platform.testing.IntegrationTest
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -21,6 +22,7 @@ import org.springframework.core.NestedExceptionUtils
 import org.springframework.mail.javamail.JavaMailSender
 import org.springframework.mail.javamail.JavaMailSenderImpl
 
+@IntegrationTest
 class EmailSenderChoiceTest {
     private val app =
         ApplicationContextRunner()

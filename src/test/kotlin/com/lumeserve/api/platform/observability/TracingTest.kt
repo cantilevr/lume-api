@@ -1,5 +1,6 @@
 package com.lumeserve.api.platform.observability
 
+import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.platform.testing.fixtures.Spans
 import com.lumeserve.api.platform.testing.fixtures.WebFixtures
 import com.lumeserve.api.platform.web.Http
@@ -17,6 +18,7 @@ import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.JdbcTemplate
 import java.util.UUID
 
+@IntegrationTest
 @SpringBootTest(webEnvironment = RANDOM_PORT)
 @Import(WebFixtures::class)
 class TracingTest(

@@ -9,6 +9,7 @@ import com.lumeserve.api.identity.testing.ConnectionRows
 import com.lumeserve.api.identity.testing.IdentityFixtures
 import com.lumeserve.api.identity.testing.PersonBuilder
 import com.lumeserve.api.platform.security.ConnectionId
+import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.platform.testing.fixtures.CommandRows
 import com.lumeserve.api.platform.testing.fixtures.TestClock
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
@@ -29,6 +30,7 @@ import java.time.Clock
 import java.time.Duration
 import java.util.UUID
 
+@IntegrationTest
 @SpringBootTest
 @Import(TestDatabase::class, TestClock::class, IdentityFixtures::class, CommandRows::class)
 class ConnectionRepositoryTest(

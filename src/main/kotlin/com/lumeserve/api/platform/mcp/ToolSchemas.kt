@@ -26,7 +26,7 @@ class ToolSchemas(
     init {
         val unwritten = definitions.map { it.name }.filterNot { it in schemas }.sorted()
         check(writing || unwritten.isEmpty()) {
-            "No $FILE holds the schemas of $unwritten: run ./gradlew test -PwriteMcpTools"
+            "No $FILE holds the schemas of $unwritten: run ./gradlew integrationTest -PwriteMcpTools"
         }
     }
 

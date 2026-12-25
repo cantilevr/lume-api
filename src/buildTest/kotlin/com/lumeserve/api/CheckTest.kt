@@ -39,7 +39,7 @@ class CheckTest(
             .withProjectDir(dir.toFile())
             .withGradleInstallation(File(System.getProperty("lume.gradleHome")))
             .withTestKitDir(File(System.getProperty("lume.gradleUserHome")))
-            .withArguments("check", "--continue", "-x", "test")
+            .withArguments("check", "--continue", "-x", "test", "-x", "integrationTest")
             .buildAndFail()
     }
 

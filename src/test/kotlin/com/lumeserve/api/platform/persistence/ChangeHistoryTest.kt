@@ -3,6 +3,7 @@ package com.lumeserve.api.platform.persistence
 import com.lumeserve.api.platform.command.CommandId
 import com.lumeserve.api.platform.command.LogEntry
 import com.lumeserve.api.platform.command.RunningCommand
+import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.platform.testing.fixtures.CommandRows
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import com.lumeserve.api.platform.testing.fixtures.module.ErasingWidgets
@@ -21,6 +22,7 @@ import org.springframework.transaction.IllegalTransactionStateException
 import java.time.Clock
 import java.util.UUID
 
+@IntegrationTest
 @SpringBootTest
 @Import(TestDatabase::class, CommandRows::class, ErasingWidgets::class)
 class ChangeHistoryTest(

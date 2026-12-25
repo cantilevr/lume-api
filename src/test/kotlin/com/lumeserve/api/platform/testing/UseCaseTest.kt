@@ -15,6 +15,7 @@ import org.springframework.context.annotation.Import
 import java.time.Clock
 import java.time.Instant
 
+@IntegrationTest
 @SpringBootTest
 @Import(TestDatabase::class, TestClock::class, FakeFileStore::class, TestUseCases::class)
 open class UseCaseTest(

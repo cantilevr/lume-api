@@ -19,6 +19,9 @@ classDiagram
     +app JdbcConnectionDetails
   }
   TestDatabase ..> TestPostgres
+  class IntegrationTest {
+    <<annotation>>
+  }
   class UseCaseTest {
     <<open>>
     +send(command, by Actor, occurredAt, commandId) R
@@ -162,9 +165,9 @@ classDiagram
   has a real sender (see `notification/testing.md`).
 - Each Spring context keeps its own connection pools, and contexts start in parallel. The container
   allows 500 connections (`max_connections`, set in `TestDatabase`), tests keep at most 2 idle
-  connections per pool (`spring.datasource.hikari.minimum-idle`, set on the test task), and a new test
+  connections per pool (`spring.datasource.hikari.minimum-idle`, set on `integrationTest`), and a new test
   class reuses an existing context's imports where it can, such as `WebFixtures`.
-- Tests log the cluster's JSON lines (`logging.structured.format.console`, set on the test task). A
+- Tests log the cluster's JSON lines (`logging.structured.format.console`, set on `integrationTest`). A
   test reads its own lines with Spring Boot's `OutputCaptureExtension` and `LogLines`, finding them
   by the response's trace id or the job's name, and is `@Isolated`, since the capture is the JVM's one
   `System.out`.
@@ -249,7 +252,7 @@ classDiagram
   `signedTypeOf` and `signedTtlOf` are the type and lifetime an upload was signed with.
   It's a `@Primary` `@TestComponent` that `UseCaseTest` and `WebTest` import, so
   no test calls R2. Its URLs are made up (`https://uploads.test/<key>`, `https://files.test/<key>`).
-- The test task sets placeholder `lume.files.*` settings, so `R2FileStore` can be made in every
+- `integrationTest` sets placeholder `lume.files.*` settings, so `R2FileStore` can be made in every
   context; it calls nothing until used. `R2FileStoreTest`, the adapter's own test, runs against
   S3Mock in a container, started once per run. S3Mock doesn't check signatures and keeps a copy's
   first type, so the test reads the URL's signed headers, and the copy's request, instead.

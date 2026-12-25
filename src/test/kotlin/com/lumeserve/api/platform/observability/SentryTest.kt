@@ -1,5 +1,6 @@
 package com.lumeserve.api.platform.observability
 
+import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.platform.testing.fixtures.LeakingController
 import com.lumeserve.api.platform.testing.fixtures.SentryEvents
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
@@ -19,6 +20,7 @@ import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.context.annotation.Import
 import java.util.UUID
 
+@IntegrationTest
 @SpringBootTest(
     webEnvironment = RANDOM_PORT,
     properties = ["sentry.dsn=https://key@sentry.invalid/1"],

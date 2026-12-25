@@ -1,5 +1,6 @@
 package com.lumeserve.api.platform.observability
 
+import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.platform.testing.fixtures.WebFixtures
 import com.lumeserve.api.platform.testing.fixtures.text
 import com.lumeserve.api.platform.web.Http
@@ -15,6 +16,7 @@ import tools.jackson.databind.json.JsonMapper
 import java.net.http.HttpResponse
 import java.util.UUID
 
+@IntegrationTest
 @SpringBootTest(webEnvironment = RANDOM_PORT)
 @Import(WebFixtures::class)
 class TraceIdTest(

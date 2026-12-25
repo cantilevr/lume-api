@@ -36,7 +36,7 @@ class ToolSchemasStartupTest {
         refused.message shouldBe
             "No mcp-tools.json holds the schemas of " +
             "[account_another_widget, account_unwritten_widget]: " +
-            "run ./gradlew test -PwriteMcpTools"
+            "run ./gradlew integrationTest -PwriteMcpTools"
     }
 
     @Test
