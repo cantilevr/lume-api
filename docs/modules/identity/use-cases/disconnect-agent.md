@@ -39,7 +39,8 @@ classDiagram
 
 | Status | Code | When |
 |---|---|---|
-| 404 | `identity.agent.not_found` | No such connection in the account, or an id that isn't a UUID |
+| 400 | `request.field.malformed`, field `connectionId` | A `connectionId` that isn't a UUID |
+| 404 | `identity.agent.not_found` | No such connection in the account |
 
 ## The flow
 

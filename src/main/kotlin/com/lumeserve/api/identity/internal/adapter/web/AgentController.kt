@@ -8,7 +8,6 @@ import com.lumeserve.api.identity.internal.core.application.query.ListAgents
 import com.lumeserve.api.identity.internal.core.domain.AuthorizationId
 import com.lumeserve.api.identity.internal.core.domain.error.IdentityErrors
 import com.lumeserve.api.platform.command.Dispatcher
-import com.lumeserve.api.platform.error.NotFound
 import com.lumeserve.api.platform.error.PlatformErrors
 import com.lumeserve.api.platform.error.Unauthenticated
 import com.lumeserve.api.platform.security.ConnectionId
@@ -41,9 +40,9 @@ class AgentController(
         IdentityErrors.AUTHORIZATION_ANSWERED,
     )
     fun getAuthorization(
-        @PathVariable id: String,
+        @PathVariable id: UUID,
     ): AuthorizationResponse =
-        AuthorizationResponse.of(dispatcher.ask(GetAuthorization.Query(authorizationOf(id))))
+        AuthorizationResponse.of(dispatcher.ask(GetAuthorization.Query(AuthorizationId(id))))
 
     @PostMapping(
         "/identity/authorizations/{id}/denial",
@@ -56,9 +55,9 @@ class AgentController(
         IdentityErrors.AUTHORIZATION_ANSWERED,
     )
     fun denyAuthorization(
-        @PathVariable id: String,
+        @PathVariable id: UUID,
     ): RedirectResponse =
-        RedirectResponse(dispatcher.send(DenyAuthorization.Command(authorizationOf(id))))
+        RedirectResponse(dispatcher.send(DenyAuthorization.Command(AuthorizationId(id))))
 
     @PostMapping(
         "/accounts/{accountId}/identity/agents",
@@ -78,7 +77,7 @@ class AgentController(
         val command =
             AllowAuthorization.Command(
                 AccountId(accountId),
-                authorizationOf(request.authorization),
+                AuthorizationId(request.authorization),
                 signedInPerson(),
             )
         return RedirectResponse(dispatcher.send(command).redirectTo)
@@ -100,25 +99,12 @@ class AgentController(
     @Refuses(IdentityErrors.AGENT_NOT_FOUND)
     fun disconnectAgent(
         @PathVariable accountId: UUID,
-        @PathVariable connectionId: String,
+        @PathVariable connectionId: UUID,
     ) = dispatcher.send(
-        DisconnectAgent.Command(
-            AccountId(accountId),
-            ConnectionId(uuidOf(connectionId) ?: throw NotFound(IdentityErrors.AGENT_NOT_FOUND)),
-        ),
+        DisconnectAgent.Command(AccountId(accountId), ConnectionId(connectionId)),
     )
 
     private fun signedInPerson(): PersonId =
         (CurrentCall.get().actor as? PersonActor)?.person
             ?: throw Unauthenticated(PlatformErrors.AUTH_REQUIRED)
-
-    private fun authorizationOf(id: String): AuthorizationId =
-        AuthorizationId(uuidOf(id) ?: throw NotFound(IdentityErrors.AUTHORIZATION_NOT_FOUND))
-
-    private fun uuidOf(id: String): UUID? =
-        try {
-            UUID.fromString(id).takeIf { it.toString() == id.lowercase() }
-        } catch (_: IllegalArgumentException) {
-            null
-        }
 }

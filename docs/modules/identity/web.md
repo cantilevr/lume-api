@@ -103,7 +103,7 @@ classDiagram
     +Instant expiresAt
   }
   class AllowAuthorizationRequest {
-    +String authorization
+    +UUID authorization
   }
   class RedirectResponse {
     +String redirectTo

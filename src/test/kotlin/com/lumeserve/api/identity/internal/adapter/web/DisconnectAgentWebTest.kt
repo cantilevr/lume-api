@@ -60,13 +60,17 @@ class DisconnectAgentWebTest(
     }
 
     @Test
-    fun `answers 404 for an id that isn't a UUID`() {
+    fun `answers 400 for an id that isn't a UUID, naming it`() {
         disconnect("not-an-id")
             .expectStatus()
-            .isNotFound
+            .isBadRequest
             .expectBody()
             .jsonPath("$.code")
-            .isEqualTo("identity.agent.not_found")
+            .isEqualTo("request.malformed")
+            .jsonPath("$.errors[0].field")
+            .isEqualTo("connectionId")
+            .jsonPath("$.errors[0].code")
+            .isEqualTo("request.field.malformed")
     }
 
     @Test

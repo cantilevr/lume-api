@@ -74,9 +74,13 @@ class AuthorizationWebTest(
         }
 
         @Test
-        fun `answers 404 for an unknown authorization, and for an id that isn't a UUID`() {
+        fun `answers 404 for an unknown authorization`() {
             get(UUID.randomUUID().toString()).isRefused(404, "identity.authorization.not_found")
-            get("not-a-uuid").isRefused(404, "identity.authorization.not_found")
+        }
+
+        @Test
+        fun `answers 400 for an id that isn't a UUID, naming it`() {
+            get("not-a-uuid").isMalformed("id")
         }
     }
 
@@ -114,9 +118,13 @@ class AuthorizationWebTest(
         }
 
         @Test
-        fun `answers 404 for an unknown authorization, and for an id that isn't a UUID`() {
+        fun `answers 404 for an unknown authorization`() {
             deny(UUID.randomUUID().toString()).isRefused(404, "identity.authorization.not_found")
-            deny("not-a-uuid").isRefused(404, "identity.authorization.not_found")
+        }
+
+        @Test
+        fun `answers 400 for an id that isn't a UUID, naming it`() {
+            deny("not-a-uuid").isMalformed("id")
         }
 
         @Test
@@ -176,11 +184,15 @@ class AuthorizationWebTest(
         }
 
         @Test
-        fun `answers 404 for an unknown authorization, and for an id that isn't a UUID`() {
+        fun `answers 404 for an unknown authorization`() {
             val owner = people.anOwner(account)
             allow(owner, UUID.randomUUID().toString())
                 .isRefused(404, "identity.authorization.not_found")
-            allow(owner, "not-a-uuid").isRefused(404, "identity.authorization.not_found")
+        }
+
+        @Test
+        fun `answers 400 for an authorization that isn't a UUID, naming the field`() {
+            allow(people.anOwner(account), "not-a-uuid").isMalformed("authorization")
         }
 
         private fun allow(
@@ -228,6 +240,13 @@ class AuthorizationWebTest(
         .expectBody()
         .jsonPath("$.code")
         .isEqualTo(code)
+
+    private fun RestTestClient.ResponseSpec.isMalformed(field: String) =
+        isRefused(400, "request.malformed")
+            .jsonPath("$.errors[0].field")
+            .isEqualTo(field)
+            .jsonPath("$.errors[0].code")
+            .isEqualTo("request.field.malformed")
 
     private companion object {
         const val AUTHORIZATION = "/identity/authorizations/{id}"
