@@ -7,11 +7,13 @@ import com.lumeserve.api.platform.testing.fixtures.module.jooq.tables.references
 import com.lumeserve.api.platform.web.Cursor
 import com.lumeserve.api.shared.AccountId
 import io.kotest.matchers.collections.shouldContainExactly
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import java.util.UUID
 
+@Tag("slow")
 @SpringBootTest
 @Import(TestDatabase::class)
 class KeysetTest(

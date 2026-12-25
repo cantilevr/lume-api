@@ -6,6 +6,7 @@ import com.lumeserve.api.platform.web.Http
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldMatch
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT
@@ -15,6 +16,7 @@ import tools.jackson.databind.json.JsonMapper
 import java.net.http.HttpResponse
 import java.util.UUID
 
+@Tag("slow")
 @SpringBootTest(webEnvironment = RANDOM_PORT)
 @Import(WebFixtures::class)
 class TraceIdTest(

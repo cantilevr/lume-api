@@ -13,10 +13,12 @@ import org.jooq.meta.jaxb.Generator
 import org.jooq.meta.jaxb.Jdbc
 import org.jooq.meta.jaxb.Logging
 import org.jooq.meta.jaxb.Target
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
+@Tag("slow")
 class JooqClassesTest {
     private val migrations = Migrations(TestPostgres.app, TestPostgres.OWNER, TestPostgres.OWNER)
 

@@ -98,6 +98,7 @@ testing {
                     systemProperty("lume.openapi.write", write)
                     systemProperty("lume.jooq.write", writeJooq)
                     systemProperty("lume.tools.write", writeTools)
+                    useJUnitPlatform { includeTags("slow") }
                     maxHeapSize = "1g"
                     jvmArgs("-Duser.timezone=Europe/Lisbon")
                     systemProperty("logging.structured.format.console", "logstash")
@@ -137,6 +138,19 @@ testing {
     }
 }
 
+val cheapTest =
+    tasks.register<Test>("cheapTest") {
+        description = "Runs the tests that start no Spring context, container or WireMock."
+        group = LifecycleBasePlugin.VERIFICATION_GROUP
+        testClassesDirs =
+            sourceSets.test
+                .get()
+                .output.classesDirs
+        classpath = sourceSets.test.get().runtimeClasspath
+        useJUnitPlatform { excludeTags("slow") }
+        jvmArgs("-Duser.timezone=Europe/Lisbon")
+    }
+
 spotless {
     kotlin {
         target("src/**/*.kt")
@@ -170,5 +184,11 @@ configurations.matching { it.name.startsWith("detekt") }.configureEach {
 }
 
 tasks.check {
-    dependsOn("detektMain", "detektTest", "detektBuildTest", testing.suites.named("buildTest"))
+    dependsOn(
+        cheapTest,
+        "detektMain",
+        "detektTest",
+        "detektBuildTest",
+        testing.suites.named("buildTest"),
+    )
 }

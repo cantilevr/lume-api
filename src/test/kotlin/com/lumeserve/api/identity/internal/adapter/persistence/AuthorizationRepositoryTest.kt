@@ -21,6 +21,7 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
@@ -29,6 +30,7 @@ import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
+@Tag("slow")
 @SpringBootTest
 @Import(TestDatabase::class, TestClock::class, IdentityFixtures::class)
 class AuthorizationRepositoryTest(

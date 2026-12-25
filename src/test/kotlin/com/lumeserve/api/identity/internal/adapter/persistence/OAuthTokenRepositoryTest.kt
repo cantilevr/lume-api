@@ -20,6 +20,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.jooq.DSLContext
 import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
@@ -31,6 +32,7 @@ import java.time.Duration
 import java.util.Base64
 import java.util.UUID
 
+@Tag("slow")
 @SpringBootTest
 @Import(TestDatabase::class, TestClock::class, IdentityFixtures::class)
 class OAuthTokenRepositoryTest(

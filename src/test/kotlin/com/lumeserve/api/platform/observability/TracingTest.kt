@@ -9,6 +9,7 @@ import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.micrometer.tracing.Tracer
 import io.opentelemetry.sdk.trace.data.SpanData
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT
@@ -17,6 +18,7 @@ import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.JdbcTemplate
 import java.util.UUID
 
+@Tag("slow")
 @SpringBootTest(webEnvironment = RANDOM_PORT)
 @Import(WebFixtures::class)
 class TracingTest(

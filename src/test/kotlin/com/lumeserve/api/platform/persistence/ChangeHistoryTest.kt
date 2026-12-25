@@ -12,6 +12,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
@@ -21,6 +22,7 @@ import org.springframework.transaction.IllegalTransactionStateException
 import java.time.Clock
 import java.util.UUID
 
+@Tag("slow")
 @SpringBootTest
 @Import(TestDatabase::class, CommandRows::class, ErasingWidgets::class)
 class ChangeHistoryTest(

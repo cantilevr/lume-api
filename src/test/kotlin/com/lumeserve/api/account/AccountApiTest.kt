@@ -31,11 +31,13 @@ import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import java.util.UUID
 
+@Tag("slow")
 @SpringBootTest
 @Import(TestDatabase::class, TestClock::class, FakeFileStore::class, AccountFixtures::class)
 class AccountApiTest(

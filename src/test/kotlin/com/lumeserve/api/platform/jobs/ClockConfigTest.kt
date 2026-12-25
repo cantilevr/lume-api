@@ -2,12 +2,14 @@ package com.lumeserve.api.platform.jobs
 
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import io.kotest.matchers.shouldBe
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import java.time.Clock
 import java.time.ZoneOffset
 
+@Tag("slow")
 @SpringBootTest
 @Import(TestDatabase::class)
 class ClockConfigTest(

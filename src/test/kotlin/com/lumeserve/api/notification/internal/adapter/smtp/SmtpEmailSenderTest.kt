@@ -12,6 +12,7 @@ import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.matchers.shouldBe
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.parallel.Isolated
 import org.slf4j.LoggerFactory
@@ -28,6 +29,7 @@ import java.net.http.HttpResponse
 import java.time.Instant
 import java.util.UUID
 
+@Tag("slow")
 @Isolated
 class SmtpEmailSenderTest {
     private val meters = SimpleMeterRegistry()

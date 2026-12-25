@@ -26,6 +26,7 @@ import io.kotest.matchers.string.shouldNotContain
 import io.micrometer.prometheusmetrics.PrometheusConfig
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry
 import io.micrometer.tracing.Tracer
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.ListableBeanFactory
 import org.springframework.boot.test.context.SpringBootTest
@@ -37,6 +38,7 @@ import org.springframework.mock.env.MockEnvironment
 import java.time.Clock
 import java.util.UUID
 
+@Tag("slow")
 @SpringBootTest(webEnvironment = RANDOM_PORT, properties = ["management.server.port=0"])
 @Import(
     TestDatabase::class,

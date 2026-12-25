@@ -6,6 +6,7 @@ import com.lumeserve.api.shared.InvalidValue
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT
@@ -16,6 +17,7 @@ import tools.jackson.databind.json.JsonMapper
 import java.net.http.HttpResponse
 import java.time.Duration
 
+@Tag("slow")
 @SpringBootTest(webEnvironment = RANDOM_PORT)
 @Import(WebFixtures::class)
 class ProblemHandlerTest(

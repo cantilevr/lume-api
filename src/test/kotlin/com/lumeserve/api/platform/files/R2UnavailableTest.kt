@@ -14,12 +14,14 @@ import io.kotest.matchers.types.shouldNotBeInstanceOf
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import software.amazon.awssdk.services.s3.model.S3Exception
 import java.net.ServerSocket
 import java.net.URI
 import java.util.UUID
 
+@Tag("slow")
 class R2UnavailableTest {
     private val r2 = WireMockServer(wireMockConfig().bindAddress("127.0.0.1").dynamicPort())
     private val meters = SimpleMeterRegistry()

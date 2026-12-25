@@ -8,6 +8,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.testcontainers.containers.GenericContainer
 import org.testcontainers.containers.wait.strategy.Wait
@@ -31,6 +32,7 @@ import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
 import io.kotest.matchers.collections.shouldContain as shouldContainItem
 
+@Tag("slow")
 class R2FileStoreTest {
     private val meters = SimpleMeterRegistry()
     private val store =

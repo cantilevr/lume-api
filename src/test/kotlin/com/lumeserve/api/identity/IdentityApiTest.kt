@@ -25,6 +25,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldMatch
 import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
@@ -38,6 +39,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import com.lumeserve.api.identity.internal.core.domain.PersonName as DomainName
 
+@Tag("slow")
 @SpringBootTest
 @Import(TestDatabase::class, TestClock::class, FakeFileStore::class, IdentityFixtures::class)
 class IdentityApiTest(

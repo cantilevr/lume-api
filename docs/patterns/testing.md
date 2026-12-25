@@ -15,6 +15,19 @@ What the API's tests are, how they're written, and what holds them.
 
 Use case tests carry the weight. Web tests stay thin.
 
+Tests are cheap or slow, by what they start:
+
+| Side | Tests | Run by |
+|---|---|---|
+| Cheap | Those that start no Spring context, container or WireMock: the domain and architecture tests, and any other test over plain objects | `./gradlew cheapTest`, which needs no Docker |
+| Slow | Those that start one: use case, web, adapter and database tests, and a test that uses `ApplicationContextRunner` | `./gradlew test` |
+
+A slow test's class is tagged `@Tag("slow")`, and each task filters on the tag, so every test runs in
+exactly one of them. The tag is inherited: a class that extends `UseCaseTest`, `WebTest` or `McpTest`
+has it already. A Konsist rule over the tests fails a test class whose file imports Spring's test
+contexts, Testcontainers, WireMock, `TestDatabase` or `TestPostgres` without the tag, its own or
+inherited. It reads each file's own imports, so a helper elsewhere that starts one is review's.
+
 A WireMock stand-in listens on `127.0.0.1` (`bindAddress`), not on every address: on its own
 random port, another process on the machine can be listening on `127.0.0.1`, and a connection to
 loopback reaches that one instead.
@@ -128,11 +141,12 @@ Only the use case's own behaviour:
 
 ## Running
 
-- `./gradlew check` runs the API's tests, locally and in CI. It needs Docker, and the emails built
-  first (`pnpm --dir emails install`, then `pnpm --dir emails build`; see
-  `modules/notification/emails.md`).
-- The tests run in one JVM with a 1 GB heap (`maxHeapSize` on the test task), since Spring keeps
-  up to 32 test contexts it has started, each with its own connection pool, for the whole run.
+- `./gradlew check` runs the API's tests, cheap and slow, locally and in CI. CI runs
+  `./gradlew cheapTest` as its own step first, so a cheap failure stops it early. `check` needs
+  Docker, and the emails built first (`pnpm --dir emails install`, then `pnpm --dir emails build`;
+  see `modules/notification/emails.md`).
+- The slow tests run in one JVM with a 1 GB heap (`maxHeapSize` on the `test` task), since Spring
+  keeps up to 32 test contexts it has started, each with its own connection pool, for the whole run.
 - Gradle and the Kotlin compiler run with a 2 GB heap each (`gradle.properties`): with Gradle's
   defaults, compiling the tests ran out of memory in CI.
 - Spring never pauses a test context it keeps (`spring.test.context.cache.pause=never`, in the

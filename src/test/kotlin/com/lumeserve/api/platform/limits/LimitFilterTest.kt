@@ -19,6 +19,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.micrometer.core.instrument.MeterRegistry
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.parallel.Isolated
 import org.springframework.boot.test.context.SpringBootTest
@@ -35,6 +36,7 @@ import java.time.Clock
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 
+@Tag("slow")
 @SpringBootTest(
     webEnvironment = RANDOM_PORT,
     properties = [

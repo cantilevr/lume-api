@@ -22,6 +22,7 @@ import io.kotest.matchers.shouldBe
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.parallel.Isolated
 import org.slf4j.LoggerFactory
@@ -29,6 +30,7 @@ import org.springframework.web.client.RestClient
 import java.time.Instant
 import java.util.UUID
 
+@Tag("slow")
 @Isolated
 class ResendEmailSenderTest {
     private val resend = WireMockServer(wireMockConfig().bindAddress("127.0.0.1").dynamicPort())

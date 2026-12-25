@@ -9,6 +9,7 @@ import com.lumeserve.api.platform.web.SpecGroups
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.shouldBe
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
@@ -26,6 +27,7 @@ import java.io.File
 import kotlin.reflect.KClass
 import kotlin.reflect.typeOf
 
+@Tag("slow")
 @SpringBootTest(webEnvironment = RANDOM_PORT, properties = ["springdoc.api-docs.enabled=true"])
 @Import(TestDatabase::class)
 class ToolSchemasTest(
