@@ -33,6 +33,15 @@ object StructuralRules {
             """\bSentryEvents\b""",
             """\bListAppender\b""",
         ).map(::Regex)
+    private val integrationImports =
+        listOf(
+            "org.springframework.boot.test.context.",
+            "org.springframework.test.context.",
+            "org.testcontainers.",
+            "com.github.tomakehurst.wiremock.",
+            "$ROOT.platform.testing.fixtures.TestDatabase",
+            "$ROOT.platform.testing.fixtures.TestPostgres",
+        )
     private val readOnly = Regex("""readOnly\s*=\s*true""")
     private val mappings =
         setOf(
@@ -335,6 +344,25 @@ object StructuralRules {
             .map { it.fullyQualifiedName ?: it.name }
             .filterNot { name -> isolated.any { name == it || name.startsWith("$it.") } }
     }
+
+    fun integrationTestsNotMarked(scope: KoScope): List<String> =
+        scope
+            .classes(includeNested = false, includeLocal = false)
+            .filter { it.name.endsWith("Test") }
+            .filter { importsIntegration(it.containingFile) }
+            .filterNot { isIntegrationTest(it) || extendsIntegrationTest(it) }
+            .map { it.fullyQualifiedName ?: it.name }
+
+    private fun isIntegrationTest(cls: KoClassDeclaration): Boolean =
+        cls.hasAnnotationWithName("IntegrationTest")
+
+    private fun extendsIntegrationTest(cls: KoClassDeclaration): Boolean =
+        cls.parentClasses(indirectParents = true).any { parent ->
+            parent.sourceDeclaration?.asClassDeclaration()?.let(::isIntegrationTest) == true
+        }
+
+    private fun importsIntegration(file: KoFileDeclaration): Boolean =
+        file.imports.any { import -> integrationImports.any { import.name.startsWith(it) } }
 
     private fun testClockNames(declaration: KoClassDeclaration): List<String> =
         declaration.primaryConstructor

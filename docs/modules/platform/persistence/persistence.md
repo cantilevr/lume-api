@@ -188,7 +188,7 @@ left only where no table of ours is involved: transaction settings (`set_config`
 - The classes are committed, so compiling needs no database, and a schema change shows in its pull
   request. `JooqClassesTest` migrates every schema with `Migrations`, in the same order as the app,
   generates its classes with jOOQ's `KotlinGenerator` against the test Postgres, and fails if they
-  differ from the committed ones, a file added or missing included. `./gradlew test -PwriteJooq`
+  differ from the committed ones, a file added or missing included. `./gradlew integrationTest -PwriteJooq`
   writes them over the committed ones.
 - Tables, keys, indexes and records only: no routines, sequences, POJOs or DAOs, and not
   `flyway_schema_history`. `timestamptz` is `Instant`; a record's `NOT NULL` column is non-null.

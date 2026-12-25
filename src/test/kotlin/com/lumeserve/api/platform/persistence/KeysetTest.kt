@@ -1,5 +1,6 @@
 package com.lumeserve.api.platform.persistence
 
+import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import com.lumeserve.api.platform.testing.fixtures.module.SortedWidget
 import com.lumeserve.api.platform.testing.fixtures.module.Widgets
@@ -12,6 +13,7 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import java.util.UUID
 
+@IntegrationTest
 @SpringBootTest
 @Import(TestDatabase::class)
 class KeysetTest(

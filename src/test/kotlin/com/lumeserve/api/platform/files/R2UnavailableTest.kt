@@ -8,6 +8,7 @@ import com.github.tomakehurst.wiremock.client.WireMock.anyUrl
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig
 import com.lumeserve.api.platform.error.Unavailable
 import com.lumeserve.api.platform.observability.OutsideCalls
+import com.lumeserve.api.platform.testing.IntegrationTest
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldNotBeInstanceOf
@@ -20,6 +21,7 @@ import java.net.ServerSocket
 import java.net.URI
 import java.util.UUID
 
+@IntegrationTest
 class R2UnavailableTest {
     private val r2 = WireMockServer(wireMockConfig().bindAddress("127.0.0.1").dynamicPort())
     private val meters = SimpleMeterRegistry()

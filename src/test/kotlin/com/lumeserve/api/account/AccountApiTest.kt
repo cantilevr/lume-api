@@ -17,6 +17,7 @@ import com.lumeserve.api.platform.security.AdminActor
 import com.lumeserve.api.platform.security.PermissionCatalogue
 import com.lumeserve.api.platform.security.ProductGate
 import com.lumeserve.api.platform.security.SystemActor
+import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.platform.testing.fixtures.FakeFileStore
 import com.lumeserve.api.platform.testing.fixtures.TestClock
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
@@ -36,6 +37,7 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import java.util.UUID
 
+@IntegrationTest
 @SpringBootTest
 @Import(TestDatabase::class, TestClock::class, FakeFileStore::class, AccountFixtures::class)
 class AccountApiTest(

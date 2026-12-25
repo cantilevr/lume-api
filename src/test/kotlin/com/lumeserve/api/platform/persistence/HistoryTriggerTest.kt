@@ -4,6 +4,7 @@ import com.lumeserve.api.platform.command.CommandId
 import com.lumeserve.api.platform.command.LogEntry
 import com.lumeserve.api.platform.command.RunningCommand
 import com.lumeserve.api.platform.persistence.jooq.tables.references.COMMAND_CHANGE
+import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.platform.testing.fixtures.CommandRows
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import com.lumeserve.api.platform.testing.fixtures.TestPostgres
@@ -24,6 +25,7 @@ import java.sql.DriverManager
 import java.time.Clock
 import java.util.UUID
 
+@IntegrationTest
 @SpringBootTest
 @Import(TestDatabase::class, CommandRows::class)
 class HistoryTriggerTest(

@@ -19,6 +19,7 @@ import com.lumeserve.api.identity.internal.core.domain.ClientIdentifier
 import com.lumeserve.api.identity.internal.core.domain.error.IdentityErrors
 import com.lumeserve.api.platform.error.Refused
 import com.lumeserve.api.platform.observability.OutsideCalls
+import com.lumeserve.api.platform.testing.IntegrationTest
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.longs.shouldBeLessThan
@@ -37,6 +38,7 @@ import java.net.InetAddress
 import java.time.Duration
 import java.util.concurrent.CopyOnWriteArrayList
 
+@IntegrationTest
 class HttpClientMetadataFetcherTest {
     private val site =
         WireMockServer(

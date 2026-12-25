@@ -1,5 +1,6 @@
 package com.lumeserve.api.platform.command
 
+import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import com.lumeserve.api.platform.testing.fixtures.module.Locking
 import io.kotest.matchers.shouldBe
@@ -11,6 +12,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
+@IntegrationTest
 @SpringBootTest
 @Import(TestDatabase::class, Locking::class)
 class TransactionLocksTest(

@@ -1,5 +1,6 @@
 package com.lumeserve.api.platform.observability
 
+import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.platform.testing.fixtures.LeakingController
 import com.lumeserve.api.platform.testing.fixtures.LogLines
 import com.lumeserve.api.platform.testing.fixtures.MdcProbe
@@ -28,6 +29,7 @@ import tools.jackson.databind.json.JsonMapper
 import java.net.http.HttpResponse
 import java.util.UUID
 
+@IntegrationTest
 @SpringBootTest(webEnvironment = RANDOM_PORT)
 @Import(WebFixtures::class)
 @ExtendWith(OutputCaptureExtension::class)

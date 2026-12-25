@@ -1,5 +1,6 @@
 package com.lumeserve.api.platform.error
 
+import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.platform.testing.fixtures.WebFixtures
 import com.lumeserve.api.platform.web.Http
 import com.lumeserve.api.shared.InvalidValue
@@ -16,6 +17,7 @@ import tools.jackson.databind.json.JsonMapper
 import java.net.http.HttpResponse
 import java.time.Duration
 
+@IntegrationTest
 @SpringBootTest(webEnvironment = RANDOM_PORT)
 @Import(WebFixtures::class)
 class ProblemHandlerTest(

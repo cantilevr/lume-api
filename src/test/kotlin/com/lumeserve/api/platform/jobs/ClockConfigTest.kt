@@ -1,5 +1,6 @@
 package com.lumeserve.api.platform.jobs
 
+import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -8,6 +9,7 @@ import org.springframework.context.annotation.Import
 import java.time.Clock
 import java.time.ZoneOffset
 
+@IntegrationTest
 @SpringBootTest
 @Import(TestDatabase::class)
 class ClockConfigTest(

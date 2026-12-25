@@ -9,6 +9,7 @@ import org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDO
 import org.springframework.context.annotation.Import
 import org.springframework.test.web.servlet.client.RestTestClient
 
+@IntegrationTest
 @SpringBootTest(webEnvironment = RANDOM_PORT)
 @AutoConfigureRestTestClient
 @Import(TestDatabase::class, TestClock::class, FakeFileStore::class)

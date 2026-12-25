@@ -19,6 +19,7 @@ import com.lumeserve.api.cellar.testing.WineRows
 import com.lumeserve.api.platform.error.Refused
 import com.lumeserve.api.platform.files.FileKeys
 import com.lumeserve.api.platform.files.FileType
+import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.platform.testing.fixtures.TestClock
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import com.lumeserve.api.shared.AccountId
@@ -41,6 +42,7 @@ import org.springframework.context.annotation.Import
 import org.springframework.dao.DuplicateKeyException
 import java.time.Year
 
+@IntegrationTest
 @SpringBootTest
 @Import(TestDatabase::class, TestClock::class, AccountFixtures::class, CellarFixtures::class)
 class WineRepositoryTest(

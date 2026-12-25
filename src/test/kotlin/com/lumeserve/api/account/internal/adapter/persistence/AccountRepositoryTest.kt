@@ -9,6 +9,7 @@ import com.lumeserve.api.account.testing.AccountBuilder
 import com.lumeserve.api.account.testing.AccountFixtures
 import com.lumeserve.api.account.testing.AccountRows
 import com.lumeserve.api.platform.error.Invalid
+import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.platform.testing.fixtures.CommandRows
 import com.lumeserve.api.platform.testing.fixtures.TestClock
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
@@ -28,6 +29,7 @@ import java.time.Clock
 import java.time.Duration
 import java.util.UUID
 
+@IntegrationTest
 @SpringBootTest
 @Import(TestDatabase::class, TestClock::class, AccountFixtures::class, CommandRows::class)
 class AccountRepositoryTest(

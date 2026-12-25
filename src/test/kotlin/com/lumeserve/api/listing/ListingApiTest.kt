@@ -10,6 +10,7 @@ import com.lumeserve.api.platform.error.Invalid
 import com.lumeserve.api.platform.error.NotFound
 import com.lumeserve.api.platform.files.FileKey
 import com.lumeserve.api.platform.files.FileStore
+import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.platform.testing.fixtures.CommandRows
 import com.lumeserve.api.platform.testing.fixtures.InCommand
 import com.lumeserve.api.platform.testing.fixtures.TestClock
@@ -32,6 +33,7 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import java.util.UUID
 
+@IntegrationTest
 @SpringBootTest
 @Import(
     TestDatabase::class,

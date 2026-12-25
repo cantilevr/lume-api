@@ -62,6 +62,7 @@ The exact versions are set when the repo is, and kept current by Renovate.
 | No metric tag ends in `_id` | `patterns/metrics.md` | `MetricTagGuard`, at startup |
 | Every `@Scheduled` method has `@SchedulerLock`, whose name is a plain string | `modules/platform/jobs/jobs.md` | `Jobs`, at startup |
 | A test that moves `TestClock`, reads captured output, reads Sentry's events or attaches a `ListAppender` is `@Isolated` | `patterns/testing.md` | Konsist |
+| A test that starts a Spring context, a container or WireMock is marked `@IntegrationTest` | `patterns/testing.md` | Konsist |
 | The committed `openapi.json` is the one the code generates | `patterns/testing.md` | A test |
 | The committed `mcp-tools.json` is the one the code generates | `patterns/testing.md` | A test |
 | The committed jOOQ classes are the ones the migrations generate | `modules/platform/persistence/persistence.md` | A test |
@@ -69,6 +70,7 @@ The exact versions are set when the repo is, and kept current by Renovate.
 ## CI
 
 `./gradlew check` runs the format check, detekt, the tests, Konsist and Spring Modulith's
-verification. Before it, CI builds the emails and runs `pnpm --dir emails check` (Prettier and `tsc`),
-as `modules/notification/emails.md` says. Commitlint and oasdiff run as the Engineering conventions and the Development lifecycle
+verification. CI runs `./gradlew test`, without the integration tests, as a step before it (see
+`patterns/testing.md`, "Kinds of tests"). Before both, CI builds the emails and runs
+`pnpm --dir emails check` (Prettier and `tsc`), as `modules/notification/emails.md` says. Commitlint and oasdiff run as the Engineering conventions and the Development lifecycle
 say.
