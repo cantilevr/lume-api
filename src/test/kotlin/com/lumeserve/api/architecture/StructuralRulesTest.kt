@@ -94,8 +94,8 @@ class StructuralRulesTest {
                     StructuralRules::sharedStateWithoutIsolated,
                 ),
                 Rule(
-                    "a test that starts a Spring context, a container or WireMock is tagged slow",
-                    StructuralRules::slowTestsWithoutTag,
+                    "a test that starts a Spring context, a container or WireMock is an @IntegrationTest",
+                    StructuralRules::integrationTestsNotMarked,
                 ),
                 Rule(
                     "no type is named by its qualified name",

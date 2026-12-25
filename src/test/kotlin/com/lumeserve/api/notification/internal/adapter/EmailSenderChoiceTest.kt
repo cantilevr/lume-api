@@ -6,12 +6,12 @@ import com.lumeserve.api.notification.internal.adapter.smtp.SmtpConfig
 import com.lumeserve.api.notification.internal.adapter.smtp.SmtpEmailSender
 import com.lumeserve.api.notification.internal.core.application.port.EmailSender
 import com.lumeserve.api.platform.observability.OutsideCalls
+import com.lumeserve.api.platform.testing.IntegrationTest
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import io.micrometer.observation.ObservationRegistry
-import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.NoSuchBeanDefinitionException
 import org.springframework.boot.autoconfigure.AutoConfigurations
@@ -22,7 +22,7 @@ import org.springframework.core.NestedExceptionUtils
 import org.springframework.mail.javamail.JavaMailSender
 import org.springframework.mail.javamail.JavaMailSenderImpl
 
-@Tag("slow")
+@IntegrationTest
 class EmailSenderChoiceTest {
     private val app =
         ApplicationContextRunner()

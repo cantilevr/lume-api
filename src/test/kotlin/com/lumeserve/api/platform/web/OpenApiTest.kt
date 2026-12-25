@@ -1,9 +1,9 @@
 package com.lumeserve.api.platform.web
 
+import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
-import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT
@@ -14,7 +14,7 @@ import tools.jackson.databind.cfg.JsonNodeFeature
 import tools.jackson.databind.json.JsonMapper
 import java.io.File
 
-@Tag("slow")
+@IntegrationTest
 @SpringBootTest(webEnvironment = RANDOM_PORT, properties = ["springdoc.api-docs.enabled=true"])
 @Import(TestDatabase::class)
 class OpenApiTest(
@@ -47,7 +47,7 @@ class OpenApiTest(
 
         if (System.getProperty("lume.openapi.write") == "true") committed.writeText(generated)
 
-        withClue("${committed.name} is out of date: run ./gradlew test -PwriteOpenApi") {
+        withClue("${committed.name} is out of date: run ./gradlew integrationTest -PwriteOpenApi") {
             committed.takeIf { it.exists() }?.readText() shouldBe generated
         }
     }

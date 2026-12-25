@@ -15,18 +15,19 @@ What the API's tests are, how they're written, and what holds them.
 
 Use case tests carry the weight. Web tests stay thin.
 
-Tests are cheap or slow, by what they start:
+Two tasks run them, split by what a test starts:
 
-| Side | Tests | Run by |
-|---|---|---|
-| Cheap | Those that start no Spring context, container or WireMock: the domain and architecture tests, and any other test over plain objects | `./gradlew cheapTest`, which needs no Docker |
-| Slow | Those that start one: use case, web, adapter and database tests, and a test that uses `ApplicationContextRunner` | `./gradlew test` |
+| Task | Runs |
+|---|---|
+| `./gradlew test` | Tests that start no Spring context, container or WireMock: the domain and architecture tests, and any other test over plain objects. It needs no Docker |
+| `./gradlew integrationTest` | Tests that start one: use case, web, adapter and database tests, and a test that uses `ApplicationContextRunner` |
 
-A slow test's class is tagged `@Tag("slow")`, and each task filters on the tag, so every test runs in
-exactly one of them. The tag is inherited: a class that extends `UseCaseTest`, `WebTest` or `McpTest`
-has it already. A Konsist rule over the tests fails a test class whose file imports Spring's test
-contexts, Testcontainers, WireMock, `TestDatabase` or `TestPostgres` without the tag, its own or
-inherited. It reads each file's own imports, so a helper elsewhere that starts one is review's.
+An integration test's class is marked `@IntegrationTest`, which carries the JUnit tag both tasks
+filter on, so every test runs in exactly one of them. The mark is inherited: a class that extends
+`UseCaseTest`, `WebTest` or `McpTest` has it already. A Konsist rule over the tests fails a test class
+whose file imports Spring's test contexts, Testcontainers, WireMock, `TestDatabase` or `TestPostgres`
+without the mark, its own or inherited. It reads each file's own imports, so a helper elsewhere that
+starts one is review's.
 
 A WireMock stand-in listens on `127.0.0.1` (`bindAddress`), not on every address: on its own
 random port, another process on the machine can be listening on `127.0.0.1`, and a connection to
@@ -107,15 +108,15 @@ Only the use case's own behaviour:
 - The OpenAPI spec is committed as two files, `openapi.json` (the public group) and
   `openapi-admin.json` (the admin group; see `modules/platform/web/openapi.md`). A test fails if
   either generated spec differs, so every change to the contract shows in the pull request.
-  `./gradlew test -PwriteOpenApi` writes both over them.
+  `./gradlew integrationTest -PwriteOpenApi` writes both over them.
 - The MCP tools' schemas are committed as `mcp-tools.json`, beside the spec, and the fixtures' as
   `src/test/resources/mcp-tools.json` (see `modules/platform/mcp/mcp.md`, Schemas). A test fails if
-  either differs from what the code generates; `./gradlew test -PwriteMcpTools` writes both over
-  them.
+  either differs from what the code generates; `./gradlew integrationTest -PwriteMcpTools`
+  writes both over them.
 - The jOOQ classes are committed too (see `modules/platform/persistence/persistence.md`). A test
   fails if what the migrations generate differs, so a schema change shows in the pull request as
-  both its migration and its classes. `./gradlew test -PwriteJooq` writes the generated classes over
-  them.
+  both its migration and its classes. `./gradlew integrationTest -PwriteJooq` writes the
+  generated classes over them.
 - CI compares each spec file, using `oasdiff`, with the file of the same name on the latest GitHub
   release, and comments the version merging would release, the larger of the two bumps (doc-6,
   Versions; `scripts/version.sh`), and which clients it would publish (`scripts/clients.sh`; see
@@ -141,14 +142,15 @@ Only the use case's own behaviour:
 
 ## Running
 
-- `./gradlew check` runs the API's tests, cheap and slow, locally and in CI. CI runs
-  `./gradlew cheapTest` as its own step first, so a cheap failure stops it early. Both need
-  the emails built first (`pnpm --dir emails install`, then `pnpm --dir emails build`; see
-  `modules/notification/emails.md`); only `check` needs Docker, for its slow tests.
-- `cheapTest` takes every `.kt` file under `src` as an input, since Konsist reads the sources: a
-  change that compiles to the same classes still runs it.
-- The slow tests run in one JVM with a 1 GB heap (`maxHeapSize` on the `test` task), since Spring
-  keeps up to 32 test contexts it has started, each with its own connection pool, for the whole run.
+- `./gradlew check` runs all the API's tests, locally and in CI. CI runs `./gradlew test` as its own
+  step first, so a failure there stops it early. Both need the emails built first (`pnpm --dir emails
+  install`, then `pnpm --dir emails build`; see `modules/notification/emails.md`); only `check` needs
+  Docker, for the integration tests.
+- `test` takes every `.kt` file under `src` as an input, since Konsist reads the sources: a change
+  that compiles to the same classes still runs it.
+- The integration tests run in one JVM with a 1 GB heap (`maxHeapSize` on `integrationTest`), since
+  Spring keeps up to 32 test contexts it has started, each with its own connection pool, for the
+  whole run.
 - Gradle and the Kotlin compiler run with a 2 GB heap each (`gradle.properties`): with Gradle's
   defaults, compiling the tests ran out of memory in CI.
 - Spring never pauses a test context it keeps (`spring.test.context.cache.pause=never`, in the

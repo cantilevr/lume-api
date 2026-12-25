@@ -1,10 +1,10 @@
 package com.lumeserve.api.identity.internal.core.application.service
 
+import com.lumeserve.api.platform.testing.IntegrationTest
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
-import org.junit.jupiter.api.Tag
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.Arguments.arguments
@@ -15,7 +15,7 @@ import org.springframework.boot.test.context.assertj.AssertableApplicationContex
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
 import org.springframework.core.NestedExceptionUtils
 
-@Tag("slow")
+@IntegrationTest
 class OAuthIssuerTest {
     @ParameterizedTest
     @ValueSource(

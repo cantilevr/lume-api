@@ -11,6 +11,7 @@ import com.lumeserve.api.listing.testing.ListingBuilder
 import com.lumeserve.api.listing.testing.ListingFixtures
 import com.lumeserve.api.listing.testing.ListingRows
 import com.lumeserve.api.platform.files.FileKey
+import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.platform.testing.fixtures.CommandRows
 import com.lumeserve.api.platform.testing.fixtures.TestClock
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
@@ -27,13 +28,12 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Nested
-import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import java.util.UUID
 
-@Tag("slow")
+@IntegrationTest
 @SpringBootTest
 @Import(
     TestDatabase::class,

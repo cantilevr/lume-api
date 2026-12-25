@@ -4,6 +4,6 @@ import org.junit.jupiter.api.Tag
 import org.testcontainers.containers.GenericContainer
 
 @Tag("other")
-class UntaggedContainerTest {
+class UnmarkedContainerTest {
     private val container = GenericContainer("axllent/mailpit")
 }

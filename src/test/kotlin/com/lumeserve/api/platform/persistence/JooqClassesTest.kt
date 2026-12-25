@@ -1,5 +1,6 @@
 package com.lumeserve.api.platform.persistence
 
+import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.platform.testing.fixtures.TestPostgres
 import com.lumeserve.api.platform.testing.fixtures.module.TestModuleMigration
 import io.kotest.assertions.withClue
@@ -13,12 +14,11 @@ import org.jooq.meta.jaxb.Generator
 import org.jooq.meta.jaxb.Jdbc
 import org.jooq.meta.jaxb.Logging
 import org.jooq.meta.jaxb.Target
-import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-@Tag("slow")
+@IntegrationTest
 class JooqClassesTest {
     private val migrations = Migrations(TestPostgres.app, TestPostgres.OWNER, TestPostgres.OWNER)
 
@@ -33,7 +33,7 @@ class JooqClassesTest {
 
         if (System.getProperty("lume.jooq.write") == "true") write(targets, generated)
 
-        withClue("the jOOQ classes are out of date: run ./gradlew test -PwriteJooq") {
+        withClue("the jOOQ classes are out of date: run ./gradlew integrationTest -PwriteJooq") {
             targets.associateWith { filesIn(File(it.directory)) } shouldBe
                 targets.associateWith { filesIn(it.generatedIn(generated)) }
         }

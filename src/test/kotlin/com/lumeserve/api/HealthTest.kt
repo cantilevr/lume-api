@@ -1,11 +1,11 @@
 package com.lumeserve.api
 
+import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.platform.testing.WebTest
 import com.lumeserve.api.platform.web.Http
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Nested
-import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.boot.test.web.server.LocalManagementPort
@@ -16,7 +16,7 @@ import org.springframework.test.context.TestPropertySource
 import org.springframework.test.web.servlet.client.RestTestClient
 import javax.sql.DataSource
 
-@Tag("slow")
+@IntegrationTest
 class HealthTest {
     @Nested
     @TestPropertySource(properties = ["management.server.port=0"])

@@ -92,25 +92,9 @@ testing {
             useJUnitJupiter()
             targets.configureEach {
                 testTask.configure {
-                    val write = providers.gradleProperty("writeOpenApi").isPresent
-                    val writeJooq = providers.gradleProperty("writeJooq").isPresent
-                    val writeTools = providers.gradleProperty("writeMcpTools").isPresent
-                    systemProperty("lume.openapi.write", write)
-                    systemProperty("lume.jooq.write", writeJooq)
-                    systemProperty("lume.tools.write", writeTools)
-                    useJUnitPlatform { includeTags("slow") }
-                    maxHeapSize = "1g"
+                    useJUnitPlatform { excludeTags("integration") }
                     jvmArgs("-Duser.timezone=Europe/Lisbon")
-                    systemProperty("logging.structured.format.console", "logstash")
-                    systemProperty("spring.datasource.hikari.minimum-idle", "2")
-                    systemProperty("lume.files.bucket", "lume-files")
-                    systemProperty("lume.files.endpoint", "http://localhost:9000")
-                    systemProperty("lume.files.access-key-id", "test")
-                    systemProperty("lume.files.secret-access-key", "test")
-                    systemProperty("lume.files.public-base-url", "https://files.test")
-                    inputs.files("openapi.json", "openapi-admin.json")
-                    inputs.files(fileTree("src") { include("**/jooq/**") }).withPropertyName("jooq")
-                    if (write || writeJooq || writeTools) outputs.upToDateWhen { false }
+                    inputs.files(fileTree("src") { include("**/*.kt") }).withPropertyName("sources")
                 }
             }
         }
@@ -138,18 +122,34 @@ testing {
     }
 }
 
-val cheapTest =
-    tasks.register<Test>("cheapTest") {
-        description = "Runs the tests that start no Spring context, container or WireMock."
+val integrationTest =
+    tasks.register<Test>("integrationTest") {
+        description = "Runs the tests that start a Spring context, a container or WireMock."
         group = LifecycleBasePlugin.VERIFICATION_GROUP
         testClassesDirs =
             sourceSets.test
                 .get()
                 .output.classesDirs
         classpath = sourceSets.test.get().runtimeClasspath
-        useJUnitPlatform { excludeTags("slow") }
+        val write = providers.gradleProperty("writeOpenApi").isPresent
+        val writeJooq = providers.gradleProperty("writeJooq").isPresent
+        val writeTools = providers.gradleProperty("writeMcpTools").isPresent
+        systemProperty("lume.openapi.write", write)
+        systemProperty("lume.jooq.write", writeJooq)
+        systemProperty("lume.tools.write", writeTools)
+        useJUnitPlatform { includeTags("integration") }
+        maxHeapSize = "1g"
         jvmArgs("-Duser.timezone=Europe/Lisbon")
-        inputs.files(fileTree("src") { include("**/*.kt") }).withPropertyName("sources")
+        systemProperty("logging.structured.format.console", "logstash")
+        systemProperty("spring.datasource.hikari.minimum-idle", "2")
+        systemProperty("lume.files.bucket", "lume-files")
+        systemProperty("lume.files.endpoint", "http://localhost:9000")
+        systemProperty("lume.files.access-key-id", "test")
+        systemProperty("lume.files.secret-access-key", "test")
+        systemProperty("lume.files.public-base-url", "https://files.test")
+        inputs.files("openapi.json", "openapi-admin.json")
+        inputs.files(fileTree("src") { include("**/jooq/**") }).withPropertyName("jooq")
+        if (write || writeJooq || writeTools) outputs.upToDateWhen { false }
     }
 
 spotless {
@@ -186,7 +186,7 @@ configurations.matching { it.name.startsWith("detekt") }.configureEach {
 
 tasks.check {
     dependsOn(
-        cheapTest,
+        integrationTest,
         "detektMain",
         "detektTest",
         "detektBuildTest",

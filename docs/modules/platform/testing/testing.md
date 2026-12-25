@@ -19,6 +19,9 @@ classDiagram
     +app JdbcConnectionDetails
   }
   TestDatabase ..> TestPostgres
+  class IntegrationTest {
+    <<annotation>>
+  }
   class UseCaseTest {
     <<open>>
     +send(command, by Actor, occurredAt, commandId) R

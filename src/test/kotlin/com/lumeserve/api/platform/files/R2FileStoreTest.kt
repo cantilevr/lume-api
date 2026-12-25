@@ -1,6 +1,7 @@
 package com.lumeserve.api.platform.files
 
 import com.lumeserve.api.platform.observability.OutsideCalls
+import com.lumeserve.api.platform.testing.IntegrationTest
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -8,7 +9,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import org.junit.jupiter.api.Nested
-import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.testcontainers.containers.GenericContainer
 import org.testcontainers.containers.wait.strategy.Wait
@@ -32,7 +32,7 @@ import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
 import io.kotest.matchers.collections.shouldContain as shouldContainItem
 
-@Tag("slow")
+@IntegrationTest
 class R2FileStoreTest {
     private val meters = SimpleMeterRegistry()
     private val store =

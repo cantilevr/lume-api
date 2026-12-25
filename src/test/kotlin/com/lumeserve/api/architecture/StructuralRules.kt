@@ -33,7 +33,7 @@ object StructuralRules {
             """\bSentryEvents\b""",
             """\bListAppender\b""",
         ).map(::Regex)
-    private val slowImports =
+    private val integrationImports =
         listOf(
             "org.springframework.boot.test.context.",
             "org.springframework.test.context.",
@@ -345,24 +345,24 @@ object StructuralRules {
             .filterNot { name -> isolated.any { name == it || name.startsWith("$it.") } }
     }
 
-    fun slowTestsWithoutTag(scope: KoScope): List<String> =
+    fun integrationTestsNotMarked(scope: KoScope): List<String> =
         scope
             .classes(includeNested = false, includeLocal = false)
             .filter { it.name.endsWith("Test") }
-            .filter { startsSomethingSlow(it.containingFile) }
-            .filterNot { isTaggedSlow(it) || extendsTaggedSlow(it) }
+            .filter { importsIntegration(it.containingFile) }
+            .filterNot { isIntegrationTest(it) || extendsIntegrationTest(it) }
             .map { it.fullyQualifiedName ?: it.name }
 
-    private fun isTaggedSlow(cls: KoClassDeclaration): Boolean =
-        cls.annotations.any { it.name == "Tag" && it.text.contains("\"slow\"") }
+    private fun isIntegrationTest(cls: KoClassDeclaration): Boolean =
+        cls.hasAnnotationWithName("IntegrationTest")
 
-    private fun extendsTaggedSlow(cls: KoClassDeclaration): Boolean =
+    private fun extendsIntegrationTest(cls: KoClassDeclaration): Boolean =
         cls.parentClasses(indirectParents = true).any { parent ->
-            parent.sourceDeclaration?.asClassDeclaration()?.let(::isTaggedSlow) == true
+            parent.sourceDeclaration?.asClassDeclaration()?.let(::isIntegrationTest) == true
         }
 
-    private fun startsSomethingSlow(file: KoFileDeclaration): Boolean =
-        file.imports.any { import -> slowImports.any { import.name.startsWith(it) } }
+    private fun importsIntegration(file: KoFileDeclaration): Boolean =
+        file.imports.any { import -> integrationImports.any { import.name.startsWith(it) } }
 
     private fun testClockNames(declaration: KoClassDeclaration): List<String> =
         declaration.primaryConstructor

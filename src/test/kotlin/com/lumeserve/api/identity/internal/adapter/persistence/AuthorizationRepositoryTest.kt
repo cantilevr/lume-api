@@ -13,6 +13,7 @@ import com.lumeserve.api.identity.testing.AgentBuilder
 import com.lumeserve.api.identity.testing.AuthorizationRows
 import com.lumeserve.api.identity.testing.IdentityFixtures
 import com.lumeserve.api.platform.security.ConnectionId
+import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.platform.testing.fixtures.TestClock
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -21,7 +22,6 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Nested
-import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
@@ -30,7 +30,7 @@ import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
-@Tag("slow")
+@IntegrationTest
 @SpringBootTest
 @Import(TestDatabase::class, TestClock::class, IdentityFixtures::class)
 class AuthorizationRepositoryTest(

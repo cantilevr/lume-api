@@ -6,13 +6,13 @@ import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
 import com.lumeserve.api.notification.internal.core.domain.OutgoingEmail
 import com.lumeserve.api.platform.observability.OutsideCalls
+import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.shared.Email
 import com.lumeserve.api.shared.MagicLinkId
 import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.matchers.shouldBe
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.parallel.Isolated
 import org.slf4j.LoggerFactory
@@ -29,7 +29,7 @@ import java.net.http.HttpResponse
 import java.time.Instant
 import java.util.UUID
 
-@Tag("slow")
+@IntegrationTest
 @Isolated
 class SmtpEmailSenderTest {
     private val meters = SimpleMeterRegistry()

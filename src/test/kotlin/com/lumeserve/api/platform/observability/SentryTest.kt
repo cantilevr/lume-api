@@ -1,5 +1,6 @@
 package com.lumeserve.api.platform.observability
 
+import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.platform.testing.fixtures.LeakingController
 import com.lumeserve.api.platform.testing.fixtures.SentryEvents
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
@@ -10,7 +11,6 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
-import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.parallel.Isolated
 import org.slf4j.LoggerFactory
@@ -20,7 +20,7 @@ import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.context.annotation.Import
 import java.util.UUID
 
-@Tag("slow")
+@IntegrationTest
 @SpringBootTest(
     webEnvironment = RANDOM_PORT,
     properties = ["sentry.dsn=https://key@sentry.invalid/1"],

@@ -17,6 +17,7 @@ import com.lumeserve.api.platform.security.AdminActor
 import com.lumeserve.api.platform.security.PermissionCatalogue
 import com.lumeserve.api.platform.security.ProductGate
 import com.lumeserve.api.platform.security.SystemActor
+import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.platform.testing.fixtures.FakeFileStore
 import com.lumeserve.api.platform.testing.fixtures.TestClock
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
@@ -31,13 +32,12 @@ import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Nested
-import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import java.util.UUID
 
-@Tag("slow")
+@IntegrationTest
 @SpringBootTest
 @Import(TestDatabase::class, TestClock::class, FakeFileStore::class, AccountFixtures::class)
 class AccountApiTest(

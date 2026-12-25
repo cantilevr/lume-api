@@ -8,6 +8,7 @@ import com.lumeserve.api.cellar.internal.core.domain.error.CellarErrors
 import com.lumeserve.api.cellar.testing.CellarFixtures
 import com.lumeserve.api.cellar.testing.WineBuilder
 import com.lumeserve.api.platform.error.NotFound
+import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.platform.testing.fixtures.TestClock
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import com.lumeserve.api.shared.Language.EN
@@ -17,13 +18,12 @@ import com.lumeserve.api.shared.ListingId
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Nested
-import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import java.util.UUID
 
-@Tag("slow")
+@IntegrationTest
 @SpringBootTest
 @Import(TestDatabase::class, TestClock::class, AccountFixtures::class, CellarFixtures::class)
 class WineReaderTest(

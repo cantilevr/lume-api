@@ -10,13 +10,12 @@ import com.lumeserve.api.platform.testing.fixtures.FakeFileStore
 import com.lumeserve.api.platform.testing.fixtures.TestClock
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import com.lumeserve.api.platform.testing.fixtures.module.TestUseCases
-import org.junit.jupiter.api.Tag
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import java.time.Clock
 import java.time.Instant
 
-@Tag("slow")
+@IntegrationTest
 @SpringBootTest
 @Import(TestDatabase::class, TestClock::class, FakeFileStore::class, TestUseCases::class)
 open class UseCaseTest(

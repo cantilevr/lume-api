@@ -6,6 +6,7 @@ import com.lumeserve.api.platform.jobs.Jobs
 import com.lumeserve.api.platform.security.CurrentCall
 import com.lumeserve.api.platform.security.PersonActor
 import com.lumeserve.api.platform.security.SessionId
+import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.platform.testing.fixtures.TestClock
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
 import com.lumeserve.api.platform.testing.fixtures.WebFixtures
@@ -26,7 +27,6 @@ import io.kotest.matchers.string.shouldNotContain
 import io.micrometer.prometheusmetrics.PrometheusConfig
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry
 import io.micrometer.tracing.Tracer
-import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.ListableBeanFactory
 import org.springframework.boot.test.context.SpringBootTest
@@ -38,7 +38,7 @@ import org.springframework.mock.env.MockEnvironment
 import java.time.Clock
 import java.util.UUID
 
-@Tag("slow")
+@IntegrationTest
 @SpringBootTest(webEnvironment = RANDOM_PORT, properties = ["management.server.port=0"])
 @Import(
     TestDatabase::class,

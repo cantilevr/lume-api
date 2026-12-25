@@ -8,6 +8,7 @@ import com.lumeserve.api.identity.testing.PersonBuilder.Companion.randomEmail
 import com.lumeserve.api.identity.testing.RequestedLinks
 import com.lumeserve.api.platform.error.Invalid
 import com.lumeserve.api.platform.event.eventually
+import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.platform.testing.fixtures.FakeFileStore
 import com.lumeserve.api.platform.testing.fixtures.InCommand
 import com.lumeserve.api.platform.testing.fixtures.TestClock
@@ -25,7 +26,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldMatch
 import org.junit.jupiter.api.Nested
-import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
@@ -39,7 +39,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import com.lumeserve.api.identity.internal.core.domain.PersonName as DomainName
 
-@Tag("slow")
+@IntegrationTest
 @SpringBootTest
 @Import(TestDatabase::class, TestClock::class, FakeFileStore::class, IdentityFixtures::class)
 class IdentityApiTest(

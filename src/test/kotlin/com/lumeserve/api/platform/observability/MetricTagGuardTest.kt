@@ -1,11 +1,11 @@
 package com.lumeserve.api.platform.observability
 
+import com.lumeserve.api.platform.testing.IntegrationTest
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldContain
 import io.micrometer.core.instrument.MeterRegistry
-import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
@@ -17,7 +17,7 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 
-@Tag("slow")
+@IntegrationTest
 class MetricTagGuardTest {
     private val app =
         ApplicationContextRunner()
