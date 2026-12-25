@@ -81,7 +81,20 @@ class PublicAddressTest {
 
         @ParameterizedTest
         @ValueSource(
-            strings = ["cellar", "menu", "restaurant-apps", "www", "API", " admin ", "assets"],
+            strings =
+                [
+                    "cellar",
+                    "menu",
+                    "restaurant-apps",
+                    "www",
+                    "API",
+                    " admin ",
+                    "assets",
+                    "health",
+                    "Health",
+                    "fail",
+                    "FAIL",
+                ],
         )
         fun `refuses one of lume's own words`(raw: String) {
             // when
@@ -111,6 +124,8 @@ class PublicAddressTest {
                     "mail",
                     "static",
                     "assets",
+                    "health",
+                    "fail",
                 )
         }
     }
