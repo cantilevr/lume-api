@@ -29,6 +29,8 @@ value class PublicAddress private constructor(
                     "mail",
                     "static",
                     "assets",
+                    "health",
+                    "fail",
                 )
 
         private val ADDRESS = Regex("""[a-z0-9]+(-[a-z0-9]+)*""")

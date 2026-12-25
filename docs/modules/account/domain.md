@@ -76,8 +76,8 @@ Each change answers whether anything changed, so the service saves only when it 
   digits and single hyphens, not starting or ending with one: anything else, blank included, is
   `account.address.invalid`. lume's own words are refused with `account.address.reserved`: every
   `Module`'s key, and `www`, `api`, `admin`, `app`, `console`, `files`, `help`, `status`, `mail`,
-  `static` and `assets`, in `PublicAddress.RESERVED`. `PublicAddress.parse(raw)` answers none instead
-  of refusing, for finding an account by an address typed in a link.
+  `static`, `assets`, `health` and `fail`, in `PublicAddress.RESERVED`. `PublicAddress.parse(raw)`
+  answers none instead of refusing, for finding an account by an address typed in a link.
 - **`languages`** are the account's languages, `shared`'s `Languages`: the languages its content is
   written in, the first its main one. An account opens with `Languages.DEFAULT`, Portuguese alone.
   `changeLanguages(languages)` sets them, order included, answering whether they changed.
