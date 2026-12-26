@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# What is being committed, not the working tree: a file fixed but not staged again must still be refused.
+# The copy is kept between commits, so Gradle and pnpm only redo what changed. It is under build/, not
+# .git/, where the clients' build fails.
+copy=$PWD/build/pre-commit
+mkdir -p "$copy/tree"
+staged=$(git write-tree)
+GIT_INDEX_FILE="$copy/index" git --work-tree="$copy/tree" read-tree --reset -u "$staged"
+cd "$copy/tree"
+# As in CI, where Vitest refuses a stray it.only and an install never changes the lockfile.
+export CI=true
+pnpm --dir emails install --frozen-lockfile --prefer-offline
+pnpm --dir emails build
+pnpm --dir emails check
+pnpm --dir clients install --frozen-lockfile --prefer-offline
+pnpm --dir clients check
+./gradlew check buildTestClasses -x integrationTest -x buildTest
