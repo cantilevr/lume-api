@@ -95,7 +95,7 @@ Every other refusal is one wine's, in its result, and the others are still added
 | Every refusal of adding a wine (`add-wine.md`), its field named as there | That wine's values, or its listing's, don't pass |
 | `cellar.wine.duplicate`, with `wine` | The account has the same wine |
 | `cellar.wine.duplicate`, with `index` | A wine before it in the call is the same, and passed: `index` is its place in the call |
-| `cellar.grapes.duplicate`, no field | Two grapes the domain tells apart but `cellar.pt_primary` holds equal, checked before anything is written |
+| `cellar.grapes.duplicate`, no field | Two grapes the domain tells apart but `cellar.primary` holds equal, checked before anything is written |
 
 ## The flow
 
@@ -128,9 +128,9 @@ sequenceDiagram
     SW->>DB: findSame, the wines with its producer and vintage
     SW->>LA: getAll(account, those ids), for their names
     St->>SW: checkWithin(account, wine, the wines before it that passed)
-    SW->>DB: producersAlike, those with its vintage and a name alike, in cellar.pt_primary
+    SW->>DB: producersAlike, those with its vintage and a name alike, in cellar.primary
     St->>LA: check(account, listing, languages), refusing as create would
-    St->>SW: grapesAlike(account, grapes), in cellar.pt_primary, with two grapes or more
+    St->>SW: grapesAlike(account, grapes), in cellar.primary, with two grapes or more
     alt any of these refuses
       St->>St: NotAdded(index, the refusal)
     end
@@ -166,6 +166,6 @@ sequenceDiagram
   wines at once wait for each other, and the second is told each is a duplicate.
 - **Duplicates within the call** are found among the wines before it that passed, with
   `SameWines.checkWithin`, since none is written yet: the names compared as `WineIdentity` does, the
-  producers in `cellar.pt_primary`, as against the account's wines, so a call refuses what two calls
+  producers in `cellar.primary`, as against the account's wines, so a call refuses what two calls
   would. The second of two alike is refused as `cellar.wine.duplicate` with `index`, the first one's
   place in the call, not an id.

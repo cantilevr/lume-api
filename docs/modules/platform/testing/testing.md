@@ -50,6 +50,9 @@ classDiagram
     +refusalCode(result) String
     +refusalParams(result) Map
   }
+  class QueryPlan {
+    +planOf(run) String
+  }
   class TestClock {
     +now() Instant
     +advance(by Duration)
@@ -157,6 +160,9 @@ classDiagram
   `lume_owner`. Not `@ServiceConnection`: that connects as the container's own user, a superuser,
   which skips every policy. Migrations run on each Spring context's start, and only the first
   changes anything.
+- `DSLContext.planOf` answers Postgres's plan for the last query it's given, with table scans and
+  sorts turned off for the transaction: the tests' tables are too small for Postgres to choose an
+  index otherwise. A plan that still sorts means no index serves the query's order.
 - `TestDatabase` imports no module's fixtures, since `platform` imports no module's code. A module's
   fixture that every Spring context needs stays a `@TestComponent`, and the module imports it from a
   test-only auto-configuration, listed in `src/test/resources/META-INF/spring/`'s

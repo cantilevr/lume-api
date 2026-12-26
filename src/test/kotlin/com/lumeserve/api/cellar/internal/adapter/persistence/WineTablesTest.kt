@@ -10,6 +10,7 @@ import com.lumeserve.api.platform.testing.IntegrationTest
 import com.lumeserve.api.platform.testing.fixtures.CommandRows
 import com.lumeserve.api.platform.testing.fixtures.TestClock
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
+import com.lumeserve.api.platform.web.PageRequest
 import com.lumeserve.api.shared.AccountId
 import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -19,6 +20,7 @@ import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -216,6 +218,31 @@ class WineTablesTest(
                 .map { it.table }
                 .filter { it.startsWith("cellar.") } shouldContainExactlyInAnyOrder
                 listOf("cellar.wine", "cellar.wine_grape", "cellar.wine_grape")
+        }
+    }
+
+    @Nested
+    inner class Indexes {
+        @Test
+        fun `the wine list is read in order from its index`() {
+            // given
+            val account = accounts.anAccount().id
+
+            // when
+            val plan = rows.planOfPage(account, PageRequest(null, 20, false))
+
+            // then
+            plan shouldContain "wine_list_order"
+            plan shouldNotContain "Sort"
+        }
+
+        @Test
+        fun `the same wine's index holds producers in the neutral collation`() {
+            // when
+            val definition = rows.definitionOf("wine_same")
+
+            // then
+            definition shouldContain "(account_id, producer COLLATE cellar.\"primary\", vintage)"
         }
     }
 

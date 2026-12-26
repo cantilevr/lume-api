@@ -13,4 +13,4 @@ classDiagram
 - `anAccount()` takes every argument with a default: a fresh id, a random name, no products, no logo,
   no WhatsApp, no address, and Portuguese alone. It writes inside a command, as the history trigger requires.
 - `AccountRows` reads and writes the account table under each transaction mark, for the policies'
-  tests.
+  tests. `planOfPage` answers how Postgres runs the page of every account, for the test of its index.

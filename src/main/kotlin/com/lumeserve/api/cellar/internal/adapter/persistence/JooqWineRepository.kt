@@ -192,12 +192,12 @@ class JooqWineRepository(
             .select(WINE.ID)
             .from(WINE)
             .where(WINE.ACCOUNT_ID.eq(account.value))
-            .and(WINE.PRODUCER.collate(PT_PRIMARY).eq(producer.value))
+            .and(WINE.PRODUCER.collate(PRIMARY).eq(producer.value))
             .and(WINE.VINTAGE.isNotDistinctFrom(vintage?.year?.toShort()))
             .and(except?.let { WINE.ID.ne(it.value) } ?: DSL.noCondition())
             .orderBy(
                 WINE.REGION
-                    .collate(PT_PRIMARY)
+                    .collate(PRIMARY)
                     .asc()
                     .nullsLast(),
                 WINE.ID,
@@ -217,7 +217,7 @@ class JooqWineRepository(
                     .unnest(others.map { it.value }.toTypedArray())
                     .withOrdinality()
                     .`as`("producers", "producer", "position"),
-            ).where(other.collate(PT_PRIMARY).eq(producer.value))
+            ).where(other.collate(PRIMARY).eq(producer.value))
             .orderBy(position)
             .fetch { (at) -> checkNotNull(at).toInt() - 1 }
     }
@@ -229,7 +229,7 @@ class JooqWineRepository(
         val grape = DSL.field(DSL.name("grapes", "grape"), String::class.java)
         val distinct =
             db
-                .select(DSL.countDistinct(grape.collate(PT_PRIMARY)))
+                .select(DSL.countDistinct(grape.collate(PRIMARY)))
                 .from(
                     DSL
                         .unnest(
@@ -264,7 +264,7 @@ class JooqWineRepository(
         condition: (Field<String?>) -> Condition,
     ): List<String> {
         val (column, from) = sourceOf(account, field)
-        val value = column.collate(PT_PRIMARY)
+        val value = column.collate(PRIMARY)
         val query =
             db
                 .select(column)
@@ -326,8 +326,8 @@ class JooqWineRepository(
             listOfNotNull(
                 WINE.ACCOUNT_ID.eq(account.value),
                 query.status?.let { WINE.STATUS.eq(it.name) },
-                query.producer?.let { WINE.PRODUCER.collate(PT_PRIMARY).eq(it) },
-                query.region?.let { WINE.REGION.collate(PT_PRIMARY).eq(it) },
+                query.producer?.let { WINE.PRODUCER.collate(PRIMARY).eq(it) },
+                query.region?.let { WINE.REGION.collate(PRIMARY).eq(it) },
                 query.ids?.let { ids -> WINE.ID.`in`(ids.map { it.value }) },
                 query.grape?.let { grape ->
                     DSL.exists(
@@ -336,7 +336,7 @@ class JooqWineRepository(
                             .from(WINE_GRAPE)
                             .where(WINE_GRAPE.ACCOUNT_ID.eq(WINE.ACCOUNT_ID))
                             .and(WINE_GRAPE.WINE_ID.eq(WINE.ID))
-                            .and(WINE_GRAPE.GRAPE.collate(PT_PRIMARY).eq(grape)),
+                            .and(WINE_GRAPE.GRAPE.collate(PRIMARY).eq(grape)),
                     )
                 },
             ),
@@ -390,12 +390,12 @@ class JooqWineRepository(
         const val GRAPE_KEY = "wine_grape_grape_key"
         private const val SORT = "producer-region-vintage"
         private const val SUGGESTIONS = 10
-        private val PT_PRIMARY = DSL.collation(DSL.name("cellar", "pt_primary"))
+        private val PRIMARY = DSL.collation(DSL.name("cellar", "primary"))
         private val BY_LIST_ORDER =
             Keyset(
                 listOf(
-                    WINE.PRODUCER.collate(PT_PRIMARY),
-                    WINE.REGION.collate(PT_PRIMARY),
+                    WINE.PRODUCER.collate(PRIMARY),
+                    WINE.REGION.collate(PRIMARY),
                     WINE.VINTAGE,
                 ),
                 WINE.ID,
