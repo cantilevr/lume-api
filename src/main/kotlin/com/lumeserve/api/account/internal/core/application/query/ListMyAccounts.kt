@@ -76,7 +76,7 @@ class ListMyAccounts(
         const val SORT = "name"
         val NO_FILTERS = emptyMap<String, String>()
         val NAMES: Collator =
-            Collator.getInstance(Locale.forLanguageTag("pt")).apply { strength = Collator.PRIMARY }
+            Collator.getInstance(Locale.ROOT).apply { strength = Collator.PRIMARY }
         val ORDER: Comparator<AccountView> =
             compareBy(NAMES) { view: AccountView -> view.name }
                 .thenBy { it.id.value.toString() }

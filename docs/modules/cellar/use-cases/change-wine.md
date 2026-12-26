@@ -64,7 +64,7 @@ Every field refusal of adding a wine, an offer's `id` or `label` sent included, 
 |---|---|---|
 | 400 | `request.malformed`, field `version`: `request.field.malformed` | No version |
 | 422 | `cellar.wine.incomplete`, with `missing` | The wine is published, and the change would leave it incomplete |
-| 422 | `cellar.grapes.duplicate`, no field | Two grapes the domain tells apart but `cellar.pt_primary` holds equal, such as "Weißburgunder" and "Weissburgunder": the database's unique index refuses them (see `persistence.md`) |
+| 422 | `cellar.grapes.duplicate`, no field | Two grapes the domain tells apart but `cellar.primary` holds equal, such as "Weißburgunder" and "Weissburgunder": the database's unique index refuses them (see `persistence.md`) |
 | 422 | `cellar.wine.duplicate`, with `wine` | Saved so, the wine would be the same as another of the account's, as adding a wine says; the wine itself is left out of the check |
 | 409 | `conflict.stale` | The wine changed since that version; a save of the same wine at the same time waits for the first, then gets this |
 | 404 | `cellar.wine.not_found` | No wine with that id in the account |

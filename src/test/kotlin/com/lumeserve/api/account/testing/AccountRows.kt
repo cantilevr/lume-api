@@ -1,5 +1,6 @@
 package com.lumeserve.api.account.testing
 
+import com.lumeserve.api.account.internal.adapter.persistence.JooqAccountRepository
 import com.lumeserve.api.account.internal.adapter.persistence.jooq.tables.references.ACCOUNT_
 import com.lumeserve.api.account.internal.adapter.persistence.jooq.tables.references.ACCOUNT_LANGUAGE
 import com.lumeserve.api.account.internal.adapter.persistence.jooq.tables.references.ACCOUNT_PRODUCT
@@ -8,6 +9,8 @@ import com.lumeserve.api.platform.command.EveryAccount
 import com.lumeserve.api.platform.command.InAccount
 import com.lumeserve.api.platform.command.OutsideAccount
 import com.lumeserve.api.platform.testing.fixtures.module.FixtureCommand
+import com.lumeserve.api.platform.testing.fixtures.planOf
+import com.lumeserve.api.platform.web.PageRequest
 import com.lumeserve.api.shared.AccountId
 import org.jooq.DSLContext
 import org.springframework.boot.test.context.TestComponent
@@ -36,6 +39,11 @@ class AccountRows(
     @Transactional(readOnly = true)
     @EveryAccount
     fun idsEvery(): List<UUID> = db.select(ACCOUNT_.ID).from(ACCOUNT_).fetch { (id) -> id }
+
+    @Transactional(readOnly = true)
+    @EveryAccount
+    fun planOfPage(request: PageRequest): String =
+        db.planOf { JooqAccountRepository(it).page(request) }
 
     @Transactional
     fun renameIn(

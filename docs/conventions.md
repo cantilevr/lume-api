@@ -64,6 +64,7 @@ The exact versions are set when the repo is, and kept current by Renovate.
 | A test that moves `TestClock`, reads captured output, reads Sentry's events or attaches a `ListAppender` is `@Isolated` | `patterns/testing.md` | Konsist |
 | The committed `openapi.json` is the one the code generates | `patterns/testing.md` | A test |
 | The committed `mcp-tools.json` is the one the code generates | `patterns/testing.md` | A test |
+| Every collation of ours is neutral, on ICU's root locale, never a market's; a new one is added to the test's list | `modules/cellar/persistence.md` | A test |
 | The committed jOOQ classes are the ones the migrations generate | `modules/platform/persistence/persistence.md` | A test |
 
 ## CI
