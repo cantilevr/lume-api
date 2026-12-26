@@ -2,7 +2,7 @@
 set -euo pipefail
 # What is being committed, not the working tree: a file fixed but not staged again must still be refused.
 # The copy is kept between commits, so Gradle and pnpm only redo what changed. It is under build/, not
-# .git/, since the clients' build fails under a folder whose name starts with a dot.
+# .git/, where the clients' build fails.
 copy=$PWD/build/pre-commit
 mkdir -p "$copy/tree"
 staged=$(git write-tree)
