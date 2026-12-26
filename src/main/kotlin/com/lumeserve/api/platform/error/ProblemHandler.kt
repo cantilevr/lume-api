@@ -14,6 +14,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.web.HttpMediaTypeNotSupportedException
 import org.springframework.web.HttpRequestMethodNotSupportedException
 import org.springframework.web.bind.MethodArgumentNotValidException
+import org.springframework.web.bind.MissingPathVariableException
 import org.springframework.web.bind.MissingServletRequestParameterException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
@@ -35,6 +36,10 @@ class ProblemHandler {
     @ExceptionHandler(MethodArgumentTypeMismatchException::class)
     fun mismatchedArgument(failure: MethodArgumentTypeMismatchException): Problem =
         Problems.malformed(failure.name)
+
+    @ExceptionHandler(MissingPathVariableException::class)
+    fun blankPathValue(failure: MissingPathVariableException): Problem =
+        Problems.malformed(failure.variableName)
 
     @ExceptionHandler(MethodArgumentNotValidException::class)
     fun mismatchedQuery(failure: MethodArgumentNotValidException): Problem =
