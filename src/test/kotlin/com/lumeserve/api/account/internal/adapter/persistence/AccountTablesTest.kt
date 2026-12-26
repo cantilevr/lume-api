@@ -7,6 +7,7 @@ import com.lumeserve.api.account.testing.AccountRows
 import com.lumeserve.api.platform.testing.fixtures.CommandRows
 import com.lumeserve.api.platform.testing.fixtures.TestClock
 import com.lumeserve.api.platform.testing.fixtures.TestDatabase
+import com.lumeserve.api.platform.web.PageRequest
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.Module
 import io.kotest.assertions.throwables.shouldThrowAny
@@ -273,6 +274,18 @@ class AccountTablesTest(
         }
 
         private fun anAddress() = PublicAddress.of("a-${UUID.randomUUID().toString().take(8)}")
+    }
+
+    @Nested
+    inner class Indexes {
+        @Test
+        fun `the list of every account is read in order from its index`() {
+            // when
+            val plan = rows.planOfPage(PageRequest(null, 20, false))
+
+            // then
+            plan shouldContain "account_by_name"
+        }
     }
 
     @Nested

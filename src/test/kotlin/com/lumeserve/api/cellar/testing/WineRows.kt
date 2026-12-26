@@ -1,8 +1,10 @@
 package com.lumeserve.api.cellar.testing
 
+import com.lumeserve.api.cellar.internal.adapter.persistence.JooqWineRepository
 import com.lumeserve.api.cellar.internal.adapter.persistence.jooq.Cellar.Companion.CELLAR
 import com.lumeserve.api.cellar.internal.adapter.persistence.jooq.tables.references.WINE
 import com.lumeserve.api.cellar.internal.adapter.persistence.jooq.tables.references.WINE_GRAPE
+import com.lumeserve.api.cellar.internal.core.application.port.WineQuery
 import com.lumeserve.api.cellar.internal.core.application.service.SameWines
 import com.lumeserve.api.cellar.internal.core.domain.WineFacts
 import com.lumeserve.api.listing.TranslatedText
@@ -11,6 +13,8 @@ import com.lumeserve.api.platform.command.InAccount
 import com.lumeserve.api.platform.command.OutsideAccount
 import com.lumeserve.api.platform.testing.fixtures.TestPostgres
 import com.lumeserve.api.platform.testing.fixtures.module.FixtureCommand
+import com.lumeserve.api.platform.testing.fixtures.planOf
+import com.lumeserve.api.platform.web.PageRequest
 import com.lumeserve.api.shared.AccountId
 import com.lumeserve.api.shared.ListingId
 import org.jooq.DSLContext
@@ -256,6 +260,19 @@ class WineRows(
                 "select count(*) from pg_stat_activity where ? = any(pg_blocking_pids(pid))",
                 holder,
             ).get(0, Int::class.java)
+
+    @Transactional(readOnly = true)
+    fun planOfPage(
+        @InAccount account: AccountId,
+        request: PageRequest,
+    ): String = db.planOf { JooqWineRepository(it).page(account, request, WineQuery()) }
+
+    @Transactional(readOnly = true)
+    @OutsideAccount
+    fun definitionOf(index: String): String =
+        db
+            .fetchSingle("select pg_get_indexdef(?::regclass)", "cellar.$index")
+            .get(0, String::class.java)
 
     fun refusingGrape(grape: String): AutoCloseable {
         asOwner(

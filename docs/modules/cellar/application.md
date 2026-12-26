@@ -247,18 +247,18 @@ classDiagram
   - `SameWines.check(account, facts, name, except)` answers nothing for a wine without an identity,
     `WineIdentity.of(facts, name's texts)`. Else it reads the candidates with
     `WineRepository.findSame(account, producer, vintage, except)`, the account's wines with the same
-    producer and vintage, in `cellar.pt_primary`, but `except`, the wine being changed; reads their
+    producer and vintage, in `cellar.primary`, but `except`, the wine being changed; reads their
     names with `ListingApi.getAll`; and refuses with the first, in the list's order, whose identity is
     `sameAs` this one's. `findSame` reads only ids, so a candidate's identity is this wine's facts with
     the candidate's names: its producer and vintage are taken as `findSame` matched them, in
-    `cellar.pt_primary`, and so only the names are compared. Two producers that collation holds equal
+    `cellar.primary`, and so only the names are compared. Two producers that collation holds equal
     but `folded()` doesn't, one spelled with "ß" and the other with "ss", are the same producer, as
     the database sees them.
   - `SameWines.checkWithin(account, wine, before)` is the same check against `before`, the wines
     earlier in an Add wines call that passed, none of them written yet. It answers nothing for a wine
     without an identity. Else it keeps the earlier wines with a producer, the same vintage and a name
     `sameAs` this one's, taking each with this wine's facts and its own names, as `check` does; asks
-    `WineRepository.producersAlike` which of their producers equal this one's in `cellar.pt_primary`,
+    `WineRepository.producersAlike` which of their producers equal this one's in `cellar.primary`,
     so "ß" and "ss" are the same producer here too; and refuses with the first, in the call's order,
     as `cellar.wine.duplicate` with `index`, its place in the call. With no earlier wine so named,
     it asks nothing.
@@ -275,7 +275,7 @@ classDiagram
      as `cellar.wine.duplicate` with `index`, the earlier wine's place in the call, since it has no
      id yet; `listing`'s rules through `ListingApi.check(account, listing, languages)`, which refuses
      as `create` would and writes nothing; and the grapes the domain tells apart but
-     `cellar.pt_primary` holds equal, through `SameWines.grapesAlike`, which asks the database only
+     `cellar.primary` holds equal, through `SameWines.grapesAlike`, which asks the database only
      for two grapes or more, refused as `cellar.grapes.duplicate`, no field, as the unique index
      would on `insert`. A wine refused
      answers `NotAdded(index, refusal)`, `index` the `NewWine`'s, its place in the call.

@@ -224,7 +224,7 @@ classDiagram
 | Change a wine, publish, unpublish, change or remove the photo or sheet | 200, `WineResponse` |
 | Remove a wine | 204 |
 | List the wines | `PageResponse<WineResponse>`, `WineResponsePage` in the spec, from `?after=`, `?limit=` and `?count=`; filters `?status=`, `?producer=`, `?region=`, `?grape=`. One order, so no `?sort=` |
-| Suggest | `SuggestionsResponse`, from `?field=` (`producer`, `region` or `grape`) and `?prefix=`: at most 10 values, in `cellar.pt_primary`'s order. The prefix is trimmed; none for a blank one, or one over 120 characters |
+| Suggest | `SuggestionsResponse`, from `?field=` (`producer`, `region` or `grape`) and `?prefix=`: at most 10 values, in `cellar.primary`'s order. The prefix is trimmed; none for a blank one, or one over 120 characters |
 | Count the wines named only in a language | `NamedOnlyInResponse`, from `?language=` (`pt` or `en`): `total`, how many published wines have their name only in that language, named and typed as a page's total |
 | Prepare an upload | 200, `UploadResponse`, `platform`'s, the one schema preparing a logo answers too |
 | Start an import | 202, `ImportResponse` |
@@ -253,7 +253,7 @@ classDiagram
   `?limit=`, up to 200 a page.
 - **`SellerResponse.languages`** are the seller's languages, the main one first: lume-cellar shows its
   language switch only when there are two, and writes the cart's message to the seller in the first.
-- **The public filters match a whole value, case and accents ignored,** in `cellar.pt_primary`:
+- **The public filters match a whole value, case and accents ignored,** in `cellar.primary`:
   lume-cellar sends back a value from `SellerResponse.filters`.
 - The endpoints that accept a file (the photo, the sheet, starting an import) list
   `server.unavailable` among their codes, since they call R2.

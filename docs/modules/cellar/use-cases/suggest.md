@@ -19,7 +19,7 @@ before, so each is written the same way every time.
 | `prefix` | What's typed so far, required, trimmed. A blank prefix, or one over 120 characters once trimmed, answers no values. `%`, `_` and `\` are matched as themselves |
 
 It answers `{"values": [...]}`: at most 10 distinct values, one spelling each, that start with the prefix, case and
-accents ignored, from every wine of the account, draft or published, in `cellar.pt_primary`'s order.
+accents ignored, from every wine of the account, draft or published, in `cellar.primary`'s order.
 
 ## The tool
 

@@ -94,7 +94,7 @@ class ListAccountsTest(
     @Nested
     inner class Order {
         @Test
-        fun `is by name as Portuguese sorts it, ignoring case and accents, same names by id`() {
+        fun `is by name, ignoring case and accents, same names by id`() {
             // given
             val prefix = uniquePrefix()
             val made =
@@ -105,7 +105,7 @@ class ListAccountsTest(
             val page = list(PageRequest(before(prefix), made.size, false))
 
             // then
-            page.items.map { it.id } shouldContainExactly made.sortedWith(PORTUGUESE).map { it.id }
+            page.items.map { it.id } shouldContainExactly made.sortedWith(BY_NAME).map { it.id }
         }
     }
 
@@ -128,7 +128,7 @@ class ListAccountsTest(
             first.next.shouldNotBeNull()
             second.next.shouldNotBeNull()
             (first.items + second.items + third.items).map { it.id } shouldContainExactly
-                made.sortedWith(PORTUGUESE).map { it.id }
+                made.sortedWith(BY_NAME).map { it.id }
         }
 
         @Test
@@ -193,8 +193,8 @@ class ListAccountsTest(
     private companion object {
         const val LAST = "龘 última"
         val NAMES: Collator =
-            Collator.getInstance(Locale.forLanguageTag("pt")).apply { strength = Collator.PRIMARY }
-        val PORTUGUESE: Comparator<Account> =
+            Collator.getInstance(Locale.ROOT).apply { strength = Collator.PRIMARY }
+        val BY_NAME: Comparator<Account> =
             compareBy(NAMES) { account: Account -> account.name.value }
                 .thenBy { it.id.value.toString() }
     }

@@ -341,7 +341,7 @@ class JooqAccountRepository(
         val BY_ADDRESS = Keyset(listOf(PUBLIC_ADDRESS.ADDRESS), PUBLIC_ADDRESS.ACCOUNT_ID)
         val BY_NAME =
             Keyset(
-                listOf(ACCOUNT_.NAME.collate(DSL.collation(DSL.name("account", "pt_primary")))),
+                listOf(ACCOUNT_.NAME.collate(DSL.collation(DSL.name("account", "primary")))),
                 ACCOUNT_.ID,
             )
     }

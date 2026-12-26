@@ -17,7 +17,7 @@ account.
 getting each account would: `id`, `name`, `logoUrl`, `whatsapp`, `products`, `permissions` and
 `version`.
 
-Names compare as Portuguese does, with `java.text.Collator` for `pt` at primary strength, so case and
+Names compare with `java.text.Collator`'s root collator, no market's, at primary strength, so case and
 accents don't change the order (`Ávila` sorts with `avila`), and equal names are ordered by id, as
 text. The cursor holds the last item's name and id.
 

@@ -41,24 +41,25 @@ erDiagram
 
 | Table | Notes |
 |---|---|
-| `cellar.wine` | Its own `in_account`, written in its migration: the standard check, but an `@EveryAccount` transaction (`app.admin`) sees every account's published wines, never a draft, for List the sellers; its `with check` and two restrictive policies hold every write to the account (see `patterns/tenancy.md`). The standard history trigger. Check constraints for the alcohol's range, the vintage from 1800, and the status. An index on `(account_id, producer collate cellar.pt_primary nulls last, region collate cellar.pt_primary nulls last, vintage nulls last, id)`, `wine_list_order`, serves the list's order. An index on `(account_id, producer collate cellar.pt_primary, vintage)`, `wine_same`, serves `findSame` |
-| `cellar.wine_grape` | Its primary key is `(account_id, id)`, `id` defaulting to `uuidv7()`, as every customer table's, which the history trigger needs. `(account_id, wine_id)` references the wine `on delete cascade`; `(account_id, wine_id, position)` is unique (`wine_grape_position_key`), `position` the grape's index in the wine's list, from 0; the grape is 1 to 120 characters; and `(account_id, wine_id, grape collate cellar.pt_primary)` is unique, as the index `wine_grape_grape_key`, whose violation is `cellar.grapes.duplicate` |
+| `cellar.wine` | Its own `in_account`, written in its migration: the standard check, but an `@EveryAccount` transaction (`app.admin`) sees every account's published wines, never a draft, for List the sellers; its `with check` and two restrictive policies hold every write to the account (see `patterns/tenancy.md`). The standard history trigger. Check constraints for the alcohol's range, the vintage from 1800, and the status. An index on `(account_id, producer collate cellar.primary nulls last, region collate cellar.primary nulls last, vintage nulls last, id)`, `wine_list_order`, serves the list's order. An index on `(account_id, producer collate cellar.primary, vintage)`, `wine_same`, serves `findSame` |
+| `cellar.wine_grape` | Its primary key is `(account_id, id)`, `id` defaulting to `uuidv7()`, as every customer table's, which the history trigger needs. `(account_id, wine_id)` references the wine `on delete cascade`; `(account_id, wine_id, position)` is unique (`wine_grape_position_key`), `position` the grape's index in the wine's list, from 0; the grape is 1 to 120 characters; and `(account_id, wine_id, grape collate cellar.primary)` is unique, as the index `wine_grape_grape_key`, whose violation is `cellar.grapes.duplicate` |
 | `cellar.import` | The standard policy and history trigger. A check constraint keeps `finished_at` set exactly when the status isn't `RUNNING`. A unique index on `(account_id) where status = 'RUNNING'`, `import_running_key`, keeps one import running per account; its violation is `cellar.import.running` |
 
 - `wine.id` is its listing's id. There's no foreign key, since it's another schema.
-- **`cellar.pt_primary`** is a nondeterministic ICU collation, `pt-u-ks-level1`, created by `cellar`'s
-  migration, as `account.pt_primary` is: text compares as Portuguese does, case and accents ignored.
-  The list's order, the suggestions' prefix (`like 'tin%' collate cellar.pt_primary`, which Postgres
+- **`cellar.primary`** is a nondeterministic ICU collation, `und-u-ks-level1`, created by `cellar`'s
+  migration, as `account.primary` is: text compares in Unicode's own order, no market's, case and
+  accents ignored.
+  The list's order, the suggestions' prefix (`like 'tin%' collate cellar.primary`, which Postgres
   allows from 18) and the grapes' uniqueness use it. After an ICU upgrade, the indexes using it are
-  rebuilt and the collation marked current, as for `account.pt_primary`.
+  rebuilt and the collation marked current, as for `account.primary`.
 - **The wine list's order** is producer, region, vintage (oldest first) and id, all `cellar`'s own
   columns, since a wine's name is `listing`'s and `cellar` can't join another module's tables. A
   draft's empty producer, region or vintage sorts last, and the cursor carries it as `null` (see
   `platform/web/paging.md`). The public list is the same, over published wines, where the region and
   vintage can be empty.
-- Suggestions and the public filters are `select distinct on` the value in `cellar.pt_primary` over
+- Suggestions and the public filters are `select distinct on` the value in `cellar.primary` over
   the account's wines and their grapes, the public filters over published wines only, ordered by that
-  value, then the newest `created_at`, then `id`. So they come in `cellar.pt_primary`'s order, and
+  value, then the newest `created_at`, then `id`. So they come in `cellar.primary`'s order, and
   values the collation holds equal ("Douro", "douro") come once, as the spelling of the most recently
   created wine. The suggestions match the prefix with jOOQ's `startsWith`, which escapes `%`, `_` and
   the escape character before `like`. An account has hundreds of wines at most, so they need no index
@@ -120,7 +121,7 @@ the use cases that need them.
 - `find(account, id)` and `lock(account, id)` read the wine.
 - `find` and `page` read each wine with its grapes, in `position` order, `page` in the same query as
   its wines. `lock` reads it after selecting its row `for update`. `page` and `count` take a
-  `WineQuery`, its status, its whole producer, region or grape, compared in `cellar.pt_primary`, and
+  `WineQuery`, its status, its whole producer, region or grape, compared in `cellar.primary`, and
   its ids. With ids, `page` reads every one of those wines, in the list's order, past the cursor and
   the limit, and answers no next page. `findAll(account, ids)` reads the account's wines with those
   ids, with their grapes, in the list's order, for an import's wines: 200 at most.
@@ -136,19 +137,19 @@ the use cases that need them.
   the repository's: `SameWines` takes `platform`'s `TransactionLocks.lock(LockSpace.WINE_IDENTITY,
   account)` before calling them.
   - `findSame(account, producer, vintage, except)` answers the ids of the account's wines whose
-    producer equals it in `cellar.pt_primary` and whose vintage is the same, `is not distinct from`, so
+    producer equals it in `cellar.primary` and whose vintage is the same, `is not distinct from`, so
     two without one match; `except`, when given, is left out. In the list's order. The names are
     `listing`'s, so `SameWines` compares them after (`WineIdentity`). The producer and vintage are taken
     as `findSame` matched them, so where the collation and the domain's `folded()` disagree, such as
     "ss" and "ß", the collation's word decides.
   - `producersAlike(account, producer, others)` answers the places in `others` of the producers equal
-    to `producer` in `cellar.pt_primary`, in order, in one query over the values sent (`select
+    to `producer` in `cellar.primary`, in order, in one query over the values sent (`select
     position from unnest(?) with ordinality`), reading no table: the wines earlier in an Add wines
     call aren't written yet, so `findSame` can't see them. It takes the account as every port method
     does, though it reads none of its rows.
-  - `grapesAlike(account, grapes)` answers whether two of the grapes are equal in `cellar.pt_primary`,
+  - `grapesAlike(account, grapes)` answers whether two of the grapes are equal in `cellar.primary`,
     comparing them in one query over the values sent (`select count(distinct g collate
-    cellar.pt_primary) from unnest(?) g`), reading no table: what `wine_grape_grape_key` would refuse,
+    cellar.primary) from unnest(?) g`), reading no table: what `wine_grape_grape_key` would refuse,
     checked before anything is written, for Add wines. It takes the account as every port method does,
     though it reads none of its rows.
 - `ImportRepository.insert` turns a violation of `import_running_key` into `cellar.import.running`.

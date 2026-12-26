@@ -17,7 +17,7 @@ vintage and id, case and accents ignored. Each comes whole, with its offers and 
 |---|---|
 | `after`, `limit`, `count` | As `patterns/paging.md` says |
 | `status` | `DRAFT` or `PUBLISHED`; both when left out |
-| `producer`, `region`, `grape` | A whole value, case and accents ignored, in `cellar.pt_primary`; a wine matches `grape` when it's among its grapes. Trimmed, as stored values are; blank, as left out |
+| `producer`, `region`, `grape` | A whole value, case and accents ignored, in `cellar.primary`; a wine matches `grape` when it's among its grapes. Trimmed, as stored values are; blank, as left out |
 
 It answers `WineResponsePage`. No `?sort=`: the list has one order, producer, region, vintage and id,
 empty values last.

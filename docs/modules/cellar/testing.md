@@ -57,7 +57,8 @@ classDiagram
   import's and the sheet's tests put real bytes in the fake file store and `FileType.detect` reads
   them as it would in production.
 - `WineRows` reads and writes the tables under each transaction mark, `@EveryAccount` included, for
-  the policies' tests.
+  the policies' tests. `planOfPage` answers how Postgres runs a page of the wine list, and
+  `definitionOf` an index's definition, for the tests of the indexes.
   `changingHeld` raises a wine's version and holds its row until the test releases it, and
   `waitingBehind` counts the transactions waiting on it, for the test of two saves at once.
   `addingHeld` takes `SameWines.lock` for the account and adds a wine through `aWine()`, as
@@ -74,7 +75,7 @@ classDiagram
   endpoint does, its refusals as tool errors.
 - Add wines' use case test, `AddWinesTest`, sends its command as an `AgentActor` of a real
   connection. It holds one call with a wine refused by its form, one by `listing`, one with grapes
-  `cellar.pt_primary` holds equal, one a duplicate of the account's and one of an earlier wine in
+  `cellar.primary` holds equal, one a duplicate of the account's and one of an earlier wine in
   the call, and checks the others are saved, with a `WineAdded` each, and that no refused wine's
   event is published (the streams come later). A refusal while writing is forced with
   `WineRows.refusingGrape`, and fails the whole command with nothing saved.

@@ -170,7 +170,7 @@ Each change answers whether anything changed, so the service saves only when it 
   than 10 with `cellar.grapes.too_many`, then two that are the same with `cellar.grapes.duplicate`,
   one refusal at a time, as `Languages` does. Two are the same when they match trimmed, lowercased and
   without accents, `shared`'s `folded()`. The database's unique index, in
-  `cellar.pt_primary`, is the last word: its violation is the same refusal (see `persistence.md`).
+  `cellar.primary`, is the last word: its violation is the same refusal (see `persistence.md`).
   All three are free text; the suggestions come from what the account has typed before.
 - **`Vintage.of(raw, today)`** takes a year from 1800 to `today`, the clock's year, which the service
   passes in, since the domain has no clock. So 2207 typed for 2007 is refused, with
