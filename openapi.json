@@ -152,6 +152,7 @@
       "AllowAuthorizationRequest" : {
         "properties" : {
           "authorization" : {
+            "format" : "uuid",
             "type" : "string"
           }
         },
@@ -2348,6 +2349,7 @@
           "name" : "connectionId",
           "required" : true,
           "schema" : {
+            "format" : "uuid",
             "type" : "string"
           }
         } ],
@@ -2924,6 +2926,7 @@
           "name" : "id",
           "required" : true,
           "schema" : {
+            "format" : "uuid",
             "type" : "string"
           }
         } ],
@@ -2973,6 +2976,7 @@
           "name" : "id",
           "required" : true,
           "schema" : {
+            "format" : "uuid",
             "type" : "string"
           }
         } ],
