@@ -16,10 +16,10 @@ filters. It answers a page whose items hold `id`, `name`, `owners` (their emails
 and `openedAt`, and `total` when asked.
 
 Names compare with case and accents ignored, in Postgres: by `account.primary`, ICU's root
-collation, no market's, at primary strength, and then by id (see `persistence.md`).
-This isn't quite `GET /accounts`' order, which Java's collator sorts: ICU counts spaces and hyphens, word by word ("Casa Zé" before "Casadinha"), where Java ignores them, and sorts
-`Ø` and `Đ` as `o` and `d`, where Java puts them after `z`. The two lists are different screens, so
-the difference is accepted.
+collation, no market's, at primary strength, and then by id (see `persistence.md`). This isn't quite
+`GET /accounts`' order, which Java's collator sorts: ICU counts spaces and hyphens, word by word
+("Casa Zé" before "Casadinha"), where Java ignores them, and sorts `Ø` and `Đ` as `o` and `d`, where
+Java puts them after `z`. The two lists are different screens, so the difference is accepted.
 
 ## The query
 

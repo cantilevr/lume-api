@@ -235,7 +235,7 @@ class WineTablesTest(
         }
 
         @Test
-        fun `the same wine's index compares producers as its query does`() {
+        fun `the same wine's index holds producers in the neutral collation`() {
             // when
             val definition = rows.definitionOf("wine_same")
 

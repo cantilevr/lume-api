@@ -48,10 +48,9 @@ erDiagram
 - `wine.id` is its listing's id. There's no foreign key, since it's another schema.
 - **`cellar.primary`** is a nondeterministic ICU collation, `und-u-ks-level1`, created by `cellar`'s
   migration, as `account.primary` is: text compares in Unicode's own order, no market's, case and
-  accents ignored.
-  The list's order, the suggestions' prefix (`like 'tin%' collate cellar.primary`, which Postgres
-  allows from 18) and the grapes' uniqueness use it. After an ICU upgrade, the indexes using it are
-  rebuilt and the collation marked current, as for `account.primary`.
+  accents ignored. The list's order, the suggestions' prefix (`like 'tin%' collate cellar.primary`,
+  which Postgres allows from 18) and the grapes' uniqueness use it. After an ICU upgrade, the
+  indexes using it are rebuilt and the collation marked current, as for `account.primary`.
 - **The wine list's order** is producer, region, vintage (oldest first) and id, all `cellar`'s own
   columns, since a wine's name is `listing`'s and `cellar` can't join another module's tables. A
   draft's empty producer, region or vintage sorts last, and the cursor carries it as `null` (see
