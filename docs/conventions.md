@@ -74,3 +74,10 @@ verification. CI runs `./gradlew test`, without the integration tests, as a step
 `patterns/testing.md`, "Kinds of tests"). Before both, CI builds the emails and runs
 `pnpm --dir emails check` (Prettier and `tsc`), as `modules/notification/emails.md` says. Commitlint and oasdiff run as the Engineering conventions and the Development lifecycle
 say.
+
+`.githooks/pre-commit` runs all but the slow ones of these checks before every commit, on the whole repo as the commit would
+hold it: the staged content, copied to `build/pre-commit/`, which is kept so that only what changed is
+redone. It installs, builds and checks `emails/`, installs and checks `clients/`, then runs
+`./gradlew check` without the integration tests and `buildTest`, whose code it still compiles and
+lints; those two run only in CI. It refuses the commit when one fails, and never changes or stages a
+file.
